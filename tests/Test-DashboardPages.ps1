@@ -1352,20 +1352,30 @@ try {
     } finally { $hostDiagnostics.Dispose(); Set-Setting $settingsModel.Settings 'EnableDashboardDiagnostics' $false }
     if($hostDiagnosticsType.GetField('source',$flags).GetValue($hostDiagnostics) -or $hostDiagnosticsType.GetField('settled',$flags).GetValue($hostDiagnostics).IsEnabled) { throw 'Window diagnostics retained its native hook or timer after disposal' }
     'PASS: opt-in display/window geometry diagnostics observe display changes without consuming messages or resizing the host; hook/timer cleanup.'
-    $restoreDecision = $hostDiagnosticsType.GetMethod('ShouldRestoreStartupBounds',[Reflection.BindingFlags]'Static,NonPublic')
+    $restoreDecision = $hostDiagnosticsType.GetMethod('ShouldRestoreBounds',[Reflection.BindingFlags]'Static,NonPublic')
     $savedBounds = [Windows.Rect]::new(100,100,800,600); $monitorBounds = [Windows.Rect]::new(0,0,1920,1080)
-    if(!$restoreDecision.Invoke($null,@($savedBounds,$monitorBounds,$monitorBounds,[Windows.WindowState]::Normal,$false,$true))) { throw 'Startup safeguard did not identify automatic full-monitor growth' }
-    foreach($case in @(@([Windows.WindowState]::Maximized,$false,$true),@([Windows.WindowState]::Normal,$true,$true),@([Windows.WindowState]::Normal,$false,$false))) {
-        if($restoreDecision.Invoke($null,@($savedBounds,$monitorBounds,$monitorBounds,$case[0],$case[1],$case[2]))) { throw 'Startup safeguard would interfere with maximize, user input or later resizes' }
+    if(!$restoreDecision.Invoke($null,@($savedBounds,$monitorBounds,$monitorBounds,[Windows.WindowState]::Normal,$false))) { throw 'Window size safeguard did not identify automatic full-monitor growth' }
+    foreach($case in @(@([Windows.WindowState]::Maximized,$false),@([Windows.WindowState]::Normal,$true))) {
+        if($restoreDecision.Invoke($null,@($savedBounds,$monitorBounds,$monitorBounds,$case[0],$case[1]))) { throw 'Window size safeguard would interfere with maximize or a manual resize' }
     }
+    if($restoreDecision.Invoke($null,@($monitorBounds,$monitorBounds,$monitorBounds,[Windows.WindowState]::Normal,$false))) { throw 'Window size safeguard shrank a window the user kept at full-monitor size' }
+    if($restoreDecision.Invoke($null,@($savedBounds,[Windows.Rect]::new(0,0,1920,1040),$monitorBounds,[Windows.WindowState]::Normal,$false))) { throw 'Window size safeguard reacted to a size that does not fill the monitor' }
     $guardWindow = [Windows.Window]::new(); $guardWindow.Width = 500; $guardWindow.Height = 350; $guardWindow.Left = 100; $guardWindow.Top = 100; $guardWindow.Show(); $guardWindow.UpdateLayout()
     $guard = [Activator]::CreateInstance($hostDiagnosticsType,$flags,$null,@($plugin,$guardWindow),$null)
     try {
         $guardWindow.Left = 0; $guardWindow.Top = 0; $guardWindow.Width = [Windows.SystemParameters]::PrimaryScreenWidth; $guardWindow.Height = [Windows.SystemParameters]::PrimaryScreenHeight
         $guardWindow.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
-        if([Math]::Abs($guardWindow.Width-500) -gt 1 -or [Math]::Abs($guardWindow.Height-350) -gt 1) { throw 'Startup safeguard did not restore the previously restored normal-window size' }
+        if([Math]::Abs($guardWindow.Width-500) -gt 1 -or [Math]::Abs($guardWindow.Height-350) -gt 1) { throw 'Window size safeguard did not restore the previously kept normal-window size' }
+        # Later, after a display change: a size picked with the window size button is kept, then a full-monitor stretch is undone again.
+        $shrunk = $false; [LandingPage.Utils.WindowSizer]::Apply($guardWindow,640,400,[ref]$shrunk) | Out-Null
+        $guardWindow.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        $picked = [LandingPage.Utils.WindowSizer]::CurrentPixels($guardWindow)
+        $guardWindow.Left = 0; $guardWindow.Top = 0; $guardWindow.Width = [Windows.SystemParameters]::PrimaryScreenWidth; $guardWindow.Height = [Windows.SystemParameters]::PrimaryScreenHeight
+        $guardWindow.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        $after = [LandingPage.Utils.WindowSizer]::CurrentPixels($guardWindow)
+        if([Math]::Abs($after.Width-$picked.Width) -gt 2 -or [Math]::Abs($after.Height-$picked.Height) -gt 2) { throw "Window size safeguard did not restore the picked size $picked (got $after)" }
     } finally { $guard.Dispose(); $guardWindow.Close() }
-    'PASS: startup-only restoration for automatic monitor-sized normal windows, with manual/maximized/later changes excluded.'
+    'PASS: window size safeguard undoes automatic monitor-sized stretches at any time, keeps picked sizes, and leaves manual/maximized/full-size choices alone.'
 
 
     $selectorToolbar = [LandingPage.Views.ToolbarWidgetView]::new()

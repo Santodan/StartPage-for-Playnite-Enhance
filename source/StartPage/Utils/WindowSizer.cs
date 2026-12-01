@@ -10,6 +10,9 @@ namespace LandingPage.Utils
     // maximized/minimized first, keeping it centered where it was and inside the monitor's work area.
     public static class WindowSizer
     {
+        // Raised after a size the user picked was applied, so the window size safeguard keeps it.
+        internal static event Action<Window> Applied;
+
         // Device pixels per WPF unit for the window (1.0 at 100% scaling, 1.5 at 150%).
         public static Vector Scale(Visual visual)
         {
@@ -50,6 +53,7 @@ namespace LandingPage.Utils
             var bounds = Fit(new Rect(window.Left,window.Top,window.ActualWidth > 0 ? window.ActualWidth : window.Width,window.ActualHeight > 0 ? window.ActualHeight : window.Height),wanted,work);
             shrunk = bounds.Width + 0.5 < wanted.Width || bounds.Height + 0.5 < wanted.Height;
             window.Left = bounds.Left; window.Top = bounds.Top; window.Width = bounds.Width; window.Height = bounds.Height;
+            try { Applied?.Invoke(window); } catch (Exception) { }
             return bounds;
         }
 

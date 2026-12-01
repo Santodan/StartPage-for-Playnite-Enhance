@@ -55,8 +55,8 @@
                               ItemsSource="{Binding Settings.StartPageOptions}"
                               SelectedItem="{Binding Settings.StartPage}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_MoveIconToTop}" IsChecked="{Binding Settings.MoveToTopOfList}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
-                    <CheckBox Style="{StaticResource SettingCheck}" Content="Preserve restored window size during startup" IsChecked="{Binding Settings.PreserveWindowedStartupSize}"/>
-                    <controls:SettingsHint Text="Prevents an automatic full-monitor resize in normal window mode during the first 30 seconds. Manual resize, maximize and DPI/display changes are left alone. Startup intros are in the Startup intro tab."/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Keep Playnite's window size when the screen changes" IsChecked="{Binding Settings.PreserveWindowedStartupSize}"/>
+                    <controls:SettingsHint Text="When something stretches the normal (not maximized) Playnite window to the full monitor on its own, for example another extension reacting to a monitor waking up or reconnecting, the last size you chose (by resizing or with the toolbar window size button) is put back. Maximize and manual resizing are left alone. Startup intros are in the Startup intro tab."/>
 
                     <TextBlock Text="Dashboard" Style="{StaticResource SectionHeader}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_LockLayout}" IsChecked="{Binding Settings.LockLayout}"/>
