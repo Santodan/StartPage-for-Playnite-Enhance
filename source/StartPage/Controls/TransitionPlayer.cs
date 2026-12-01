@@ -91,7 +91,7 @@ namespace LandingPage.Controls
                     await Task.WhenAny(RunEffect(media, incoming), aborted);
                     break;
                 default:
-                    FadeTo(media, 0, 1, options.FadeMs);
+                    _ = FadeTo(media, 0, 1, options.FadeMs); // fade the media in alongside the effect, not before it
                     var length = media.WaitAsync(aborted);
                     await Task.WhenAny(Task.WhenAll(RunEffect(outgoing, incoming), length), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
