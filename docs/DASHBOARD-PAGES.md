@@ -5,7 +5,7 @@
 1. Enter StartPage **Edit Mode**.
 2. Select a panel and choose **Add view > StartPage > Toolbar**.
 3. Open **Appearance > Toolbar settings** for that panel.
-4. Under **Toolbar items**, choose an item by its actual icon preview and name, then click **Add item**. Change its dropdown to replace it, enter an optional custom label, or use the up/down/remove buttons.
+4. Under **Toolbar items**, choose an item by its actual icon preview and name, then click **Add item**. Each item is one row: change its dropdown to replace it, use the up/down arrows to reorder, ✕ to remove, and ⋯ to set its group, a custom label and (for extensions) how it opens.
 5. Under **Toolbar layout**, choose horizontal/vertical layout, icons, labels, text size, and spacing. Horizontal toolbars wrap when necessary.
 6. Leave Edit Mode to use the toolbar normally.
 
@@ -169,3 +169,46 @@ If the shared toolbar's panel or page is deleted, every dashboard falls back to 
 On a dashboard, the toolbar's **Notifications panel** item is a bell that opens StartPage's notifications flyout under it. While it is open, clicking anywhere outside the flyout closes it (the click still reaches what you clicked), as do **Dismiss all** and dismissing the last notification. Clicking the bell toggles it as before, and **Minimize** still closes it. Opening the bell while there are no notifications shows the empty state until you click elsewhere.
 
 When the toolbar is shown outside a dashboard, the same item toggles Playnite's own notifications panel instead, and that panel closes the same way.
+
+## Navigation, hidden pages and the start page
+
+Open **Manage dashboard pages > Navigation and start page**:
+
+- **Open StartPage on**: the last page used (default) or a chosen page, shown when Playnite starts.
+- **By time of day**: rules such as "18:00 - 23:59, every day, Evening" or "09:00 - 17:30, Weekdays, Work". The first matching
+  rule picks the start page; a To time before From runs past midnight. **Also switch to a rule's page when its time starts
+  while Playnite runs** switches once when a rule begins (you can still move away).
+- **Wrap around**: previous on the first page goes to the last one, and next on the last goes to the first.
+- **Keyboard shortcuts** (on by default, while StartPage is shown and you are not typing): Ctrl+PageUp/PageDown previous/next page,
+  Ctrl+Home/End first/last, Ctrl+1 to Ctrl+9 the page at that position, Ctrl+E Edit Mode. Change them in the extension
+  settings (General > Pages and navigation).
+- **Swipe and touchpad sideways scrolling** (on by default): swipe left/right on a touch screen, or scroll sideways on a
+  touchpad, to switch pages. Over a shelf that scrolls sideways, it scrolls the shelf instead.
+- **Mouse back/forward buttons and the wheel over the page selector** (on by default) switch pages.
+- **Switch pages automatically** every few seconds (3 to 3600), optionally pausing while the mouse is over the dashboard.
+  Rotation always wraps around, and pauses in Edit Mode and while the page manager is open.
+
+Under **Page name**, each page can have an **icon** (a symbol or emoji; Win+. opens the emoji picker), an **accent color**
+and **Hide from page navigation**. Hidden pages are skipped by previous/next, the toolbar selector, page dots, shortcuts and
+rotation, but stay editable here (choose them under **Current page**). The current page always shows in the selector.
+
+## Duplicate and create pages
+
+**Create a page > Start from** offers an empty page (toolbar and one empty panel), a copy of the current page, or any page of a
+saved or starter profile. **Duplicate current page** inserts a copy right after the current page and opens it. Copied pages
+keep the layout, widget settings, background, intro and transition; their widgets get their own settings, so editing the copy
+does not change the original. Extension widgets that allow a single copy are left out (the status line says how many).
+Cancelling the page manager removes pages created while it was open, like any other change there.
+
+**Page order** also accepts drag and drop: drag a page onto another to move it there.
+
+**Export this page...** saves the current page (layout, widget settings, shelves, background, intro and transition) to a
+file in the dashboard profile format. **Import pages...** adds the pages of such a file, or of any dashboard profile file, as
+new independent pages; your pages stay. Media files are referenced by their full path, so share images and videos separately.
+
+## More toolbar items
+
+Add these from **Toolbar settings > Toolbar items**: **Dashboard page dots** (one dot per page, the current one filled, tinted
+by the page accent color; click to switch), **First / Last dashboard page**, **Duplicate current dashboard page** and
+**Edit Mode** (toggles Edit Mode, Ctrl+E) and **Restart Playnite**. The page selector shows page icons and leaves out hidden pages. See
+[LAYOUT-EDITING.md](LAYOUT-EDITING.md) for Edit Mode itself.

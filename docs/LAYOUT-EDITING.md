@@ -1,0 +1,89 @@
+# Edit Mode and layout editing
+
+Enter Edit Mode from the dashboard's right-click menu (**Enter Edit Mode**), the toolbar's **Edit Mode** button,
+**Ctrl+E**, or the **Edit layout** button on an empty page.
+
+## The Edit Mode bar
+
+While editing, a bar at the bottom of StartPage replaces the old single exit button:
+
+- **Undo** / **Redo** (Ctrl+Z / Ctrl+Y or Ctrl+Shift+Z): every change since you entered Edit Mode, up to 100 steps.
+  This covers splitting, merging, removing, resizing, dragging, alignment, padding, panel options, the title toggle, panel
+  appearance and the settings of StartPage's own widgets, including a shelf widget's shelves. Undo rebuilds only the widgets
+  whose settings changed; the others keep running. Everything done in one visit to a widget's settings or the panel
+  properties counts as one step. Widgets from other extensions keep their settings inside that extension, so only their
+  place and panel appearance are undone.
+- **Outline**: lists every panel of the page as a tree, with its name and size. Picking one highlights it on the
+  dashboard; **Properties...**, **Lock / unlock** and **Remove panel** act on it. Useful for tiny or deeply nested panels.
+- **Clear page**: removes every widget and panel, leaving one empty panel. Undo brings them back.
+- **Sizes**: shows each panel's name, its size in pixels and its sizing mode (share, fixed, fit content, limits, locked).
+- **Quick buttons**: small buttons on the panel under the mouse to split into two columns or rows, duplicate the widget,
+  swap with the next panel, lock and remove.
+- **Snap**: the step used when dragging the dividers between panels (off, 5, 10, 20 or 50 px).
+- **Tips**: shows the Edit Mode tips again.
+- **Discard changes**: leaves Edit Mode and restores the layout as it was when you entered it.
+- **Exit Edit Mode** (or Esc): saves and leaves.
+
+The **Widget settings** window has two tabs: **Widget** (that widget's own settings) and **Appearance** (panel background, border, title, colors and spacing). Widgets without their own settings show only Appearance. It also has **Revert** (in Edit Mode), which undoes every change made since it opened.
+
+The first time you enter Edit Mode, a tips card explains the basics. **Hide** closes it until next time, **Don't show
+again** turns it off (the **Tips** button or the extension settings turn it back on).
+
+## Panel menu (right-click a panel in Edit Mode)
+
+- **Widget**: copy, cut and paste a widget with its settings (Ctrl+C / Ctrl+X / Ctrl+V on the panel under the mouse);
+  duplicate it to the right (Ctrl+D) or below; copy and paste only the panel appearance (background, border, title,
+  colors); swap with the previous or next panel; **Move to page** or **Copy to page** places it in a new panel at the end
+  of another page. Copies are independent: they get their own settings (a shelf copy gets its own shelves). Extension
+  widgets that allow a single copy cannot be copied.
+- **Panel properties...** (also at the top of the menu): one editor for the panel's **name** (shown in Edit Mode and in
+  the outline), **lock** (a locked panel cannot be moved, resized, split, merged or removed, and the dividers next to it are
+  fixed), **size** (type `40%` for a share of the space used by proportional panels, `300px` or `300` for a fixed size,
+  `2*` for a weight or `auto` to fit the widget, then Enter; or use Proportional, Fixed now, Fit content, Equal
+  row/column), **size limits** (minimum and maximum pixels), **hide on small sizes** (hide the panel while StartPage is
+  narrower or shorter than a size; **Now** uses the current size; a hidden panel stays visible in Edit Mode, dimmed and
+  marked "hidden at this size"), **padding** and **alignment**. **Revert** undoes everything changed since it opened;
+  **Close** keeps the changes as one undo step.
+- **Panel**: **Lock panel**, **Proportional size**, **Fixed at current size**, **Fit content** and **Make panels in this row
+  or column equal** as quick actions.
+- **Split into**: 2, 3 or 4 columns or rows at once, or columns/rows at 1:2, 2:1 or 1:2:1. The widget stays in the first panel.
+- The existing split, merge, alignment, padding and remove options are unchanged.
+
+## Dragging widgets
+
+Drag a widget onto another panel. A highlighted area shows what will happen:
+
+- **Middle of the panel**: swap the two widgets.
+- **Outer quarter of a side**: insert the widget in a new panel on that side. Its old panel, now empty, is removed.
+- Hold **Ctrl** while dropping to copy instead of move (a copy dropped in the middle needs an empty panel).
+
+The swap no longer happens while you are still dragging, so moving across other panels does not shuffle them.
+
+## Page layout
+
+**Manage dashboard pages > Page layout** sets the space between panels on that page (0 to 40 px, default 5). Dividers stay at
+least 5 px wide in Edit Mode so they can still be dragged.
+
+## Extension settings
+
+**General > Edit Mode** has the tips, sizes and quick-button switches, the divider snap step and the **Edit Mode color**
+used for panel outlines, the highlighted panel and drop targets. **General > Dashboard** has **Show a hint card on empty
+pages**: an empty page shows a card with **Edit layout**, **Dashboard profiles...** and **Manage pages...**.
+
+Panel names, locks, sizes, limits, responsive rules and the panel gap are saved with the page and travel with dashboard profiles.
+Layouts saved before these options load unchanged.
+
+## Keyboard shortcuts
+
+**General > Pages and navigation** in the extension settings lists every shortcut. Click a box and press the keys
+(Backspace clears it); **Reset shortcuts** restores the defaults. Defaults: Ctrl+PageUp/PageDown previous/next page,
+Ctrl+Home/End first/last page, Ctrl+1 to Ctrl+9 the page at that position (the modifier can be Ctrl, Alt, Ctrl+Shift,
+Ctrl+Alt, none or off), Ctrl+E Edit Mode, and in Edit Mode Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+C/X/V copy, cut
+or paste and Ctrl+D duplicate the widget under the mouse. A key used twice is reported in red.
+
+## Restart Playnite
+
+Add **Restart Playnite** from **Toolbar settings > Toolbar items**. It saves the dashboard and restarts Playnite the way
+Playnite does after changing a setting that needs a restart (library and settings are saved first). It asks first unless
+**General > Dashboard > Ask before the toolbar's Restart Playnite button restarts Playnite** is off, and always asks while a
+game is running.
