@@ -85,25 +85,24 @@
   </StackPanel></Expander>
   <Expander Header="Individual section appearance" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"><StackPanel Margin="8,6,0,8">
    <controls:SettingsHint Text="Enable an override to style a section independently. Uncheck it to return to the shared appearance. Custom layout positions replace automatic spacing." Margin="0,0,0,6"/>
-   <ItemsControl ItemsSource="{Binding SectionLayouts}"><ItemsControl.ItemTemplate><DataTemplate>
-    <Expander Header="{Binding Name}" Foreground="{DynamicResource TextBrush}" Margin="0,4"><StackPanel Margin="8,6,0,8">
-     <CheckBox Content="Override shared section appearance" IsChecked="{Binding OverrideAppearance}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
-     <local:SectionAppearanceSettingsView DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
-    </StackPanel></Expander>
-   </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+   <!-- Pick a section, then edit only that one (both section pickers follow the same selection). -->
+   <controls:SettingsField Label="Section"><ComboBox x:Name="SectionAppearancePicker" ItemsSource="{Binding SectionLayouts}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="True"/></controls:SettingsField>
+   <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionAppearancePicker}" Margin="0,6,0,0">
+    <CheckBox Content="Override shared section appearance" IsChecked="{Binding OverrideAppearance}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
+    <local:SectionAppearanceSettingsView DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
+   </StackPanel>
   </StackPanel></Expander>
   <Expander Header="Section layout" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"><StackPanel Margin="8,6,0,8">
    <CheckBox Content="Use custom section layout" IsChecked="{Binding UseCustomSectionLayout}"/>
    <controls:SettingsHint Text="Press Edit sections on widget to close Appearance and show the section handles. Drag anywhere inside a section, including its text, to move it. Use corner grips to resize. Press Done sections, Escape, or exit dashboard Edit Mode to lock the layout. Positions are relative to this widget; exact values can also be entered below." Margin="0,6,0,8"/>
    <Button Content="Edit sections on widget" Click="BeginSectionEditing_Click" IsEnabled="{Binding UseCustomSectionLayout}" Margin="0,0,0,8"/>
-   <ItemsControl ItemsSource="{Binding SectionLayouts}" IsEnabled="{Binding UseCustomSectionLayout}"><ItemsControl.ItemTemplate><DataTemplate>
-    <Expander Header="{Binding Name}" Foreground="{DynamicResource TextBrush}" Margin="0,4"><StackPanel Margin="8,6,0,8">
+   <controls:SettingsField Label="Section" IsEnabled="{Binding UseCustomSectionLayout}"><ComboBox x:Name="SectionLayoutPicker" ItemsSource="{Binding SectionLayouts}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="True"/></controls:SettingsField>
+   <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionLayoutPicker}" IsEnabled="{Binding DataContext.UseCustomSectionLayout, ElementName=SectionLayoutPicker}" Margin="0,6,0,0">
      <controls:SettingsColumns><controls:SettingsField Label="Horizontal position"><numeric:DoubleBox Value="{Binding X}" MinValue="0" MaxValue="5000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsField Label="Vertical position"><numeric:DoubleBox Value="{Binding Y}" MinValue="0" MaxValue="5000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsField Label="Width"><numeric:DoubleBox Value="{Binding Width}" MinValue="120" MaxValue="1400" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsField Label="Height"><numeric:DoubleBox Value="{Binding Height}" MinValue="48" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
-    </StackPanel></Expander>
-   </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+   </StackPanel>
    <Button Content="Reset section layout" Click="ResetSectionLayout_Click" Margin="0,8,0,0"/>
   </StackPanel></Expander>
 <Expander Header="Text formatting" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6,0,8"><controls:TextSettingsSelector x:Name="TextEditor">

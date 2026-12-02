@@ -6,6 +6,7 @@
  xmlns:settings="clr-namespace:LandingPage.Settings"
  xmlns:numeric="http://gu.se/NumericInput">
  <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="ToolbarDetailsVisibility"/>
   <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
   <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
@@ -31,7 +32,7 @@
     <controls:SettingsField Label="Group">
      <ComboBox x:Name="ItemGroupSelector" ItemsSource="{Binding Groups}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="False"
                SelectedItem="{Binding SelectedGroup, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}, Mode=TwoWay}"/>
-     <controls:SettingsHint Text="Showing items from this group. New items are added here; the arrows reorder items within this group."/>
+     <controls:SettingsHint Text="Showing items from this group. New items are added here; the arrows reorder items within this group, and &#x22EF; shows an item's group, custom label and open mode."/>
     </controls:SettingsField>
     <controls:SettingsField Label="Add an item">
      <Grid>
@@ -44,9 +45,18 @@
     <ItemsControl x:Name="GroupItemsList" ItemsSource="{Binding ItemsView, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}}">
      <ItemsControl.ItemTemplate>
       <DataTemplate>
-       <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+       <!-- One compact row per item: the item, reorder/remove, and a toggle for its group, label and open mode. -->
+       <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="0,0,0,1" Padding="0,4">
         <StackPanel>
-         <ComboBox ItemsSource="{Binding AvailableOptions, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}}" SelectedValue="{Binding Id, Mode=OneWay}" SelectionChanged="EntrySelectionChanged" SelectedValuePath="Id" ItemTemplate="{StaticResource ToolbarOptionTemplate}" MaxDropDownHeight="320"/>
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableOptions, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}}" SelectedValue="{Binding Id, Mode=OneWay}" SelectionChanged="EntrySelectionChanged" SelectedValuePath="Id" ItemTemplate="{StaticResource ToolbarOptionTemplate}" MaxDropDownHeight="320"/>
+          <Button Grid.Column="1" Content="&#x2191;" ToolTip="Move earlier" Click="MoveEarlier_Click" Style="{StaticResource RowButton}" Margin="6,0,0,0"/>
+          <Button Grid.Column="2" Content="&#x2193;" ToolTip="Move later" Click="MoveLater_Click" Style="{StaticResource RowButton}" Margin="4,0,0,0"/>
+          <ToggleButton x:Name="ItemDetailsToggle" Grid.Column="3" Content="&#x22EF;" ToolTip="Group, custom label and how an extension opens" Margin="4,0,0,0" Padding="8,2" Foreground="{DynamicResource TextBrush}"/>
+          <Button Grid.Column="4" Content="&#x2715;" ToolTip="Remove this item" Click="RemoveItem_Click" Style="{StaticResource RowButton}" Margin="4,0,0,0"/>
+         </Grid>
+         <StackPanel Margin="12,4,0,2" Visibility="{Binding IsChecked, ElementName=ItemDetailsToggle, Converter={StaticResource ToolbarDetailsVisibility}}">
          <controls:SettingsColumns>
           <controls:SettingsField Label="Group">
            <ComboBox ItemsSource="{Binding DataContext.Groups, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}}" SelectedValue="{Binding GroupId, Mode=OneWay}" SelectionChanged="EntryGroupSelectionChanged" SelectedValuePath="Id" DisplayMemberPath="Name"/>
@@ -64,11 +74,7 @@
          <controls:SettingsField Label="Custom label (blank = default)">
           <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
          </controls:SettingsField>
-         <WrapPanel Margin="0,6,0,0">
-          <Button Content="&#x2191;" ToolTip="Move earlier" Click="MoveEarlier_Click" Style="{StaticResource RowButton}"/>
-          <Button Content="&#x2193;" ToolTip="Move later" Click="MoveLater_Click" Style="{StaticResource RowButton}"/>
-          <Button Content="Remove" Click="RemoveItem_Click" Style="{StaticResource RowButton}"/>
-         </WrapPanel>
+         </StackPanel>
         </StackPanel>
        </Border>
       </DataTemplate>

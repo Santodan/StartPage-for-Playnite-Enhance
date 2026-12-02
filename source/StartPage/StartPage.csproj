@@ -167,6 +167,7 @@
     <Compile Include="Converters\ObjectToGroupHeaderConverter.cs" />
     <Compile Include="Converters\OneMinusConverter.cs" />
     <Compile Include="Converters\LockGlyphConverter.cs" />
+    <Compile Include="Converters\EnumDisplayConverter.cs" />
     <Compile Include="Converters\ThicknessToDoubleConverter.cs" />
     <Compile Include="Converters\UriToBitmapImageConverter.cs" />
     <Compile Include="Converters\VisibilityInverter.cs" />

@@ -47,11 +47,43 @@ namespace LandingPage.Views
             Dispatcher.BeginInvoke(new Action(() => Done?.Invoke(this,new RoutedEventArgs())),System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
+        // Opens the Widget tab when the widget has its own settings, otherwise the Appearance tab (the only one shown).
         private void SetDefaultExpansion()
         {
-            Dispatcher.BeginInvoke(new Action(() => {
-                GeneralAppearanceSection.IsExpanded = !SettingsSections.Children.OfType<Expander>().Any(section => section != GeneralAppearanceSection && section.Visibility == Visibility.Visible);
-            }),System.Windows.Threading.DispatcherPriority.Loaded);
+            ChooseDefaultTab();
+            // Again once style triggers and provider settings have settled.
+            Dispatcher.BeginInvoke(new Action(ChooseDefaultTab),System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        private void ChooseDefaultTab()
+        {
+            var hasWidgetSettings = HasWidgetSettings;
+            WidgetTabButton.Visibility = hasWidgetSettings ? Visibility.Visible : Visibility.Collapsed;
+            GeneralAppearanceSection.IsExpanded = !hasWidgetSettings;
+            SyncTabs();
+        }
+
+        internal bool HasWidgetSettings => WidgetPage.Children.OfType<Expander>().Any(section => section.Visibility == Visibility.Visible);
+
+        // Shows the page for the checked tab; the Appearance tab is the expanded state of GeneralAppearanceSection.
+        private void SyncTabs()
+        {
+            var appearance = GeneralAppearanceSection.IsExpanded;
+            WidgetPage.Visibility = appearance ? Visibility.Collapsed : Visibility.Visible;
+            if (AppearanceTabButton.IsChecked != appearance) AppearanceTabButton.IsChecked = appearance;
+            if (WidgetTabButton.IsChecked != !appearance) WidgetTabButton.IsChecked = !appearance;
+        }
+
+        private void EditorTab_Checked(object sender, RoutedEventArgs e)
+        {
+            var appearance = sender == AppearanceTabButton;
+            if (GeneralAppearanceSection.IsExpanded != appearance) GeneralAppearanceSection.IsExpanded = appearance;
+            SyncTabs();
+        }
+
+        private void GeneralAppearance_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource == GeneralAppearanceSection) SyncTabs();
         }
         public event RoutedEventHandler Done;
 

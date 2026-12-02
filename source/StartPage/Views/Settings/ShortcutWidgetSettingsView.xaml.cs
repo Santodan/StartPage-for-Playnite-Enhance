@@ -18,7 +18,7 @@ namespace LandingPage.Views.Settings
         private ShortcutEntry Entry => EntrySelector.SelectedItem as ShortcutEntry;
         public ShortcutWidgetSettingsView()
         {
-            InitializeComponent(); KindSelector.ItemsSource = Enum.GetValues(typeof(ShortcutKind)); LayoutSelector.ItemsSource = Enum.GetValues(typeof(ShortcutLayout));
+            InitializeComponent(); KindSelector.ItemsSource = Enum.GetValues(typeof(ShortcutKind)); LayoutSelector.ItemsSource = Enum.GetValues(typeof(ShortcutLayout)); KindSelector.ItemTemplate = Converters.EnumDisplayConverter.Template; LayoutSelector.ItemTemplate = Converters.EnumDisplayConverter.Template;
             DataContextChanged += (s,e) => Observe(); Loaded += (s,e) => Observe(); Unloaded += (s,e) => Detach(); UpdateFields();
         }
         private void Detach()

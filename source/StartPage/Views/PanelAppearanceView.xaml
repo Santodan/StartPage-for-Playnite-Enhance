@@ -5,8 +5,48 @@
     xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings"
     xmlns:local="clr-namespace:LandingPage.Views"
     xmlns:numeric="http://gu.se/NumericInput">
+    <UserControl.Resources>
+        <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+        <!-- Widget / Appearance page switch at the top of the widget settings window. -->
+        <Style x:Key="EditorTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Fill" CornerRadius="6,6,0,0" Background="{DynamicResource TextBrush}" Opacity="0"/>
+                            <ContentPresenter x:Name="Label" Margin="14,7" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                            <Border x:Name="Underline" Height="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource GlyphBrush}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value=".07"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Fill" Property="Opacity" Value=".12"/>
+                                <Setter TargetName="Underline" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Label" Property="TextElement.FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Margin="16,0,16,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="WidgetTabButton" Content="Widget" Style="{StaticResource EditorTab}" GroupName="PanelEditorTabs" Checked="EditorTab_Checked"
+                             ToolTip="This widget's own settings"/>
+                <RadioButton x:Name="AppearanceTabButton" Content="Appearance" Style="{StaticResource EditorTab}" GroupName="PanelEditorTabs" Checked="EditorTab_Checked"
+                             ToolTip="Panel background, border, title, colors and spacing"/>
+            </StackPanel>
+        </Border>
+        <Button DockPanel.Dock="Bottom" Content="Done" Click="Done_Click" Margin="16,8,16,8" Padding="8,4"/>
                                     <ScrollViewer  VerticalScrollBarVisibility="Auto">
                                         <StackPanel x:Name="SettingsSections" Margin="16">
+                                        <StackPanel x:Name="WidgetPage">
                                             <Expander x:Name="PanelLayoutSection" Header="Panel layout" Visibility="Collapsed" IsExpanded="False" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
                                                 <StackPanel Margin="8,6,0,8">
                                                     <TextBlock Text="Give each column its own height divider, or each row its own width divider. Then drag the divider inside that column or row. Available for aligned groups of panels." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
@@ -118,14 +158,18 @@
                                                     <Button Content="Reset clock settings" Click="ResetClock_Click" Margin="0,8,0,0"/>
                                                 </StackPanel>
                                             </Expander>
-                                            <Expander x:Name="GeneralAppearanceSection" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                        </StackPanel>
+                                        <StackPanel x:Name="AppearancePage">
+                                            <Expander x:Name="GeneralAppearanceSection" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Expanded="GeneralAppearance_Toggled" Collapsed="GeneralAppearance_Toggled">
+                                                <!-- The Appearance tab replaces this expander's header: expanded = Appearance tab shown. -->
+                                                <Expander.Template><ControlTemplate TargetType="Expander"><ContentPresenter x:Name="Body" Visibility="Collapsed"/><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Expander.Template>
                                                 <Expander.Header>
                                                     <TextBlock Text="Appearance settings" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/>
                                                 </Expander.Header>
                                                 <StackPanel Margin="0,8,0,0">
                                             <controls:SettingsColumns><CheckBox Content="Use custom appearance" IsChecked="{Binding GridNode.ViewProperties.Appearance.Enabled}"/><CheckBox Content="Show title" IsChecked="{Binding GridNode.ViewProperties.ShowLabel}"/></controls:SettingsColumns>
                                             <controls:SettingsField Label="Custom title (blank = widget name)"><TextBox Text="{Binding GridNode.ViewProperties.Appearance.Title, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-<Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6"><UniformGrid Columns="3" Margin="8,6,0,8">
+<Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6" IsExpanded="True"><UniformGrid Columns="2" Margin="8,6,0,8">
     <controls:PopupColorPicker Label="Background" SelectedColor="{Binding GridNode.ViewProperties.Appearance.Background, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
     <controls:PopupColorPicker Label="Border" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
     <controls:PopupColorPicker Label="Title" SelectedColor="{Binding GridNode.ViewProperties.Appearance.TitleColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
@@ -140,8 +184,9 @@
                                             <CheckBox Content="Shadow" IsChecked="{Binding GridNode.ViewProperties.Appearance.Shadow}" Margin="0,8,0,0"/>
                                                 </StackPanel>
                                             </Expander>
-                                            <Button Content="Done" Click="Done_Click" Margin="0,12,0,0" Padding="8,4"/>
-                                            <Button Content="Reset appearance to theme defaults" Click="ResetAppearance_Click" Margin="0,8,0,0"/>
+                                            <Button Content="Reset appearance to theme defaults" Click="ResetAppearance_Click" Margin="0,4,0,0"/>
+                                        </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
+    </DockPanel>
 </UserControl>

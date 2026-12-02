@@ -4,6 +4,8 @@
  xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:numeric="http://gu.se/NumericInput">
  <UserControl.Resources>
+        <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
   <Style x:Key="PatternErrorTextStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
    <Setter Property="TextWrapping" Value="Wrap"/>
    <Setter Property="Visibility" Value="Collapsed"/>

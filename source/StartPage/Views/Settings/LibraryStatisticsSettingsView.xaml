@@ -22,7 +22,7 @@
    <CollectionViewSource x:Key="AdditionalCounterGroups" Source="{Binding AdditionalCounters}"><CollectionViewSource.GroupDescriptions><PropertyGroupDescription PropertyName="Section"/></CollectionViewSource.GroupDescriptions></CollectionViewSource>
    <Style x:Key="CustomValueSizeStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding ValueSizePreset}" Value="{x:Static settings:StatisticsTextSize.Custom}"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style>
    <Style x:Key="CustomLabelSizeStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding LabelSizePreset}" Value="{x:Static settings:StatisticsTextSize.Custom}"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style>
-   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0"/></DataTemplate></Setter.Value></Setter></Style>
+   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0"/></DataTemplate></Setter.Value></Setter></Style>
    <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,3"/></Style></StackPanel.Resources>
   <Expander x:Name="CounterGridOptions" Header="Counter grid" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4">
    <CheckBox Content="Place counters in a grid" IsChecked="{Binding UseCounterGrid}"/>
@@ -62,7 +62,7 @@
   <StackPanel x:Name="MultiChartOptions" Margin="0,4">
    <Button Content="Edit charts on widget" Click="EditCharts_Click" Margin="0,0,0,8"/>
    <TextBlock Text="Chart columns"/><numeric:IntBox Value="{Binding ChartColumns,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="2147483647" Style="{StaticResource {x:Type TextBox}}"/>
-   <ListBox x:Name="ExtraChartList" DisplayMemberPath="ChartName" MinHeight="70" MaxHeight="180" SelectionChanged="ExtraChart_SelectionChanged"/>
+   <ListBox x:Name="ExtraChartList" DisplayMemberPath="ChartName" Foreground="{DynamicResource TextBrush}" MinHeight="70" MaxHeight="180" SelectionChanged="ExtraChart_SelectionChanged"/>
    <WrapPanel Margin="0,6,0,2"><Button Margin="0,0,8,8" Padding="10,5" MinHeight="30" Content="Add chart" Click="AddChart_Click"/><Button Margin="0,0,8,8" Padding="10,5" MinHeight="30" Content="Duplicate" Click="DuplicateChart_Click"/><Button Margin="0,0,8,8" Padding="10,5" MinHeight="30" x:Name="RemoveChartButton" Content="Remove" Click="RemoveChart_Click"/><Button Margin="0,0,8,8" Padding="10,5" MinHeight="30" x:Name="MoveChartUpButton" Content="Move up" Click="MoveChartUp_Click"/><Button Margin="0,0,8,8" Padding="10,5" MinHeight="30" x:Name="MoveChartDownButton" Content="Move down" Click="MoveChartDown_Click"/></WrapPanel>
    <ContentControl x:Name="ExtraChartEditor"/>
   </StackPanel>
