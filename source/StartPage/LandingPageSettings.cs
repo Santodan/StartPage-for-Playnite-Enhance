@@ -289,6 +289,56 @@ namespace LandingPage
         private bool downScaleCovers = true;
         public bool DownScaleCovers { get => downScaleCovers; set => SetValue(ref downScaleCovers, value); }
 
+        // Step 25.1: page navigation and Edit Mode preferences. Defaults keep older configs behaving as before.
+        private bool confirmPlayniteRestart = true;
+        // The toolbar's Restart Playnite button asks first (it always asks while a game is running).
+        public bool ConfirmPlayniteRestart { get => confirmPlayniteRestart; set => SetValue(ref confirmPlayniteRestart, value); }
+        private bool pageNavigationWrapAround = false;
+        public bool PageNavigationWrapAround { get => pageNavigationWrapAround; set => SetValue(ref pageNavigationWrapAround, value); }
+        private bool enablePageKeyboardShortcuts = true;
+        // Ctrl+PageUp/PageDown, Ctrl+1..9, Ctrl+E (Edit Mode), Ctrl+Z/Ctrl+Y in Edit Mode.
+        public bool EnablePageKeyboardShortcuts { get => enablePageKeyboardShortcuts; set => SetValue(ref enablePageKeyboardShortcuts, value); }
+        private Settings.ShortcutSettings shortcuts = new Settings.ShortcutSettings();
+        // Gestures for the dashboard keyboard shortcuts (rebindable in the extension settings).
+        public Settings.ShortcutSettings Shortcuts { get => shortcuts; set => SetValue(ref shortcuts, value ?? new Settings.ShortcutSettings()); }
+        private bool enableSwipePageNavigation = true;
+        // Touch swipes and touchpad sideways scrolling switch pages (sideways scrolling over a shelf scrolls the shelf).
+        public bool EnableSwipePageNavigation { get => enableSwipePageNavigation; set => SetValue(ref enableSwipePageNavigation, value); }
+        private bool enableMouseButtonPageNavigation = true;
+        // Mouse back/forward buttons switch pages; the wheel over the toolbar page selector too.
+        public bool EnableMouseButtonPageNavigation { get => enableMouseButtonPageNavigation; set => SetValue(ref enableMouseButtonPageNavigation, value); }
+        private Guid? startupPageId = null;
+        // Page StartPage opens on when Playnite starts; null = the last page used.
+        public Guid? StartupPageId { get => startupPageId; set => SetValue(ref startupPageId, value == Guid.Empty ? null : value); }
+        private System.Collections.ObjectModel.ObservableCollection<Settings.StartupPageRule> startupPageRules = new System.Collections.ObjectModel.ObservableCollection<Settings.StartupPageRule>();
+        // Time-of-day start pages; the first matching rule wins over StartupPageId.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.ObjectModel.ObservableCollection<Settings.StartupPageRule> StartupPageRules { get => startupPageRules; set => SetValue(ref startupPageRules, value ?? new System.Collections.ObjectModel.ObservableCollection<Settings.StartupPageRule>()); }
+        private bool switchByScheduleWhileRunning = false;
+        // When a time rule starts while Playnite runs, switch to its page.
+        public bool SwitchByScheduleWhileRunning { get => switchByScheduleWhileRunning; set => SetValue(ref switchByScheduleWhileRunning, value); }
+        private bool autoRotatePages = false;
+        public bool AutoRotatePages { get => autoRotatePages; set => SetValue(ref autoRotatePages, value); }
+        private int autoRotateSeconds = 30;
+        public int AutoRotateSeconds { get => autoRotateSeconds; set => SetValue(ref autoRotateSeconds, Math.Max(3, Math.Min(3600, value))); }
+        private bool autoRotatePauseOnHover = true;
+        public bool AutoRotatePauseOnHover { get => autoRotatePauseOnHover; set => SetValue(ref autoRotatePauseOnHover, value); }
+        private bool editModeShowPanelSizes = true;
+        public bool EditModeShowPanelSizes { get => editModeShowPanelSizes; set => SetValue(ref editModeShowPanelSizes, value); }
+        private double editModeSnap = 0;
+        // Divider drag step in pixels while resizing panels (0 = free).
+        public double EditModeSnap { get => editModeSnap; set => SetValue(ref editModeSnap, Math.Max(0, Math.Min(200, value))); }
+        private bool showEditModeTips = true;
+        public bool ShowEditModeTips { get => showEditModeTips; set => SetValue(ref showEditModeTips, value); }
+        private bool showEmptyPageHint = true;
+        public bool ShowEmptyPageHint { get => showEmptyPageHint; set => SetValue(ref showEmptyPageHint, value); }
+        private bool editModeQuickButtons = true;
+        // Small split/duplicate/lock/remove buttons on a panel while the mouse is over it in Edit Mode.
+        public bool EditModeQuickButtons { get => editModeQuickButtons; set => SetValue(ref editModeQuickButtons, value); }
+        private string editModeAccentColor = "#FFFFFF";
+        // Color of panel outlines, highlights and drop targets in Edit Mode.
+        public string EditModeAccentColor { get => editModeAccentColor; set => SetValue(ref editModeAccentColor, string.IsNullOrWhiteSpace(value) ? "#FFFFFF" : value.Trim()); }
+
         private bool lockLayout = false;
         public bool LockLayout { get => lockLayout; set => SetValue(ref lockLayout, value); }
 

@@ -72,6 +72,8 @@ namespace LandingPage.ViewModels
         private Dictionary<Guid,string> draftPageNames;
         private LandingPageSettings pageEditSnapshot;
         private string pageEditBaseline;
+        private GridNode pageGapRoot;
+        private double pageGapBaseline = -1;
         public string EditedPageName
         {
             get => SelectedPage == null ? string.Empty : draftPageNames != null && draftPageNames.TryGetValue(SelectedPage.Id,out var name) ? name : SelectedPage.Name;
@@ -85,8 +87,11 @@ namespace LandingPage.ViewModels
             LandingPageExtension.logger.Info($"Dashboard page editor begin: active={SelectedPage?.Id}; pages={Pages.Count}.");
             pageEditSnapshot = DashboardProfiles.Clone(Settings.Settings);
             pageEditBaseline = Newtonsoft.Json.JsonConvert.SerializeObject(Settings.Settings);
+            pageGapRoot = RootNodeViewModel?.GridNode; pageGapBaseline = pageGapRoot?.PanelGap ?? -1;
             draftPageNames = Pages.ToDictionary(page => page.Id,page => page.Name);
             PageSelectedForOrdering = Pages.FirstOrDefault(page => page.Id == PageSelectedForOrdering?.Id) ?? SelectedPage;
+            RefreshPageStartOptions();
+            PageCreationStatus = null;
             RefreshPageDeletionCommands();
             OnPropertyChanged(nameof(EditedPageName));
         }
@@ -132,6 +137,9 @@ namespace LandingPage.ViewModels
                 return;
             }
             EndPageNameEditing(false); pageEditSnapshot = null; pageEditBaseline = null;
+            // The panel gap edits the live layout, which the snapshot below does not roll back.
+            if (pageGapRoot != null && pageGapRoot.PanelGap != pageGapBaseline) { pageGapRoot.PanelGap = pageGapBaseline; OnPropertyChanged(nameof(PageGap)); }
+            pageGapRoot = null;
             RefreshPageDeletionCommands();
             navigationSaveTimer?.Stop();
             if(!changed) return;
@@ -176,6 +184,16 @@ namespace LandingPage.ViewModels
         public ICommand MoveOrderedPageFirstCommand { get; private set; }
         public ICommand MoveOrderedPageLastCommand { get; private set; }
         private bool CanOrderPage => CanChangePages && PageSelectedForOrdering != null && Pages.Contains(PageSelectedForOrdering);
+        // Page order drag and drop in the page manager.
+        public void MovePageTo(DashboardPage page, int destination)
+        {
+            if (!CanChangePages || page == null || !Pages.Contains(page)) return;
+            destination = Math.Max(0, Math.Min(Pages.Count - 1, destination));
+            if (Pages.IndexOf(page) == destination) return;
+            Pages.Move(Pages.IndexOf(page), destination);
+            PageSelectedForOrdering = page;
+            SaveCurrentPage();
+        }
         private void MoveOrderedPage(int destination)
         {
             if (!CanOrderPage || destination < 0 || destination >= Pages.Count) return;
@@ -233,6 +251,7 @@ namespace LandingPage.ViewModels
 
         private void InitializePages()
         {
+            ApplyStartupPage(Settings.Settings);
             selectedPage = DashboardPages.Ensure(Settings.Settings);
             InitializeProfiles();
             selectedPage.Layout = RootNodeViewModel.GridNode;
@@ -252,23 +271,15 @@ namespace LandingPage.ViewModels
             };
             WatchPageInputs();
             Settings.PropertyChanged += PageSettingsReplaced;
-            PreviousPageCommand = new RelayCommand(async () =>
-            {
-                var index = Pages.IndexOf(SelectedPage);
-                if (CanChangePages && index > 0) await SwitchPageAsync(Pages[index - 1]);
-            }, () => CanChangePages && Pages.IndexOf(SelectedPage) > 0);
-            NextPageCommand = new RelayCommand(async () =>
-            {
-                var index = Pages.IndexOf(SelectedPage);
-                if (CanChangePages && index < Pages.Count - 1) await SwitchPageAsync(Pages[index + 1]);
-            }, () => CanChangePages && Pages.IndexOf(SelectedPage) < Pages.Count - 1);
+            // Previous/next skip pages hidden from navigation and wrap around when that option is on.
+            PreviousPageCommand = new RelayCommand(async () => await NavigateAsync(-1), () => CanNavigate(-1));
+            NextPageCommand = new RelayCommand(async () => await NavigateAsync(1), () => CanNavigate(1));
             AddPageCommand = new RelayCommand(async () =>
             {
                 if (!CanChangePages) return;
                 CaptureCurrentPage();
-                var page = DashboardPages.Add(Settings.Settings, NewPageName);
+                var page = CreatePageFromStart(NewPageName);
                 LandingPageExtension.logger.Info($"Dashboard page created: id={page.Id}; panels={page.Layout.Children.Count}; widgets={string.Join(",", page.Layout.Enumerate().Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.ViewId))}; editorPending={pageEditSnapshot != null}.");
-                page.Background = SelectedPage.Background.Copy();
                 await SwitchPageAsync(page);
             }, () => CanChangePages);
             QuickAddPageCommand = new PageDeletionCommand(async () =>
@@ -446,8 +457,9 @@ namespace LandingPage.ViewModels
             }
         }
 
-        public async Task SwitchPageAsync(DashboardPage page)
+        public async Task SwitchPageAsync(DashboardPage page, bool? forward = null)
         {
+            ResetRotation();
             if (page == null || page == SelectedPage || !Pages.Contains(page) || !CanChangePages)
             { OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage)); return; }
             navigationSaveTimer?.Stop();
@@ -460,7 +472,7 @@ namespace LandingPage.ViewModels
             long backgroundMilliseconds = 0;
             try
             {
-                PageTransitionStarting?.Invoke(this, new DashboardTransitionEventArgs { Forward = Pages.IndexOf(page) > Pages.IndexOf(previous), Destination = page });
+                PageTransitionStarting?.Invoke(this, new DashboardTransitionEventArgs { Forward = forward ?? Pages.IndexOf(page) > Pages.IndexOf(previous), Destination = page });
                 // Capture the outgoing projection before installing the next background.
                 // Neither widget shutdown nor settings serialization should hold the old
                 // page's artwork on screen while the destination is loading.
@@ -552,7 +564,7 @@ namespace LandingPage.ViewModels
         {
             OnPropertyChanged(nameof(PageDeletionSummary));
             RefreshPageDeletionCommands();
-            CommandManager.InvalidateRequerySuggested();
+            RefreshNavigation();
         }
         private void PageInputChanged(object sender, PropertyChangedEventArgs args)
         {
@@ -579,6 +591,8 @@ namespace LandingPage.ViewModels
             OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
             SelectedProfile = Profiles.FirstOrDefault(profile => profile.Id == SelectedProfile?.Id) ?? Profiles.FirstOrDefault();
             OnPropertyChanged(nameof(Profiles));
+            RefreshNavigation();
+            OnPropertyChanged(nameof(PageGap));
         }
     }
 }

@@ -88,6 +88,7 @@ namespace LandingPage.ViewModels
             this.rootNodeViewModel = root;
             this.backgroundViewModel = backgroundViewModel;
             InitializePages();
+            InitializeEditing();
 
             clock = new DispatcherTimer(
                 TimeSpan.FromSeconds(60 - (DateTime.Now.TimeOfDay.TotalSeconds % 60) + 0.01),
@@ -137,6 +138,7 @@ namespace LandingPage.ViewModels
                 GridNode.Minimize(RootNodeViewModel.GridNode, null);
                 CaptureCurrentPage();
                 landingPage.SavePluginSettings(settings.Settings);
+                RefreshEmptyPage();
                 GC.Collect();
             });
 

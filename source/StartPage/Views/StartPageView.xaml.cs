@@ -45,6 +45,7 @@ namespace LandingPage.Views
             DataContextChanged += (sender, args) => WatchPageModel(true);
             HookStartupIntro();
             HookStartupAnimation();
+            HookEditing();
         }
 
         private Window insetWindow;
@@ -423,6 +424,8 @@ namespace LandingPage.Views
         internal void ShowAppearance(ViewModels.Layout.GridNodeViewModel model)
         {
             appearancePreviousFocus = Keyboard.FocusedElement;
+            if (PanelPropertiesOverlay.Visibility == Visibility.Visible) ClosePanelProperties();
+            BeginEditorSession();
             AppearanceEditor.DataContext = model;
             AppearanceOverlay.Visibility = Visibility.Visible;
             AppearanceOverlay.Focus();
@@ -448,9 +451,11 @@ namespace LandingPage.Views
         private void CloseAppearance()
         {
             // Move focus first so the last edited color/text field commits its binding.
+            var wasOpen = AppearanceOverlay.Visibility == Visibility.Visible;
             AppearanceOverlay.Focus();
             AppearanceOverlay.Visibility = Visibility.Collapsed;
             AppearanceEditor.DataContext = null;
+            if (wasOpen) EndEditorSession();
             if (appearancePreviousFocus != null) Keyboard.Focus(appearancePreviousFocus);
             appearancePreviousFocus = null;
         }

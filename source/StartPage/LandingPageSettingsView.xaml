@@ -18,6 +18,8 @@
              MaxHeight="{Binding RelativeSource={RelativeSource AncestorType=Panel, Mode=FindAncestor}, Path=ActualHeight, FallbackValue={x:Static system:Double.PositiveInfinity}}"
              >
     <UserControl.Resources>
+        <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
         <conv:LogConverter x:Key="LogConverter"/>
         <!-- Section headings and spacing shared by every tab. -->
         <Style x:Key="SectionHeader" TargetType="TextBlock">
@@ -42,10 +44,96 @@
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
             <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
         </Style>
+        <!-- Left navigation column (like PlayniteAchievements): pages under group captions; below NarrowWidth the pages
+             wrap in a row above the content instead (code-behind sets Tag="Narrow"). -->
+        <Style x:Key="SettingsNavigation" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="NavColumn" Width="210"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition x:Name="NavRow" Height="0"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border x:Name="NavBorder" Grid.Row="1" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="0,0,0,6">
+                                <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <WrapPanel x:Name="NavPanel" IsItemsHost="True" Orientation="Vertical" ItemWidth="209" KeyboardNavigation.TabIndex="1"/>
+                                </ScrollViewer>
+                            </Border>
+                            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" Grid.Column="1" ContentSource="SelectedContent" Margin="4,0,0,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="Narrow">
+                                <Setter TargetName="NavColumn" Property="Width" Value="0"/>
+                                <Setter TargetName="NavRow" Property="Height" Value="Auto"/>
+                                <Setter TargetName="NavBorder" Property="Grid.Row" Value="0"/>
+                                <Setter TargetName="NavBorder" Property="Grid.ColumnSpan" Value="2"/>
+                                <Setter TargetName="NavBorder" Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter TargetName="NavPanel" Property="Orientation" Value="Horizontal"/>
+                                <Setter TargetName="NavPanel" Property="ItemWidth" Value="{x:Static system:Double.NaN}"/>
+                                <Setter TargetName="NavScroll" Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                                <Setter TargetName="PART_SelectedContentHost" Property="Grid.Column" Value="0"/>
+                                <Setter TargetName="PART_SelectedContentHost" Property="Grid.ColumnSpan" Value="2"/>
+                                <Setter TargetName="PART_SelectedContentHost" Property="Margin" Value="0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsNavigationItem" TargetType="TabItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <StackPanel>
+                            <TextBlock x:Name="GroupCaption" Text="{TemplateBinding Tag}" FontSize="11" FontWeight="SemiBold" Opacity=".6" Margin="14,12,8,3"
+                                       Foreground="{DynamicResource TextBrush}" IsHitTestVisible="False"/>
+                            <Grid x:Name="ItemRoot" Margin="6,1" Background="Transparent" Cursor="Hand">
+                                <Border x:Name="Highlight" CornerRadius="4" Background="{DynamicResource TextBrush}" Opacity="0"/>
+                                <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Margin="0,6" CornerRadius="1.5" Background="{DynamicResource GlyphBrush}" Visibility="Collapsed"/>
+                                <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" Margin="12,7,10,7" TextElement.Foreground="{DynamicResource TextBrush}" RecognizesAccessKey="True"/>
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="GroupCaption" Property="Visibility" Value="Collapsed"/></Trigger>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Narrow">
+                                <Setter TargetName="GroupCaption" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="ItemRoot" Property="Margin" Value="2"/>
+                                <Setter TargetName="HeaderPresenter" Property="Margin" Value="10,5"/>
+                            </DataTrigger>
+                            <Trigger SourceName="ItemRoot" Property="IsMouseOver" Value="True"><Setter TargetName="Highlight" Property="Opacity" Value=".07"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Highlight" Property="Opacity" Value=".1"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Highlight" Property="Opacity" Value=".13"/>
+                                <Setter TargetName="Accent" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
-    <TabControl x:Name="SettingsTabs">
-        <!-- General: startup, dashboard behaviour, notifications, library integration and achievements. -->
-        <TabItem x:Name="GeneralTab" Header="General">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="8,6,8,6">
+            <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="2,0,8,0" Foreground="{DynamicResource TextBrush}" Opacity=".7"/>
+            <TextBlock x:Name="SearchStatus" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource TextBrush}" Opacity=".8"/>
+            <Grid MaxWidth="320" MinWidth="200" HorizontalAlignment="Left">
+                <TextBox x:Name="SettingsSearch" TextChanged="SettingsSearch_TextChanged"
+                         ToolTip="Search the settings: pages without a match are hidden. Esc clears the search." PreviewKeyDown="SettingsSearch_PreviewKeyDown"/>
+                <TextBlock Text="Search settings" IsHitTestVisible="False" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Opacity=".5">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SettingsSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+    <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsNavigation}" ItemContainerStyle="{StaticResource SettingsNavigationItem}" SelectionChanged="SettingsTabs_SelectionChanged">
+        <!-- General: startup, notifications, library integration and achievements. -->
+        <TabItem x:Name="GeneralTab" Header="General" Tag="Behaviour">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="GeneralSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <TextBlock Text="Startup" Style="{StaticResource FirstSectionHeader}"/>
@@ -58,8 +146,32 @@
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Keep Playnite's window size when the screen changes" IsChecked="{Binding Settings.PreserveWindowedStartupSize}"/>
                     <controls:SettingsHint Text="When something stretches the normal (not maximized) Playnite window to the full monitor on its own, for example another extension reacting to a monitor waking up or reconnecting, the last size you chose (by resizing or with the toolbar window size button) is put back. Maximize and manual resizing are left alone. Startup intros are in the Startup intro tab."/>
 
-                    <TextBlock Text="Dashboard" Style="{StaticResource SectionHeader}"/>
+
+                    <TextBlock Text="Notifications" Style="{StaticResource SectionHeader}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableNotifications}" IsChecked="{Binding Settings.EnableNotifications}"/>
+                    <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_MinimizeNotification}" IsChecked="{Binding Settings.MinimizeNotificationsOnLaunch}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
+                    <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_ShowNotificationButtons}" IsChecked="{Binding Settings.ShowNotificationButtons}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
+
+
+                    <TextBlock Text="Library and achievements" Style="{StaticResource SectionHeader}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
+                    <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">
+                        <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:AchievementsProvider}}}" SelectedValue="{Binding Settings.SelectedAchievementsProvider}"/>
+                    </controls:SettingsField>
+                    <controls:SettingsHint Text="Used by every StartPage achievement widget. Display options and limits for each achievement widget are in that widget's settings gear on the dashboard."/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Dashboard behaviour: layout lock, empty pages, restart button, fixed height, progress bar. -->
+        <TabItem x:Name="DashboardTab" Header="Dashboard">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="DashboardSettings" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock Text="Layout and behaviour" Style="{StaticResource FirstSectionHeader}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_LockLayout}" IsChecked="{Binding Settings.LockLayout}"/>
+                    <CheckBox x:Name="ConfirmRestartToggle" Style="{StaticResource SettingCheck}" Content="Ask before the toolbar's Restart Playnite button restarts Playnite" IsChecked="{Binding Settings.ConfirmPlayniteRestart}"
+                              ToolTip="It always asks while a game is running."/>
+                    <CheckBox x:Name="EmptyPageHintToggle" Style="{StaticResource SettingCheck}" Content="Show a hint card on empty pages" IsChecked="{Binding Settings.ShowEmptyPageHint}"/>
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <CheckBox Style="{StaticResource SettingCheck}" Margin="0" VerticalAlignment="Center" Content="{DynamicResource LOC_SPG_FixGridHeight}" IsChecked="{Binding Settings.FixGridSize}"/>
@@ -73,22 +185,92 @@
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_ShowGlobalProgressBar}" IsChecked="{Binding Settings.EnableGlobalProgressBar}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
                     <controls:SettingsHint Text="Options marked (Unsupported) rely on Playnite internals that are not part of its extension API and may stop working with some themes or Playnite versions."/>
 
-                    <TextBlock Text="Notifications" Style="{StaticResource SectionHeader}"/>
-                    <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableNotifications}" IsChecked="{Binding Settings.EnableNotifications}"/>
-                    <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_MinimizeNotification}" IsChecked="{Binding Settings.MinimizeNotificationsOnLaunch}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
-                    <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_ShowNotificationButtons}" IsChecked="{Binding Settings.ShowNotificationButtons}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
-
-                    <TextBlock Text="Library and achievements" Style="{StaticResource SectionHeader}"/>
-                    <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
-                    <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">
-                        <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:AchievementsProvider}}}" SelectedValue="{Binding Settings.SelectedAchievementsProvider}"/>
-                    </controls:SettingsField>
-                    <controls:SettingsHint Text="Used by every StartPage achievement widget. Display options and limits for each achievement widget are in that widget's settings gear on the dashboard."/>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
+
+        <!-- Page navigation: wrap-around, mouse, swipe and touchpad, automatic page switching. -->
+        <TabItem x:Name="NavigationTab" Header="Pages and navigation">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="NavigationSettings" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock Text="Switching pages" Style="{StaticResource FirstSectionHeader}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Wrap around (after the last page comes the first)" IsChecked="{Binding Settings.PageNavigationWrapAround}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Mouse back/forward buttons and the wheel over the toolbar page selector switch pages" IsChecked="{Binding Settings.EnableMouseButtonPageNavigation}"/>
+                    <CheckBox x:Name="SwipeToggle" Style="{StaticResource SettingCheck}" Content="Swipe (touch screen) and scroll sideways (touchpad) to switch pages" IsChecked="{Binding Settings.EnableSwipePageNavigation}"
+                              ToolTip="Swiping or scrolling sideways over a shelf scrolls the shelf instead."/>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <CheckBox Style="{StaticResource SettingCheck}" Margin="0" VerticalAlignment="Center" Content="Switch pages automatically every" IsChecked="{Binding Settings.AutoRotatePages}"/>
+                        <numeric:IntBox Grid.Column="1" Margin="8,0,0,0" Width="70" VerticalAlignment="Center" Value="{Binding Settings.AutoRotateSeconds, UpdateSourceTrigger=Default}"
+                                MinValue="3" MaxValue="3600" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}" TextAlignment="Center" IsEnabled="{Binding Settings.AutoRotatePages}"/>
+                        <TextBlock Grid.Column="2" Text="seconds" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <CheckBox Style="{StaticResource SubCheck}" Content="Pause while the mouse is over the dashboard" IsChecked="{Binding Settings.AutoRotatePauseOnHover}" IsEnabled="{Binding Settings.AutoRotatePages, Mode=OneWay}"/>
+                    <controls:SettingsHint Text="Pages hidden from navigation are skipped, and rotation pauses in Edit Mode. The start page, page icons and hiding pages are in Manage dashboard pages."/>
+
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Rebindable dashboard keyboard shortcuts. -->
+        <TabItem x:Name="ShortcutsTab" Header="Keyboard shortcuts">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="ShortcutSettingsPanel" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock Text="Keyboard shortcuts" Style="{StaticResource FirstSectionHeader}"/>
+                    <CheckBox x:Name="PageShortcutsToggle" Style="{StaticResource SettingCheck}" Content="Keyboard shortcuts" IsChecked="{Binding Settings.EnablePageKeyboardShortcuts}"/>
+                    <Grid x:Name="ShortcutGrid" Margin="24,6,0,0" MaxWidth="640" HorizontalAlignment="Stretch" IsEnabled="{Binding Settings.EnablePageKeyboardShortcuts}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <Grid.Resources>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,2,8,2"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+                            <Style TargetType="controls:ShortcutBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2"/></Style>
+                        </Grid.Resources>
+                        <TextBlock Text="Previous page"/><controls:ShortcutBox Grid.Column="1" Text="{Binding Settings.Shortcuts.PreviousPage}"/>
+                        <TextBlock Grid.Column="3" Text="Next page"/><controls:ShortcutBox Grid.Column="4" Text="{Binding Settings.Shortcuts.NextPage}"/>
+                        <TextBlock Grid.Row="1" Text="First page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Shortcuts.FirstPage}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="Last page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="4" Text="{Binding Settings.Shortcuts.LastPage}"/>
+                        <TextBlock Grid.Row="2" Text="Page 1-9 with"/>
+                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,2" ItemsSource="{x:Static settings:ShortcutSettings.PageNumberModifiers}" SelectedItem="{Binding Settings.Shortcuts.PageNumberModifier}"
+                                  ToolTip="Key held with 1 to 9. None uses the number keys alone; Off turns it off."/>
+                        <TextBlock Grid.Row="2" Grid.Column="3" Text="Edit Mode"/><controls:ShortcutBox Grid.Row="2" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleEditMode}"/>
+                        <TextBlock Grid.Row="3" Text="Undo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="1" Text="{Binding Settings.Shortcuts.Undo}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="3" Text="Redo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="4" Text="{Binding Settings.Shortcuts.Redo}"/>
+                        <TextBlock Grid.Row="4" Text="Redo (2nd key)"/><controls:ShortcutBox Grid.Row="4" Grid.Column="1" Text="{Binding Settings.Shortcuts.RedoAlternative}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="3" Text="Copy widget"/><controls:ShortcutBox Grid.Row="4" Grid.Column="4" Text="{Binding Settings.Shortcuts.CopyWidget}"/>
+                        <TextBlock Grid.Row="5" Text="Cut widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.Shortcuts.CutWidget}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="3" Text="Paste widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="4" Text="{Binding Settings.Shortcuts.PasteWidget}"/>
+                        <TextBlock Grid.Row="6" Text="Duplicate widget"/><controls:ShortcutBox Grid.Row="6" Grid.Column="1" Text="{Binding Settings.Shortcuts.DuplicateWidget}"/>
+                        <Button Grid.Row="6" Grid.Column="3" Grid.ColumnSpan="2" Content="Reset" HorizontalAlignment="Left" Margin="0,2" Click="ResetShortcuts_Click"/>
+                    </Grid>
+                    <TextBlock Margin="24,4,0,0" TextWrapping="Wrap" Foreground="OrangeRed" Text="{Binding Settings.Shortcuts.Conflicts}"/>
+                    <controls:SettingsHint Text="Click a box and press the keys; Backspace clears it. Shortcuts work while StartPage is shown and you are not typing. The widget shortcuts act on the panel under the mouse in Edit Mode."/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Edit Mode display preferences. -->
+        <TabItem x:Name="EditModeTab" Header="Edit Mode">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="EditModeSettings" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock Text="Edit Mode" Style="{StaticResource FirstSectionHeader}"/>
+                    <CheckBox x:Name="EditTipsToggle" Style="{StaticResource SettingCheck}" Content="Show tips when entering Edit Mode" IsChecked="{Binding Settings.ShowEditModeTips}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Show each panel's name and size" IsChecked="{Binding Settings.EditModeShowPanelSizes}"/>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Show quick buttons on the panel under the mouse" IsChecked="{Binding Settings.EditModeQuickButtons}"/>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Divider snap step" VerticalAlignment="Center"/>
+                        <numeric:DoubleBox Grid.Column="1" Margin="8,0,0,0" Width="70" VerticalAlignment="Center" Value="{Binding Settings.EditModeSnap, UpdateSourceTrigger=Default}"
+                                MinValue="0" MaxValue="200" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}" TextAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Text="px (0 = free)" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <controls:PopupColorPicker x:Name="EditAccentPicker" Label="Edit Mode color" SelectedColor="{Binding Settings.EditModeAccentColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,8,0,0" HorizontalAlignment="Left"/>
+                    <controls:SettingsHint Text="Used for panel outlines, the highlighted panel and drop targets while editing. Pick a color that stands out against your backgrounds."/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
         <!-- Covers and shelves: global cover options, then the defaults copied into newly added shelves. -->
-        <TabItem x:Name="CoversTab" Header="Covers and shelves">
+        <TabItem x:Name="CoversTab" Header="Covers and shelves" Tag="Look and feel">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="CoverSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <TextBlock Text="All shelves and Most Played" Style="{StaticResource FirstSectionHeader}"/>
@@ -101,7 +283,8 @@
                                         Style="{StaticResource {x:Type TextBox}}" TextAlignment="Center"/>
                         </Grid>
                     </controls:SettingsField>
-                    <controls:SettingsHint Text="Width divided by height of the cover artwork (for example 0.67 for portrait covers, 1.78 for wide artwork)."/>
+                    <WrapPanel x:Name="CoverAspectPresets"><Button Content="Steam grid 2:3" Tag="0.6667" Click="CoverPreset_Click" Margin="0,4,6,0" Padding="8,2"/><Button Content="DVD case" Tag="0.7143" Click="CoverPreset_Click" Margin="0,4,6,0" Padding="8,2"/><Button Content="3:4" Tag="0.75" Click="CoverPreset_Click" Margin="0,4,6,0" Padding="8,2"/><Button Content="Square" Tag="1" Click="CoverPreset_Click" Margin="0,4,6,0" Padding="8,2"/><Button Content="Wide 16:9" Tag="1.7778" Click="CoverPreset_Click" Margin="0,4,6,0" Padding="8,2"/></WrapPanel>
+                    <controls:SettingsHint Text="Width divided by height of the cover artwork. Pick a common shape above or type your own (0.5 to 2)."/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_DownScaleCovers}" IsChecked="{Binding Settings.DownScaleCovers}" ToolTip="{DynamicResource LOC_SPG_DownScaleCoversTooltip}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_HideShelveScrollbar}" IsChecked="{Binding Settings.HideScrollbarInShelves}"/>
 
@@ -188,7 +371,7 @@
             </ScrollViewer>
         </TabItem>
         <!-- Updates and tools: update checks, import from the original StartPage, debug logging. -->
-        <TabItem x:Name="ToolsTab" Header="Updates and tools">
+        <TabItem x:Name="ToolsTab" Header="Updates and tools" Tag="Maintenance">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="ToolSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <TextBlock Text="Updates" Style="{StaticResource FirstSectionHeader}"/>
@@ -220,4 +403,5 @@
             </ScrollViewer>
         </TabItem>
     </TabControl>
+    </DockPanel>
 </UserControl>

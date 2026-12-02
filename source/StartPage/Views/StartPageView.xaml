@@ -207,9 +207,107 @@
         </Grid>
         <Image x:Name="DashboardTransitionImage" Visibility="Collapsed" Panel.ZIndex="900" Stretch="Fill" IsHitTestVisible="False"/>
         <controls:TransitionMediaLayer x:Name="DashboardTransitionMedia" Panel.ZIndex="899"/>
-        <Button Content="{DynamicResource LOC_SPG_ExitEditMode}" Command="{Binding ExitEditModeCommand}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Visibility="{Binding RootNodeViewModel.EditModeEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
-                Margin="10"/>
+        <Border x:Name="EditModeBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10" Padding="8,6" CornerRadius="10" Panel.ZIndex="960"
+                Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                Visibility="{Binding RootNodeViewModel.EditModeEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Border.Resources>
+            <StackPanel>
+                <WrapPanel HorizontalAlignment="Center">
+                    <WrapPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="10,4"/><Setter Property="ToolTipService.ShowOnDisabled" Value="True"/></Style>
+                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Margin" Value="8,3"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+                    </WrapPanel.Resources>
+                    <Button x:Name="UndoLayoutButton" Content="&#x21B6; Undo" Command="{Binding UndoLayoutCommand}" ToolTip="{Binding UndoToolTip}"/>
+                    <Button x:Name="RedoLayoutButton" Content="Redo &#x21B7;" Command="{Binding RedoLayoutCommand}" ToolTip="{Binding RedoToolTip}"/>
+                    <Button x:Name="OutlineButton" Content="Outline" Click="ShowOutline_Click" ToolTip="List every panel of this page; pick one to highlight it, name, lock or remove it."/>
+                    <Button x:Name="ClearPageButton" Content="Clear page" Command="{Binding ClearPageCommand}" ToolTip="Remove every widget and panel from this page (Undo brings them back)."/>
+                    <CheckBox Content="Sizes" IsChecked="{Binding Settings.Settings.EditModeShowPanelSizes}" ToolTip="Show each panel's name, size in pixels and sizing mode."/>
+                    <CheckBox Content="Quick buttons" IsChecked="{Binding Settings.Settings.EditModeQuickButtons}" ToolTip="Show split, duplicate, swap, lock and remove buttons on the panel under the mouse."/>
+                    <TextBlock Text="Snap" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{DynamicResource TextBrush}"/>
+                    <ComboBox x:Name="SnapPicker" SelectedValue="{Binding Settings.Settings.EditModeSnap}" SelectedValuePath="Tag" MinWidth="70" Margin="0,3,6,3"
+                              ToolTip="Step used when dragging dividers between panels." SelectionChanged="SnapPicker_SelectionChanged">
+                        <ComboBoxItem Content="Off"><ComboBoxItem.Tag><sys:Double>0</sys:Double></ComboBoxItem.Tag></ComboBoxItem>
+                        <ComboBoxItem Content="5 px"><ComboBoxItem.Tag><sys:Double>5</sys:Double></ComboBoxItem.Tag></ComboBoxItem>
+                        <ComboBoxItem Content="10 px"><ComboBoxItem.Tag><sys:Double>10</sys:Double></ComboBoxItem.Tag></ComboBoxItem>
+                        <ComboBoxItem Content="20 px"><ComboBoxItem.Tag><sys:Double>20</sys:Double></ComboBoxItem.Tag></ComboBoxItem>
+                        <ComboBoxItem Content="50 px"><ComboBoxItem.Tag><sys:Double>50</sys:Double></ComboBoxItem.Tag></ComboBoxItem>
+                    </ComboBox>
+                    <Button Content="Tips" Command="{Binding ShowEditTipsCommand}" ToolTip="Show the Edit Mode tips again."/>
+                    <Button x:Name="DiscardLayoutButton" Content="Discard changes" Command="{Binding DiscardLayoutCommand}" ToolTip="Leave Edit Mode and restore the layout as it was when you entered it."/>
+                    <Button x:Name="DoneEditingButton" Content="{DynamicResource LOC_SPG_ExitEditMode}" Command="{Binding ExitEditModeCommand}" FontWeight="SemiBold" ToolTip="Save the layout and leave Edit Mode (Esc)."/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <Border x:Name="EditTipsCard" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="16,70,16,0" Padding="16,12" CornerRadius="12" MaxWidth="560" Panel.ZIndex="960"
+                Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                Visibility="{Binding ShowEditTips, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Border.Resources>
+            <StackPanel>
+                <TextBlock Text="Edit Mode" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" LineHeight="20">
+                    • Click <Run FontWeight="SemiBold" Text="Add view"/> in an empty panel to place a widget; the gear opens its settings.<LineBreak/>
+                    • Right-click a panel for split, size, lock, copy/paste, duplicate and move-to-page options.<LineBreak/>
+                    • Drag a widget onto another panel: the middle swaps them, an edge inserts it beside. Hold Ctrl to copy.<LineBreak/>
+                    • Drag the dividers between panels to resize; turn on Snap for even steps.<LineBreak/>
+                    • Ctrl+Z / Ctrl+Y undo and redo, Esc or Done saves and leaves, Discard changes restores the layout.
+                </TextBlock>
+                <WrapPanel HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button Content="Hide" Command="{Binding HideEditTipsCommand}" Margin="0,0,6,0" ToolTip="Hide until Edit Mode is opened again."/>
+                    <Button Content="Don't show again" Command="{Binding DismissEditTipsCommand}" ToolTip="The Tips button in the Edit Mode bar shows them again."/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <Border x:Name="EmptyPageCard" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,16" CornerRadius="12" MaxWidth="460" Panel.ZIndex="940"
+                Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Border.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Border.Resources>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsCurrentPageEmpty}" Value="True"/>
+                                <Condition Binding="{Binding IsEditMode}" Value="False"/>
+                                <Condition Binding="{Binding Settings.Settings.ShowEmptyPageHint}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Text="This page is empty" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Add widgets in Edit Mode, or start from a dashboard profile." TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,12" Foreground="{DynamicResource TextBrush}"/>
+                <WrapPanel HorizontalAlignment="Center">
+                    <Button x:Name="EmptyPageEditButton" Content="Edit layout" Command="{Binding EnterEditModeCommand}" Margin="0,0,6,6" Padding="12,4"/>
+                    <Button Content="Dashboard profiles..." Click="ManageProfiles_Click" Margin="0,0,6,6" Padding="12,4"/>
+                    <Button Content="Manage pages..." Click="ManagePages_Click" Margin="0,0,0,6" Padding="12,4"/>
+                </WrapPanel>
+                <CheckBox Content="Show this card on empty pages" IsChecked="{Binding Settings.Settings.ShowEmptyPageHint}" HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+        <Border x:Name="OutlineCard" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,64,16,90" Padding="12" CornerRadius="12" Width="360" Panel.ZIndex="965"
+                Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed">
+            <Border.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Border.Resources>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button Content="Close" DockPanel.Dock="Right" Click="CloseOutline_Click"/>
+                    <TextBlock Text="Layout outline" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Content="Properties..." Click="OutlineProperties_Click" Margin="0,0,6,4"/>
+                    <Button Content="Lock / unlock" Click="OutlineLock_Click" Margin="0,0,6,4"/>
+                    <Button Content="Remove panel" Click="OutlineRemove_Click" Margin="0,0,6,4"/>
+                </WrapPanel>
+                <TreeView x:Name="OutlineTree" MaxHeight="420" SelectedItemChanged="OutlineTree_SelectedItemChanged">
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                            <TextBlock Text="{Binding Text}" Foreground="{DynamicResource TextBrush}"/>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </DockPanel>
+        </Border>
         <Grid HorizontalAlignment="Left" VerticalAlignment="Top" x:Name="NotificationGrid" Panel.ZIndex="950"
               Width="380" Margin="16,64,0,0" shell:WindowChrome.IsHitTestVisibleInChrome="True" ClipToBounds="True"
               Visibility="{Binding NotificationsOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -428,6 +526,7 @@
         </Button>
         <Grid x:Name="PagesOverlay" shell:WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed" Panel.ZIndex="1100" Background="#66000000"
               Focusable="True" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="PagesOverlay_PreviewKeyDown" MouseDown="PagesOverlay_MouseDown">
+            <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
             <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="440" MaxWidth="{Binding ActualWidth, ElementName=PagesOverlay}"
                     Margin="16,64,16,24" Padding="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -438,18 +537,35 @@
                         </DockPanel>
                         <StackPanel IsEnabled="{Binding CanChangePages}">
                             <TextBlock Text="Current page"/>
-                            <ComboBox ItemsSource="{Binding Pages}" SelectedValue="{Binding SelectedPageId, Mode=TwoWay}" SelectedValuePath="Id" DisplayMemberPath="Name" Margin="0,4,0,8"/>
+                            <ComboBox ItemsSource="{Binding Pages}" SelectedValue="{Binding SelectedPageId, Mode=TwoWay}" SelectedValuePath="Id" DisplayMemberPath="DisplayName" Margin="0,4,0,8"/>
                             <Expander Header="Page name" IsExpanded="True">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Text="Page name"/>
                                     <TextBox Text="{Binding EditedPageName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,6"/>
+                                    <Grid Margin="0,2,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Icon (symbol or emoji)" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBox x:Name="PageIconBox" Text="{Binding SelectedPage.Icon, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" MaxLength="8"
+                                                     ToolTip="Shown before the page name in the page selector, page dots tooltip and this manager. Win+. opens the emoji picker."/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Accent color" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBox x:Name="PageAccentBox" Text="{Binding SelectedPage.AccentColor, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0"
+                                                     ToolTip="A color such as #FF8800 or Orange, used for this page's dot in the toolbar's page dots. Leave empty for the theme color."/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox x:Name="PageHiddenToggle" Content="Hide from page navigation" IsChecked="{Binding SelectedPage.HideFromNavigation}" Foreground="{DynamicResource TextBrush}"
+                                              ToolTip="Previous/next, the toolbar page selector, page dots, keyboard shortcuts and auto-rotation skip this page. Open it from this manager."/>
 
                                 </StackPanel>
                             </Expander>
                             <Expander x:Name="PageOrderSection" Header="Page order" IsExpanded="True" Margin="0,6,0,0">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Text="Select a page to move without opening it. Move to first places it at the start of the toolbar selector and navigation order. Press Done to save." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                                    <ListBox x:Name="PageOrderList" ItemsSource="{Binding Pages}" DisplayMemberPath="Name"
+                                    <ListBox x:Name="PageOrderList" ItemsSource="{Binding Pages}" DisplayMemberPath="DisplayName" AllowDrop="True"
+                                             PreviewMouseLeftButtonDown="PageOrderList_PreviewMouseLeftButtonDown" PreviewMouseMove="PageOrderList_PreviewMouseMove" Drop="PageOrderList_Drop" DragOver="PageOrderList_DragOver"
+                                             ToolTip="Drag a page to reorder, or use the buttons below."
                                              SelectedItem="{Binding PageSelectedForOrdering, Mode=TwoWay}" IsSynchronizedWithCurrentItem="False"
                                              MinHeight="100" MaxHeight="240" Margin="0,8,0,8" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                                     <WrapPanel>
@@ -528,8 +644,74 @@
                             <Expander x:Name="CreatePageSection" Header="Create a page" Margin="0,6,0,0">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBox Text="{Binding NewPageName, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <Button x:Name="CreatePageButton" Content="Create page" Command="{Binding AddPageCommand}" Margin="0,6,0,0"/>
-                                    <TextBlock Text="Starts with an empty layout and a copy of this page's background settings. Add widgets in Edit Mode." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    <TextBlock Text="Start from" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,0"/>
+                                    <ComboBox x:Name="PageStartPicker" ItemsSource="{Binding PageStartOptions}" SelectedItem="{Binding SelectedPageStart}" DisplayMemberPath="Name" Margin="0,4,0,0"
+                                              ToolTip="An empty page, a copy of the current page, or any page of a saved or starter profile. Copied widgets get their own settings."/>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button x:Name="CreatePageButton" Content="Create page" Command="{Binding AddPageCommand}" Margin="0,0,6,0"/>
+                                        <Button x:Name="DuplicatePageButton" Content="Duplicate current page" Command="{Binding DuplicatePageCommand}"
+                                                ToolTip="Insert a copy of this page (layout, widget settings, background, intro and transition) right after it."/>
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button x:Name="ExportPageButton" Content="Export this page..." Command="{Binding ExportPageCommand}" Margin="0,0,6,0"
+                                                ToolTip="Save the current page (layout, widget settings, shelves, background, intro and transition) to a file you can share."/>
+                                        <Button x:Name="ImportPagesButton" Content="Import pages..." Command="{Binding ImportPagesCommand}"
+                                                ToolTip="Add the pages of an exported page or of a dashboard profile file as new pages. Your current pages stay."/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding PageCreationStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="An empty page starts with a toolbar, one empty panel and a copy of this page's background settings. Add widgets in Edit Mode." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander x:Name="PageNavigationSection" Header="Navigation and start page" Margin="0,6,0,0">
+                                <StackPanel Margin="8,6,0,8">
+                                    <TextBlock Text="Open StartPage on (when no time rule below matches)" Foreground="{DynamicResource TextBrush}"/>
+                                    <ComboBox x:Name="StartupPagePicker" ItemsSource="{Binding StartupPageChoices}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                              SelectedValue="{Binding StartupPageId, Mode=TwoWay}" Margin="0,4,0,8" ToolTip="The page shown when Playnite starts."/>
+                                    <TextBlock Text="By time of day (the first matching rule wins)" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                    <ItemsControl x:Name="StartupRulesList" ItemsSource="{Binding Settings.Settings.StartupPageRules}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,4">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="52"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="From (for example 08:00)"/>
+                                                    <TextBlock Grid.Column="1" Text="-" Margin="4,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                                                    <TextBox Grid.Column="2" Text="{Binding To, UpdateSourceTrigger=LostFocus}" ToolTip="Until (for example 18:00; a time before From runs past midnight)"/>
+                                                    <ComboBox Grid.Column="3" Margin="4,0,0,0" ItemsSource="{x:Static settings:StartupPageRule.DayChoices}" SelectedItem="{Binding Days}"/>
+                                                    <ComboBox Grid.Column="4" Margin="4,0,0,0" ItemsSource="{Binding DataContext.Pages, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                              SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectedValue="{Binding PageId}"/>
+                                                    <Button Grid.Column="5" Content="&#x2715;" Margin="4,0,0,0" ToolTip="Remove this rule"
+                                                            Command="{Binding DataContext.RemoveStartupRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="Add time rule" Command="{Binding AddStartupRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Also switch to a rule's page when its time starts while Playnite runs" IsChecked="{Binding Settings.Settings.SwitchByScheduleWhileRunning}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                                    <CheckBox Content="Wrap around (after the last page comes the first)" IsChecked="{Binding Settings.Settings.PageNavigationWrapAround}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Keyboard shortcuts" IsChecked="{Binding Settings.Settings.EnablePageKeyboardShortcuts}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2"
+                                              ToolTip="Ctrl+PageUp/PageDown: previous/next page. Ctrl+Home/End: first/last page. Ctrl+1 to Ctrl+9: page by position. Ctrl+E: Edit Mode. In Edit Mode: Ctrl+Z/Ctrl+Y undo/redo."/>
+                                    <TextBlock Text="Ctrl+PageUp/PageDown previous/next, Ctrl+Home/End first/last, Ctrl+1 to 9 page by position, Ctrl+E Edit Mode. Change them in the extension settings (General)." TextWrapping="Wrap" Opacity=".8" Margin="22,0,0,4" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Mouse back/forward buttons and the wheel over the page selector" IsChecked="{Binding Settings.Settings.EnableMouseButtonPageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Swipe and touchpad sideways scrolling" IsChecked="{Binding Settings.Settings.EnableSwipePageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                    <CheckBox x:Name="AutoRotateToggle" Content="Switch pages automatically" IsChecked="{Binding Settings.Settings.AutoRotatePages}" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
+                                    <StackPanel Margin="22,0,0,0" IsEnabled="{Binding Settings.Settings.AutoRotatePages}">
+                                        <DockPanel Margin="0,2,0,2">
+                                            <TextBlock Text="Every (seconds)" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0"/>
+                                            <TextBox Text="{Binding Settings.Settings.AutoRotateSeconds, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left"/>
+                                        </DockPanel>
+                                        <CheckBox Content="Pause while the mouse is over the dashboard" IsChecked="{Binding Settings.Settings.AutoRotatePauseOnHover}" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock Text="Hidden pages are skipped. Rotation pauses in Edit Mode and while this manager is open." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Expander>
+                            <Expander x:Name="PageLayoutSection" Header="Page layout" Margin="0,6,0,0">
+                                <StackPanel Margin="8,6,0,8">
+                                    <TextBlock Text="Space between panels on this page (px)" Foreground="{DynamicResource TextBrush}"/>
+                                    <DockPanel Margin="0,4,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" Text="{Binding PageGap, UpdateSourceTrigger=LostFocus}"/>
+                                        <Slider x:Name="PageGapSlider" Minimum="0" Maximum="40" Value="{Binding PageGap}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
                                 </StackPanel>
                             </Expander>
                             <Expander Header="Page background" Margin="0,6,0,0">
@@ -596,6 +778,7 @@
         <Grid x:Name="ProfilesOverlay" Visibility="Collapsed" Panel.ZIndex="1200" Background="#66000000"
               shell:WindowChrome.IsHitTestVisibleInChrome="True" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="ProfilesOverlay_PreviewKeyDown" MouseDown="ProfilesOverlay_MouseDown">
+            <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
             <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="480" MaxWidth="{Binding ActualWidth, ElementName=ProfilesOverlay}"
                     Margin="16,64,16,24" Padding="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -745,6 +928,7 @@
         <Grid x:Name="QuickDeletePageOverlay" Visibility="Collapsed" Panel.ZIndex="1400" Background="#88000000"
               shell:WindowChrome.IsHitTestVisibleInChrome="True" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="QuickDeletePageOverlay_PreviewKeyDown" MouseDown="QuickDeletePageOverlay_MouseDown">
+            <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
             <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="380" MaxWidth="{Binding ActualWidth, ElementName=QuickDeletePageOverlay}"
                     Padding="20" Margin="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
                 <StackPanel>
@@ -757,15 +941,101 @@
                 </StackPanel>
             </Border>
         </Grid>
+        <Grid x:Name="PanelPropertiesOverlay" Visibility="Collapsed" Panel.ZIndex="1000" Background="#44000000" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
+              PreviewKeyDown="PanelPropertiesOverlay_PreviewKeyDown" MouseDown="PanelPropertiesOverlay_MouseDown" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
+            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="400" MaxWidth="{Binding ActualWidth, ElementName=PanelPropertiesOverlay}"
+                    Margin="16,64,16,24" Padding="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="PanelPropertiesEditor">
+                        <StackPanel.Resources>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                            <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,12,0,4"/></Style>
+                            <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+                        </StackPanel.Resources>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button Content="Close" DockPanel.Dock="Right" Click="ClosePanelProperties_Click" MinWidth="64"/>
+                            <Button x:Name="RevertPanelPropertiesButton" Content="Revert" DockPanel.Dock="Right" Click="RevertPanelProperties_Click" MinWidth="64" Margin="0,0,6,0"
+                                    ToolTip="Undo every change made in this editor since it opened. Closing keeps the changes as one undo step."/>
+                            <TextBlock Text="Panel properties" FontSize="20" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Name" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="PanelNameBox" Text="{Binding GridNode.Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Shown in Edit Mode and in the layout outline. Empty shows the widget name."/>
+                        <CheckBox x:Name="PanelLockToggle" Content="Lock this panel" IsChecked="{Binding GridNode.Locked}" Margin="0,8,0,0"
+                                  ToolTip="A locked panel cannot be moved, resized, split, merged or removed, and the dividers next to it are fixed."/>
+                        <StackPanel IsEnabled="{Binding CanResize}">
+                            <TextBlock Text="Size" Style="{StaticResource SectionTitle}"/>
+                            <TextBox x:Name="PanelSizeBox" Text="{Binding SizeText, UpdateSourceTrigger=LostFocus}" KeyDown="PanelSizeBox_KeyDown"
+                                     ToolTip="40% = share of the space the proportional panels use, 300px = fixed, 2* = weight, auto = fit the widget. Press Enter to apply."/>
+                            <TextBlock Text="{Binding SizeError}" Foreground="OrangeRed" Margin="0,2,0,0"/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Content="Proportional" Command="{Binding ProportionalSizeCommand}" Margin="0,0,6,4"/>
+                                <Button Content="Fixed now" Command="{Binding FixedSizeCommand}" Margin="0,0,6,4" ToolTip="Fix the panel at its current size."/>
+                                <Button Content="Fit content" Command="{Binding FitContentSizeCommand}" Margin="0,0,6,4"/>
+                                <Button Content="Equal row/column" Command="{Binding DistributeEvenlyCommand}" Margin="0,0,6,4"/>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding SizeDescription}" Opacity=".8"/>
+                            <TextBlock Text="Size limits (px, 0 = none)" Style="{StaticResource SectionTitle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Minimum" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <numeric:DoubleBox x:Name="PanelMinBox" Grid.Column="1" Value="{Binding GridNode.MinSize, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
+                                <TextBlock Grid.Column="3" Text="Maximum" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <numeric:DoubleBox x:Name="PanelMaxBox" Grid.Column="4" Value="{Binding GridNode.MaxSize, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel IsEnabled="{Binding HasParent}">
+                            <TextBlock Text="Hide on small sizes (px, 0 = never)" Style="{StaticResource SectionTitle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                <TextBlock Text="Narrower than" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                <numeric:DoubleBox x:Name="PanelHideWidthBox" Grid.Column="1" Value="{Binding GridNode.HideBelowWidth, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}" Margin="0,0,0,4"/>
+                                <Button Grid.Column="2" Content="Now" Command="{Binding UseCurrentWidthCommand}" Margin="6,0,0,4" ToolTip="Hide when StartPage is any narrower than it is now."/>
+                                <TextBlock Grid.Row="1" Text="Shorter than" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <numeric:DoubleBox x:Name="PanelHideHeightBox" Grid.Row="1" Grid.Column="1" Value="{Binding GridNode.HideBelowHeight, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
+                                <Button Grid.Row="1" Grid.Column="2" Content="Now" Command="{Binding UseCurrentHeightCommand}" Margin="6,0,0,0" ToolTip="Hide when StartPage is any shorter than it is now."/>
+                            </Grid>
+                            <TextBlock Text="{Binding AreaText}" Opacity=".8" Margin="0,4,0,0"/>
+                            <TextBlock Text="A hidden panel stays visible in Edit Mode, dimmed and marked." Opacity=".8"/>
+                        </StackPanel>
+                        <StackPanel IsEnabled="{Binding IsLeaf}">
+                            <TextBlock Text="Padding and alignment" Style="{StaticResource SectionTitle}"/>
+                            <DockPanel>
+                                <numeric:DoubleBox DockPanel.Dock="Right" Width="56" Margin="8,0,0,0" Value="{Binding GridNode.Padding, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
+                                <Slider x:Name="PanelPaddingSlider" Minimum="0" Maximum="100" Value="{Binding GridNode.Padding}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="PanelHorizontalPicker" SelectedValuePath="Tag" SelectedValue="{Binding GridNode.HorizontalAlignment}" ToolTip="Horizontal alignment of the widget">
+                                    <ComboBoxItem Content="Stretch horizontally"><ComboBoxItem.Tag><HorizontalAlignment>Stretch</HorizontalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Left"><ComboBoxItem.Tag><HorizontalAlignment>Left</HorizontalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Center"><ComboBoxItem.Tag><HorizontalAlignment>Center</HorizontalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Right"><ComboBoxItem.Tag><HorizontalAlignment>Right</HorizontalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                </ComboBox>
+                                <ComboBox x:Name="PanelVerticalPicker" Grid.Column="2" SelectedValuePath="Tag" SelectedValue="{Binding GridNode.VerticalAlignment}" ToolTip="Vertical alignment of the widget">
+                                    <ComboBoxItem Content="Stretch vertically"><ComboBoxItem.Tag><VerticalAlignment>Stretch</VerticalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Top"><ComboBoxItem.Tag><VerticalAlignment>Top</VerticalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Center"><ComboBoxItem.Tag><VerticalAlignment>Center</VerticalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                    <ComboBoxItem Content="Bottom"><ComboBoxItem.Tag><VerticalAlignment>Bottom</VerticalAlignment></ComboBoxItem.Tag></ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
         <Grid x:Name="AppearanceOverlay" Visibility="Collapsed" Panel.ZIndex="1000"
               Background="#66000000" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="AppearanceOverlay_PreviewKeyDown" MouseDown="AppearanceOverlay_MouseDown">
-            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="420" MaxWidth="{Binding ActualWidth, ElementName=AppearanceOverlay}"
+            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="460" MaxWidth="{Binding ActualWidth, ElementName=AppearanceOverlay}"
                     Margin="16,64,16,24" Padding="8" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel Margin="8">
                         <Button Content="Close" DockPanel.Dock="Right" Click="CloseAppearance_Click" MinWidth="64"/>
+                        <Button x:Name="RevertAppearanceButton" Content="Revert" DockPanel.Dock="Right" Click="RevertAppearance_Click" MinWidth="64" Margin="0,0,6,0"
+                                ToolTip="Undo every change made in this editor since it opened (Edit Mode only). Closing keeps the changes as one undo step."/>
                         <TextBlock Text="Widget settings" FontSize="20" VerticalAlignment="Center"/>
                     </DockPanel>
                     <local:PanelAppearanceView x:Name="AppearanceEditor" Grid.Row="1" Done="CloseAppearance_Click"/>

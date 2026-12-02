@@ -69,28 +69,69 @@ namespace LandingPage.Views
             }
             args.Handled = true;
         }
-        private void Border_PreviewDragEnter(object sender, DragEventArgs e)
-        {
-            if (e.OriginalSource == sender && DataContext is GridNodeViewModel viewModel)
-            {
-                viewModel.Border_PreviewDragEnter(sender, e);
-            } 
-        }
+        // Step 25.1 drag and drop: dragging a widget shows a drop target; the middle of a panel swaps the widgets,
+        // its outer quarter on each side inserts the widget in a new panel there. Hold Ctrl to copy instead of move.
+        private Point? dragStart;
 
-        private void Border_PreviewDragLeave(object sender, DragEventArgs e)
+        private void EditPanel_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.OriginalSource == sender && DataContext is GridNodeViewModel viewModel)
-            {
-                viewModel.Border_PreviewDragExit(sender, e);
-            } 
+            dragStart = e.OriginalSource == sender ? e.GetPosition((IInputElement)sender) : (Point?)null;
         }
 
         private void Border_PreviewMouseMove(object sender, MouseEventArgs e)
         {
-            if (e.OriginalSource == sender && DataContext is GridNodeViewModel viewModel)
-            {
-                viewModel.Border_PreviewMouseMove(sender, e);
-            } 
+            if (e.LeftButton != MouseButtonState.Pressed) { dragStart = null; return; }
+            if (dragStart == null || e.OriginalSource != sender || !(DataContext is GridNodeViewModel model)) return;
+            var position = e.GetPosition((IInputElement)sender);
+            if (Math.Abs(position.X - dragStart.Value.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(position.Y - dragStart.Value.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            dragStart = null;
+            if (model.GridNode.ViewProperties == null) return;
+            var data = new DataObject();
+            data.SetData("DragSource", model);
+            try { DragDrop.DoDragDrop((DependencyObject)sender, data, model.IsLocked ? DragDropEffects.Copy : DragDropEffects.Copy | DragDropEffects.Move); }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Dashboard widget drag failed."); }
+            finally { model.DropZone = string.Empty; }
+        }
+
+        private static bool IsCopy(DragEventArgs e) => (e.KeyStates & DragDropKeyStates.ControlKey) != 0;
+
+        private void EditPanel_DragOver(object sender, DragEventArgs e)
+        {
+            if (!(DataContext is GridNodeViewModel model)) return;
+            var source = e.Data.GetData("DragSource") as GridNodeViewModel;
+            var element = (FrameworkElement)sender;
+            var zone = GridNodeViewModel.ZoneAt(e.GetPosition(element), new Size(element.ActualWidth, element.ActualHeight));
+            var copy = IsCopy(e) || source?.IsLocked == true;
+            var allowed = model.CanDrop(source, copy, zone);
+            model.DropZone = allowed ? zone : string.Empty;
+            e.Effects = !allowed ? DragDropEffects.None : copy ? DragDropEffects.Copy : DragDropEffects.Move;
+            e.Handled = true;
+        }
+
+        private void EditPanel_DragLeave(object sender, DragEventArgs e)
+        {
+            if (!(DataContext is GridNodeViewModel model)) return;
+            var element = (FrameworkElement)sender;
+            var point = e.GetPosition(element);
+            if (point.X <= 0 || point.Y <= 0 || point.X >= element.ActualWidth || point.Y >= element.ActualHeight) model.DropZone = string.Empty;
+        }
+
+        private void EditPanel_Drop(object sender, DragEventArgs e)
+        {
+            if (!(DataContext is GridNodeViewModel model)) return;
+            var zone = model.DropZone;
+            model.DropZone = string.Empty;
+            var source = e.Data.GetData("DragSource") as GridNodeViewModel;
+            if (string.IsNullOrEmpty(zone)) return;
+            try { model.Drop(source, IsCopy(e) || source?.IsLocked == true, zone); }
+            catch (Exception ex) { LandingPageExtension.logger?.Error(ex, "Dashboard widget drop failed."); }
+            e.Handled = true;
+        }
+
+        private void PanelMenu_Opening(object sender, ContextMenuEventArgs e)
+        {
+            (DataContext as GridNodeViewModel)?.RefreshMenus();
         }
 
         private void UserControl_SizeChanged(object sender, SizeChangedEventArgs e)

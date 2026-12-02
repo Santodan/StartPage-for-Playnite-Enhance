@@ -23,7 +23,7 @@ using Playnite.SDK.Models;
 
 namespace LandingPage.ViewModels.Layout
 {
-    public class GridNodeViewModel : ObservableObject
+    public partial class GridNodeViewModel : ObservableObject
     {
         private GridNode gridNode;
         public GridNode GridNode { get => gridNode; set => SetValue(ref gridNode, value); }
@@ -47,6 +47,9 @@ namespace LandingPage.ViewModels.Layout
                         }
                     }
                 }
+                // Dividers widen to stay draggable and responsive-hidden panels show (marked) while editing.
+                ApplyChildConstraints();
+                if (value) NotifyEditingProperties("EditAccent");
             }
         }
 
@@ -186,8 +189,10 @@ namespace LandingPage.ViewModels.Layout
             public static ICommand AddCommand { get; } = new RelayCommand<AvailableView>(
                 v =>
                 {
+                    RecordHistory();
                     v.Model.RemoveCurrentView();
                     v.Model.GridNode.ViewProperties = new ViewProperties { PluginId = v.ViewArgs.PluginId, StartPageViewArgs = v.ViewArgs, ViewId = v.ViewArgs.ViewId };
+                    QueueHistoryCheckpoint();
                 },
                 v =>
                 {
@@ -255,31 +260,30 @@ namespace LandingPage.ViewModels.Layout
             });
             SplitHorizontallyCommand = new Playnite.SDK.RelayCommand(() =>
             {
-                Split(Orientation.Horizontal);
-
-            });
+                RecordHistory(); Split(Orientation.Horizontal); QueueHistoryCheckpoint();
+            }, () => !IsLocked);
             SplitVerticallyCommand = new Playnite.SDK.RelayCommand(() =>
             {
-                Split(Orientation.Vertical);
-
-            });
+                RecordHistory(); Split(Orientation.Vertical); QueueHistoryCheckpoint();
+            }, () => !IsLocked);
 
             IndependentColumnHeightsCommand = new RelayCommand(() => MakeSplitsIndependent(Orientation.Horizontal),
                 () => EditModeEnabled && FindIndependentSplitGroup(Orientation.Horizontal) != null);
             IndependentRowWidthsCommand = new RelayCommand(() => MakeSplitsIndependent(Orientation.Vertical),
                 () => EditModeEnabled && FindIndependentSplitGroup(Orientation.Vertical) != null);
-            RemoveViewCommand = new RelayCommand(RemoveCurrentView);
-            RemovePanelCommand = new RelayCommand(RemovePanel, () => Parent != null);
+            RemoveViewCommand = new RelayCommand(() => { RecordHistory(); RemoveCurrentView(); QueueHistoryCheckpoint(); }, () => !IsLocked);
+            RemovePanelCommand = new RelayCommand(() => { RecordHistory(); RemovePanel(); QueueHistoryCheckpoint(); }, () => Parent != null && !IsLocked);
 
-            MergeLeftSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Horizontal,false),() => EditModeEnabled && FindAdjacentSpace(Orientation.Horizontal,false) != null);
-            MergeRightSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Horizontal,true),() => EditModeEnabled && FindAdjacentSpace(Orientation.Horizontal,true) != null);
-            MergeAboveSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Vertical,false),() => EditModeEnabled && FindAdjacentSpace(Orientation.Vertical,false) != null);
-            MergeBelowSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Vertical,true),() => EditModeEnabled && FindAdjacentSpace(Orientation.Vertical,true) != null);
-            MergeWithNextPanelCommand = new RelayCommand(MergeWithNextPanel,() => EditModeEnabled && Parent != null && FindAdjacentSpace(Parent.GridNode.Orientation,true) != null);
-            MergeWithPreviousPanelCommand = new RelayCommand(MergeWithPreviousPanel,() => EditModeEnabled && Parent != null && FindAdjacentSpace(Parent.GridNode.Orientation,false) != null);
+            MergeLeftSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Horizontal,false),() => EditModeEnabled && !IsLocked && FindAdjacentSpace(Orientation.Horizontal,false) != null);
+            MergeRightSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Horizontal,true),() => EditModeEnabled && !IsLocked && FindAdjacentSpace(Orientation.Horizontal,true) != null);
+            MergeAboveSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Vertical,false),() => EditModeEnabled && !IsLocked && FindAdjacentSpace(Orientation.Vertical,false) != null);
+            MergeBelowSpaceCommand = new RelayCommand(() => MergeAdjacentSpace(Orientation.Vertical,true),() => EditModeEnabled && !IsLocked && FindAdjacentSpace(Orientation.Vertical,true) != null);
+            MergeWithNextPanelCommand = new RelayCommand(MergeWithNextPanel,() => EditModeEnabled && !IsLocked && Parent != null && FindAdjacentSpace(Parent.GridNode.Orientation,true) != null);
+            MergeWithPreviousPanelCommand = new RelayCommand(MergeWithPreviousPanel,() => EditModeEnabled && !IsLocked && Parent != null && FindAdjacentSpace(Parent.GridNode.Orientation,false) != null);
 
-            SetHorizontalAlignmentCommand = new RelayCommand<HorizontalAlignment>(SetHorizontalAlignment);
-            SetVerticalAlignmentCommand = new RelayCommand<VerticalAlignment>(SetVerticalAlignment);
+            SetHorizontalAlignmentCommand = new RelayCommand<HorizontalAlignment>(align => { RecordHistory(); SetHorizontalAlignment(align); QueueHistoryCheckpoint(); });
+            SetVerticalAlignmentCommand = new RelayCommand<VerticalAlignment>(align => { RecordHistory(); SetVerticalAlignment(align); QueueHistoryCheckpoint(); });
+            InitializeEditingCommands();
 
             OpenWikiCommand = new RelayCommand(() => Process.Start("https://github.com/felixkmh/StartPage-for-Playnite/wiki/Integrating-with-other-Extensions"));
         }
@@ -377,6 +381,7 @@ namespace LandingPage.ViewModels.Layout
         {
             if(!EditModeEnabled) return;
             var match = FindAdjacentSpace(orientation,next); if(match == null) return;
+            RecordHistory();
             var owner = match.Item1; var plan = match.Item2;
             if(plan.Removed.ViewProperties != null && plan.Kept.ViewProperties != null &&
                 LandingPageExtension.Instance.PlayniteApi.Dialogs.ShowMessage("Keep this widget and remove the neighboring widget ("+(plan.Removed.ViewProperties.StartPageViewArgs?.Name ?? plan.Removed.ViewProperties.ViewId)+")? All other panels and widgets will be kept.","Merge adjacent spaces",MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
@@ -474,12 +479,7 @@ namespace LandingPage.ViewModels.Layout
             GC.Collect();
         }
 
-        public void Border_PreviewDrop(object sender, DragEventArgs e)
-        {
-
-        }
-
-        private static void SwapViewProperties(GridNodeViewModel source, GridNodeViewModel target)
+        internal static void SwapViewProperties(GridNodeViewModel source, GridNodeViewModel target)
         {
             if (source.GridNode.ViewProperties?.view is UIElement element)
             {
@@ -503,43 +503,9 @@ namespace LandingPage.ViewModels.Layout
             target.GridNode.ViewProperties = temp;
         }
 
-        public void Border_PreviewDragEnter(object sender, DragEventArgs e)
-        {
-            if (e.Data.GetData("DragSource") is GridNodeViewModel source)
-            {
-                if (source != this)
-                {
-                    SwapViewProperties(this, source);
-                }
-            }
-        }
-
-        public void Border_PreviewDragExit(object sender, DragEventArgs e)
-        {
-            if (e.Data.GetData("DragSource") is GridNodeViewModel source)
-            {
-                if (source != this)
-                {
-                    SwapViewProperties(this, source);
-                }
-            }
-        }
-
-        public void Border_PreviewMouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.OriginalSource is Border border)
-            {
-                if (e.LeftButton == MouseButtonState.Pressed)
-                {
-                    var data = new DataObject();
-                    data.SetData("DragSource", this);
-                    DragDrop.DoDragDrop(border, data, DragDropEffects.All);
-                }
-            }
-        }
-
         private async void Node_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            NotifyEditingProperties(e.PropertyName);
             if (e.PropertyName == nameof(GridNode.Children))
             {
                 if (e is PropertyChangedExtendedEventArgs eventArgs && eventArgs.OldValue is ObservableCollection<GridNode> oldValue)
@@ -689,6 +655,7 @@ namespace LandingPage.ViewModels.Layout
         {
             var group = FindIndependentSplitGroup(outer);
             if (group == null || !EditModeEnabled) return;
+            RecordHistory();
             var owner = group.Owner;
             var stripes = owner.GridNode.Children.Skip(group.Start).Take(group.Count).ToArray();
             var columnSizes = stripes[0].Children.Select(cell => cell.Size).ToArray();
@@ -798,7 +765,7 @@ namespace LandingPage.ViewModels.Layout
                         View.ColumnDefinitions.Add(column);
                         if (i < node.Children.Count - 1)
                         {
-                            View.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(5) });
+                            View.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(SeparatorLength) });
                         }
                     }
                 }
@@ -811,7 +778,7 @@ namespace LandingPage.ViewModels.Layout
                         View.RowDefinitions.Add(row);
                         if (i < node.Children.Count - 1)
                         {
-                            View.RowDefinitions.Add(new RowDefinition() { Height = new GridLength(5) });
+                            View.RowDefinitions.Add(new RowDefinition() { Height = new GridLength(SeparatorLength) });
                         }
                     }
                 }
@@ -834,6 +801,8 @@ namespace LandingPage.ViewModels.Layout
                         {
                             var curr = i;
                             var sep = new GridSplitter() { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+                            sep.DragStarted += (sender, args) => RecordHistory();
+                            sep.DragCompleted += (sender, args) => QueueHistoryCheckpoint();
                             WindowChrome.SetIsHitTestVisibleInChrome(sep, true);
 
                             var mergeItem = GetMergeMenuItem(node, curr);
@@ -849,6 +818,7 @@ namespace LandingPage.ViewModels.Layout
                 }
             }
             IsLeaf = node.Children.Count == 0;
+            ApplyChildConstraints();
 
             visitor?.Invoke(node);
         }

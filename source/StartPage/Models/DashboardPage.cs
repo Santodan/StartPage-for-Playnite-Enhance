@@ -10,11 +10,22 @@ namespace LandingPage.Models
     {
         public Guid Id { get; set; } = Guid.NewGuid();
         private string name = "Page";
-        public string Name { get => name; set => SetValue(ref name, string.IsNullOrWhiteSpace(value) ? "Page" : value.Trim()); }
+        public string Name { get => name; set { SetValue(ref name, string.IsNullOrWhiteSpace(value) ? "Page" : value.Trim()); NotifyPropertyChanged(nameof(DisplayName), null, null); } }
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public GridNode Layout { get; set; } = DashboardPages.CreateDefaultLayout();
         public DashboardBackground Background { get; set; } = new DashboardBackground();
         public bool UseGlobalBackground { get; set; } = true;
+        // Step 25.1: hidden pages stay editable in the page manager but are skipped by previous/next,
+        // the toolbar selector, page dots, shortcuts and auto-rotation.
+        private bool hideFromNavigation;
+        public bool HideFromNavigation { get => hideFromNavigation; set => SetValue(ref hideFromNavigation, value); }
+        // Optional short icon (a symbol or emoji) and accent color shown next to the page name.
+        private string icon;
+        public string Icon { get => icon; set { SetValue(ref icon, string.IsNullOrWhiteSpace(value) ? null : value.Trim()); NotifyPropertyChanged(nameof(DisplayName), null, null); } }
+        private string accentColor;
+        public string AccentColor { get => accentColor; set => SetValue(ref accentColor, string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
+        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public string DisplayName => string.IsNullOrEmpty(icon) ? Name : icon + "  " + Name;
         // Optional intro shown when switching to this page; saved with the page, so profiles carry it.
         private Settings.StartupIntroSettings intro;
         public Settings.StartupIntroSettings Intro { get => intro ?? (intro = new Settings.StartupIntroSettings()); set => SetValue(ref intro, value ?? new Settings.StartupIntroSettings()); }
@@ -151,12 +162,19 @@ namespace LandingPage.Models
             return layout;
         }
 
-        public static DashboardPage Add(LandingPageSettings settings, string requestedName)
+        // A page name not used yet: the requested name, or with " (2)", " (3)"... appended.
+        public static string UniqueName(LandingPageSettings settings, string requestedName)
         {
             var name = string.IsNullOrWhiteSpace(requestedName) ? "New page" : requestedName.Trim();
             var unique = name;
             for (int suffix = 2; settings.DashboardPages.Any(page => string.Equals(page.Name, unique, StringComparison.OrdinalIgnoreCase)); ++suffix)
                 unique = name + " (" + suffix + ")";
+            return unique;
+        }
+
+        public static DashboardPage Add(LandingPageSettings settings, string requestedName)
+        {
+            var unique = UniqueName(settings, requestedName);
             var layout = CreateDefaultLayout();
             var created = new DashboardPage { Name = unique, Layout = layout, Background = DashboardBackground.Capture(settings) };
             settings.DashboardPages.Add(created);

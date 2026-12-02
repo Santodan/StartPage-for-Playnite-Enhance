@@ -33,7 +33,10 @@ $body = @'
     [void]$view.Content.Children.Add($settingsHost); $window.UpdateLayout(); Pump-For 100
     $tabs = $settingsView.FindName('SettingsTabs')
     $names = @($tabs.Items | ForEach-Object Name)
-    if (($names -join ',') -ne 'GeneralTab,CoversTab,BackgroundTab,TransitionsTab,IntroTab,ToolsTab') { throw "Settings tabs are not General, Covers and shelves, Background, Transitions, Startup intro, Updates and tools: $($names -join ',')" }
+    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,TransitionsTab,IntroTab,ToolsTab') { throw "Settings pages are not the expected ten: $($names -join ',')" }
+    if ($tabs.Tag -ne 'Narrow') { throw 'At 560px the page list should move above the content' }
+    $groups = @($tabs.Items | Where-Object { $_.Tag } | ForEach-Object { $_.Name + '=' + $_.Tag }) -join ','
+    if ($groups -ne 'GeneralTab=Behaviour,CoversTab=Look and feel,ToolsTab=Maintenance') { throw "Settings page groups are wrong: $groups" }
     $paths = [Collections.Generic.HashSet[string]]::new()
     foreach ($tab in $tabs.Items) {
         $tabs.SelectedItem = $tab; Pump-For 120
@@ -58,7 +61,36 @@ $body = @'
     foreach ($other in @('OriginalSettingsPath','OriginalImportStatus','DebugLogPath','SelectImagePathCommand','SelectImageFolderPathCommand','ClearImagePathCommand')) { if (!$paths.Contains($other)) { throw "Settings window lost the $other binding" } }
     $dead = @('NumberOfGames','ShowClock','ShowMostPlayedGames','EnableGameActivity','ShowRecentAchievements','KeepInMemory') | Where-Object { $paths.Contains('Settings.' + $_) }
     if ($dead.Count) { throw "Options that no longer affect the dashboard are shown: $($dead -join ', ')" }
-    'PASS: six tabs, every live setting has a control, legacy options with no effect are hidden, and no tab overflows at 560px.'
+    'PASS: ten pages in three groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'
+
+    # Wide: the pages sit in a left column (like PlayniteAchievements) and the content still fits.
+    $settingsHost.Width = 1000; $window.UpdateLayout(); Pump-For 120
+    if ($tabs.Tag) { throw 'At 1000px the page list should be a left column' }
+    $navBorder = $tabs.Template.FindName('NavBorder',$tabs)
+    if ($navBorder.ActualWidth -lt 150 -or $navBorder.ActualHeight -lt 200) { throw "The left page column is missing: $($navBorder.ActualWidth)x$($navBorder.ActualHeight)" }
+    foreach ($tab in $tabs.Items) {
+        $tabs.SelectedItem = $tab; Pump-For 80
+        $content = $tab.Content
+        $limit = $content.ViewportWidth; if (!$limit -or $limit -le 0) { $limit = $content.ActualWidth - $content.Padding.Left - $content.Padding.Right }; $limit += $content.Padding.Left
+        foreach ($element in @(Get-Descendants $content.Content | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.IsVisible -and $_.ActualWidth -gt 0 })) {
+            $bounds = $element.TransformToAncestor($content).TransformBounds([Windows.Rect]::new(0,0,$element.ActualWidth,$element.ActualHeight))
+            if ($bounds.Right -gt $limit + 1 -and !($element -is [Windows.Controls.Primitives.Popup])) { throw "Page $($tab.Name) overflows at 1000px: $($element.GetType().Name) ends at $([Math]::Round($bounds.Right)) of $([Math]::Round($limit))" }
+        }
+    }
+    # Search hides pages without a match and opens the first match.
+    $tabs.SelectedItem = $settingsView.FindName('GeneralTab'); Pump-For 40
+    $search = $settingsView.FindName('SettingsSearch')
+    $search.Text = 'swipe'; Pump-For 40
+    $visible = @($tabs.Items | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object Name)
+    if (($visible -join ',') -ne 'NavigationTab' -or $tabs.SelectedItem.Name -ne 'NavigationTab') { throw "Search for swipe shows $($visible -join ',') and opens $($tabs.SelectedItem.Name)" }
+    $search.Text = 'restart playnite'; Pump-For 40
+    if (@($tabs.Items | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object Name) -notcontains 'DashboardTab') { throw 'Search with two words missed the restart option' }
+    $search.Text = 'zzqx'; Pump-For 40
+    if (@($tabs.Items | Where-Object { $_.Visibility -eq 'Visible' }).Count -ne 0 -or $settingsView.FindName('SearchStatus').Text -ne 'No matching settings') { throw 'A search without matches did not say so' }
+    $search.Text = ''; Pump-For 40
+    if (@($tabs.Items | Where-Object { $_.Visibility -ne 'Visible' }).Count) { throw 'Clearing the search did not show every page again' }
+    $settingsHost.Width = 560; $window.UpdateLayout(); Pump-For 60
+    'PASS: wide window shows the page column without overflow; search filters pages by their settings, reports no matches and clears.'
 
     if ([Newtonsoft.Json.JsonConvert]::SerializeObject($settingsObject) -ne $before) { throw 'Opening the settings window changed saved settings' }
     $tabs.SelectedItem = $settingsView.FindName('CoversTab'); Pump-For 80

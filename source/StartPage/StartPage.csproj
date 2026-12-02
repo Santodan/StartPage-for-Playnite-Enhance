@@ -166,6 +166,7 @@
     <Compile Include="Converters\NullToHiddenConverter.cs" />
     <Compile Include="Converters\ObjectToGroupHeaderConverter.cs" />
     <Compile Include="Converters\OneMinusConverter.cs" />
+    <Compile Include="Converters\LockGlyphConverter.cs" />
     <Compile Include="Converters\ThicknessToDoubleConverter.cs" />
     <Compile Include="Converters\UriToBitmapImageConverter.cs" />
     <Compile Include="Converters\VisibilityInverter.cs" />
@@ -215,6 +216,9 @@
     <Compile Include="ViewModels\GridNodePresetsViewModel.cs" />
     <Compile Include="ViewModels\LandingPageViewModel.cs" />
     <Compile Include="ViewModels\Layout\GridNodeViewModel.cs" />
+    <Compile Include="ViewModels\Layout\GridNodeViewModel.Editing.cs" />
+    <Compile Include="ViewModels\Layout\LayoutHistory.cs" />
+    <Compile Include="ViewModels\StartPageViewModel.Editing.cs" />
     <Compile Include="ViewModels\PlayniteAchievements\PlayniteAchievementsViewModel.cs" />
     <Compile Include="ViewModels\RecentAchievementsViewModel.cs" />
     <Compile Include="ViewModels\ShelvesSettingsViewModel.cs" />
@@ -273,6 +277,9 @@
     <Compile Include="Views\ShelveView.xaml.cs">
       <DependentUpon>ShelveView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\StartPageView.Editing.cs">
+      <DependentUpon>StartPageView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\StartPageView.Intro.cs">
       <DependentUpon>StartPageView.xaml</DependentUpon>
     </Compile>
@@ -295,6 +302,10 @@
     <Compile Include="Utils\IntroHost.cs" />
     <Compile Include="Utils\LaunchIntro.cs" />
     <Compile Include="Utils\WindowSizer.cs" />
+    <Compile Include="Utils\PlayniteRestart.cs" />
+    <Compile Include="Settings\ShortcutSettings.cs" />
+    <Compile Include="Settings\StartupPageRule.cs" />
+    <Compile Include="Controls\ShortcutBox.cs" />
     <Compile Include="Models\SharedToolbar.cs" />
     <Compile Include="Controls\SharedToolbarEditor.cs" />
     <Compile Include="Controls\NotificationPanelCloser.cs" />

@@ -223,6 +223,50 @@ namespace LandingPage.Views
             return current as StartPageView;
         }
 
+        // One dot per navigation page; the current page's dot is filled. A page's accent color tints its dot.
+        private static FrameworkElement PageDots(StartPageViewModel model, string title, double fontSize)
+        {
+            var items = new ItemsControl { ToolTip = title, VerticalAlignment = VerticalAlignment.Center };
+            if (model == null) { items.IsEnabled = false; return items; }
+            var panel = new FrameworkElementFactory(typeof(StackPanel));
+            panel.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            items.ItemsPanel = new ItemsPanelTemplate(panel);
+            Action refresh = () =>
+            {
+                items.Items.Clear();
+                foreach (var page in model.NavigationPages)
+                {
+                    var selected = page == model.SelectedPage;
+                    var size = Math.Max(8, fontSize * 0.75);
+                    var dot = new System.Windows.Shapes.Ellipse { Width = size, Height = size, StrokeThickness = 1.5 };
+                    Brush brush = null;
+                    if (!string.IsNullOrEmpty(page.AccentColor)) { try { brush = (Brush)new BrushConverter().ConvertFromString(page.AccentColor); } catch { brush = null; } }
+                    if (brush == null) dot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextBrush"); else dot.Stroke = brush;
+                    if (selected) { if (brush == null) dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "TextBrush"); else dot.Fill = brush; }
+                    else dot.Fill = Brushes.Transparent;
+                    var target = page;
+                    var button = new Button { Content = dot, ToolTip = page.DisplayName, Padding = new Thickness(4), Margin = new Thickness(1, 0, 1, 0),
+                        Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+                    System.Windows.Automation.AutomationProperties.SetName(button, page.Name + (selected ? " (current page)" : ""));
+                    WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+                    button.Click += async (sender, args) =>
+                    {
+                        try { if (model.CanChangePages) await model.SwitchPageAsync(target); }
+                        catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Page dot navigation failed."); }
+                    };
+                    items.Items.Add(button);
+                }
+            };
+            System.ComponentModel.PropertyChangedEventHandler changed = (sender, args) =>
+            {
+                if (args.PropertyName == nameof(model.NavigationPages) || args.PropertyName == nameof(model.SelectedPage)) items.Dispatcher.BeginInvoke(refresh);
+            };
+            items.Loaded += (sender, args) => { model.PropertyChanged -= changed; model.PropertyChanged += changed; refresh(); };
+            items.Unloaded += (sender, args) => model.PropertyChanged -= changed;
+            refresh();
+            return items;
+        }
+
         internal void RenderToolbar()
         {
             notificationCloser.Detach();
@@ -255,16 +299,34 @@ namespace LandingPage.Views
                         Height = Settings.Orientation == Orientation.Horizontal ? 24 : 1, Background = TryFindResource("TextBrush") as Brush ?? Brushes.Gray, Opacity = 0.4 };
                 else if (option.Kind == "pages")
                 {
-                    var box = new ComboBox { MinWidth = 120, MaxWidth = 260, DisplayMemberPath = "Name", ToolTip = title, FontSize = Settings.FontSize };
+                    var box = new ComboBox { MinWidth = 120, MaxWidth = 260, DisplayMemberPath = "DisplayName", ToolTip = title, FontSize = Settings.FontSize };
                     if (model != null)
                     {
-                        box.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(model.Pages)) { Source = model });
+                        // Pages hidden from navigation are left out (the current page always shows).
+                        box.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(model.NavigationPages)) { Source = model });
+                        // The wheel over the closed selector switches pages.
+                        box.PreviewMouseWheel += (sender, args) =>
+                        {
+                            if (box.IsDropDownOpen || !model.Settings.Settings.EnableMouseButtonPageNavigation) return;
+                            var command = args.Delta > 0 ? model.PreviousPageCommand : model.NextPageCommand;
+                            if (command.CanExecute(null)) command.Execute(null);
+                            args.Handled = true;
+                        };
                         box.SelectedValuePath = "Id";
                         box.SetBinding(Selector.SelectedValueProperty, new Binding(nameof(model.SelectedPageId)) { Source = model, Mode = BindingMode.TwoWay });
                         box.SetBinding(IsEnabledProperty, new Binding(nameof(model.CanChangePages)) { Source = model });
                     }
                     else box.IsEnabled = false;
                     control = box;
+                }
+                else if (option.Kind == "dots")
+                    control = PageDots(model, title, Settings.FontSize);
+                else if (option.Id == "page.edit" && model != null)
+                {
+                    var toggle = new ToggleButton { Content = ButtonContent(option, title), ToolTip = title + " (Ctrl+E)", Padding = new Thickness(8,4,8,4) };
+                    toggle.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(model.IsEditMode)) { Source = model, Mode = BindingMode.OneWay });
+                    toggle.Click += (sender, args) => model.ToggleEditModeCommand.Execute(null);
+                    control = toggle;
                 }
                 else if (option.Kind == "search")
                 {
@@ -369,8 +431,12 @@ namespace LandingPage.Views
                     else if (option.Id == "page.add") button.Command = model?.QuickAddPageCommand;
                     else if (option.Id == "page.remove") button.Command = model?.QuickRemovePageCommand;
                     else if (option.Id == "page.manage") button.Click += (sender, args) => host?.ShowPages();
+                    else if (option.Id == "page.duplicate") button.Command = model?.DuplicatePageCommand;
+                    else if (option.Id == "page.first") button.Command = model?.FirstPageCommand;
+                    else if (option.Id == "page.last") button.Command = model?.LastPageCommand;
                     else if (option.Id == "profile.manage") button.Click += (sender, args) => host?.ShowProfiles();
                     else if (option.Id == "window.size") button.Click += (sender, args) => OpenWindowSizeMenu(button);
+                    else if (option.Id == "app.restart") button.Click += (sender, args) => Utils.PlayniteRestart.Request(LandingPageExtension.Instance);
                     else if (!entry.IsExtension && option.NativeControl?.ContextMenu != null)
                         button.Click += (sender, args) => OpenMenu(option.NativeControl, button);
                     else if (option.Command != null) { button.Command = option.Command; button.CommandParameter = option.CommandParameter; }

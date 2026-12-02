@@ -37,9 +37,12 @@ namespace LandingPage.Models
                 .Where(member => !Attribute.IsDefined(member, typeof(Playnite.SDK.Data.DontSerializeAttribute)))
                 .Where(member => !(member is PropertyInfo property) || property.GetIndexParameters().Length == 0).ToList();
         }
-        private static JsonSerializerSettings JsonSettings() => new JsonSerializerSettings
+        // One shared resolver: it caches each type's contract, which a new resolver per call rebuilds by reflection
+        // (about a second per undo snapshot on a page with many widgets).
+        private static readonly ProfileResolver sharedResolver = new ProfileResolver();
+        internal static JsonSerializerSettings JsonSettings() => new JsonSerializerSettings
         {
-            ContractResolver = new ProfileResolver(), TypeNameHandling = TypeNameHandling.None,
+            ContractResolver = sharedResolver, TypeNameHandling = TypeNameHandling.None,
             MetadataPropertyHandling = MetadataPropertyHandling.Ignore, MaxDepth = 64, CheckAdditionalContent = true,
             ObjectCreationHandling = ObjectCreationHandling.Replace
         };
@@ -50,7 +53,8 @@ namespace LandingPage.Models
             "DownScaleCovers", "EnableNotifications", "EnableGlobalProgressBar", "EnableGlobalBackground", "GlobalBackgroundOpacity", "GlobalDashboardBackground",
             "MostPlayedOptions", "SkipGamesInPreviousMostPlayed", "MaxNumberRecentAchievements", "MaxNumberRecentAchievementsPerGame",
             "SelectedAchievementsProvider", "ShowDetails", "ShowTitleOnCover", "NumberOfGames", "HorizontalShelveLabels",
-            "SkipGamesInPreviousShelves", "IgnoreTagId", "IgnoreMostPlayedTagId", "UseSharedToolbar", "SharedToolbarId"
+            "SkipGamesInPreviousShelves", "IgnoreTagId", "IgnoreMostPlayedTagId", "UseSharedToolbar", "SharedToolbarId",
+            "PageNavigationWrapAround", "AutoRotatePages", "AutoRotateSeconds", "AutoRotatePauseOnHover"
         };
 
         public static DashboardProfile Capture(LandingPageSettings settings, string name)

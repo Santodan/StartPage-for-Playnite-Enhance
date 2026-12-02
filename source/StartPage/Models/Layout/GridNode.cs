@@ -32,6 +32,30 @@ namespace LandingPage.Models.Layout
         private ViewProperties viewProperties = null;
         public ViewProperties ViewProperties { get => viewProperties; set => SetValue(ref viewProperties, value); }
 
+        // Step 25.1 panel options. Defaults keep layouts saved before them unchanged.
+        private bool locked;
+        // A locked panel cannot be moved, resized, split, merged or removed in Edit Mode.
+        public bool Locked { get => locked; set => SetValue(ref locked, value); }
+        private double minSize;
+        // Minimum/maximum size in pixels along the parent's direction (0 = no limit).
+        public double MinSize { get => minSize; set => SetValue(ref minSize, Math.Max(0, value)); }
+        private double maxSize;
+        public double MaxSize { get => maxSize; set => SetValue(ref maxSize, Math.Max(0, value)); }
+        private double hideBelowWidth;
+        // Responsive rules: hide the panel while StartPage is narrower/shorter than these sizes (0 = never).
+        public double HideBelowWidth { get => hideBelowWidth; set => SetValue(ref hideBelowWidth, Math.Max(0, value)); }
+        private double hideBelowHeight;
+        public double HideBelowHeight { get => hideBelowHeight; set => SetValue(ref hideBelowHeight, Math.Max(0, value)); }
+        private string name;
+        // Optional panel name shown in Edit Mode and the layout outline.
+        public string Name { get => name; set => SetValue(ref name, string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
+        private double panelGap = -1;
+        // Space between panels, used on a page's root node (-1 = the default 5 px).
+        public double PanelGap { get => panelGap; set => SetValue(ref panelGap, value < 0 ? -1 : Math.Min(value, 100)); }
+        public bool ShouldSerializePanelGap() => panelGap >= 0;
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public double EffectivePanelGap => panelGap < 0 ? 5 : panelGap;
+
         private ObservableCollection<GridNode> children = new ObservableCollection<GridNode>();
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public ObservableCollection<GridNode> Children { get => children; set => SetValue(ref children, value); }
@@ -49,6 +73,8 @@ namespace LandingPage.Models.Layout
                 parent.HorizontalAlignment = current.HorizontalAlignment;
                 parent.VerticalAlignment = current.VerticalAlignment;
                 parent.Padding = current.Padding;
+                parent.Locked = current.Locked; parent.MinSize = current.MinSize; parent.MaxSize = current.MaxSize;
+                parent.HideBelowWidth = current.HideBelowWidth; parent.HideBelowHeight = current.HideBelowHeight; parent.Name = parent.Name ?? current.Name;
                 var children = new ObservableCollection<GridNode>();
                 foreach(var child in current.Children)
                 {

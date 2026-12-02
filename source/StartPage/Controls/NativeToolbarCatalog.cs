@@ -157,7 +157,7 @@ namespace LandingPage.Controls
                 var fallback = new TextBlock { Text = Option.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
                 fallback.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
                 if (Option.IsNativeFont) fallback.SetResourceReference(TextBlock.FontFamilyProperty, "FontIcoFont");
-                else if (Option.Id == "native.details" || Option.Id == "native.grid" || Option.Id == "native.list" || Option.Id == "window.size") fallback.FontFamily = new FontFamily("Segoe UI Symbol");
+                else if (Option.Id == "native.details" || Option.Id == "native.grid" || Option.Id == "native.list" || Option.Id == "window.size" || Option.Id == "page.first" || Option.Id == "page.last" || Option.Id == "page.duplicate" || Option.Id == "page.edit" || Option.Id == "app.restart") fallback.FontFamily = new FontFamily("Segoe UI Symbol");
                 rendered = fallback;
             }
             Content = rendered == null ? null : new Viewbox { Child = rendered, Stretch = Stretch.Uniform };
@@ -418,8 +418,14 @@ namespace LandingPage.Controls
                 new ToolbarOption { Id = "page.add", Title = "Add dashboard page", Glyph = "+" },
                 new ToolbarOption { Id = "page.remove", Title = "Remove current dashboard page", Glyph = "\u2212" },
                 new ToolbarOption { Id = "page.manage", Title = "Manage dashboard pages", Glyph = "\u25A4" },
+                new ToolbarOption { Id = "page.dots", Title = "Dashboard page dots", Kind = "dots", Glyph = "\u2022\u2022\u2022" },
+                new ToolbarOption { Id = "page.first", Title = "First dashboard page", Glyph = "\u23EE" },
+                new ToolbarOption { Id = "page.last", Title = "Last dashboard page", Glyph = "\u23ED" },
+                new ToolbarOption { Id = "page.duplicate", Title = "Duplicate current dashboard page", Glyph = "\u29C9" },
+                new ToolbarOption { Id = "page.edit", Title = "Edit Mode", Glyph = "\u270E" },
                 new ToolbarOption { Id = "profile.manage", Title = "Manage dashboard profiles", Glyph = "\u25A5", IconTemplate = SavedProfilesIcon() },
                 new ToolbarOption { Id = "window.size", Title = "Playnite window size", Glyph = "\u2922" },
+                new ToolbarOption { Id = "app.restart", Title = "Restart Playnite", Glyph = "\u21BB" },
                 new ToolbarOption { Id = "separator", Title = "Separator", Kind = "separator" }
             };
             var panel = ReadMember(topPanel, "PanelMainItems") as Panel;
