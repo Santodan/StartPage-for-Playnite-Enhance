@@ -81,10 +81,37 @@ Serialization excludes runtime members (`StartPageViewArgs`, `DesignatorSize`, `
 
 ## Settings window
 
-`LandingPageSettingsView.xaml` tabs (step 24): General, Covers and shelves (global cover options + defaults copied into
-new shelves), Background, Transitions (global transition, step 25.9), Startup intro, Updates and tools (updates, original-StartPage import, debug). Legacy options
+`LandingPageSettingsView.xaml` pages (a `TabControl` restyled as a left column with group captions from `TabItem.Tag`, a
+wrapped row above the content below 720 px, and a search box that hides pages without a match): Behaviour = General (startup,
+notifications, library/achievements), Dashboard, Pages and navigation, Keyboard shortcuts, Edit Mode; Look and feel = Covers and
+shelves, Background, Transitions, Startup intro; Maintenance = Updates and tools. Legacy options
 that no longer affect the widget dashboard (ShowClock, ShowMostPlayedGames, EnableGameActivity, ShowRecentAchievements,
 KeepInMemory, global NumberOfGames) stay in `LandingPageSettings` for old configs but have no control. Test: SettingsWindow.
 `BeginEdit` clones (`editingClone`) and snapshots JSON; `CancelEdit` restores the clone only if the JSON
 changed; `EndEdit` saves only if changed, then raises `SettingsChanged` (plugin re-applies global
 background). Per-widget settings are edited on the dashboard (Edit Mode -> Appearance), not here.
+
+## Edit Mode and layout editing (step 25.1)
+
+- Undo/redo/discard: `ViewModels/Layout/LayoutHistory.cs` (one session per Edit Mode on the displayed root; `Checkpoint()` compares a
+  structural key, `Apply` rebuilds via `GridNodeViewModel.ReplaceLayout`, reusing live `ViewProperties` by InstanceId and recreating
+  removed widgets after the tree exists). `StartPageViewModel.Editing.cs` starts/ends it (`SyncEditSession`, 700 ms checkpoint timer),
+  plus clear page, tips, empty-page card, navigation (`NavigationPages` skips `DashboardPage.HideFromNavigation`, wrap-around,
+  `NeighborPage`, auto-rotation), start page (`ApplyStartupPage`, once per session, before `Ensure`), duplicate/create-from pages
+  (`MakeWidgetsIndependent`: new instance ids, cloned shelves, single-instance extension widgets dropped).
+- Panel features: `ViewModels/Layout/GridNodeViewModel.Editing.cs` (sizes, limits, responsive hiding, lock, split into, copy/paste,
+  duplicate, move/copy to page, drop zones `ZoneAt`/`CanDrop`/`Drop`, `ApplyChildConstraints` for min/max/hidden/gap/snap/locked
+  dividers). New `GridNode` props: `Locked`, `MinSize`, `MaxSize`, `HideBelowWidth/Height`, `Name`, `PanelGap` (root only, -1 = 5 px);
+  copy new props in `GridNode.Minimize` and `ReplaceLayout`. Call `RecordHistory()` before and `QueueHistoryCheckpoint()` after new
+  layout mutations.
+- Views: `Views/GridNodeView.xaml(.cs)` (panel menu, overlay, drag handlers), `Views/StartPageView.Editing.cs` (window-level shortcuts,
+  mouse buttons, page-order drag, outline). Do not use `{mu:LandingPageSettings}` for element properties or brush colors (it returns a
+  raw Binding); expose a view-model property instead. Test: LayoutEditing. Doc: LAYOUT-EDITING.
+- Second 25.1 pass: undo also covers built-in widget settings (`LayoutHistory.Normalized` strips editor toggles
+  `EditSectionLayout`/`EditCharts` and shelf `TTL`; changed widgets are closed via `OnNodeRemoved` and recreated). Editors pause the
+  history (`Paused`, `Mark`/`RevertTo`) through `StartPageView.Editing.cs` `BeginEditorSession`/`EndEditorSession`; Panel properties
+  overlay (`PanelPropertiesOverlay`, raised by `GridNodeViewModel.PanelPropertiesRequested`). Shortcuts: `Settings/ShortcutSettings.cs`
+  (`LandingPageSettings.Shortcuts`), capture box `Controls/ShortcutBox.cs`. Time rules: `Settings/StartupPageRule.cs`
+  (`StartupPageRules`, `ApplyStartupPage(settings, now)`, `CheckScheduleAsync`). Swipe/touchpad: `HandleSwipe`/`HandleHorizontalWheel`
+  (WM_MOUSEHWHEEL hook). Page export/import: `ExportPage`/`ImportPages` (one-page profile format). Restart button: `Utils/PlayniteRestart.cs`
+  (reflection on `Playnite.PlayniteApplication.Current.Restart(bool)`; internal types need reflection in PowerShell tests).
