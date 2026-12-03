@@ -1,4 +1,4 @@
-# Run -STA. Extension settings window (roadmap step 24, Transitions tab from 25.9): tab structure, every live setting still has a control, dead
+# Run -STA. Extension settings window (roadmap step 24, Transitions tab from 25.8): tab structure, every live setting still has a control, dead
 # legacy options stay hidden, edits save, opening changes nothing, tabs fit a narrow window, polished English labels.
 # Reuses the in-memory API/window fixture.
 $fixture = Get-Content (Join-Path $PSScriptRoot 'Test-DashboardPages.ps1') -Raw
