@@ -30,6 +30,17 @@ namespace LandingPage.Views
             InitializeComponent();
         }
 
+        // Step 25.2: the empty widget's Add shelf button lists the ready-made shelves.
+        private void AddShelfMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.ContextMenu is ContextMenu menu)
+            {
+                menu.PlacementTarget = button;
+                menu.Placement = PlacementMode.Bottom;
+                menu.IsOpen = true;
+            }
+        }
+
         public bool ShowDetails
         {
             get { return (bool)GetValue(ShowDetailsProperty); }

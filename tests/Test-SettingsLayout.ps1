@@ -235,6 +235,70 @@ $body = @'
     if($transitionEditor.FindName('PreviewArea').Visibility -ne 'Visible' -or $transitionEditor.FindName('StopPreviewButton').Visibility -ne 'Visible') { throw 'Transition editor does not show its preview box' }
     'PASS: transition editor saves presets into the shared library, switches to a preview box where there is no dashboard, and leaves settings untouched when opened.'
 
+    # Step 25.2: tabbed shelf editor, widget shelf options and Most Played rows.
+    $shelfProps = [LandingPage.Models.ShelveProperties]::new(); $shelfWidget = [LandingPage.Settings.ShelvesSettings]::new()
+    $shelfModel = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@($shelfProps,$shelfWidget,$api,[Collections.ObjectModel.ObservableCollection[LandingPage.ViewModels.ShelveViewModel]]::new(),$null))
+    $shelfPropsBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($shelfProps)
+    $shelfEditor = [LandingPage.Views.Settings.ShelfEditorView]::new(); $shelfEditor.DataContext = $shelfModel
+    $shelfEditorHost = Host-Editor $shelfEditor 520
+    foreach($page in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage') {
+        $shelfEditor.ShowPage($page); Expand-All $shelfEditor
+        foreach($other in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage') { if(($shelfEditor.FindName($other).Visibility -eq 'Visible') -ne ($other -eq $page)) { throw "Shelf editor shows $other on the $page tab" } }
+        foreach($width in @(280,520)) { $shelfEditorHost.Width = $width; Flush-Layout; Assert-Fits $shelfEditorHost ("Shelf editor $page") }
+    }
+    if([Newtonsoft.Json.JsonConvert]::SerializeObject($shelfProps) -ne $shelfPropsBefore) { throw 'Opening every shelf editor page modified the shelf' }
+    $shelfEditor.ShowPage('HoverPage'); Flush-Layout
+    if($shelfEditor.FindName('CustomHoverSection').Visibility -ne 'Collapsed' -or $shelfEditor.FindName('CustomizeHoverButton').Visibility -ne 'Visible') { throw 'Custom effect section shows for a built-in effect' }
+    $shelfEditor.FindName('CustomizeHoverButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Expand-All $shelfEditor
+    if($shelfProps.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Custom -or $shelfEditor.FindName('CustomHoverSection').Visibility -ne 'Visible' -or $shelfEditor.FindName('CustomizeHoverButton').Visibility -ne 'Collapsed') { throw 'Customize this effect did not open the Custom effect fields' }
+    foreach($width in @(280,520)) { $shelfEditorHost.Width = $width; Flush-Layout; Assert-Fits $shelfEditorHost 'Shelf editor Custom effect' }
+    $shelfEditor.FindName('CustomScaleSlider').Slider.Value = 1.4; $shelfEditor.FindName('CustomLoopBox').SelectedIndex = 3; Flush-Layout
+    if($shelfProps.HoverCustomScale -ne 1.4 -or $shelfProps.HoverCustomLoop -ne [LandingPage.Models.ShelfHoverLoop]::Sway) { throw 'Custom effect fields do not edit the shelf' }
+    $animationsField = [LandingPage.Views.Settings.ShelfEditorView].GetField('WindowsAnimationsEnabled',[Reflection.BindingFlags]'Static,NonPublic')
+    $realAnimations = $animationsField.GetValue($null)
+    try {
+        $animationsField.SetValue($null,[Func[bool]]{ $false }); $shelfEditor.UpdateAnimationsNotice(); Flush-Layout
+        if($shelfEditor.FindName('AnimationsOffNotice').Visibility -ne 'Visible') { throw 'No notice when Windows animations are off' }
+        $shelfEditor.FindName('PlayAnimationsAnywayButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
+        if($shelfProps.HoverRespectWindowsAnimations -or $shelfEditor.FindName('AnimationsOffNotice').Visibility -ne 'Collapsed') { throw 'Play hover animations anyway did not turn off the preference' }
+        $animationsField.SetValue($null,[Func[bool]]{ $true }); $shelfProps.HoverRespectWindowsAnimations = $true; $shelfEditor.UpdateAnimationsNotice()
+        if($shelfEditor.FindName('AnimationsOffNotice').Visibility -ne 'Collapsed') { throw 'Notice shows while Windows animations are on' }
+    } finally { $animationsField.SetValue($null,$realAnimations) }
+    $shelfProps.ResetHoverAppearance(); $shelfPropsBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($shelfProps)
+    $shelfEditor.FindName('LookTab').IsChecked = $true; Flush-Layout
+    if($shelfEditor.CurrentPage -ne 'LookPage' -or $shelfEditor.FindName('LookPage').Visibility -ne 'Visible') { throw 'Shelf editor tab buttons do not switch pages' }
+    $shelfEditor.FindName('CustomCoverWidthBox').IsChecked = $true; $shelfEditor.FindName('CoverWidthSlider').Slider.Value = 220; Flush-Layout
+    if(!$shelfProps.UseCustomCoverWidth -or $shelfProps.CoverWidth -ne 220 -or $shelfModel.CoverWidth -ne 220) { throw 'Own cover width does not reach the shelf' }
+    $shelfProps.UseCustomCoverWidth = $false; $shelfWidget.MaxCoverWidth = 175
+    if($shelfModel.CoverWidth -ne 175) { throw 'Shelf without its own width does not follow the widget width' }
+    $shelfEditor.ShowPage('GamesPage')
+    $shelfEditor.FindName('SecondarySortBox').IsChecked = $true; $shelfEditor.FindName('ThenByBox').SelectedItem = [LandingPage.Models.SortingField]::PlayCount
+    $shelfEditor.FindName('SortOrderBox').SelectedIndex = 1
+    if(!$shelfProps.UseSecondarySort -or $shelfProps.ThenBy -ne [LandingPage.Models.SortingField]::PlayCount -or $shelfProps.Order -ne [LandingPage.Models.Order]::Descending) { throw 'Sorting controls do not edit the shelf' }
+    if(@($shelfEditor.FindName('GroupByBox').Items) -notcontains [LandingPage.Models.GroupingField]::ReleaseYear) { throw 'New groupings are not offered' }
+    $reopened = [LandingPage.Views.Settings.ShelfEditorView]::new(); $reopened.DataContext = $shelfModel; $reopenedHost = Host-Editor $reopened 400
+    if($reopened.CurrentPage -ne 'GamesPage') { throw 'Shelf editor does not reopen on the last page used' }
+    [void]$view.Content.Children.Remove($reopenedHost); [void]$view.Content.Children.Remove($shelfEditorHost)
+    $widgetShelves = [LandingPage.Settings.ShelvesSettings]::new()
+    $widgetEditor = [LandingPage.Views.Settings.ShelvesSettingsView]::new(); $widgetEditor.DataContext = [LandingPage.ViewModels.ShelvesSettingsViewModel]::new($settingsModel,$widgetShelves)
+    $widgetHost = Host-Editor $widgetEditor 520
+    if($widgetEditor.FindName('ShelfListSection').Visibility -ne 'Collapsed') { throw 'Shelf list shows without a live shelf widget' }
+    $widgetEditor.FindName('ShelfAlignmentBox').SelectedIndex = 1; $widgetEditor.FindName('ShelfSpacingSlider').Slider.Value = 12; Flush-Layout
+    if($widgetShelves.ShelfAlignment -ne [Windows.VerticalAlignment]::Top -or $widgetShelves.ShelfSpacing -ne 12) { throw 'Shelf placement and spacing are not saved' }
+    foreach($width in @(260,520)) { $widgetHost.Width = $width; Flush-Layout; Assert-Fits $widgetHost 'Shelf widget editor' }
+    [void]$view.Content.Children.Remove($widgetHost)
+    $mostPlayedRows = [LandingPage.LandingPageSettings].GetProperty('MostPlayedOptions').GetValue($settingsModel.Settings)
+    $rowsBefore = $mostPlayedRows.Count
+    $mostPlayedEditor.GetType().GetMethod('AddTimeframe_Click',[Reflection.BindingFlags]'Instance,NonPublic').Invoke($mostPlayedEditor,@($null,[Windows.RoutedEventArgs]::new())) | Out-Null; Flush-Layout
+    if($mostPlayedRows.Count -ne $rowsBefore + 1 -or $mostPlayedEditor.FindName('TimeframeRows').Items.Count -ne $mostPlayedRows.Count) { throw 'Add timeframe did not add a row' }
+    $added = $mostPlayedRows[$mostPlayedRows.Count - 1]
+    if($added.Timeframe -eq [LandingPage.Models.GameActivity.Timeframe]::None) { throw 'Add timeframe added an empty row' }
+    $removeButton = [Windows.Controls.Button]::new(); $removeButton.DataContext = $added
+    $mostPlayedEditor.GetType().GetMethod('RemoveTimeframe_Click',[Reflection.BindingFlags]'Instance,NonPublic').Invoke($mostPlayedEditor,@($removeButton,[Windows.RoutedEventArgs]::new())) | Out-Null
+    if($mostPlayedRows.Count -ne $rowsBefore) { throw 'Remove timeframe did not remove the row' }
+    foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played editor' }
+    'PASS: tabbed shelf editor pages fit and switch, own cover width, sorting and groupings, widget shelf placement/spacing, Most Played add/remove rows.'
+
     # Editors fit narrow and wide settings panels and do not modify settings when shown.
     foreach($pair in @(@($textHost,'Text editor'),@($imageHost,'Image editor'),@($clockHost,'Clock editor'),@($dividerHost,'Divider editor'),@($shortcutHost,'Shortcut editor'),@($toolbarHost,'Toolbar editor'),@($statsHost,'Library statistics editor'),@($chartsHost,'Library charts editor'),@($featuredHost,'Featured game editor'),@($detailHost,'Game detail editor'),@($achievementHost,'Achievement editor'),@($mostPlayedHost,'Most played editor'),@($shelvesHost,'Shelves editor'),@($panelHost,'Panel appearance'),@($mediaHost,'Transition media editor'),@($transitionHost,'Transition editor'))) {
         foreach($width in @(260,520)) { $pair[0].Width = $width; Flush-Layout; Assert-Fits $pair[0] $pair[1] }

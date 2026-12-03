@@ -104,6 +104,106 @@ $rules.UnlimitedGames = $true
 if (@([LandingPage.Models.ShelfFilterRules]::SelectWindow($many, $rules, 7)).Count -ne 193) { throw 'Unlimited shelf/skip behavior failed' }
 $legacy = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}', [LandingPage.Models.ShelveProperties])
 if ($legacy.NeverPlayedOnly -or $legacy.UseMinimumAddedAge -or $legacy.UseMaximumAddedAge -or $legacy.FilterMatchMode -ne [LandingPage.Models.ShelfMatchMode]::All) { throw 'Legacy defaults changed' }
+# Step 25.2: range rules, secondary sort, presets and selection-only properties.
+foreach ($name in 'UseRecentActivityRule','UsePlaytimeRule','UsePlayCountRule','UseScoreRule','UseReleaseYearRule','UseRecentlyModifiedRule','UseSecondarySort','UseCustomCoverWidth') {
+    if ($legacy.$name) { throw ('New rule is on for saved shelves: ' + $name) }
+}
+if (!$legacy.ShowShelfName -or $legacy.MaximumScore -ne 100 -or $legacy.CoverWidth -ne 140) { throw 'New shelf defaults changed' }
+$rangeGame = [Playnite.SDK.Models.Game]::new(); $rangeGame.Name = 'Range'
+$range = [LandingPage.Models.ShelveProperties]::new()
+$range.UseRecentActivityRule = $true; $range.RecentActivityDays = 14
+Assert-Rule $rangeGame $range $false 'Played-recently rule must skip never-played games'
+$rangeGame.LastActivity = $today.AddDays(-14)
+Assert-Rule $rangeGame $range $true 'Played-recently cutoff day should be included'
+$rangeGame.LastActivity = $today.AddDays(-15)
+Assert-Rule $rangeGame $range $false 'Older activity is not recent'
+$range.ResetAdvancedFilters()
+if ($range.UseRecentActivityRule -or $range.RecentActivityDays -ne 14) { throw 'Reset did not restore the played-recently rule' }
+$range.UsePlaytimeRule = $true; $range.MinimumPlaytimeHours = 1; $range.MaximumPlaytimeHours = 10
+$rangeGame.Playtime = 1800
+Assert-Rule $rangeGame $range $false 'Below minimum playtime should be excluded'
+$rangeGame.Playtime = 5 * 3600
+Assert-Rule $rangeGame $range $true 'Playtime inside the range should match'
+$rangeGame.Playtime = 11 * 3600
+Assert-Rule $rangeGame $range $false 'Above maximum playtime should be excluded'
+$range.MaximumPlaytimeHours = 0
+Assert-Rule $rangeGame $range $true 'Maximum 0 means no upper playtime limit'
+$range.ResetAdvancedFilters(); $range.UsePlayCountRule = $true; $range.MinimumPlayCount = 2; $range.MaximumPlayCount = 3
+$rangeGame.PlayCount = 1
+Assert-Rule $rangeGame $range $false 'Play count below minimum should be excluded'
+$rangeGame.PlayCount = 3
+Assert-Rule $rangeGame $range $true 'Play count inside range should match'
+$range.ResetAdvancedFilters(); $range.UseScoreRule = $true; $range.ScoreRuleField = [LandingPage.Models.ShelfScoreField]::Critic; $range.MinimumScore = 80
+Assert-Rule $rangeGame $range $false 'Unscored game excluded by score rule'
+$range.IncludeUnscored = $true
+Assert-Rule $rangeGame $range $true 'Unscored game kept when asked'
+$rangeGame.CriticScore = 75
+Assert-Rule $rangeGame $range $false 'Critic score below the range should be excluded'
+$rangeGame.CriticScore = 90; $rangeGame.UserScore = 10
+Assert-Rule $rangeGame $range $true 'Score rule must use the chosen score'
+$range.ResetAdvancedFilters(); $range.UseReleaseYearRule = $true; $range.MinimumReleaseYear = 2000; $range.MaximumReleaseYear = 2010
+Assert-Rule $rangeGame $range $false 'Games without a release date are left out by the year rule'
+$rangeGame.ReleaseDate = [Playnite.SDK.Models.ReleaseDate]::new(2005)
+Assert-Rule $rangeGame $range $true 'Release year in range should match'
+$rangeGame.ReleaseDate = [Playnite.SDK.Models.ReleaseDate]::new(2015)
+Assert-Rule $rangeGame $range $false 'Release year after the range should be excluded'
+$range.MaximumReleaseYear = 0
+Assert-Rule $rangeGame $range $true 'Year 0 means no upper limit'
+$range.ResetAdvancedFilters(); $range.UseRecentlyModifiedRule = $true; $range.RecentlyModifiedDays = 7
+$rangeGame.Modified = $today.AddDays(-3)
+Assert-Rule $rangeGame $range $true 'Recently updated game should match'
+$rangeGame.Modified = $today.AddDays(-30)
+Assert-Rule $rangeGame $range $false 'Old update should be excluded'
+$rangeCopy = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($range), [LandingPage.Models.ShelveProperties])
+if (!$rangeCopy.UseRecentlyModifiedRule -or $rangeCopy.RecentlyModifiedDays -ne 7) { throw 'Range rules did not round-trip' }
+'PASS: played recently, playtime, play count, score, release year and recently updated rules, reset and round-trip.'
+
+function New-SortGame([string]$name, [int]$count, [bool]$installed) { $g = [Playnite.SDK.Models.Game]::new(); $g.Name = $name; $g.PlayCount = $count; $g.IsInstalled = $installed; $g.Id = [guid]::NewGuid(); $g }
+$sortGames = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new()
+$sortGames.Add((New-SortGame 'B' 5 $false)); $sortGames.Add((New-SortGame 'C' 5 $true)); $sortGames.Add((New-SortGame 'A' 9 $false))
+$sortShelf = [LandingPage.Models.ShelveProperties]::new(); $sortShelf.SortBy = [LandingPage.Models.SortingField]::PlayCount; $sortShelf.Order = [LandingPage.Models.Order]::Descending
+$sortShelf.UseSecondarySort = $true; $sortShelf.ThenBy = [LandingPage.Models.SortingField]::Name; $sortShelf.ThenOrder = [LandingPage.Models.Order]::Descending
+$sorted = @([LandingPage.ViewModels.ShelveViewModel]::SortGames($sortGames, $sortShelf) | ForEach-Object Name) -join ''
+if ($sorted -ne 'ACB') { throw ('Play count then name descending sorted as ' + $sorted) }
+$sortShelf.ThenBy = [LandingPage.Models.SortingField]::InstallationStatus; $sortShelf.ThenOrder = [LandingPage.Models.Order]::Descending
+$sorted = @([LandingPage.ViewModels.ShelveViewModel]::SortGames($sortGames, $sortShelf) | ForEach-Object Name) -join ''
+if ($sorted -ne 'ACB') { throw ('Installed-first secondary sort gave ' + $sorted) }
+$sortShelf.ThenOrder = [LandingPage.Models.Order]::Ascending
+$sorted = @([LandingPage.ViewModels.ShelveViewModel]::SortGames($sortGames, $sortShelf) | ForEach-Object Name) -join ''
+if ($sorted -ne 'ABC') { throw ('Not-installed-first secondary sort gave ' + $sorted) }
+$sortShelf.ThenBy = [LandingPage.Models.SortingField]::Random
+if ($sortShelf.ThenBy -ne [LandingPage.Models.SortingField]::Name) { throw 'Random was accepted as a secondary sort' }
+$sortShelf.SortBy = [LandingPage.Models.SortingField]::Random
+$bigList = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); 1..200 | ForEach-Object { $bigList.Add((New-SortGame ('G' + $_) 0 $false)) }
+$orders = 1..4 | ForEach-Object { ,@([LandingPage.ViewModels.ShelveViewModel]::SortGames([Collections.Generic.List[Playnite.SDK.Models.Game]]::new($bigList), $sortShelf) | ForEach-Object Name) }
+if (@($orders | Where-Object { $_.Count -ne 200 -or @($_ | Sort-Object -Unique).Count -ne 200 }).Count) { throw 'Random shuffle lost or repeated games' }
+if (@($orders | ForEach-Object { $_ -join ',' } | Sort-Object -Unique).Count -lt 2) { throw 'Random shelves always come out in the same order' }
+foreach ($preset in [Enum]::GetValues([LandingPage.Models.ShelfPreset])) {
+    $made = [LandingPage.Models.ShelveProperties]::CreatePreset($preset)
+    if (!$made -or [string]::IsNullOrWhiteSpace($made.Name)) { throw ('Preset has no name: ' + $preset) }
+}
+if (![LandingPage.Models.ShelveProperties]::CreatePreset([LandingPage.Models.ShelfPreset]::NeverPlayed).NeverPlayedOnly) { throw 'Never played preset' }
+if ([LandingPage.Models.ShelveProperties]::CreatePreset([LandingPage.Models.ShelfPreset]::RecentlyUpdated).SortBy -ne [LandingPage.Models.SortingField]::Modified) { throw 'Recently updated preset' }
+if ([LandingPage.Models.ShelveProperties]::AffectsGameSelection('CoverWidth') -or [LandingPage.Models.ShelveProperties]::AffectsGameSelection('HoverScale') -or ![LandingPage.Models.ShelveProperties]::AffectsGameSelection('UsePlaytimeRule') -or ![LandingPage.Models.ShelveProperties]::AffectsGameSelection('ThenBy')) { throw 'Display-only properties are not separated from selection properties' }
+$widget = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}', [LandingPage.Settings.ShelvesSettings])
+if ($widget.ShelfAlignment -ne [Windows.VerticalAlignment]::Bottom -or $widget.ShelfSpacing -ne 0) { throw 'Saved shelf widgets do not keep shelves at the bottom without spacing' }
+$widget.ShelfSpacing = 500; if ($widget.ShelfSpacing -ne 100) { throw 'Shelf spacing not clamped' }
+'PASS: play count/name and installation secondary sorts, Random excluded as secondary, random shuffles, presets, display-only properties and widget defaults.'
+
+$mp = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Timeframe":2,"SkippedGames":1}', [LandingPage.Models.GameActivity.MostPlayedOptions])
+if ($mp.GameCount -ne 1 -or $mp.Label -ne '' -or $mp.RankBy -ne [LandingPage.Models.GameActivity.MostPlayedRank]::Playtime -or $mp.SkippedGames -ne 1) { throw 'Saved Most Played rows changed' }
+$monday = [datetime]'2026-11-11'
+$mp.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::ThisMonth; if ($mp.StartDate($monday) -ne [datetime]'2026-11-01') { throw 'This month start' }
+$mp.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::ThisYear; if ($mp.StartDate($monday) -ne [datetime]'2026-01-01') { throw 'This year start' }
+$mp.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::CustomDays; $mp.CustomDays = 45
+if ($mp.StartDate($monday) -ne $monday.AddDays(-45) -or $mp.DisplayLabel -ne 'Last 45 days') { throw 'Custom days timeframe' }
+$mp.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::AllTime; if ($null -ne $mp.StartDate($monday)) { throw 'All time has a start date' }
+$mp.Label = 'Favourites lately'; if ($mp.DisplayLabel -ne 'Favourites lately') { throw 'Custom heading ignored' }
+if ([Newtonsoft.Json.JsonConvert]::SerializeObject($mp).Contains('DisplayLabel')) { throw 'Display label was saved' }
+$mp.GameCount = 99; if ($mp.GameCount -ne 50) { throw 'Game count not clamped' }
+'PASS: Most Played rows keep saved values, calendar and custom timeframes, headings and limits.'
+
+function Get-LogicalDescendants($root) { foreach ($child in [Windows.LogicalTreeHelper]::GetChildren($root)) { if ($child -is [Windows.DependencyObject]) { $child; Get-LogicalDescendants $child } } }
 $app = [Windows.Application]::new()
 try {
     [void]$app.Resources.Add([Windows.Controls.TextBox], [Windows.Style]::new([Windows.Controls.TextBox]))
@@ -111,15 +211,18 @@ try {
     $view = [LandingPage.Views.AdvancedShelfRulesView]::new(); $view.DataContext = $legacy
     $view.Measure([Windows.Size]::new(360, 900)); $view.Arrange([Windows.Rect]::new(0, 0, 360, 900))
     $view.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
-    $neverPlayedBox = $view.Content.Children | Where-Object {
+    $neverPlayedBox = Get-LogicalDescendants $view | Where-Object {
         $_ -is [Windows.Controls.CheckBox] -and $_.GetBindingExpression([Windows.Controls.Primitives.ToggleButton]::IsCheckedProperty).ParentBinding.Path.Path -eq 'NeverPlayedOnly'
     }
-    $inactiveDaysBox = $view.Content.Children | Where-Object {
+    $inactiveDaysBox = Get-LogicalDescendants $view | Where-Object {
         $_ -is [Gu.Wpf.NumericInput.IntBox] -and $_.GetBindingExpression([Gu.Wpf.NumericInput.IntBox]::ValueProperty).ParentBinding.Path.Path -eq 'InactiveDays'
     }
     $neverPlayedBox.IsChecked = $true
     $inactiveDaysBox.Value = 90
     if (!$legacy.NeverPlayedOnly -or $legacy.InactiveDays -ne 90) { throw 'Advanced rules UI bindings failed' }
+    $view.FindName('MinimumReleaseYearBox').Value = 1999
+    $view.FindName('ScoreFieldBox').SelectedIndex = 2
+    if ($legacy.MinimumReleaseYear -ne 1999 -or $legacy.ScoreRuleField -ne [LandingPage.Models.ShelfScoreField]::Community) { throw 'New rule controls do not edit the shelf' }
 } finally { $app.Shutdown() }
 
 $rules = [LandingPage.Models.ShelveProperties]::new()

@@ -74,8 +74,10 @@ try {
     if (![object]::ReferenceEquals($frame.Child,$field)) { throw 'Detaching chrome did not restore the original editor' }
     $xml = [xml](Get-Content (Join-Path $root 'source/StartPage/Views/ShelveView.xaml') -Raw)
     $namespaces = [Xml.XmlNamespaceManager]::new($xml.NameTable); $namespaces.AddNamespace('w','http://schemas.microsoft.com/winfx/2006/xaml/presentation')
-    $toggle = $xml.SelectSingleNode('//w:CheckBox[@Content="Show game details popup on hover"]',$namespaces)
-    $section = $toggle.ParentNode.ParentNode
-    if ($section.LocalName -ne 'Expander' -or !$section.InnerXml.Contains('Shelf appearance')) { throw 'Popup option is outside Shelf appearance' }
+    # Step 25.2: the shelf popup hosts the tabbed shelf editor; the details popup option is on its Hover page.
+    if (!$xml.OuterXml.Contains('ShelfEditorView')) { throw 'Shelf settings popup does not host the shelf editor' }
+    $editorXml = [xml](Get-Content (Join-Path $root 'source/StartPage/Views/Settings/ShelfEditorView.xaml') -Raw)
+    $toggle = $editorXml.SelectSingleNode('//w:CheckBox[@Content="Show game details popup on hover"]',$namespaces)
+    if (!$toggle -or $toggle.ParentNode.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml') -ne 'HoverPage') { throw 'Popup option is outside the Hover page' }
     'PASS: overlay dragging/resizing, host bounds, owner resize, popup dragging/resizing, preserved editor state, detach cleanup, and popup option placement.'
 } finally { if ($popup) { $popup.IsOpen = $false }; if ($window) { $window.Close() }; $app.Shutdown() }

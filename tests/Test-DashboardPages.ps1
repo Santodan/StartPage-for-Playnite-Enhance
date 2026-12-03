@@ -2595,6 +2595,20 @@ try {
     $viewportBounds = $viewport.TransformToAncestor($scene).TransformBounds([Windows.Rect]::new(0,0,$viewport.ActualWidth,$viewport.ActualHeight))
     $floatingBounds = $middleState.Floating.TransformToAncestor($scene).TransformBounds([Windows.Rect]::new(0,0,$middleState.Floating.ActualWidth,$middleState.Floating.ActualHeight))
     if ($floatingBounds.Top -ge $viewportBounds.Top) { throw 'Magnified artwork did not extend above the shelf viewport' }
+    # Step 25.2: the hidden original follows the hover transform, so its buttons and click area sit under the drawn artwork.
+    $originalBounds = $middleState.Source.TransformToAncestor($scene).TransformBounds([Windows.Rect]::new(0,0,$middleState.Source.ActualWidth,$middleState.Source.ActualHeight))
+    foreach ($edge in 'Left','Top','Right','Bottom') { if ([Math]::Abs($originalBounds.$edge - $floatingBounds.$edge) -gt 1) { throw ("Hidden cover does not line up with the enlarged artwork ($edge " + $originalBounds.$edge + ' vs ' + $floatingBounds.$edge + ')') } }
+    if (![LandingPage.Controls.ShelfHover]::GetIsHovered($middleCard) -or [LandingPage.Controls.ShelfHover]::GetIsHovered($leftCard)) { throw 'Only the hovered game should be marked as hovered' }
+    # Owner report: after moving from the shelf onto enlarged artwork and on across Playnite, the hover never ended.
+    # Enter the outside-the-shelf state, then check it ends once the pointer is not over that artwork (the real pointer
+    # is not over this test window's artwork; the window and a timer both check).
+    $hoverController.GetType().GetMethod('Escape',$flags).Invoke($hoverController,@($middleState))
+    if (!$hoverController.GetType().GetField("escaped",$flags).GetValue($hoverController) -or !$hoverController.GetType().GetField('escapeWindow',$flags).GetValue($hoverController)) { throw 'Outside-the-shelf hover did not start following the pointer from the window' }
+    $escapeDeadline = [datetime]::UtcNow.AddSeconds(2)
+    while ($hoverController.GetType().GetField("escaped",$flags).GetValue($hoverController) -and [datetime]::UtcNow -lt $escapeDeadline) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 20 }
+    if ($hoverController.GetType().GetField("escaped",$flags).GetValue($hoverController) -or $hoverController.GetType().GetField('escapeWindow',$flags).GetValue($hoverController)) { throw 'Hover stayed stuck on the game after the pointer left its artwork' }
+    if ([LandingPage.Controls.ShelfHover]::GetIsHovered($middleCard)) { throw 'Game stayed marked as hovered after the pointer left its artwork' }
+    [void]$applyHover.Invoke($hoverController,@($centerPoint,$middleCard)); $window.UpdateLayout()
     if ([Windows.Media.VisualTreeHelper]::GetParent($middleState.Floating) -ne $layer -or $layer.IsHitTestVisible) { throw 'Artwork is not in the dashboard overlay or intercepts input' }
     $floating = $middleState.Floating
     $pixelWidth = [int]$scene.ActualWidth; $pixelHeight = [int]$scene.ActualHeight
@@ -2650,6 +2664,53 @@ try {
         while ([datetime]::UtcNow -lt $animationDeadline -and [Math]::Abs($middleState.Scale.ScaleX - 1.4) -gt 0.01) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 5 }
         if ([Math]::Abs($middleState.Scale.ScaleX - 1.4) -gt 0.01) { throw ('Hover animation did not settle: ' + $animatedMode + '; scale=' + $middleState.Scale.ScaleX + '; target=' + $middleState.Target.Scale + '; visible=' + $middleCard.IsVisible + '; focused=' + $middleState.Focused) }
     }
+    # Step 25.2: looping effects keep moving while hovered and settle back to rest after leaving; delay, spread, perspective and blur.
+    function Pump-Hover([int]$milliseconds) { $until = [datetime]::UtcNow.AddMilliseconds($milliseconds); while ([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 5 } }
+    function Hover-Card($card,$point) { [void]$applyHover.Invoke($hoverController,@($point,$card)); $hoverController.GetType().GetMethod('CancelScheduled',$flags).Invoke($hoverController,@()) }
+    $hoverSettings.HoverGlow = $false; $hoverSettings.HoverDimOthers = $false; $hoverSettings.HoverLoopDuration = 400; $hoverSettings.HoverScale = 1.3
+    foreach ($loopCase in @(@('Pulse',{ $middleState.Scale.ScaleX },1.3),@('Float',{ $middleState.Move.Y },-12),@('Wiggle',{ $middleState.Rotate.Angle },0))) {
+        $hoverSettings.HoverEffect = [Enum]::Parse([LandingPage.Models.ShelfHoverEffect],$loopCase[0]); $hoverSettings.HoverLift = 12; $hoverSettings.HoverTilt = 6
+        Hover-Card $null $centerPoint; Pump-Hover 200
+        Hover-Card $middleCard $centerPoint
+        $samples = [Collections.Generic.List[double]]::new(); $until = [datetime]::UtcNow.AddMilliseconds(700)
+        while ([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $samples.Add((& $loopCase[1])); Start-Sleep -Milliseconds 10 }
+        $spread = ($samples | Measure-Object -Maximum -Minimum); $settled = $loopCase[2]
+        if (@($samples | Where-Object { [Math]::Abs($_ - $settled) -gt 0.02 }).Count -lt 3 -or ($spread.Maximum - $spread.Minimum) -lt 0.02) { throw ($loopCase[0] + ' did not keep moving while hovered: ' + (($samples | Select-Object -Last 5) -join ',')) }
+        Hover-Card $null $centerPoint; Pump-Hover 600
+        $first = & $loopCase[1]; Pump-Hover 250; $second = & $loopCase[1]
+        if ([Math]::Abs($middleState.Scale.ScaleX - 1) -gt 0.01 -or [Math]::Abs($middleState.Move.Y) -gt 0.5 -or [Math]::Abs($middleState.Rotate.Angle) -gt 0.2 -or [Math]::Abs($first - $second) -gt 0.01) { throw ($loopCase[0] + ' kept moving after the pointer left: scale=' + $middleState.Scale.ScaleX + ' y=' + $middleState.Move.Y + ' angle=' + $middleState.Rotate.Angle) }
+    }
+    $hoverSettings.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Spread; $hoverSettings.HoverSpread = 20; $hoverSettings.HoverRadius = 2
+    Hover-Card $middleCard $centerPoint; Pump-Hover 300
+    if ($leftState.Move.X -ge -1 -or [Math]::Abs($middleState.Move.X) -gt 0.01) { throw ('Spread did not push the left neighbour away: ' + $leftState.Move.X) }
+    Hover-Card $null $centerPoint; Pump-Hover 300
+    if ([Math]::Abs($leftState.Move.X) -gt 0.5) { throw 'Spread neighbour did not return' }
+    $hoverSettings.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Perspective; $hoverSettings.HoverTilt = 10
+    Hover-Card $middleCard $rightPoint; Pump-Hover 300
+    if ($middleState.Skew.AngleX -le 0) { throw 'Perspective did not slant toward the pointer' }
+    Hover-Card $null $centerPoint; Pump-Hover 300
+    $hoverSettings.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Zoom; $hoverSettings.HoverDelay = 400; $hoverSettings.HoverBlurOthers = $true
+    # Changing settings re-applies the hover at the real pointer; start from no hovered game.
+    Hover-Card $null $centerPoint; Pump-Hover 300
+    Hover-Card $middleCard $centerPoint; Pump-Hover 150
+    if ($middleState.Scale.ScaleX -gt 1.02) { throw 'Hover delay did not hold the effect back' }
+    if ($leftCard.Effect -isnot [Windows.Media.Effects.BlurEffect]) { throw 'Blur other games did not blur the neighbour' }
+    Pump-Hover 600
+    if ([Math]::Abs($middleState.Scale.ScaleX - 1.3) -gt 0.02) { throw 'Delayed hover did not reach its size' }
+    Hover-Card $null $centerPoint; Pump-Hover 300
+    if ($leftCard.Effect -is [Windows.Media.Effects.BlurEffect]) { throw 'Blur stayed after leaving the shelf' }
+    $hoverSettings.HoverDelay = 0; $hoverSettings.HoverBlurOthers = $false
+    $hoverSettings.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Custom; $hoverSettings.HoverCustomScale = 1.2; $hoverSettings.HoverCustomMoveY = 8; $hoverSettings.HoverCustomRotate = 3
+    $hoverSettings.HoverCustomLoop = [LandingPage.Models.ShelfHoverLoop]::Sway; $hoverSettings.HoverCustomLoopAmount = 5
+    Hover-Card $middleCard $centerPoint
+    $angles = [Collections.Generic.List[double]]::new(); $until = [datetime]::UtcNow.AddMilliseconds(700)
+    while ([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $angles.Add($middleState.Rotate.Angle); Start-Sleep -Milliseconds 10 }
+    if ([Math]::Abs($middleState.Scale.ScaleX - 1.2) -gt 0.02 -or [Math]::Abs($middleState.Move.Y + 8) -gt 0.5 -or (($angles | Measure-Object -Maximum).Maximum - ($angles | Measure-Object -Minimum).Minimum) -lt 3) { throw ('Custom effect did not size, lift and sway the game: scale=' + $middleState.Scale.ScaleX + ' y=' + $middleState.Move.Y) }
+    Hover-Card $null $centerPoint; Pump-Hover 600
+    if ([Math]::Abs($middleState.Rotate.Angle) -gt 0.2 -or [Math]::Abs($middleState.Scale.ScaleX - 1) -gt 0.01) { throw 'Custom sway kept moving after leaving' }
+    $hoverSettings.HoverCustomLoop = [LandingPage.Models.ShelfHoverLoop]::None; $hoverSettings.HoverScale = 1.4
+    if ([LandingPage.Controls.ShelfHover]::GetIsHovered($middleCard)) { throw 'Hovered mark stayed after leaving' }
+    'PASS: pulse/float/wiggle loop while hovered and settle after leaving, spread neighbours, perspective, hover delay, blur of other games and a Custom effect with sway.'
     Set-Setting $settingsModel.Settings 'EnableDashboardDiagnostics' $true
     [void]$applyHover.Invoke($hoverController,@($centerPoint,$middleCard))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)

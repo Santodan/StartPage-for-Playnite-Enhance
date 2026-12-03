@@ -1,0 +1,19 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+
+namespace LandingPage.Converters
+{
+    // Step 25.2: space between the shelves of one widget, split above and below each shelf.
+    public class ShelfSpacingConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            var spacing = value is double number && !double.IsNaN(number) && !double.IsInfinity(number) ? Math.Max(0, number) : 0;
+            return new Thickness(0, spacing / 2, 0, spacing / 2);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    }
+}

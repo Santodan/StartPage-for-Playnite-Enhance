@@ -39,6 +39,13 @@ namespace LandingPage.Settings
         private bool showInstalledIndicator = false;
         public bool ShowInstalledIndicator { get => showInstalledIndicator; set => SetValue(ref showInstalledIndicator, value); }
 
+        // Step 25.2: where the shelves sit in the widget and the space between them.
+        private System.Windows.VerticalAlignment shelfAlignment = System.Windows.VerticalAlignment.Bottom;
+        public System.Windows.VerticalAlignment ShelfAlignment { get => shelfAlignment; set => SetValue(ref shelfAlignment, value); }
+
+        private double shelfSpacing = 0;
+        public double ShelfSpacing { get => shelfSpacing; set => SetValue(ref shelfSpacing, double.IsNaN(value) || double.IsInfinity(value) ? 0 : Math.Max(0, Math.Min(100, value))); }
+
         public ShelvesSettings()
         {
 

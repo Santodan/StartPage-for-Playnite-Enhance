@@ -72,27 +72,11 @@ namespace LandingPage.Views
                 CloseShelfSettings();
         }
 
-        private void ResetShelfHover_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is ShelveViewModel model) model.ShelveProperties.ResetHoverAppearance();
-        }
-
         private void CloseShelfSettings_Click(object sender, RoutedEventArgs e) => CloseShelfSettings();
 
         private void ShelfSettings_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Escape) { CloseShelfSettings(); e.Handled = true; }
-        }
-        private void Filter_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            var remove = e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.Control;
-            if (e.Key != Key.Enter && !remove) return;
-            if (sender is ComboBox box)
-            {
-                // Consume Enter even when ambiguous so the floating settings panel cannot submit it.
-                ApplyTypedFilter(box, remove);
-                e.Handled = true;
-            }
         }
 
         public static bool ApplyTypedFilter(ComboBox box, bool remove)

@@ -144,28 +144,8 @@ namespace LandingPage.ViewModels.GameActivity
         public async Task UpdateMostPlayedAsync()
         {
             if (closed || Settings?.Settings == null) return;
-            for (int i = Settings.Settings.MostPlayedOptions.Count - 1; i > 0; --i)
-            {
-                if (Settings.Settings.MostPlayedOptions[i].Timeframe == Timeframe.None &&
-                    Settings.Settings.MostPlayedOptions[i - 1].Timeframe == Timeframe.None)
-                {
-                    Settings.Settings.MostPlayedOptions.RemoveAt(i);
-                    continue;
-                }
-                break;
-            }
-
-            if (Settings.Settings.MostPlayedOptions.LastOrDefault() is MostPlayedOptions option &&
-                option.Timeframe != Timeframe.None)
-            {
-                Settings.Settings.MostPlayedOptions.Add(new MostPlayedOptions { Timeframe = Timeframe.None });
-            }
-
-            if (Settings.Settings.MostPlayedOptions.Count == 0)
-            {
-                Settings.Settings.MostPlayedOptions.Add(new MostPlayedOptions { Timeframe = Timeframe.None });
-            }
-
+            // Step 25.2: rows are added and removed with the editor's buttons; the widget no longer appends
+            // an empty "None" row to the saved settings for the user to fill in.
             var revision = settingsRevision;
             var groups = await GetMostPlayedGroupsAsync();
             if (closed || revision != settingsRevision) return;
@@ -280,66 +260,55 @@ namespace LandingPage.ViewModels.GameActivity
         {
             var groups = new List<GameGroup>();
             var tagId = Settings.Settings.IgnoreMostPlayedTagId;
+            var showHidden = Settings.Settings.ShowHiddenInMostPlayed;
+            var skipShown = Settings.Settings.SkipGamesInPreviousMostPlayed;
+            var shown = new HashSet<Guid>();
+            var today = DateTime.Today;
 
             foreach (var options in Settings.Settings.MostPlayedOptions.ToArray())
             {
-                if (options.Timeframe == Timeframe.None)
+                if (options == null || options.Timeframe == Timeframe.None) continue;
+                List<Game> ranked;
+                var start = options.StartDate(today);
+                if (!start.HasValue)
                 {
-                    continue;
-                }
-                if (options.Timeframe == Timeframe.AllTime)
-                {
-                    var candidates = playniteAPI.Database.Games
-                        .Where(g => !g.Hidden || settings.Settings.ShowHiddenInMostPlayed)
-                        .Where(g => !(g.TagIds?.Contains(tagId) ?? false));
-                    candidates = candidates
-                        .OrderByDescending(a => a.Playtime)
-                        .Skip(Math.Max(0, Math.Min(options.SkippedGames, candidates.Count())));
-                    candidates = candidates.Where(g => !settings.Settings.SkipGamesInPreviousMostPlayed || !groups.Any(group => group.Games.Any(m => m.Game == g)));
-                    if (candidates.FirstOrDefault() is Game game)
-                    {
-                        var group = new GameGroup();
-                        group.Games.Add(new GameModel(game));
-                        group.Label = converter.ConvertToString(options.Timeframe);
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            groups.Add(group);
-                        });
-                    }
+                    ranked = playniteAPI.Database.Games
+                        .Where(g => !g.Hidden || showHidden)
+                        .Where(g => !(g.TagIds?.Contains(tagId) ?? false))
+                        .Where(g => options.RankBy == MostPlayedRank.Sessions ? g.PlayCount > 0 : g.Playtime > 0)
+                        .OrderByDescending(g => options.RankBy == MostPlayedRank.Sessions ? (double)g.PlayCount : g.Playtime)
+                        .ToList();
                 }
                 else
                 {
                     GameActivityViewModel.ActivityLock.EnterReadLock();
-
-                    var thisWeek = GameActivityViewModel.Activities
-                        .Select(a => new { Game = playniteAPI.Database.Games.Get(a.Id), Items = a.Items.Where(i => options.Timeframe == Timeframe.AllTime || i.DateSession.Add(options.TimeSpan) >= DateTime.Today).ToList() })
-                        .Where(a => a.Game is Game && a.Items?.Count > 0)
-                        .Where(a => !a.Game.Hidden || settings.Settings.ShowHiddenInMostPlayed)
-                        .Where(a => !(a.Game.TagIds?.Contains(tagId) ?? false))
-                        .Select(a => new { Game = a.Game, Playtime = a.Items.Sum(i => (long)i.ElapsedSeconds) });
-                    thisWeek = thisWeek
-                        .OrderByDescending(a => a.Playtime)
-                        .Skip(Math.Max(0, Math.Min(options.SkippedGames, thisWeek.Count())));
-
-                    thisWeek = thisWeek.Where(a => !settings.Settings.SkipGamesInPreviousMostPlayed || !groups.Any(group => group.Games.Any(m => m.Game == a.Game)));
-                    var mostPlayedThisWeek = thisWeek.FirstOrDefault();
-
-                    GameActivityViewModel.ActivityLock.ExitReadLock();
-
-                    if (mostPlayedThisWeek?.Game is Game)
+                    try
                     {
-                        var group = groups.LastOrDefault();
-                        var groupLabel = converter.ConvertToString(options.Timeframe);
-                        if (groupLabel != group?.Label)
-                        {
-                            group = new GameGroup() { Label = groupLabel };
-                        }
-                        group.Games.Add(new GameModel(mostPlayedThisWeek.Game));
-                        if (!groups.Contains(group))
-                        {
-                            groups.Add(group);
-                        }
+                        ranked = GameActivityViewModel.Activities
+                            .Select(a => new { Game = playniteAPI.Database.Games.Get(a.Id), Items = a.Items.Where(i => i.DateSession >= start.Value).ToList() })
+                            .Where(a => a.Game is Game && a.Items.Count > 0)
+                            .Where(a => !a.Game.Hidden || showHidden)
+                            .Where(a => !(a.Game.TagIds?.Contains(tagId) ?? false))
+                            .OrderByDescending(a => options.RankBy == MostPlayedRank.Sessions ? a.Items.Count : a.Items.Sum(i => (long)i.ElapsedSeconds))
+                            .Select(a => a.Game)
+                            .ToList();
                     }
+                    finally { GameActivityViewModel.ActivityLock.ExitReadLock(); }
+                }
+
+                var picked = ranked.Skip(Math.Max(0, options.SkippedGames))
+                    .Where(g => !skipShown || !shown.Contains(g.Id))
+                    .Take(Math.Max(1, options.GameCount))
+                    .ToList();
+                if (picked.Count == 0) continue;
+                var label = options.DisplayLabel;
+                var group = groups.LastOrDefault();
+                if (group?.Label != label) { group = new GameGroup { Label = label }; groups.Add(group); }
+                foreach (var game in picked)
+                {
+                    if (group.Games.Any(model => model.Game.Id == game.Id)) continue;
+                    group.Games.Add(new GameModel(game));
+                    shown.Add(game.Id);
                 }
             }
             return groups;
@@ -376,13 +345,13 @@ namespace LandingPage.ViewModels.GameActivity
 
             foreach (var options in Settings.Settings.MostPlayedOptions.ToArray())
             {
-                if (options.Timeframe == Timeframe.None)
+                if (options == null || options.Timeframe == Timeframe.None)
                 {
                     continue;
                 }
-               var group = new GameGroup();
+                var group = new GameGroup();
                 group.Games.Add(new GameModel(ShelveViewModel.DummyGame));
-                group.Label = converter.ConvertToString(options.Timeframe);
+                group.Label = options.DisplayLabel;
                 groups.Add(group);
             }
             return groups;

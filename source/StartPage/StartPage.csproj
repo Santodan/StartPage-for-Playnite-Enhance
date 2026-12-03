@@ -165,6 +165,7 @@
     <Compile Include="Converters\MultiplyConverter.cs" />
     <Compile Include="Converters\NullToHiddenConverter.cs" />
     <Compile Include="Converters\ObjectToGroupHeaderConverter.cs" />
+    <Compile Include="Converters\ShelfSpacingConverter.cs" />
     <Compile Include="Converters\OneMinusConverter.cs" />
     <Compile Include="Converters\LockGlyphConverter.cs" />
     <Compile Include="Converters\EnumDisplayConverter.cs" />
@@ -268,6 +269,9 @@
     </Compile>
     <Compile Include="Views\Settings\MostPlayedSettingsView.xaml.cs">
       <DependentUpon>MostPlayedSettingsView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Settings\ShelfEditorView.xaml.cs">
+      <DependentUpon>ShelfEditorView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\ShelvesSettingsView.xaml.cs">
       <DependentUpon>ShelvesSettingsView.xaml</DependentUpon>
@@ -524,6 +528,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Settings\MostPlayedSettingsView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Settings\ShelfEditorView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

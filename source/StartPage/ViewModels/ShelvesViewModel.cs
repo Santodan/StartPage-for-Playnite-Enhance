@@ -30,6 +30,11 @@ namespace LandingPage.ViewModels
 
         public ICommand ExtendShelveCommand { get; set; }
 
+        public ICommand DuplicateShelveCommand { get; set; }
+
+        // Step 25.2: presets offered by the Add shelf menus.
+        public static IReadOnlyList<ShelfPreset> ShelfPresets { get; } = Enum.GetValues(typeof(ShelfPreset)).Cast<ShelfPreset>().ToList();
+
         public ICommand MoveShelveUpCommand { get; set; }
         public ICommand MoveShelveDownCommand { get; set;}
 
@@ -126,12 +131,20 @@ namespace LandingPage.ViewModels
                 ShelveViewModels.Add(new ShelveViewModel(shelveProperties, Shelves, playniteAPI, ShelveViewModels) { ParentViewModel = this });
             }
 
-            AddShelveCommand = new RelayCommand(async () =>
+            AddShelveCommand = new RelayCommand<object>(async preset =>
             {
-                ShelveViewModel item = new ShelveViewModel(ShelveProperties.RecentlyPlayed, Shelves, playniteAPI, ShelveViewModels) { ParentViewModel = this };
-                Shelves.ShelveProperties.Add(item.ShelveProperties);
-                ShelveViewModels.Add(item);
-                await UpdateShelvesAsync();
+                try { await AddShelfAsync(preset is ShelfPreset chosen ? ShelveProperties.CreatePreset(chosen) : ShelveProperties.RecentlyPlayed, ShelveViewModels.Count); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to add a shelf."); }
+            });
+
+            DuplicateShelveCommand = new RelayCommand<ShelveViewModel>(async svm =>
+            {
+                var idx = ShelveViewModels.IndexOf(svm);
+                if (idx < 0) return;
+                var copy = svm.ShelveProperties.Copy();
+                copy.Name = string.IsNullOrWhiteSpace(copy.Name) ? copy.Name : copy.Name + " (copy)";
+                try { await AddShelfAsync(copy, idx + 1); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to duplicate a shelf."); }
             });
 
             RemoveShelveCommand = new RelayCommand<ShelveViewModel>(async svm =>
@@ -180,6 +193,16 @@ namespace LandingPage.ViewModels
                 }
                 await UpdateShelvesAsync();
             }, svm => ShelveViewModels.IndexOf(svm) < ShelveViewModels.Count - 1);
+        }
+
+        public async Task<ShelveViewModel> AddShelfAsync(ShelveProperties properties, int index)
+        {
+            index = Math.Max(0, Math.Min(ShelveViewModels.Count, index));
+            var item = new ShelveViewModel(properties, Shelves, playniteAPI, ShelveViewModels) { ParentViewModel = this };
+            Shelves.ShelveProperties.Insert(Math.Min(index, Shelves.ShelveProperties.Count), item.ShelveProperties);
+            ShelveViewModels.Insert(index, item);
+            await UpdateShelvesAsync();
+            return item;
         }
 
         public Task UpdateShelves()

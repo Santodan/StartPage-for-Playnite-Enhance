@@ -961,7 +961,8 @@ namespace LandingPage
             }
             if (id == "GameShelves")
             {
-                return new Views.Settings.ShelvesSettingsView() { DataContext = new ViewModels.ShelvesSettingsViewModel(SettingsViewModel, Settings.ShelveInstanceSettings[instanceId]) };
+                shelvesViewModels.TryGetValue(instanceId, out var liveShelves);
+                return new Views.Settings.ShelvesSettingsView() { DataContext = new ViewModels.ShelvesSettingsViewModel(SettingsViewModel, Settings.ShelveInstanceSettings[instanceId], liveShelves) };
             }
             if (id == "RecentAchivements")
             {

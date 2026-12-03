@@ -23,23 +23,40 @@
             <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousTimeframes}" IsChecked="{Binding Settings.SkipGamesInPreviousMostPlayed}"/>
             <CheckBox Content="{DynamicResource LOCGameHiddenTitle}" IsChecked="{Binding Settings.ShowHiddenInMostPlayed}"/>
         </controls:SettingsColumns>
-        <controls:SettingsHint Text="Each row shows the most played game of its timeframe; Skip passes over that many of the top games first." Margin="0,8,0,2"/>
+        <controls:SettingsHint Text="Each timeframe shows its most played games under its own heading. Rows with the same heading are shown together. Timeframes other than All time use GameActivity sessions." Margin="0,8,0,2"/>
         <ItemsControl x:Name="TimeframeRows" ItemsSource="{Binding Settings.MostPlayedOptions}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type m:MostPlayedOptions}">
-                    <Grid Margin="0,3,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:Timeframe}}}" SelectedValue="{Binding Timeframe}"/>
-                        <TextBlock Grid.Column="1" Foreground="{DynamicResource TextBrush}" Text="{DynamicResource LOC_SPG_SkippedGames}" Margin="8,0,4,0" VerticalAlignment="Center"/>
-                        <numeric:IntBox Grid.Column="2" MinValue="0" Width="64" Value="{Binding SkippedGames, UpdateSourceTrigger=LostFocus}"
-                                        Style="{StaticResource {x:Type TextBox}}" VerticalContentAlignment="Center"/>
-                    </Grid>
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="0,6,0,8">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:Timeframe}}}" SelectedItem="{Binding Timeframe}" ToolTip="Timeframe"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                                    <Button Content="&#x25B2;" Click="MoveTimeframeUp_Click" Padding="6,1" ToolTip="Move up" AutomationProperties.Name="Move timeframe up"/>
+                                    <Button Content="&#x25BC;" Click="MoveTimeframeDown_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Move down" AutomationProperties.Name="Move timeframe down"/>
+                                    <Button Content="&#x2715;" Click="RemoveTimeframe_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Remove this timeframe" AutomationProperties.Name="Remove timeframe"/>
+                                </StackPanel>
+                            </Grid>
+                            <controls:SettingsColumns Margin="0,4,0,0" MinColumnWidth="110">
+                                <controls:SettingsField Label="Heading (empty = timeframe name)"><TextBox Text="{Binding Label, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+                                <controls:SettingsField Label="Days">
+                                    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Timeframe}" Value="{x:Static m:Timeframe.CustomDays}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+                                    <numeric:IntBox MinValue="1" MaxValue="36500" Value="{Binding CustomDays, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/>
+                                </controls:SettingsField>
+                                <controls:SettingsField Label="Rank by"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:MostPlayedRank}}}" SelectedItem="{Binding RankBy}"/></controls:SettingsField>
+                                <controls:SettingsField Label="Games"><numeric:IntBox MinValue="1" MaxValue="50" Value="{Binding GameCount, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+                                <controls:SettingsField Label="{DynamicResource LOC_SPG_SkippedGames}"><numeric:IntBox MinValue="0" Value="{Binding SkippedGames, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}" VerticalContentAlignment="Center"/></controls:SettingsField>
+                            </controls:SettingsColumns>
+                        </StackPanel>
+                    </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <Button x:Name="AddTimeframeButton" Content="Add timeframe" Click="AddTimeframe_Click" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,3"/>
+        <controls:SettingsHint Text="Skip passes over that many of the top games first. Most Played settings are shared by every Most Played widget."/>
     </StackPanel>
 </UserControl>

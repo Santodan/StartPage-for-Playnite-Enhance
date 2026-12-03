@@ -9,6 +9,7 @@
              xmlns:local="clr-namespace:LandingPage.Views"
              xmlns:mu="clr-namespace:LandingPage.Markup"
              xmlns:controls="clr-namespace:LandingPage.Controls"
+             xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings"
              xmlns:numeric="http://gu.se/NumericInput"
              xmlns:lp="clr-namespace:LandingPage"
              xmlns:utils="clr-namespace:LandingPage.Utils"
@@ -144,14 +145,14 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid>
                     <Grid ClipToBounds="True"
-                          MaxWidth="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ListBox}, Path=DataContext.ShelveSettings.MaxCoverWidth}" 
+                          MaxWidth="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ListBox}, Path=DataContext.CoverWidth}" 
                           x:Name="ImageGrid">
                         <Grid.Width>
-                            <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveSettings.MaxCoverWidth"/>
+                            <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.CoverWidth"/>
                         </Grid.Width>
                         <Grid.Height>
                             <MultiBinding Converter="{StaticResource WidthToHeightMultiConverter}">
-                                <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveSettings.MaxCoverWidth"/>
+                                <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.CoverWidth"/>
                                 <mu:LandingPageSettings Path="Settings.CoverAspectRatio"/>
                             </MultiBinding>
                         </Grid.Height>
@@ -246,6 +247,10 @@
                 <Trigger Property="IsMouseOver" Value="True" SourceName="ImageGrid">
                     <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>
                 </Trigger>
+                <!-- Also while the hover effect is on, including when the pointer is over enlarged artwork outside the shelf. -->
+                <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Game.IsLaunching}" Value="True">
                     <Setter Property="Visibility" TargetName="GlowImage" Value="Visible"/>
                     <DataTrigger.EnterActions>
@@ -461,7 +466,7 @@
                         </Style>
                     </StackPanel.Style>
                     <TextBlock Text="{Binding ShelveProperties.Name}" Style="{StaticResource {x:Type TextBlock}}" FontSize="{DynamicResource FontSizeLarge}"
-                                           FontWeight="Bold"/>
+                                           FontWeight="Bold" Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     <Button Command="{Binding ManualUpdateCommand}"  DockPanel.Dock="Bottom" Background="Transparent">
                         <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"/>
                         <Button.Style>
@@ -522,543 +527,22 @@
                     <Popup StaysOpen="True" utils:PopupHelper.IsNotTopmost="True" Placement="Right" PlacementTarget="{Binding ElementName=ShelveDockPanel, Path=Tag}" x:Name="SettingsPopup" Opened="ShelfSettings_Opened" Closed="ShelfSettings_Closed"
                                                    IsOpen="{Binding Tag.IsChecked, ElementName=ShelveDockPanel, Mode=TwoWay, Delay=100}"
                                                    DataContext="{x:Null}">
-                        <Border controls:FloatingPanel.Enabled="True" Background="{DynamicResource PopupBackgroundBrush}" Padding="8" CornerRadius="8" MinWidth="260" Width="320" Height="560" PreviewKeyDown="ShelfSettings_PreviewKeyDown">
+                        <Border controls:FloatingPanel.Enabled="True" Background="{DynamicResource PopupBackgroundBrush}" Padding="8" CornerRadius="8" MinWidth="280" Width="400" Height="600" PreviewKeyDown="ShelfSettings_PreviewKeyDown">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Grid.IsSharedSizeScope="True">
+                            <StackPanel>
                                 <DockPanel Margin="2,2,2,8">
                                     <Button Content="Close" DockPanel.Dock="Right" Click="CloseShelfSettings_Click" Padding="10,3"/>
-                                    <TextBlock Text="Shelf settings" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Shelf settings" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                 </DockPanel>
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="Shelf appearance" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <CheckBox Content="Show game details popup on hover" IsChecked="{Binding ShelveProperties.HoverShowDetails}" Foreground="{DynamicResource TextBrush}" Margin="2,8,2,4"/>
-                                <TextBox Text="{Binding ShelveProperties.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="2"/>
-                                <TextBlock Text="Display style" Margin="2,8,2,2"/>
-                                <ComboBox SelectedValue="{Binding ShelveProperties.DisplayStyle}" SelectedValuePath="Tag" Margin="2">
-                                    <ComboBoxItem Content="Horizontal cover row" Tag="{x:Static lpm:ShelfDisplayStyle.CoverRow}"/>
-                                    <ComboBoxItem Content="Wrapping cover grid" Tag="{x:Static lpm:ShelfDisplayStyle.CoverGrid}"/>
-                                    <ComboBoxItem Content="Compact list" Tag="{x:Static lpm:ShelfDisplayStyle.CompactList}"/>
-                                    <ComboBoxItem Content="Wide artwork cards" Tag="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
-                                </ComboBox>
-                                <TextBlock Text="Card width (grid/list/wide styles)" Margin="2,6,2,2"/>
-                                <numeric:DoubleBox Value="{Binding ShelveProperties.CardWidth, UpdateSourceTrigger=PropertyChanged}" MinValue="80" MaxValue="500" Margin="2" Style="{StaticResource {x:Type TextBox}}"/>
-
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Header="Hover animations" Margin="2,8,2,4" Foreground="{DynamicResource TextBrush}">
-                                    <StackPanel Margin="0,5,0,0">
-                                        <TextBlock Text="Effect"/>
-                                        <ComboBox SelectedValue="{Binding ShelveProperties.HoverEffect}" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Classic (original subtle zoom)" Tag="{x:Static lpm:ShelfHoverEffect.Classic}"/>
-                                            <ComboBoxItem Content="None" Tag="{x:Static lpm:ShelfHoverEffect.None}"/>
-                                            <ComboBoxItem Content="Dock magnification (nearby games grow)" Tag="{x:Static lpm:ShelfHoverEffect.Dock}"/>
-                                            <ComboBoxItem Content="Zoom" Tag="{x:Static lpm:ShelfHoverEffect.Zoom}"/>
-                                            <ComboBoxItem Content="Lift" Tag="{x:Static lpm:ShelfHoverEffect.Lift}"/>
-                                            <ComboBoxItem Content="Tilt with pointer" Tag="{x:Static lpm:ShelfHoverEffect.Tilt}"/>
-                                            <ComboBoxItem Content="Bounce" Tag="{x:Static lpm:ShelfHoverEffect.Bounce}"/>
-                                        </ComboBox>
-                                        <TextBlock Text="Classic retains the original 5% zoom. Other effects use the controls below. Dock follows pointer proximity, including neighboring games." TextWrapping="Wrap" Margin="0,5,0,8"/>
-                                        <TextBlock Text="Animation direction" Margin="0,5,0,2"/>
-                                        <ComboBox SelectedValue="{Binding ShelveProperties.HoverDirection}" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Up (for shelves at the bottom)" Tag="{x:Static lpm:ShelfHoverDirection.Up}"/>
-                                            <ComboBoxItem Content="Down (for shelves at the top)" Tag="{x:Static lpm:ShelfHoverDirection.Down}"/>
-                                        </ComboBox>
-                                        <TextBlock Text="Maximum magnification" Margin="0,5,0,2"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverScale}" MinValue="1" MaxValue="1.5" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <TextBlock Text="Dock reach (card widths)" Margin="0,5,0,2"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverRadius}" MinValue="0.5" MaxValue="4" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <TextBlock Text="Lift distance (pixels)" Margin="0,5,0,2"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverLift}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <TextBlock Text="Tilt angle (degrees)" Margin="0,5,0,2"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverTilt}" MinValue="0" MaxValue="15" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <TextBlock Text="Response duration (milliseconds)" Margin="0,5,0,2"/><numeric:IntBox Value="{Binding ShelveProperties.HoverDuration}" MinValue="50" MaxValue="400" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <TextBlock Text="Easing" Margin="0,6,0,2"/>
-                                        <ComboBox SelectedValue="{Binding ShelveProperties.HoverEasing}" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Smooth" Tag="{x:Static lpm:ShelfHoverEasing.Smooth}"/>
-                                            <ComboBoxItem Content="Linear" Tag="{x:Static lpm:ShelfHoverEasing.Linear}"/>
-                                            <ComboBoxItem Content="Spring" Tag="{x:Static lpm:ShelfHoverEasing.Spring}"/>
-                                        </ComboBox>
-                                        <CheckBox Content="Dim other games while hovering" IsChecked="{Binding ShelveProperties.HoverDimOthers}" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,4"/>
-                                        <TextBlock Text="Unfocused opacity"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverOtherOpacity}" MinValue="0.2" MaxValue="1" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <CheckBox Content="Glow around the focused game" IsChecked="{Binding ShelveProperties.HoverGlow}" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,4"/>
-<Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6"><UniformGrid Columns="3" Margin="8,6,0,8">
-                                        <controls:PopupColorPicker Label="Glow color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ShelveProperties.HoverGlowColor, Mode=TwoWay}"/>
-
-</UniformGrid></Expander>
-                                        <TextBlock Text="Glow radius" Margin="0,5,0,2"/><numeric:DoubleBox Value="{Binding ShelveProperties.HoverGlowRadius}" MinValue="0" MaxValue="24" Style="{StaticResource {x:Type TextBox}}"/>
-                                        <CheckBox Content="Allow enlarged artwork outside the widget" IsChecked="{Binding ShelveProperties.HoverReserveSpace}" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,4"/>
-                                        <CheckBox Content="Follow Windows animation preference" IsChecked="{Binding ShelveProperties.HoverRespectWindowsAnimations}" Foreground="{DynamicResource TextBrush}"/>
-                                        <TextBlock Text="With Windows animations disabled, focus sizes still change but without motion. Close this menu and move over games to try the effect." TextWrapping="Wrap" Margin="0,6,0,4"/>
-                                        <Button Content="Reset hover animations" Click="ResetShelfHover_Click" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Header="Metadata and badges" Margin="2,8,2,4" Foreground="{DynamicResource TextBrush}">
-                                    <StackPanel>
-                                        <TextBlock Text="Info placement" Margin="0,4,0,2"/>
-                                        <ComboBox SelectedValue="{Binding ShelveProperties.MetadataPosition}" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Below artwork" Tag="{x:Static lpm:ShelfMetadataPosition.BelowArtwork}"/>
-                                            <ComboBoxItem Content="Over artwork (card overlay)" Tag="{x:Static lpm:ShelfMetadataPosition.OverArtwork}"/>
-                                        </ComboBox>
-                                        <TextBlock Text="Compact lists keep info beside the image." TextWrapping="Wrap" Margin="0,3,0,6"/>
-                                        <Expander Header="Text style" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,4">
-                                            <StackPanel>
-                                                <CheckBox Content="Customize metadata text" IsChecked="{Binding ShelveProperties.CustomizeMetadataText}" Margin="0,4,0,4"/>
-                                                <StackPanel IsEnabled="{Binding ShelveProperties.CustomizeMetadataText}">
-<controls:TextSettingsSelector><controls:TextSettingsEntry Header="Title"><StackPanel><TextBlock Text="Size"/><WrapPanel><numeric:DoubleBox Width="64" VerticalAlignment="Center" Value="{Binding ShelveProperties.MetadataTitleSize, UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="72" Style="{StaticResource {x:Type TextBox}}"/><controls:PopupColorPicker Margin="8,0,0,0" VerticalAlignment="Center" SelectedColor="{Binding ShelveProperties.MetadataTitleColor, Mode=TwoWay}" ShowCustomColorOption="False"/></WrapPanel><ToggleButton IsChecked="{Binding ShelveProperties.MetadataTitleBold}" ToolTip="Bold" Width="32" Height="28" HorizontalAlignment="Left" Foreground="{DynamicResource TextBrush}"><TextBlock Text="B" FontWeight="Bold"/></ToggleButton></StackPanel></controls:TextSettingsEntry><controls:TextSettingsEntry Header="Metadata"><StackPanel><TextBlock Text="Size"/><WrapPanel><numeric:DoubleBox Width="64" VerticalAlignment="Center" Value="{Binding ShelveProperties.MetadataTextSize, UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="72" Style="{StaticResource {x:Type TextBox}}"/><controls:PopupColorPicker Margin="8,0,0,0" VerticalAlignment="Center" SelectedColor="{Binding ShelveProperties.MetadataTextColor, Mode=TwoWay}" ShowCustomColorOption="False"/></WrapPanel><ToggleButton IsChecked="{Binding ShelveProperties.MetadataTextBold}" ToolTip="Bold" Width="32" Height="28" HorizontalAlignment="Left" Foreground="{DynamicResource TextBrush}"><TextBlock Text="B" FontWeight="Bold"/></ToggleButton></StackPanel></controls:TextSettingsEntry></controls:TextSettingsSelector>                                                    <TextBlock Text="Alignment" Margin="0,4,0,0"/>
-                                                    <ComboBox SelectedValue="{Binding ShelveProperties.MetadataTextAlignment}" SelectedValuePath="Tag">
-                                                        <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/>
-                                                        <ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/>
-                                                        <ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
-                                                    </ComboBox>
-<WrapPanel><ToggleButton IsChecked="{Binding ShelveProperties.MetadataItalic}" ToolTip="Italic (all shelf metadata)" Width="32" Height="28" Foreground="{DynamicResource TextBrush}"><TextBlock Text="I" FontStyle="Italic"/></ToggleButton></WrapPanel><CheckBox Content="Wrap text" IsChecked="{Binding ShelveProperties.MetadataWrap}" Margin="0,4,0,0"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Expander>
-                                        <Expander Header="Translucent background" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,4">
-                                            <StackPanel>
-                                                <CheckBox Content="Show overlay background" IsChecked="{Binding ShelveProperties.ShowMetadataBackground}" Margin="0,4,0,4"/>
-<Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6"><UniformGrid Columns="3" Margin="8,6,0,8">
-                                                <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ShelveProperties.MetadataBackground, Mode=TwoWay}"/>
-
-</UniformGrid></Expander>
-                                                <TextBlock Text="Background opacity" Margin="0,4,0,0"/>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="65"/></Grid.ColumnDefinitions>
-                                                    <Slider Value="{Binding ShelveProperties.MetadataOpacity}" Minimum="0" Maximum="1" TickFrequency="0.01" SmallChange="0.01" LargeChange="0.1" IsSnapToTickEnabled="True" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft"/>
-                                                    <numeric:DoubleBox Grid.Column="1" Value="{Binding ShelveProperties.MetadataOpacity, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1" Margin="6,0,0,0" Style="{StaticResource {x:Type TextBox}}"/>
-                                                </Grid>
-                                                <TextBlock Text="Padding" Margin="0,4,0,0"/>
-                                                <numeric:DoubleBox Value="{Binding ShelveProperties.MetadataPadding, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/>
-                                                <TextBlock Text="Corner radius" Margin="0,4,0,0"/>
-                                                <numeric:DoubleBox Value="{Binding ShelveProperties.MetadataCornerRadius, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/>
-                                            </StackPanel>
-                                        </Expander>
-                                        <TextBlock Text="Game titles" Margin="0,4,0,2"/>
-                                        <ComboBox SelectedValue="{Binding ShelveProperties.TitleDisplay}" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Default for this style" Tag="{x:Static lpm:ShelfTitleDisplay.Default}"/>
-                                            <ComboBoxItem Content="Show" Tag="{x:Static lpm:ShelfTitleDisplay.Show}"/>
-                                            <ComboBoxItem Content="Hide" Tag="{x:Static lpm:ShelfTitleDisplay.Hide}"/>
-                                        </ComboBox>
-                                        <CheckBox Content="Playtime" IsChecked="{Binding ShelveProperties.ShowPlaytime}" Margin="0,6,0,0"/>
-                                        <CheckBox Content="Last played date" IsChecked="{Binding ShelveProperties.ShowLastPlayed}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Source/library name (Steam, Epic, GOG...)" IsChecked="{Binding ShelveProperties.ShowSource}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Source/library icon" IsChecked="{Binding ShelveProperties.ShowSourceIcon}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Platform names" IsChecked="{Binding ShelveProperties.ShowPlatform}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Platform icons" IsChecked="{Binding ShelveProperties.ShowPlatformIcons}" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Uses the icons configured for your platforms in Playnite. Missing icons display the platform name." TextWrapping="Wrap" Margin="0,3,0,4"/>
-                                        <CheckBox Content="Favorite badge" IsChecked="{Binding ShelveProperties.ShowFavoriteBadge}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Installation status" IsChecked="{Binding ShelveProperties.ShowInstallationStatus}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}" Margin="0,4,0,0"/>
-                                        <CheckBox Content="Trophy beside achievement progress" IsChecked="{Binding ShelveProperties.ShowAchievementTrophy}" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Metadata icon size" Margin="0,6,0,2"/>
-                                        <numeric:DoubleBox Value="{Binding ShelveProperties.MetadataIconSize, UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="48" Style="{StaticResource {x:Type TextBox}}"/>
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,6,2,6">
-                                    <Expander.Header><TextBlock Text="Advanced rules" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <local:AdvancedShelfRulesView DataContext="{Binding ShelveProperties}"/>
-                                </Expander>
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="Filters" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                        <TextBlock Text="Type a name and press Enter to add/remove a filter, even with the dropdown closed. Ctrl+Delete removes it. Partial names must match one item." Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="2,0,2,8"/>
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="Availability" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <CheckBox Content="{DynamicResource LOCGameIsGameInstalledTitle}" IsChecked="{Binding ShelveProperties.InstalledOnly}" Margin="2"/>
-                                <CheckBox Content="{DynamicResource LOCQuickFilterFavorites}" IsChecked="{Binding ShelveProperties.FavoritesOnly}" Margin="2"/>
-                                <CheckBox Content="{DynamicResource LOC_SPG_IgnoreHidden}" IsChecked="{Binding ShelveProperties.IgnoreHidden}" Margin="2"/>
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCPlatformsTitle}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Platforms}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedPlatforms}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCGenresLabel}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Genres}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedGenres}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCCategoriesLabel}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Categories}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedCategories}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCTagsLabel}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Tags}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedTags}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCFeaturesLabel}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Features}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedFeatures}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCCompletionStatus}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding CompletionStatus}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedCompletionStatus}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Expander Foreground="{DynamicResource TextBrush}" Margin="2,5,2,5">
-                                    <Expander.Header><TextBlock Text="{DynamicResource LOCSourcesLabel}" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/></Expander.Header>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Include" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding Sources}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition SharedSizeGroup="FilterLabelWidht"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Exclude" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <ComboBox ItemsSource="{Binding ExcludedSources}" Margin="2" Grid.Column="1"
-                                                                      StaysOpenOnEdit="True" IsSynchronizedWithCurrentItem="False" IsEditable="True"
-                                                                      PreviewKeyDown="Filter_PreviewKeyDown"
-                                                                      ToolTip="Type a filter name and press Enter to add/remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."
-                                                                      IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
-                                                                      TextSearch.TextPath="Name">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                    </StackPanel>
-                                </Expander>
-
-                                <Button Margin="2" Content="{DynamicResource LOCClearFilters}" Command="{Binding ResetFiltersCommand}" Padding="2"/>
-                                    </StackPanel>
-                                </Expander>
-                                <TextBlock Text="Game count and sorting" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Margin="2,8,2,3"/>
-                                    <StackPanel Margin="0,5,0,0">
-                                <CheckBox Content="Show all matching games" IsChecked="{Binding ShelveProperties.UnlimitedGames}" Margin="2,4,2,6"/>
-                                <DockPanel LastChildFill="False">
-                                    <TextBlock Text="{DynamicResource LOC_SPG_NumberOfGames}" VerticalAlignment="Center" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <numeric:IntBox Value="{Binding ShelveProperties.NumberOfGames, UpdateSourceTrigger=PropertyChanged}" Margin="2"
-                                                                            MinValue="0"
-                                                                            MinWidth="30"
-                                                                            ValidationTrigger="PropertyChanged"
-                                                                            Style="{StaticResource {x:Type TextBox}}"
-                                                                            TextAlignment="Center">
-                                    </numeric:IntBox>
-                                    <TextBlock Text="{DynamicResource LOC_SPG_SkippedGames}" VerticalAlignment="Center" Style="{StaticResource {x:Type TextBlock}}" Margin="2"/>
-                                    <numeric:IntBox Value="{Binding ShelveProperties.SkippedGames, UpdateSourceTrigger=PropertyChanged}" Margin="2"
-                                                                            MinValue="0"
-                                                                            MinWidth="30"
-                                                                            ValidationTrigger="PropertyChanged"
-                                                                            Style="{StaticResource {x:Type TextBox}}"
-                                                                            TextAlignment="Center">
-                                    </numeric:IntBox>
-                                </DockPanel>
-                                <DockPanel LastChildFill="False">
-                                    <TextBlock Margin="2" Text="{DynamicResource LOCMenuSortByTitle}" Foreground="{DynamicResource TextBrush}" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                                    <ComboBox Margin="2" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:SortingField}}}" SelectedItem="{Binding ShelveProperties.SortBy}" Text="Sorting" DockPanel.Dock="Right"/>
-                                </DockPanel>
-                                <Button Command="{Binding ToggleSortDirectionCommand}" Margin="2" Padding="2">
-                                    <Button.Content>
-                                        <TextBlock Text="{Binding ShelveProperties.Order}"/>
-                                    </Button.Content>
-                                </Button>
-                                <DockPanel LastChildFill="False">
-                                    <TextBlock Margin="2" Text="{DynamicResource LOCMenuGroupByTitle}" DockPanel.Dock="Left" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                                    <ComboBox Margin="2" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GroupingField}}}" SelectedItem="{Binding ShelveProperties.GroupBy}" Text="Grouping" DockPanel.Dock="Right"/>
-                                </DockPanel>
-                                    </StackPanel>
-                                <TextBlock Text="Shelf actions" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Margin="2,8,2,3"/>
-                                    <StackPanel Margin="0,5,0,0">
-                                <Button Content="Refresh shelf" Command="{Binding ManualUpdateCommand}" Margin="2" Padding="2" ToolTip="Reapply filters and refill the shelf with matching games up to its configured count."/>
-                                <Button Margin="2" Padding="2"
-                                                                Command="{Binding RelativeSource={RelativeSource AncestorType=local:ShelvesView, Mode=FindAncestor}, Path=DataContext.ExtendShelveCommand}"
-                                                                CommandParameter="{Binding .}">
-                                    <Button.Content>
-                                        <TextBlock Text="{DynamicResource LOC_SPG_ExtendShelve}"/>
-                                    </Button.Content>
-                                </Button>
-                                <Button Margin="2" Padding="2"
-                                                                Command="{Binding RelativeSource={RelativeSource AncestorType=local:ShelvesView, Mode=FindAncestor}, Path=DataContext.RemoveShelveCommand}"
-                                                                CommandParameter="{Binding .}">
-                                    <Button.Content>
-                                        <TextBlock Foreground="{DynamicResource WarningBrush}" Text="{DynamicResource LOCRemoveTitle}"/>
-                                    </Button.Content>
-                                </Button>
-                                <Grid Margin="2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="4"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Button Padding="2" Grid.Column="0"
-                                                                Command="{Binding RelativeSource={RelativeSource AncestorType=local:ShelvesView, Mode=FindAncestor}, Path=DataContext.MoveShelveUpCommand}"
-                                                                CommandParameter="{Binding .}">
-                                        <Button.Content>
-                                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
-                                        </Button.Content>
-                                    </Button>
-                                    <Button Padding="2" Grid.Column="2"
-                                                                Command="{Binding RelativeSource={RelativeSource AncestorType=local:ShelvesView, Mode=FindAncestor}, Path=DataContext.MoveShelveDownCommand}"
-                                                                CommandParameter="{Binding .}">
-                                        <Button.Content>
-                                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
-                                        </Button.Content>
-                                    </Button>
-                                </Grid>
-                                    </StackPanel>
+                                <settingsViews:ShelfEditorView x:Name="ShelfEditor" Margin="2,0,2,4"/>
                             </StackPanel>
                             </ScrollViewer>
                         </Border>
                     </Popup>
 
                     <controls:SidewaysTextBlock Text="{Binding ShelveProperties.Name}" VerticalAlignment="Bottom"
-                                                                    DockPanel.Dock="Bottom" Margin="10,10,5,30" HorizontalAlignment="Right"/>
+                                                                    DockPanel.Dock="Bottom" Margin="10,10,5,30" HorizontalAlignment="Right"
+                                                                    Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     <Button Command="{Binding ManualUpdateCommand}"  DockPanel.Dock="Bottom" Background="Transparent">
                         <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"/>
                         <Button.Style>

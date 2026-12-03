@@ -176,6 +176,45 @@ namespace LandingPage.Models
         private int maximumAddedDays = 30;
         public int MaximumAddedDays { get => maximumAddedDays; set => SetValue(ref maximumAddedDays, Math.Max(0, Math.Min(36500, value))); }
         private ShelfMatchMode filterMatchMode = ShelfMatchMode.All;
+        // Step 25.2 range rules. Each is off by default so saved shelves keep matching the same games.
+        private bool useRecentActivityRule;
+        public bool UseRecentActivityRule { get => useRecentActivityRule; set => SetValue(ref useRecentActivityRule, value); }
+        private int recentActivityDays = 14;
+        public int RecentActivityDays { get => recentActivityDays; set => SetValue(ref recentActivityDays, Math.Max(0, Math.Min(36500, value))); }
+        private bool usePlaytimeRule;
+        public bool UsePlaytimeRule { get => usePlaytimeRule; set => SetValue(ref usePlaytimeRule, value); }
+        private double minimumPlaytimeHours;
+        public double MinimumPlaytimeHours { get => minimumPlaytimeHours; set => SetValue(ref minimumPlaytimeHours, ClampRule(value, 0, 100000)); }
+        private double maximumPlaytimeHours;
+        public double MaximumPlaytimeHours { get => maximumPlaytimeHours; set => SetValue(ref maximumPlaytimeHours, ClampRule(value, 0, 100000)); }
+        private bool usePlayCountRule;
+        public bool UsePlayCountRule { get => usePlayCountRule; set => SetValue(ref usePlayCountRule, value); }
+        private int minimumPlayCount = 1;
+        public int MinimumPlayCount { get => minimumPlayCount; set => SetValue(ref minimumPlayCount, Math.Max(0, Math.Min(1000000, value))); }
+        private int maximumPlayCount;
+        public int MaximumPlayCount { get => maximumPlayCount; set => SetValue(ref maximumPlayCount, Math.Max(0, Math.Min(1000000, value))); }
+        private bool useScoreRule;
+        public bool UseScoreRule { get => useScoreRule; set => SetValue(ref useScoreRule, value); }
+        private ShelfScoreField scoreRuleField = ShelfScoreField.User;
+        public ShelfScoreField ScoreRuleField { get => scoreRuleField; set => SetValue(ref scoreRuleField, value); }
+        private int minimumScore;
+        public int MinimumScore { get => minimumScore; set => SetValue(ref minimumScore, Math.Max(0, Math.Min(100, value))); }
+        private int maximumScore = 100;
+        public int MaximumScore { get => maximumScore; set => SetValue(ref maximumScore, Math.Max(0, Math.Min(100, value))); }
+        private bool includeUnscored;
+        public bool IncludeUnscored { get => includeUnscored; set => SetValue(ref includeUnscored, value); }
+        private bool useReleaseYearRule;
+        public bool UseReleaseYearRule { get => useReleaseYearRule; set => SetValue(ref useReleaseYearRule, value); }
+        private int minimumReleaseYear;
+        public int MinimumReleaseYear { get => minimumReleaseYear; set => SetValue(ref minimumReleaseYear, Math.Max(0, Math.Min(9999, value))); }
+        private int maximumReleaseYear;
+        public int MaximumReleaseYear { get => maximumReleaseYear; set => SetValue(ref maximumReleaseYear, Math.Max(0, Math.Min(9999, value))); }
+        private bool useRecentlyModifiedRule;
+        public bool UseRecentlyModifiedRule { get => useRecentlyModifiedRule; set => SetValue(ref useRecentlyModifiedRule, value); }
+        private int recentlyModifiedDays = 7;
+        public int RecentlyModifiedDays { get => recentlyModifiedDays; set => SetValue(ref recentlyModifiedDays, Math.Max(0, Math.Min(36500, value))); }
+        private static double ClampRule(double value, double min, double max) => double.IsNaN(value) || double.IsInfinity(value) ? min : Math.Max(min, Math.Min(max, value));
+
         public ShelfMatchMode FilterMatchMode { get => filterMatchMode; set => SetValue(ref filterMatchMode, value); }
         private bool matchAllSelectedValues = false;
         public bool MatchAllSelectedValues { get => matchAllSelectedValues; set => SetValue(ref matchAllSelectedValues, value); }
@@ -293,6 +332,12 @@ namespace LandingPage.Models
             MinimumAddedDays = 0;
             UseMaximumAddedAge = false;
             MaximumAddedDays = 30;
+            UseRecentActivityRule = false; RecentActivityDays = 14;
+            UsePlaytimeRule = false; MinimumPlaytimeHours = 0; MaximumPlaytimeHours = 0;
+            UsePlayCountRule = false; MinimumPlayCount = 1; MaximumPlayCount = 0;
+            UseScoreRule = false; ScoreRuleField = ShelfScoreField.User; MinimumScore = 0; MaximumScore = 100; IncludeUnscored = false;
+            UseReleaseYearRule = false; MinimumReleaseYear = 0; MaximumReleaseYear = 0;
+            UseRecentlyModifiedRule = false; RecentlyModifiedDays = 7;
             FilterMatchMode = ShelfMatchMode.All;
             MatchAllSelectedValues = false;
             CategoryFilterAction = ShelfFilterAction.Include;
@@ -359,6 +404,35 @@ namespace LandingPage.Models
                 if (settings.UseMinimumAddedAge && added > today.AddDays(-settings.MinimumAddedDays)) return false;
                 if (settings.UseMaximumAddedAge && added < today.AddDays(-settings.MaximumAddedDays)) return false;
             }
+            if (settings.UseRecentActivityRule
+                && (!game.LastActivity.HasValue || LocalDate(game.LastActivity.Value) < today.AddDays(-settings.RecentActivityDays))) return false;
+            if (settings.UsePlaytimeRule)
+            {
+                var hours = game.Playtime / 3600d;
+                if (hours < settings.MinimumPlaytimeHours) return false;
+                if (settings.MaximumPlaytimeHours > 0 && hours > settings.MaximumPlaytimeHours) return false;
+            }
+            if (settings.UsePlayCountRule)
+            {
+                if (game.PlayCount < (ulong)settings.MinimumPlayCount) return false;
+                if (settings.MaximumPlayCount > 0 && game.PlayCount > (ulong)settings.MaximumPlayCount) return false;
+            }
+            if (settings.UseScoreRule)
+            {
+                var score = settings.ScoreRuleField == ShelfScoreField.Critic ? game.CriticScore
+                    : settings.ScoreRuleField == ShelfScoreField.Community ? game.CommunityScore : game.UserScore;
+                if (!score.HasValue) { if (!settings.IncludeUnscored) return false; }
+                else if (score.Value < settings.MinimumScore || score.Value > settings.MaximumScore) return false;
+            }
+            if (settings.UseReleaseYearRule)
+            {
+                var year = game.ReleaseDate?.Year;
+                if (!year.HasValue) return false;
+                if (settings.MinimumReleaseYear > 0 && year.Value < settings.MinimumReleaseYear) return false;
+                if (settings.MaximumReleaseYear > 0 && year.Value > settings.MaximumReleaseYear) return false;
+            }
+            if (settings.UseRecentlyModifiedRule
+                && (!game.Modified.HasValue || LocalDate(game.Modified.Value) < today.AddDays(-settings.RecentlyModifiedDays))) return false;
             // Independent exclusions are always applied, even when an include group matches.
             var ignored = new List<bool>();
             if (!Group(game.CategoryIds, settings.ExcludedCategories, ShelfFilterAction.Exclude, false, ignored)) return false;

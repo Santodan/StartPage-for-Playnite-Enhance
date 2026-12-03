@@ -50,6 +50,11 @@ namespace LandingPage.ViewModels
 
         public static readonly Game DummyGame = new Game() { CoverImage = LandingPageExtension.Instance.PlaceholderCoverPath, Name = "" };
 
+        // Cover width used by this shelf: its own width when set, otherwise the widget's maximum cover width.
+        public double CoverWidth => ShelveProperties?.UseCustomCoverWidth == true ? ShelveProperties.CoverWidth : (ShelveSettings?.MaxCoverWidth ?? 140);
+
+        public ICommand SetSortOrderCommand { get; }
+
         public ShelveViewModel(ShelveProperties shelveProperties, LandingPage.Settings.ShelvesSettings shelveSettings, IPlayniteAPI playniteAPI, ObservableCollection<ShelveViewModel> viewModels, ObservableCollection<GameModel> customSource = null)
         {
             this.viewModels = viewModels;
@@ -74,6 +79,8 @@ namespace LandingPage.ViewModels
             observedProperties = this.shelveProperties;
             observedProperties.PropertyChanged += ShelveProperties_PropertyChangedAsync;
             PropertyChanged += ShelveViewModel_PropertyChangedAsync;
+            if (shelveSettings != null) shelveSettings.PropertyChanged += ShelveSettings_PropertyChanged;
+            SetSortOrderCommand = new RelayCommand<object>(value => { if (ShelveProperties != null && value is Order order) ShelveProperties.Order = order; });
 
             resetFiltersCommand = new RelayCommand(async () =>
             {
@@ -124,6 +131,11 @@ namespace LandingPage.ViewModels
             }, () => ShelveProperties != null);
         }
 
+        private void ShelveSettings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LandingPage.Settings.ShelvesSettings.MaxCoverWidth)) OnPropertyChanged(nameof(CoverWidth));
+        }
+
         private ToggleFilter GetNoneToggleFilter(HashSet<Guid> source)
         {
             return new ToggleFilter(Guid.Empty, ResourceProvider.GetString("LOCNone"), source, this, source?.Contains(Guid.Empty) ?? false);
@@ -148,38 +160,7 @@ namespace LandingPage.ViewModels
             if (sender is ShelveProperties shelveProperties)
             {
                 var cvs = CollectionViewSource;
-                if (!e.PropertyName.StartsWith("Hover", StringComparison.Ordinal)
-                    && e.PropertyName != nameof(ShelveProperties.Name)
-                    && e.PropertyName != nameof(ShelveProperties.DisplayStyle)
-                    && e.PropertyName != nameof(ShelveProperties.CardWidth)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataPosition)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataBackground)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataOpacity)
-                    && e.PropertyName != nameof(ShelveProperties.CustomizeMetadataText)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTextColor)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTitleColor)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTextSize)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTitleSize)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTitleBold)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTextBold)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataItalic)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataWrap)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataTextAlignment)
-                    && e.PropertyName != nameof(ShelveProperties.ShowMetadataBackground)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataPadding)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataCornerRadius)
-                    && e.PropertyName != nameof(ShelveProperties.TitleDisplay)
-                    && e.PropertyName != nameof(ShelveProperties.ShowPlaytime)
-                    && e.PropertyName != nameof(ShelveProperties.ShowLastPlayed)
-                    && e.PropertyName != nameof(ShelveProperties.ShowSource)
-                    && e.PropertyName != nameof(ShelveProperties.ShowSourceIcon)
-                    && e.PropertyName != nameof(ShelveProperties.ShowPlatformIcons)
-                    && e.PropertyName != nameof(ShelveProperties.ShowAchievementTrophy)
-                    && e.PropertyName != nameof(ShelveProperties.MetadataIconSize)
-                    && e.PropertyName != nameof(ShelveProperties.ShowPlatform)
-                    && e.PropertyName != nameof(ShelveProperties.ShowFavoriteBadge)
-                    && e.PropertyName != nameof(ShelveProperties.ShowInstallationStatus)
-                    && e.PropertyName != nameof(ShelveProperties.ShowAchievementProgress))
+                if (ShelveProperties.AffectsGameSelection(e.PropertyName))
                 {
                     await UpdateGamesAsync(shelveProperties, true);
                 }
@@ -189,7 +170,10 @@ namespace LandingPage.ViewModels
                     UpdateGrouping(shelveProperties, cvs);
                     LandingPageExtension.Instance.NotifyPreviewFallbackChanged();
                 }
-                if (e.PropertyName == nameof(ShelveProperties.SortBy))
+                if (e.PropertyName == nameof(ShelveProperties.UseCustomCoverWidth) || e.PropertyName == nameof(ShelveProperties.CoverWidth))
+                    OnPropertyChanged(nameof(CoverWidth));
+                if (e.PropertyName == nameof(ShelveProperties.SortBy) || e.PropertyName == nameof(ShelveProperties.UseSecondarySort)
+                    || e.PropertyName == nameof(ShelveProperties.ThenBy) || e.PropertyName == nameof(ShelveProperties.ThenOrder))
                 {
                     UpdateSorting(shelveProperties, cvs);
                     LandingPageExtension.Instance.NotifyPreviewFallbackChanged();
@@ -198,12 +182,6 @@ namespace LandingPage.ViewModels
                 {
                     UpdateGrouping(shelveProperties, cvs);
                     LandingPageExtension.Instance.NotifyPreviewFallbackChanged();
-                }
-                if (e.PropertyName == nameof(ShelveProperties.InstalledOnly)
-                    || e.PropertyName == nameof(ShelveProperties.IgnoreHidden)
-                    || e.PropertyName == nameof(ShelveProperties.NumberOfGames))
-                {
-
                 }
             }
         }
@@ -341,7 +319,7 @@ namespace LandingPage.ViewModels
 
             public int Compare(object x, object y)
             {
-                return Compare((int?)x, (int?)x);
+                return Compare((int?)x, (int?)y);
             }
 
             public int Compare(int? x, int? y)
@@ -419,6 +397,30 @@ namespace LandingPage.ViewModels
                         groupDescriptions.Add(newGroupDescription);
                         break;
                     }
+                case GroupingField.ReleaseYear:
+                    {
+                        newGroupDescription.PropertyName = "Game.ReleaseDate";
+                        newGroupDescription.Converter = GroupLabelConverter.ReleaseYear;
+                        newGroupDescription.CustomSort = new GroupNameComparer(shelveProperties.Order);
+                        groupDescriptions.Add(newGroupDescription);
+                        break;
+                    }
+                case GroupingField.InstallationStatus:
+                    {
+                        newGroupDescription.PropertyName = "Game.IsInstalled";
+                        newGroupDescription.Converter = GroupLabelConverter.Installed;
+                        newGroupDescription.CustomSort = new GroupNameComparer(Order.Ascending);
+                        groupDescriptions.Add(newGroupDescription);
+                        break;
+                    }
+                case GroupingField.Favorite:
+                    {
+                        newGroupDescription.PropertyName = "Game.Favorite";
+                        newGroupDescription.Converter = GroupLabelConverter.Favorite;
+                        newGroupDescription.CustomSort = new GroupNameComparer(Order.Ascending);
+                        groupDescriptions.Add(newGroupDescription);
+                        break;
+                    }
                 case GroupingField.CompletionStatus:
                     {
                         newGroupDescription.PropertyName = "Game.CompletionStatus";
@@ -433,10 +435,62 @@ namespace LandingPage.ViewModels
 
         }
 
+        // Group labels for the step 25.2 groupings; the sort key keeps "Unknown"/"Not installed" after the real values.
+        internal sealed class GroupLabelConverter : IValueConverter
+        {
+            internal static readonly GroupLabelConverter ReleaseYear = new GroupLabelConverter(0), Installed = new GroupLabelConverter(1), Favorite = new GroupLabelConverter(2);
+            private readonly int kind;
+            private GroupLabelConverter(int kind) { this.kind = kind; }
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                switch (kind)
+                {
+                    case 0: return value is ReleaseDate date ? date.Year.ToString() : "Unknown release year";
+                    case 1: return value is bool installed && installed ? "Installed" : "Not installed";
+                    default: return value is bool favorite && favorite ? "Favorites" : "Other games";
+                }
+            }
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+        }
+
+        internal sealed class GroupNameComparer : IComparer
+        {
+            private readonly int multiplier;
+            internal GroupNameComparer(Order order) { multiplier = order == Order.Descending ? -1 : 1; }
+            private static bool IsFallback(string name) => name == "Unknown release year" || name == "Not installed" || name == "Other games";
+            public int Compare(object x, object y)
+            {
+                var a = (x as CollectionViewGroup)?.Name as string; var b = (y as CollectionViewGroup)?.Name as string;
+                if (IsFallback(a) != IsFallback(b)) return IsFallback(a) ? 1 : -1;
+                return multiplier * string.Compare(a, b, StringComparison.CurrentCultureIgnoreCase);
+            }
+        }
+
+        internal static string SortPropertyPath(SortingField field)
+        {
+            switch (field)
+            {
+                case SortingField.Name: return "Game.Name";
+                case SortingField.SortingName: return "SortingName";
+                case SortingField.LastActivity: return "Game.LastActivity";
+                case SortingField.DateAdded: return "Game.Added";
+                case SortingField.Playtime: return "Game.Playtime";
+                case SortingField.UserScore: return "Game.UserScore";
+                case SortingField.CommunityScore: return "Game.CommunityScore";
+                case SortingField.CriticScore: return "Game.CriticScore";
+                case SortingField.ReleaseDate: return "Game.ReleaseDate";
+                case SortingField.CompletionStatus: return "Game.CompletionStatus";
+                case SortingField.Modified: return "Game.Modified";
+                case SortingField.PlayCount: return "Game.PlayCount";
+                case SortingField.InstallationStatus: return "Game.IsInstalled";
+                case SortingField.Favorite: return "Game.Favorite";
+                default: return null;
+            }
+        }
+
         private static void UpdateSorting(ShelveProperties shelveProperties, CollectionViewSource cvs)
         {
             var sortDescriptions = cvs.SortDescriptions;
-            var sortDescription = sortDescriptions.FirstOrDefault();
             sortDescriptions?.Clear();
 
             if (shelveProperties.SortBy == SortingField.Custom)
@@ -445,60 +499,20 @@ namespace LandingPage.ViewModels
                 return;
             }
 
-            var newSortDescription = new SortDescription { Direction = shelveProperties.Order == Order.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending };
-            switch (shelveProperties.SortBy)
-            {
-                case SortingField.Name:
-                    newSortDescription.PropertyName = "Game.Name";
-                    break;
-                case SortingField.SortingName:
-                    newSortDescription.PropertyName = "SortingName";
-                    break;
-                case SortingField.LastActivity:
-                    newSortDescription.PropertyName = "Game.LastActivity";
-                    break;
-                case SortingField.DateAdded:
-                    newSortDescription.PropertyName = "Game.Added";
-                    break;
-                case SortingField.Playtime:
-                    newSortDescription.PropertyName = "Game.Playtime";
-                    break;
-                case SortingField.UserScore:
-                    newSortDescription.PropertyName = "Game.UserScore";
-                    break;
-                case SortingField.CommunityScore:
-                    newSortDescription.PropertyName = "Game.CommunityScore";
-                    break;
-                case SortingField.CriticScore:
-                    newSortDescription.PropertyName = "Game.CriticScore";
-                    break;
-                case SortingField.ReleaseDate:
-                    newSortDescription.PropertyName = "Game.ReleaseDate";
-                    break;
-                case SortingField.CompletionStatus:
-                    newSortDescription.PropertyName = "Game.CompletionStatus";
-                    break;
-                default:
-                    break;
-            }
-            if (shelveProperties.SortBy != SortingField.Random)
-            {
-                if (sortDescription != null)
-                {
-                    sortDescriptions.Add(newSortDescription);
-                }
-            }
+            if (shelveProperties.SortBy == SortingField.Random) return;
+            var path = SortPropertyPath(shelveProperties.SortBy);
+            if (path == null) return;
+            sortDescriptions.Add(new SortDescription(path, shelveProperties.Order == Order.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending));
+            var thenPath = shelveProperties.UseSecondarySort ? SortPropertyPath(shelveProperties.ThenBy) : null;
+            if (thenPath != null && thenPath != path)
+                sortDescriptions.Add(new SortDescription(thenPath, shelveProperties.ThenOrder == Order.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending));
         }
 
         private static void UpdateOrder(ShelveProperties shelveProperties, CollectionViewSource cvs)
         {
             var sortDescriptions = cvs.SortDescriptions;
-            SortDescription sortDescription = sortDescriptions.FirstOrDefault();
-            sortDescriptions?.Clear();
-            if (sortDescription != null && sortDescription.PropertyName != null)
-            {
-                sortDescriptions?.Add(new SortDescription { Direction = shelveProperties.Order == Order.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending, PropertyName = sortDescription.PropertyName });
-            }
+            if (sortDescriptions == null || sortDescriptions.Count == 0 || sortDescriptions[0].PropertyName == null) return;
+            sortDescriptions[0] = new SortDescription(sortDescriptions[0].PropertyName, shelveProperties.Order == Order.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending);
         }
 
         internal IEnumerable<T> OrderBy<T, U>(IEnumerable<T> enumerable, Func<T, U> func, Order order = Order.Descending)
@@ -541,7 +555,7 @@ namespace LandingPage.ViewModels
             try
             {
                 var selectionWatch = System.Diagnostics.Stopwatch.StartNew();
-                var gameSelection = await GetGamesAsync(shelveProperties, librarySnapshot);
+                var gameSelection = await GetGamesAsync(shelveProperties, librarySnapshot, PreviousShelfGameIds());
                 ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Shelf selection available: widget {ParentViewModel?.InstanceId}, sort {shelveProperties.SortBy}, {selectionWatch.ElapsedMilliseconds} ms (includes scheduling/UI wait).");
                 var applyWatch = System.Diagnostics.Stopwatch.StartNew();
                 ApplyRequestedSelection(gameSelection, manualUpdate);
@@ -598,104 +612,108 @@ namespace LandingPage.ViewModels
             IsBusy = true;
             try
             {
-                var selection = GetGames(shelveProperties);
+                var previousIds = Application.Current.Dispatcher.CheckAccess() ? PreviousShelfGameIds() : Application.Current.Dispatcher.Invoke(PreviousShelfGameIds);
+                var selection = GetGames(shelveProperties, null, previousIds);
                 Application.Current.Dispatcher.Invoke(() => ApplyRequestedSelection(selection, manualUpdate));
             }
             finally { IsBusy = false; }
         }
 
-        private Task<List<Game>> GetGamesAsync(ShelveProperties shelveProperties, IReadOnlyList<Game> librarySnapshot = null)
+        // Games shown by the shelves above this one, read on the calling thread so the worker never touches
+        // another shelf's live collection (step 25.2: was read from worker threads, once per game).
+        private HashSet<Guid> PreviousShelfGameIds()
+        {
+            if (ShelveSettings?.SkipGamesInPreviousShelves != true || viewModels == null) return null;
+            var ids = new HashSet<Guid>();
+            var current = viewModels.IndexOf(this);
+            for (var i = current - 1; i >= 0; --i)
+                foreach (var model in viewModels[i].Games.ToArray()) if (model?.Game != null) ids.Add(model.Game.Id);
+            return ids;
+        }
+
+        private Task<List<Game>> GetGamesAsync(ShelveProperties shelveProperties, IReadOnlyList<Game> librarySnapshot = null, HashSet<Guid> previousIds = null)
         {
             return Task.Run(() =>
             {
                 var worker = System.Diagnostics.Stopwatch.StartNew();
-                var selected = GetGames(shelveProperties, librarySnapshot);
+                var selected = GetGames(shelveProperties, librarySnapshot, previousIds);
                 ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Shelf query worker: widget {ParentViewModel?.InstanceId}, sort {shelveProperties.SortBy}, {worker.ElapsedMilliseconds} ms.");
                 return selected;
             });
         }
 
-        private List<Game> GetGames(ShelveProperties shelveProperties, IReadOnlyList<Game> librarySnapshot = null)
+        private List<Game> GetGames(ShelveProperties shelveProperties, IReadOnlyList<Game> librarySnapshot = null, HashSet<Guid> previousIds = null)
         {
             var now = DateTime.Now;
-            IEnumerable<Game> games = (librarySnapshot ?? playniteAPI.Database.Games.ToList()).AsParallel()
-                .Where(g => (!g.TagIds?.Contains(LandingPageExtension.Instance.SettingsViewModel.Settings.IgnoreTagId)) ?? true)
-                .Where(g => ShelfFilterRules.Matches(g, shelveProperties, now));
+            var ignoreTag = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.IgnoreTagId ?? Guid.Empty;
+            var games = (librarySnapshot ?? playniteAPI.Database.Games.ToList()).AsParallel()
+                .Where(g => (!g.TagIds?.Contains(ignoreTag)) ?? true)
+                .Where(g => ShelfFilterRules.Matches(g, shelveProperties, now))
+                .Where(g => previousIds == null || !previousIds.Contains(g.Id))
+                .ToList();
 
-            if (ShelveSettings.SkipGamesInPreviousShelves)
-            {
-                var current = viewModels?.IndexOf(this) ?? -1;
-                if (current > -1)
-                {
-                    for (var i = current - 1; i >= 0; --i)
-                    {
-                        ShelveViewModel shelveViewModel = viewModels[i];
-                        games = games.Where(g => !shelveViewModel.Games.Any(m => m.Game.Id == g.Id));
-                    }
-                }
-            }
-
-            switch (shelveProperties.SortBy)
-            {
-                case SortingField.Name:
-                    games = OrderBy(games, g => g.Name, shelveProperties.Order);
-                    break;
-                case SortingField.SortingName:
-                    games = OrderBy(games, g => string.IsNullOrEmpty(g.SortingName) ? g.Name : g.SortingName, shelveProperties.Order);
-                    break;
-                case SortingField.LastActivity:
-                    games = OrderBy(games, g => g.LastActivity, shelveProperties.Order);
-                    break;
-                case SortingField.DateAdded:
-                    games = OrderBy(games, g => g.Added, shelveProperties.Order);
-                    break;
-                case SortingField.Playtime:
-                    games = OrderBy(games, g => g.Playtime, shelveProperties.Order);
-                    break;
-                case SortingField.ReleaseDate:
-                    games = OrderBy(games, g => g.ReleaseDate, shelveProperties.Order);
-                    break;
-                case SortingField.UserScore:
-                    games = games.OrderBy(g => g.UserScore, shelveProperties.Order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
-                    break;
-                case SortingField.CommunityScore:
-                    games = games.OrderBy(g => g.CommunityScore, shelveProperties.Order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
-                    break;
-                case SortingField.CriticScore:
-                    games = games.OrderBy(g => g.CriticScore, shelveProperties.Order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
-                    break;
-                case SortingField.CompletionStatus:
-                    games = OrderBy(games, g => g.CompletionStatus, shelveProperties.Order);
-                    break;
-                case SortingField.Random:
-                    games = games.OrderBy(g => random.Next());
-                    break;
-                default:
-                    break;
-            }
-
-            var skipped = shelveProperties.SkippedGames;
-
-            if (ShelveSettings.SkipGamesInPreviousShelves)
-            {
-                skipped = 0;
-            }
-
-            List<Game> gameSelection = ShelfFilterRules.SelectWindow(games, shelveProperties, skipped).ToList();
+            var skipped = ShelveSettings.SkipGamesInPreviousShelves ? 0 : shelveProperties.SkippedGames;
+            List<Game> gameSelection = ShelfFilterRules.SelectWindow(SortGames(games, shelveProperties), shelveProperties, skipped).ToList();
             if (!gameSelection.Any())
             {
-                var dummies = new List<Game>();
-                dummies.Add(DummyGame);
-                gameSelection = dummies;
+                gameSelection = new List<Game> { DummyGame };
             }
 
             return gameSelection;
         }
 
+        // Sorts the matching games by the shelf's sort field and optional secondary sort. Random uses its own
+        // generator per call (System.Random is not thread-safe and shelves are filled on worker threads).
+        public static IEnumerable<Game> SortGames(List<Game> games, ShelveProperties shelf)
+        {
+            if (shelf.SortBy == SortingField.Random)
+            {
+                var generator = new Random(Guid.NewGuid().GetHashCode());
+                for (var i = games.Count - 1; i > 0; --i) { var j = generator.Next(i + 1); var swap = games[i]; games[i] = games[j]; games[j] = swap; }
+                return games;
+            }
+            if (shelf.SortBy == SortingField.Custom) return games;
+            var ordered = OrderGames(games, shelf.SortBy, shelf.Order, null);
+            if (shelf.UseSecondarySort && shelf.ThenBy != shelf.SortBy) ordered = OrderGames(games, shelf.ThenBy, shelf.ThenOrder, ordered);
+            return ordered;
+        }
+
+        private static IOrderedEnumerable<Game> OrderGames(IEnumerable<Game> games, SortingField field, Order order, IOrderedEnumerable<Game> previous)
+        {
+            switch (field)
+            {
+                case SortingField.UserScore: return By(games, previous, g => g.UserScore, order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
+                case SortingField.CommunityScore: return By(games, previous, g => g.CommunityScore, order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
+                case SortingField.CriticScore: return By(games, previous, g => g.CriticScore, order == Order.Ascending ? ScoreComparer.Ascending : ScoreComparer.Descending);
+            }
+            Func<Game, IComparable> key;
+            switch (field)
+            {
+                case SortingField.SortingName: key = g => string.IsNullOrEmpty(g.SortingName) ? g.Name : g.SortingName; break;
+                case SortingField.LastActivity: key = g => g.LastActivity; break;
+                case SortingField.DateAdded: key = g => g.Added; break;
+                case SortingField.Playtime: key = g => g.Playtime; break;
+                case SortingField.ReleaseDate: key = g => g.ReleaseDate; break;
+                case SortingField.CompletionStatus: key = g => g.CompletionStatus?.Name; break;
+                case SortingField.Modified: key = g => g.Modified; break;
+                case SortingField.PlayCount: key = g => g.PlayCount; break;
+                case SortingField.InstallationStatus: key = g => g.IsInstalled; break;
+                case SortingField.Favorite: key = g => g.Favorite; break;
+                default: key = g => g.Name; break;
+            }
+            var comparer = Comparer<IComparable>.Create((a, b) => a == null ? (b == null ? 0 : -1) : b == null ? 1 : a.CompareTo(b));
+            if (previous == null) return order == Order.Descending ? games.OrderByDescending(key, comparer) : games.OrderBy(key, comparer);
+            return order == Order.Descending ? previous.ThenByDescending(key, comparer) : previous.ThenBy(key, comparer);
+        }
+
+        private static IOrderedEnumerable<Game> By(IEnumerable<Game> games, IOrderedEnumerable<Game> previous, Func<Game, int?> key, IComparer<int?> comparer)
+            => previous == null ? games.OrderBy(key, comparer) : previous.ThenBy(key, comparer);
+
         public void OnViewClosed()
         {
             if (observedProperties != null) observedProperties.PropertyChanged -= ShelveProperties_PropertyChangedAsync;
             PropertyChanged -= ShelveViewModel_PropertyChangedAsync;
+            if (shelveSettings != null) shelveSettings.PropertyChanged -= ShelveSettings_PropertyChanged;
         }
     }
 }
