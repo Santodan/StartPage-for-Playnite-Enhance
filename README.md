@@ -57,7 +57,7 @@ See [fork identity, import scope and compatibility](docs/FORK-IDENTITY.md) for t
 | --- | --- |
 | Dashboard layout | Split panels, resize widgets, arrange multiple named pages and give each page its own background. |
 | Widget appearance | Backgrounds, opacity, borders, corners, spacing, shadows, titles, text and supported content colors, with color pickers and theme defaults. |
-| Game shelves | Cover rows, grids, compact lists and wide cards; sorting, grouping, include/exclude filters and advanced wildcard rules. |
+| Game shelves | Cover rows, grids, compact lists and wide cards; ready-made shelves, sorting with a second sort, grouping, include/exclude filters, playtime/score/year/activity rules and advanced wildcard rules, edited in a tabbed shelf editor. |
 | Shelf metadata | Titles, source icons, playtime, last played, favorites, installation status and achievement progress, including artwork overlays. |
 | Shelf interactions | Dock magnification, zoom, lift, tilt, bounce, glow and dimming; animation direction and optional details popups. |
 | Toolbar | Native Playnite and extension items, page navigation, labels, configurable groups, alignment and group appearance. |
@@ -110,6 +110,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Dashboard pages and toolbar](docs/DASHBOARD-PAGES.md)
 - [Dashboard profiles and starter templates](docs/DASHBOARD-PROFILES.md)
 - [Achievement dashboard and existing provider features](docs/ACHIEVEMENT-DASHBOARD.md)
+- [Game shelves and Most Played](docs/SHELVES.md)
 - [Shelf patterns and typed filter selection](docs/SHELF-PATTERNS.md)
 - [Shelf hover effects](docs/SHELF-HOVER-EFFECTS.md)
 - [Featured game](docs/FEATURED-GAME.md)
