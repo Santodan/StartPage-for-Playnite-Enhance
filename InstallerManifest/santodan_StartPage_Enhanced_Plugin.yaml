@@ -1,5 +1,17 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.2
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-03
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.2/santodan_StartPage_Enhanced_Plugin_0_25_2.pext
+    Changelog:
+      - Added a tabbed shelf editor, ready-made shelves, a second sort, new groupings and playtime, score, year and activity rules.
+      - Added ten new shelf hover effects, a Custom effect built from fields, and timing, blur, shrink and shadow options.
+      - Added Most Played headings, several games per timeframe, ranking by sessions and this week, month, year or custom periods.
+      - Added Edit Mode undo and redo, panel properties, split, copy and drag tools, and page navigation shortcuts and rules.
+      - Added GIF and video page transitions, global and per-page transitions, a window size button and a shared toolbar.
+      - Improved the extension settings with grouped pages and search, and widget settings with Widget and Appearance tabs.
+      - Fixed hover buttons and clicks on enlarged covers, and Playnite staying above other apps during the launch intro.
   - Version: 0.23.0
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-11-24
