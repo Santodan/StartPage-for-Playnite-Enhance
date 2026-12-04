@@ -2692,8 +2692,11 @@ try {
     $hoverSettings.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Zoom; $hoverSettings.HoverDelay = 400; $hoverSettings.HoverBlurOthers = $true
     # Changing settings re-applies the hover at the real pointer; start from no hovered game.
     Hover-Card $null $centerPoint; Pump-Hover 300
-    Hover-Card $middleCard $centerPoint; Pump-Hover 150
-    if ($middleState.Scale.ScaleX -gt 1.02) { throw 'Hover delay did not hold the effect back' }
+    # Measure when the game starts to grow instead of checking it has not grown after a short pump: a pump that renders
+    # the blur and the enlarged-artwork overlay can itself take longer than the delay. Without the delay it grows in ~20 ms.
+    $delayWatch = [Diagnostics.Stopwatch]::StartNew(); Hover-Card $middleCard $centerPoint; $grewAt = -1
+    while ($delayWatch.ElapsedMilliseconds -lt 2000 -and $grewAt -lt 0) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); if ($middleState.Scale.ScaleX -gt 1.005) { $grewAt = $delayWatch.ElapsedMilliseconds } }
+    if ($grewAt -lt 300) { throw ('Hover delay did not hold the effect back (it grew after ' + $grewAt + ' ms of a 400 ms delay)') }
     if ($leftCard.Effect -isnot [Windows.Media.Effects.BlurEffect]) { throw 'Blur other games did not blur the neighbour' }
     Pump-Hover 600
     if ([Math]::Abs($middleState.Scale.ScaleX - 1.3) -gt 0.02) { throw 'Delayed hover did not reach its size' }

@@ -15,6 +15,9 @@ namespace LandingPage.Utils
     public static class IntroHost
     {
         public static IntroPresenter Current { get; private set; }
+        // Number of intros that started covering the screen this session (diagnostics and tests: a short intro can
+        // start and end within a slow page switch, so checking Current afterwards would miss it).
+        public static int StartedCount { get; private set; }
         // True while an intro covers the screen; false once it starts its exit so a dashboard reveal can run beneath.
         public static bool IsPlaying => (Current != null && Current.IsPlaying && !Current.IsExiting) || LaunchIntro.IsCovering;
         // Session bookkeeping for "once per session" intros.
@@ -47,7 +50,7 @@ namespace LandingPage.Utils
             var adorner = new IntroAdorner(target,presenter);
             var window = Window.GetWindow(target);
             KeyEventHandler keys = (sender,args) => { if (options.SkipOnInput && presenter.IsPlaying) { presenter.Skip(); args.Handled = true; } };
-            Current = presenter;
+            Current = presenter; ++StartedCount;
             layer.Add(adorner);
             if (window != null) window.PreviewKeyDown += keys;
             try

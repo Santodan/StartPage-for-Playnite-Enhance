@@ -66,10 +66,10 @@ $body = @'
     [void]$layout.Children.Add($stage); $window.UpdateLayout()
     function New-Intro($length) { $intro = [LandingPage.Settings.StartupIntroSettings]::new(); $intro.Enabled = $true; $intro.MediaPath = $png; $intro.Length = $length; $intro.FadeInMs = 0; $intro.ExitMs = 100; $intro.MinimumMs = 0; $intro }
     $introHost = [LandingPage.Utils.IntroHost]
-    $fixed = New-Intro 'FixedTime'; $fixed.FixedMs = 600
+    $fixed = New-Intro 'FixedTime'; $fixed.FixedMs = 1500
     $watch = [Diagnostics.Stopwatch]::StartNew(); $task = $introHost::PlayAsync($stage,$fixed,$null); Pump-For 60
     if (!$introHost::IsPlaying -or (Count-Adorners $stage) -ne 1 -or $introHost::Current.Artwork.Source -eq $null) { throw 'Fixed-time intro did not cover the target with the image' }
-    if (!(Wait-Intro $task) -or $watch.ElapsedMilliseconds -lt 600 -or $watch.ElapsedMilliseconds -gt 2500) { throw "Fixed-time intro length was $($watch.ElapsedMilliseconds) ms" }
+    if (!(Wait-Intro $task) -or $watch.ElapsedMilliseconds -lt 1500 -or $watch.ElapsedMilliseconds -gt 4000) { throw "Fixed-time intro length was $($watch.ElapsedMilliseconds) ms" }
     if ((Count-Adorners $stage) -ne 0 -or $introHost::Current) { throw 'Intro left its overlay behind' }
     $ready = $false; $loaded = New-Intro 'UntilDashboardLoaded'; $loaded.MinimumMs = 200; $loaded.MaximumMs = 6000
     $watch.Restart(); $task = $introHost::PlayAsync($stage,$loaded,[Func[bool]]{ $script:ready }); Pump-For 700
@@ -122,7 +122,17 @@ $body = @'
         try { $null = Wait-Task $switch } catch { $detail = $switch.Exception; while ($detail.InnerException) { $detail = $detail.InnerException }; throw ('Switch to ' + $page.Name + ' failed: ' + $detail.GetType().Name + ': ' + $detail.Message + ' @ ' + ($detail.StackTrace -split "`n" | Select-Object -First 3) -join ' | ') }
         if ($vm.SelectedPage.Id -ne $page.Id) { throw ('Could not switch to page ' + $page.Name + '; still on ' + $vm.SelectedPage.Name + '; canChange=' + $vm.CanChangePages) }
     }
-    function Played-During($action) { $script:lastIntro = '(none)'; $null = & $action; $seen = $false; $until = [datetime]::UtcNow.AddMilliseconds(1500); while ([datetime]::UtcNow -lt $until) { if ($introHost::Current) { $seen = $true; $script:lastIntro = $introHost::Current.PlayedMedia + ' page=' + $vm.SelectedPage.Name + ' global=' + $introHost::GlobalPlayed }; Pump-For 20 }; return [bool]$seen }
+    # Counts intros that started during the action: a 500 ms page intro can start and end within a slow page switch
+    # (the switch includes its transition), so looking for a playing intro afterwards was timing-dependent.
+    function Played-During($action) {
+        $script:lastIntro = '(none)'; $before = $introHost::StartedCount; $null = & $action
+        $until = [datetime]::UtcNow.AddMilliseconds(1500)
+        while ($introHost::StartedCount -eq $before -and [datetime]::UtcNow -lt $until) { Pump-For 20 }
+        if ($introHost::Current) { $script:lastIntro = $introHost::Current.PlayedMedia + ' page=' + $vm.SelectedPage.Name + ' global=' + $introHost::GlobalPlayed }
+        # Let a started intro finish so the next check starts with nothing playing.
+        $done = [datetime]::UtcNow.AddMilliseconds(5000); while ($introHost::Current -and [datetime]::UtcNow -lt $done) { Pump-For 20 }
+        return [bool]($introHost::StartedCount -gt $before)
+    }
     if (!(Played-During { Switch-To $introPage })) { throw 'Switching to a page with an intro did not play it' }
     Switch-To $origin
     if (Played-During { Switch-To $introPage }) { throw 'A first-switch-only page intro played twice in one session' }
@@ -140,11 +150,13 @@ $body = @'
     # The dashboard reveal waits behind a playing intro and starts as the intro exits.
     $reveal = Get-Setting $settingsObject 'StartupAnimation'; $reveal.Effect = 'Fade'; $reveal.DurationMs = 150
     $viewType.GetField('DashboardAnimationsEnabled',$flags).SetValue($view,[Func[bool]]{ $true })
-    $cover = New-Intro 'FixedTime'; $cover.FixedMs = 900; $cover.ExitMs = 200
+    # A long intro, skipped after the check: a slow pump can no longer outlast it, and the check runs only while it covers.
+    $cover = New-Intro 'FixedTime'; $cover.FixedMs = 3000; $cover.ExitMs = 200
     $introTask = $introHost::PlayAsync($view,$cover,$null)
     $revealTask = $viewType.GetMethod('PlayStartupAnimationAsync',$flags).Invoke($view,@($true)); Pump-For 400
+    if (!$introHost::IsPlaying) { throw 'The covering intro ended before the reveal check' }
     if ($revealTask.IsCompleted -or $view.StartupAnimator.IsRunning) { throw 'The dashboard reveal started while the intro covered the dashboard' }
-    [void](Wait-Intro $introTask); Wait-Task $revealTask
+    $introHost::SkipCurrent(); [void](Wait-Intro $introTask); Wait-Task $revealTask
     if (!$revealTask.Result) { throw 'The dashboard reveal did not run after the intro' }
     $viewType.GetMethod('CancelStartupAnimation',$flags).Invoke($view,@()); $reveal.Effect = 'None'; $globalIntro.Enabled = $false
     'PASS: the dashboard reveal waits for the intro and runs as it exits.'
@@ -218,13 +230,16 @@ $body = @'
         $previewEditor = [LandingPage.Views.Settings.StartupIntroSettingsView]::new(); $previewEditor.DataContext = $previewSettings
         [void]$view.Content.Children.Add($previewEditor); $window.UpdateLayout(); Pump-For 50
         $previewEditor.GetType().GetMethod('Preview_Click',$flags).Invoke($previewEditor,@($null,[Windows.RoutedEventArgs]::new()))
-        $watch = [Diagnostics.Stopwatch]::StartNew(); $mostRepeats = 0; $until = [datetime]::UtcNow.AddSeconds(15)
+        $watch = [Diagnostics.Stopwatch]::StartNew(); $previewPresenter = $null; $until = [datetime]::UtcNow.AddSeconds(15)
         do {
             Pump-For 20
-            if ($introHost::Current) { $mostRepeats = [Math]::Max($mostRepeats,$introHost::Current.Artwork.RepeatCount) }
+            # Keep the presenter: it records the repeats played when it starts to exit, after which it is no longer Current
+            # (sampling the live count could miss the last repeat, which ends the preview within one poll).
+            if ($introHost::Current) { $previewPresenter = $introHost::Current }
             if ([datetime]::UtcNow -gt $until) { throw 'The intro preview did not finish' }
         } while ($previewEditor.FindName('PreviewStatus').Text -notmatch 'finished|could not')
         $status = $previewEditor.FindName('PreviewStatus').Text
+        $mostRepeats = if ($previewPresenter) { $previewPresenter.RepeatsPlayed } else { 0 }
         if ($mostRepeats -lt 3 -or $watch.ElapsedMilliseconds -lt 1100 -or $status -notmatch 'whole clip.*last 300 ms 3 times') { throw "The intro preview did not play the whole clip and repeat the last part three times ($mostRepeats repeats, $($watch.ElapsedMilliseconds) ms, '$status')" }
         if ($previewSettings.Length -ne 'UntilDashboardLoaded' -or $previewSettings.MaximumMs -eq 60000) { throw 'The intro preview changed the saved intro settings' }
         $previewSettings.AfterEnd = 'HoldLastFrame'

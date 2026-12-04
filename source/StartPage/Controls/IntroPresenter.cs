@@ -26,6 +26,9 @@ namespace LandingPage.Controls
         public bool IsExiting { get; private set; }
         public bool WasSkipped { get; private set; }
         public string PlayedMedia { get; private set; }
+        // How often the first/last part of the clip had repeated when the intro began to exit (the artwork resets its
+        // own count when the intro ends).
+        public int RepeatsPlayed { get; private set; }
         // Polled every 50 ms in "until loaded"; also how many ms have passed (tests read it).
         public TimeSpan Elapsed => watch.Elapsed;
         private readonly Stopwatch watch = new Stopwatch();
@@ -56,7 +59,7 @@ namespace LandingPage.Controls
             options = settings ?? throw new ArgumentNullException(nameof(settings));
             var media = settings.ResolveMedia();
             if (media == null && settings.Length == IntroLength.UntilMediaEnds) return false;
-            IsPlaying = true; IsExiting = false; WasSkipped = false; PlayedMedia = media;
+            IsPlaying = true; IsExiting = false; WasSkipped = false; PlayedMedia = media; RepeatsPlayed = 0;
             skip = new TaskCompletionSource<bool>();
             var finished = new TaskCompletionSource<bool>();
             EventHandler onFinished = (sender,args) => finished.TrySetResult(true);
@@ -83,6 +86,7 @@ namespace LandingPage.Controls
                 await WaitForLength(settings,animated && !settings.Media.LoopMedia,finished.Task,dashboardReady);
                 var holdLimit = Math.Max(settings.MaximumMs,settings.Length == IntroLength.FixedTime ? settings.FixedMs : 0);
                 while (holdUntil != null && !skip.Task.IsCompleted && !SafeCall(holdUntil) && watch.ElapsedMilliseconds < holdLimit) await Task.WhenAny(skip.Task,Task.Delay(50));
+                RepeatsPlayed = Artwork.RepeatCount;
                 IsExiting = true;
                 await ExitAsync(settings);
                 return true;
