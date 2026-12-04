@@ -1,3 +1,4 @@
+# Run alone: checks window order or the active window, which another test window running beside it would disturb.
 # Run -STA. Requires ffmpeg only for generating tiny synthetic local test fixtures.
 $fixture = Get-Content (Join-Path $PSScriptRoot 'Test-DashboardPages.ps1') -Raw
 $marker = '    $window.Show()'

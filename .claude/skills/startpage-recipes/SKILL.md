@@ -23,16 +23,24 @@ Tests load `source/StartPage/bin/Release/*.dll`, so **rebuild before testing** a
 ## Tests
 
 ```powershell
-# all (several minutes), or a subset; prints only failures + summary, exit code = failures
+# all (~4 min, 2 tests at a time), or a subset; prints only failures + summary, exit code = failures
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-recipes/scripts/run-tests.ps1 -Build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-recipes/scripts/run-tests.ps1 -Only BackgroundAppearance,FeaturedGame
 ```
 
-- The runner shows a progress bar plus a status line every 30 s (`[2/11 DashboardPages] 20/55 checks, 3:10 elapsed,
-  ~5:20 left`), counting each test's `PASS:` lines; durations are remembered in `%TEMP%\StartPageTests\timings.json`
-  for the overall estimate. A test silent for `-StallMinutes` (default 4) is stopped and reported as `STALLED` with
-  its last passed check. Tests run without a console window. For runs longer than a tool timeout, start the runner
-  detached (`Start-Process`, output to a UTF-8 log) and watch the log instead of blocking on it.
+- Tests run **2 at a time** (`-Parallel N`, `-Parallel 1` = one after another), longest first by remembered duration,
+  so Test-DashboardPages (~3.5-4.5 min, the slowest by far) runs beside all the others: the full suite takes ~4 min
+  instead of ~9. Each test is its own process with its own temp folder. A test whose first lines contain `# Run alone`
+  (window order, active-window or mouse-capture checks: LaunchIntroOrder, PopupZOrder, BackgroundMedia, FloatingPanels) runs last, with nothing beside
+  it; add that marker to any new test that checks z-order, focus, the active window or drags with mouse capture.
+- The runner shows a progress bar plus a status line every 30 s (`[23/40 done, running DashboardPages 50/58, ...]
+  3:31 elapsed, ~0:14 left`), counting each test's `PASS:` lines; durations are remembered in
+  `%TEMP%\StartPageTests	imings.json` for the estimate and the start order. A test silent for `-StallMinutes`
+  (default 4) is stopped and reported as `STALLED` with its last passed check. Tests run without a console window. For
+  runs longer than a tool timeout, start the runner detached (`Start-Process`, output to a UTF-8 log) and watch the log.
+- Why DashboardPages is slow: it pumps the dispatcher at `ApplicationIdle` ~125 times, and while charts or hover effects
+  redraw, WPF reaches that priority only after its render commits complete (often seconds on this machine). The work
+  itself is ~2 s. ContextIdle pumps or software rendering did not make it reliably faster; running in parallel did.
 - **Never run tests with `pwsh` 7**: they `Add-Type`/load net462 WPF assemblies and fail with bogus
   `System.Runtime.Remoting` / `List<>` compile errors. Use `powershell.exe` (5.1), `-STA`.
 - Tests are plain scripts: each `throw 'message'` is one assertion; they print `PASS:` lines.
@@ -44,6 +52,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage
   listed in `startpage-dashboard-state`. New behaviour needs an assertion in the matching script; check
   it fails without the fix (temporarily `git stash push <src file>`, not a full `git stash` that also
   hides the test).
+- Timing checks: never assert that a short animation/intro is *still* running after a pump or an awaited action (one dispatcher pump or a page switch with its transition can take over 500 ms under load). Count starts (`IntroHost.StartedCount`), read results the code records (`IntroPresenter.RepeatsPlayed`), or make the effect long and skip it after the check. Test-StartupIntro was made stable this way.
 - Known environment quirk: synthetic mouse input cannot keep `CaptureMouse` when the desktop is in use
   (Win32 `SetCapture` needs a pressed button or the cursor over the window). Tests that drag must detect
   `[Windows.Input.Mouse]::Captured` and skip capture-only checks with a `NOTE:` line, never fail.

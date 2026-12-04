@@ -1,3 +1,4 @@
+# Run alone: drags with mouse capture, which another test window running beside it can take.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $build = Join-Path $root 'source/StartPage/bin/Release'

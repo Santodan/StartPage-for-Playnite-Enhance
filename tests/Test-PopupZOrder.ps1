@@ -1,3 +1,4 @@
+# Run alone: checks window order or the active window, which another test window running beside it would disturb.
 # Run -STA. Shelf popups (PopupHelper.IsNotTopmost) must never change the z-order of Playnite's window:
 # not sink it behind every app, not raise it above the app that covers it.
 $ErrorActionPreference = 'Stop'

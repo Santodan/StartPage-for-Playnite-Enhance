@@ -1,16 +1,20 @@
 # Low-output build + test runner for StartPage-for-Playnite-Enhance.
 # Usage (from any shell):
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-recipes/scripts/run-tests.ps1 [-Build] [-Only Name1,Name2]
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-recipes/scripts/run-tests.ps1 [-Build] [-Only Name1,Name2] [-Parallel 2]
 #   -Build        rebuild the solution in Release first (errors/warnings only)
 #   -Only         test names without "Test-" / ".ps1", e.g. -Only BackgroundAppearance,DashboardPages
+#   -Parallel     how many test scripts run at once (default 2; 1 = one after another). Each test is its own process with
+#                 its own temp folder. The longest tests (remembered durations) start first, so DashboardPages (~4-5 min)
+#                 runs beside all the others instead of before or after them. A test whose first lines contain
+#                 "# Run alone" (window order / active-window checks) runs with no other test beside it.
 #   -ShowTail     lines of output to print for each failing script (default 6)
 #   -StallMinutes stop a test that prints nothing for this long and report it as STALLED (default 4, 0 = never)
 #   -StatusSeconds interval for the one-line progress status (default 30, 0 = off)
 # Prints one line per failure plus a summary; exit code = number of failing scripts.
 # While running it shows a progress bar (interactive consoles) and periodic status lines:
-#   [2/11 DashboardPages] 20/55 checks, 3:10 elapsed, ~5:20 left (all tests ~9:40 left)
-# Progress counts the test's PASS lines; durations are remembered in %TEMP%\StartPageTests\timings.json.
-param([switch]$Build, [string[]]$Only, [int]$ShowTail = 6, [double]$StallMinutes = 4, [int]$StatusSeconds = 30)
+#   [12/40 done, running DashboardPages 20/58, Shortcuts 3/9] 3:10 elapsed, ~2:40 left
+# Progress counts the tests' PASS lines; durations are remembered in %TEMP%\StartPageTests\timings.json.
+param([switch]$Build, [string[]]$Only, [int]$Parallel = 2, [int]$ShowTail = 6, [double]$StallMinutes = 4, [int]$StatusSeconds = 30)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 if ($Build) {
@@ -29,69 +33,97 @@ if ($Only) {
     $tests = @($tests | Where-Object { $names -contains ($_.BaseName -replace '^Test-','') })
     if ($tests.Count -ne $names.Count) { "unknown test name in: $($names -join ', ')"; exit 101 }
 }
+if ($Parallel -lt 1) { $Parallel = 1 }
 
-# Remembered durations (seconds) per test, for the overall estimate.
+# Remembered durations (seconds) per test, for the estimate and to start the longest tests first.
 $timingDir = Join-Path $env:TEMP 'StartPageTests'; $timingFile = Join-Path $timingDir 'timings.json'
 $timings = @{}
 try { if (Test-Path $timingFile) { (Get-Content $timingFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $timings[$_.Name] = [double]$_.Value } } } catch { }
 function Format-Span([double]$seconds) { if ($seconds -lt 0) { $seconds = 0 }; $s = [TimeSpan]::FromSeconds([Math]::Round($seconds)); if ($s.TotalHours -ge 1) { $s.ToString('h\:mm\:ss') } else { $s.ToString('m\:ss') } }
-function Remaining-Known([int]$from) { $sum = 0.0; $unknown = 0; for ($i = $from; $i -lt $tests.Count; $i++) { $n = $tests[$i].BaseName; if ($timings.ContainsKey($n)) { $sum += $timings[$n] } else { $unknown++ } }; @($sum,$unknown) }
+function Known([string]$baseName) { if ($timings.ContainsKey($baseName)) { $timings[$baseName] } else { 30.0 } }
+if ($Parallel -gt 1) { $tests = @($tests | Sort-Object @{ Expression = { Known $_.BaseName }; Descending = $true }, Name) }
 
-$failed = 0; $index = 0
-foreach ($test in $tests) {
-    $name = $test.BaseName -replace '^Test-',''
-    # Expected progress steps: the test's own PASS lines (at least one).
-    $expected = [Math]::Max(1,@(Select-String -Path $test.FullName -Pattern "^\s*['""]PASS:" -AllMatches).Count)
+function Test-Alone($test) { @(Get-Content $test.FullName -TotalCount 5 | Where-Object { $_ -match '^#\s*Run alone' }).Count -gt 0 }
+$alone = @{}; foreach ($test in $tests) { $alone[$test.FullName] = Test-Alone $test }
+# Parallel runs: the tests that must run alone go last, one at a time, after the others.
+if ($Parallel -gt 1) { $tests = @($tests | Where-Object { !$alone[$_.FullName] }) + @($tests | Where-Object { $alone[$_.FullName] }) }
+
+function Start-Test($test) {
     # Tests load net462 assemblies: they MUST run under Windows PowerShell 5.1, never pwsh 7. No console window.
     $info = [Diagnostics.ProcessStartInfo]::new('powershell.exe',"-NoProfile -ExecutionPolicy Bypass -STA -File `"$($test.FullName)`"")
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true; $info.WorkingDirectory = $repo
     $proc = [Diagnostics.Process]::Start($info)
-    $lines = [Collections.Generic.List[string]]::new(); $passes = 0; $lastPass = ''
-    $readers = @{ out = $proc.StandardOutput.ReadLineAsync(); err = $proc.StandardError.ReadLineAsync() }
-    $started = [DateTime]::UtcNow; $lastOutput = $started; $lastStatus = $started; $stalled = $false
-    while ($readers.Count) {
-        $progressed = $false
-        foreach ($key in @($readers.Keys)) {
-            $task = $readers[$key]
-            if (!$task.IsCompleted) { continue }
-            $line = $task.Result
-            if ($null -eq $line) { $readers.Remove($key); continue }
-            $lines.Add($line); $lastOutput = [DateTime]::UtcNow; $progressed = $true
-            if ($line -match '^\s*PASS:') { $passes++; $lastPass = $line.Trim() }
-            $readers[$key] = $(if ($key -eq 'out') { $proc.StandardOutput.ReadLineAsync() } else { $proc.StandardError.ReadLineAsync() })
-        }
-        $now = [DateTime]::UtcNow; $elapsed = ($now - $started).TotalSeconds
-        $done = [Math]::Min($passes,$expected)
-        # Prefer the remembered duration (fixture-based tests print the fixture's PASS lines too); otherwise the check rate.
-        $left = if ($timings.ContainsKey($test.BaseName)) { [Math]::Max(0,$timings[$test.BaseName] - $elapsed) } elseif ($done -gt 0 -and $done -lt $expected) { $elapsed / $done * ($expected - $done) } else { -1 }
-        $rest = Remaining-Known ($index + 1)
-        $overall = if ($left -ge 0) { ' (all tests ~' + (Format-Span ($left + $rest[0])) + $(if ($rest[1]) { " + $($rest[1]) untimed" }) + ' left)' } else { '' }
-        $status = "[$($index+1)/$($tests.Count) $name] $done/$expected checks, $(Format-Span $elapsed) elapsed" + $(if ($left -ge 0) { ", ~$(Format-Span $left) left$overall" } else { '' })
-        Write-Progress -Activity "Test $($index+1) of $($tests.Count): $name" -Status $status -PercentComplete ([int](100 * $done / $expected))
-        if ($StatusSeconds -gt 0 -and ($now - $lastStatus).TotalSeconds -ge $StatusSeconds) { $status; $lastStatus = $now }
-        if ($StallMinutes -gt 0 -and ($now - $lastOutput).TotalMinutes -ge $StallMinutes) {
-            $stalled = $true; & taskkill.exe /PID $proc.Id /T /F 2>&1 | Out-Null; break
-        }
-        if (!$progressed) { Start-Sleep -Milliseconds 200 }
+    [pscustomobject]@{
+        Test = $test; Name = ($test.BaseName -replace '^Test-',''); Process = $proc
+        Expected = [Math]::Max(1,@(Select-String -Path $test.FullName -Pattern "^\s*['""]PASS:" -AllMatches).Count)
+        Lines = [Collections.Generic.List[string]]::new(); Passes = 0; LastPass = ''
+        Readers = @{ out = $proc.StandardOutput.ReadLineAsync(); err = $proc.StandardError.ReadLineAsync() }
+        Started = [DateTime]::UtcNow; LastOutput = [DateTime]::UtcNow; Stalled = $false
     }
-    $proc.WaitForExit(10000) | Out-Null
-    $seconds = ([DateTime]::UtcNow - $started).TotalSeconds
-    if ($stalled) {
-        $failed++
-        "STALLED $($test.Name) after $passes/$expected checks: no output for $StallMinutes min, stopped."
-        if ($lastPass) { "   last passed: $lastPass" }
-    } elseif ($proc.ExitCode -ne 0) {
-        $failed++
-        "FAIL $($test.Name) ($(Format-Span $seconds), $passes/$expected checks)"
-        $lines | Select-String 'FullyQualifiedErrorId|Exception|throw ' | Select-Object -First 2 | ForEach-Object { '   ' + $_.Line.Trim() }
-        $lines | Select-Object -Last $ShowTail | ForEach-Object { '   | ' + "$_".Trim() }
+}
+
+# Reads whatever output a test has produced; returns $true when its output streams have ended.
+function Read-Test($job) {
+    foreach ($key in @($job.Readers.Keys)) {
+        while ($job.Readers.ContainsKey($key) -and $job.Readers[$key].IsCompleted) {
+            $line = $job.Readers[$key].Result
+            if ($null -eq $line) { $job.Readers.Remove($key); break }
+            $job.Lines.Add($line); $job.LastOutput = [DateTime]::UtcNow
+            if ($line -match '^\s*PASS:') { $job.Passes++; $job.LastPass = $line.Trim() }
+            $job.Readers[$key] = $(if ($key -eq 'out') { $job.Process.StandardOutput.ReadLineAsync() } else { $job.Process.StandardError.ReadLineAsync() })
+        }
+    }
+    return $job.Readers.Count -eq 0
+}
+
+function Finish-Test($job) {
+    $job.Process.WaitForExit(10000) | Out-Null
+    $seconds = ([DateTime]::UtcNow - $job.Started).TotalSeconds
+    $result = @()
+    if ($job.Stalled) {
+        $script:failed++
+        $result += "STALLED $($job.Test.Name) after $($job.Passes)/$($job.Expected) checks: no output for $StallMinutes min, stopped."
+        if ($job.LastPass) { $result += "   last passed: $($job.LastPass)" }
+    } elseif ($job.Process.ExitCode -ne 0) {
+        $script:failed++
+        $result += "FAIL $($job.Test.Name) ($(Format-Span $seconds), $($job.Passes)/$($job.Expected) checks)"
+        $result += @($job.Lines | Select-String 'FullyQualifiedErrorId|Exception|throw ' | Select-Object -First 2 | ForEach-Object { '   ' + $_.Line.Trim() })
+        $result += @($job.Lines | Select-Object -Last $ShowTail | ForEach-Object { '   | ' + "$_".Trim() })
     } else {
-        $timings[$test.BaseName] = [Math]::Round($seconds,1)
+        $script:timings[$job.Test.BaseName] = [Math]::Round($seconds,1)
     }
-    $lines | Select-String '^NOTE:' | ForEach-Object { "   $($name): $($_.Line)" }
-    $index++
+    $result += @($job.Lines | Select-String '^NOTE:' | ForEach-Object { "   $($job.Name): $($_.Line)" })
+    $result
+}
+
+$failed = 0; $next = 0; $finished = 0; $running = [Collections.Generic.List[object]]::new()
+$startedAll = [DateTime]::UtcNow; $lastStatus = $startedAll
+while ($next -lt $tests.Count -or $running.Count -gt 0) {
+    # Fill free slots in order. "Run alone" tests are queued last and start only when nothing else runs.
+    while ($next -lt $tests.Count -and ($running.Count -lt $Parallel) -and !($alone[$tests[$next].FullName] -and $running.Count -gt 0)) {
+        $running.Add((Start-Test $tests[$next])); $next++
+        if ($alone[$tests[$next - 1].FullName]) { break }
+    }
+    foreach ($job in @($running)) {
+        $ended = Read-Test $job
+        if (!$ended -and $StallMinutes -gt 0 -and ([DateTime]::UtcNow - $job.LastOutput).TotalMinutes -ge $StallMinutes) {
+            $job.Stalled = $true; & taskkill.exe /PID $job.Process.Id /T /F 2>&1 | Out-Null; $ended = $true
+        }
+        if ($ended) { Finish-Test $job; [void]$running.Remove($job); $finished++ }
+    }
+    # Estimate: what is left of the running tests plus the remembered durations of the queued ones, spread over the workers.
+    $now = [DateTime]::UtcNow; $elapsed = ($now - $startedAll).TotalSeconds
+    $runningLeft = @($running | ForEach-Object { [Math]::Max(0,(Known $_.Test.BaseName) - ($now - $_.Started).TotalSeconds) })
+    $queued = 0.0; for ($i = $next; $i -lt $tests.Count; $i++) { $queued += Known $tests[$i].BaseName }
+    $longest = ($runningLeft | Measure-Object -Maximum).Maximum; if ($null -eq $longest) { $longest = 0 }
+    $left = [Math]::Max($longest,(($runningLeft | Measure-Object -Sum).Sum + $queued) / $Parallel)
+    $active = ($running | ForEach-Object { "$($_.Name) $([Math]::Min($_.Passes,$_.Expected))/$($_.Expected)" }) -join ', '
+    $status = "[$finished/$($tests.Count) done$(if ($active) { ", running $active" })] $(Format-Span $elapsed) elapsed, ~$(Format-Span $left) left"
+    Write-Progress -Activity "StartPage tests ($Parallel at a time)" -Status $status -PercentComplete ([int](100 * $finished / [Math]::Max(1,$tests.Count)))
+    if ($StatusSeconds -gt 0 -and ($now - $lastStatus).TotalSeconds -ge $StatusSeconds -and $running.Count) { $status; $lastStatus = $now }
+    if ($running.Count) { Start-Sleep -Milliseconds 200 }
 }
 Write-Progress -Activity 'StartPage tests' -Completed
 try { New-Item -ItemType Directory -Force $timingDir | Out-Null; $timings | ConvertTo-Json | Set-Content $timingFile -Encoding UTF8 } catch { }
-"passed $($tests.Count - $failed) / $($tests.Count)"
+"passed $($tests.Count - $failed) / $($tests.Count) in $(Format-Span ([DateTime]::UtcNow - $startedAll).TotalSeconds)"
 exit $failed

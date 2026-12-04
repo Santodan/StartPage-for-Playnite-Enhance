@@ -1,3 +1,4 @@
+# Run alone: checks window order or the active window, which another test window running beside it would disturb.
 # Run -STA. Launch intro window order: by default it is not always-on-top; it keeps Playnite's own windows below it but
 # lets other apps come in front (and leaves them in front when it ends). "Keep it above other apps" restores the
 # always-on-top window. The test thread plays Playnite's UI thread; another thread plays another app.
