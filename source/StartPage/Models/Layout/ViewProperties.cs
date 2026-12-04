@@ -113,6 +113,109 @@ namespace LandingPage.Models.Layout
         private bool shadow;
         public bool Shadow { get => shadow; set => SetValue(ref shadow, value); }
 
+        // Fill and border: solid (the original look) or a two-color gradient.
+        private PanelFill backgroundFill = PanelFill.Solid;
+        public PanelFill BackgroundFill { get => backgroundFill; set => SetValue(ref backgroundFill, Enum.IsDefined(typeof(PanelFill), value) ? value : PanelFill.Solid); }
+        private string backgroundColor2 = "#101010";
+        public string BackgroundColor2 { get => backgroundColor2; set { ValidateColor(value); SetValue(ref backgroundColor2, value); } }
+        private double gradientEndOpacity = 1;
+        public double GradientEndOpacity { get => gradientEndOpacity; set => SetValue(ref gradientEndOpacity, Clamp(value, 0, 1)); }
+        private double gradientAngle = 90;
+        public double GradientAngle { get => gradientAngle; set => SetValue(ref gradientAngle, Clamp(value, 0, 360)); }
+        private bool borderGradient;
+        public bool BorderGradient { get => borderGradient; set => SetValue(ref borderGradient, value); }
+        private string borderColor2 = "#2196F3";
+        public string BorderColor2 { get => borderColor2; set { ValidateColor(value); SetValue(ref borderColor2, value); } }
+        private double borderOpacity = 1;
+        public double BorderOpacity { get => borderOpacity; set => SetValue(ref borderOpacity, Clamp(value, 0, 1)); }
+
+        // Shadow details (defaults match the original fixed shadow).
+        private string shadowColor = "#000000";
+        public string ShadowColor { get => shadowColor; set { ValidateColor(value); SetValue(ref shadowColor, value); } }
+        private double shadowBlur = 16;
+        public double ShadowBlur { get => shadowBlur; set => SetValue(ref shadowBlur, Clamp(value, 0, 80)); }
+        private double shadowDepth = 3;
+        public double ShadowDepth { get => shadowDepth; set => SetValue(ref shadowDepth, Clamp(value, 0, 40)); }
+        private double shadowDirection = 315;
+        public double ShadowDirection { get => shadowDirection; set => SetValue(ref shadowDirection, Clamp(value, 0, 360)); }
+        private double shadowOpacity = 0.4;
+        public double ShadowOpacity { get => shadowOpacity; set => SetValue(ref shadowOpacity, Clamp(value, 0, 1)); }
+        private string glowColor = "#2196F3";
+        public string GlowColor { get => glowColor; set { ValidateColor(value); SetValue(ref glowColor, value); } }
+
+        // Title style.
+        private bool titleBold;
+        public bool TitleBold { get => titleBold; set => SetValue(ref titleBold, value); }
+        private bool titleItalic;
+        public bool TitleItalic { get => titleItalic; set => SetValue(ref titleItalic, value); }
+        private bool titleDivider;
+        public bool TitleDivider { get => titleDivider; set => SetValue(ref titleDivider, value); }
+
+        // Hover effects (all off by default).
+        private double hoverScale = 1;
+        public double HoverScale { get => hoverScale; set => SetValue(ref hoverScale, Clamp(value, 1, 1.2)); }
+        private double hoverLift;
+        public double HoverLift { get => hoverLift; set => SetValue(ref hoverLift, Clamp(value, 0, 30)); }
+        private bool hoverGlow;
+        public bool HoverGlow { get => hoverGlow; set => SetValue(ref hoverGlow, value); }
+        private bool hoverHighlightBorder;
+        public bool HoverHighlightBorder { get => hoverHighlightBorder; set => SetValue(ref hoverHighlightBorder, value); }
+        private string hoverBorderColor = "#FFFFFF";
+        public string HoverBorderColor { get => hoverBorderColor; set { ValidateColor(value); SetValue(ref hoverBorderColor, value); } }
+        private double hoverBrighten;
+        public double HoverBrighten { get => hoverBrighten; set => SetValue(ref hoverBrighten, Clamp(value, 0, 1)); }
+        private int hoverDuration = 180;
+        public int HoverDuration { get => hoverDuration; set => SetValue(ref hoverDuration, Math.Max(0, Math.Min(1500, value))); }
+        private PanelEasing hoverEasing = PanelEasing.Smooth;
+        public PanelEasing HoverEasing { get => hoverEasing; set => SetValue(ref hoverEasing, Enum.IsDefined(typeof(PanelEasing), value) ? value : PanelEasing.Smooth); }
+
+        // Looping ambient animation.
+        private PanelIdleAnimation idleAnimation = PanelIdleAnimation.None;
+        public PanelIdleAnimation IdleAnimation { get => idleAnimation; set => SetValue(ref idleAnimation, Enum.IsDefined(typeof(PanelIdleAnimation), value) ? value : PanelIdleAnimation.None); }
+        private double idleDuration = 4;
+        public double IdleDuration { get => idleDuration; set => SetValue(ref idleDuration, Clamp(value, 0.5, 30)); }
+        private double idleIntensity = 0.5;
+        public double IdleIntensity { get => idleIntensity; set => SetValue(ref idleIntensity, Clamp(value, 0, 1)); }
+        private bool respectWindowsAnimations = true;
+        public bool RespectWindowsAnimations { get => respectWindowsAnimations; set => SetValue(ref respectWindowsAnimations, value); }
+
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public bool HasHoverEffect => HoverScale > 1.0001 || HoverLift > 0 || HoverGlow || HoverHighlightBorder || HoverBrighten > 0;
+
+        // Change-detection key for layout history: every persisted appearance value.
+        public string HistoryKey() => Newtonsoft.Json.JsonConvert.SerializeObject(this);
+
+        public static readonly string[] PresetNames = { "Card", "Glass", "Gradient", "Neon", "Outline", "Minimal" };
+
+        // Quick starting points; keeps the title, text/icon/chart colors and spacing the user already chose.
+        public void ApplyPreset(string name)
+        {
+            Enabled = true; BorderGradient = false; BackgroundFill = PanelFill.Solid; BorderOpacity = 1; GradientEndOpacity = 1; GradientAngle = 90;
+            ShadowColor = "#000000"; ShadowDirection = 315; IdleAnimation = PanelIdleAnimation.None;
+            HoverScale = 1; HoverLift = 0; HoverGlow = false; HoverHighlightBorder = false; HoverBrighten = 0;
+            switch (name)
+            {
+                case "Card":
+                    Background = "#1C1F26"; BackgroundOpacity = 0.85; BorderWidth = 0; CornerRadius = 10; Shadow = true; ShadowBlur = 18; ShadowDepth = 4; ShadowOpacity = 0.45;
+                    HoverLift = 4; HoverScale = 1.01; break;
+                case "Glass":
+                    Background = "#FFFFFF"; BackgroundOpacity = 0.08; BorderColor = "#FFFFFF"; BorderWidth = 1; BorderOpacity = 0.25; CornerRadius = 14; Shadow = true; ShadowBlur = 24; ShadowDepth = 2; ShadowOpacity = 0.3;
+                    BackgroundFill = PanelFill.LinearGradient; BackgroundColor2 = "#FFFFFF"; GradientEndOpacity = 0.3; GradientAngle = 135; HoverBrighten = 0.08; break;
+                case "Gradient":
+                    Background = "#283C86"; BackgroundColor2 = "#45A247"; BackgroundFill = PanelFill.LinearGradient; GradientAngle = 135; BackgroundOpacity = 0.75; BorderWidth = 0; CornerRadius = 12;
+                    Shadow = true; ShadowBlur = 16; ShadowDepth = 3; ShadowOpacity = 0.4; HoverScale = 1.015; break;
+                case "Neon":
+                    Background = "#0B0B14"; BackgroundOpacity = 0.8; BorderColor = "#00E5FF"; BorderColor2 = "#FF00C8"; BorderGradient = true; BorderWidth = 2; CornerRadius = 10;
+                    Shadow = true; ShadowColor = "#00E5FF"; ShadowBlur = 20; ShadowDepth = 0; ShadowOpacity = 0.6; GlowColor = "#FF00C8"; HoverGlow = true;
+                    IdleAnimation = PanelIdleAnimation.RotateGradient; IdleDuration = 6; break;
+                case "Outline":
+                    Background = "#000000"; BackgroundOpacity = 0; BorderColor = "#FFFFFF"; BorderWidth = 1; BorderOpacity = 0.35; CornerRadius = 8; Shadow = false;
+                    HoverHighlightBorder = true; HoverBorderColor = "#FFFFFF"; break;
+                case "Minimal":
+                    Background = "#000000"; BackgroundOpacity = 0.25; BorderWidth = 0; CornerRadius = 6; Shadow = false; break;
+            }
+        }
+
         private static double Clamp(double value, double min, double max)
             => double.IsNaN(value) || double.IsInfinity(value) ? min : Math.Max(min, Math.Min(max, value));
 
@@ -122,6 +225,11 @@ namespace LandingPage.Models.Layout
             catch (Exception) { throw new ArgumentException("Enter a color name or #RRGGBB / #AARRGGBB."); }
         }
     }
+
+    // Saved as numbers: append new values at the end.
+    public enum PanelFill { Solid, LinearGradient, RadialGradient }
+    public enum PanelEasing { Smooth, Linear, Spring, Snappy, Bounce, Elastic }
+    public enum PanelIdleAnimation { None, Breathe, Float, Pulse, GlowPulse, RotateGradient, ColorShift, Sway }
 
     public class StartPageViewArgs : StartPageViewArgsBase
     {

@@ -197,6 +197,15 @@ $body = @'
     if(!$panelDimensions -or @($panelDimensions.Children | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] }).Count -ne 4) { throw 'Panel border/radius/padding/spacing are not labeled sliders with numeric boxes' }
     @($panelDimensions.Children)[0].Slider.Value = 3; Flush-Layout
     if($panelNode.ViewProperties.Appearance.BorderWidth -ne 3) { throw 'Panel border width slider does not save the width' }
+    foreach($section in @('BackgroundBorderSection','ShadowSection','TitleSection','HoverSection','AnimationSection')) { if(!(Find-Named $panelAppearance $section)) { throw "Panel appearance editor is missing $section" } }
+    if((Find-Named $panelAppearance 'AppearanceOptions').IsEnabled) { throw 'Panel appearance options are editable while custom appearance is off' }
+    $presetButtons = @((Find-Named $panelAppearance 'AppearancePresets').Children)
+    if($presetButtons.Count -ne [LandingPage.Models.Layout.PanelAppearance]::PresetNames.Count) { throw 'Panel appearance presets are not listed' }
+    $presetButtons[0].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Flush-Layout
+    if(!$panelNode.ViewProperties.Appearance.Enabled -or !(Find-Named $panelAppearance 'AppearanceOptions').IsEnabled) { throw 'Applying a panel preset did not turn on and unlock custom appearance' }
+    (Find-Named $panelAppearance 'IdleAnimationSelector').SelectedValue = [LandingPage.Models.Layout.PanelIdleAnimation]::Float; Flush-Layout
+    if($panelNode.ViewProperties.Appearance.IdleAnimation -ne 'Float') { throw 'Panel animation selector does not save the animation' }
+    $panelNode.ViewProperties.Appearance = [LandingPage.Models.Layout.PanelAppearance]::new(); $panelNode.ViewProperties.Appearance.BorderWidth = 3; Flush-Layout
     'PASS: most played rows, shelf sliders and the shared panel appearance sliders edit their settings.'
 
     # Transition media (Dashboard transitions > GIF or video during the transition): options appear when enabled,

@@ -4,7 +4,7 @@ Development roadmap toward the first stable release. Checked items are implement
 
 Suggestions and bug reports are welcome through [GitHub Issues](https://github.com/Santodan/StartPage-for-Playnite-Enhance/issues).
 
-1. [x] **Per-widget appearance.** Optional background color/opacity, border color/width, corner radius, internal padding, outer spacing, shadow, custom title, title visibility/color/size/alignment, and reset to theme defaults. Includes optional widget text, small bitmap icon, chart, and selection/highlight colors, including FusionZ row/header highlights used by DuplicateHider. Settings follow the widget and persist with its layout. Existing layouts retain their appearance until customization is enabled.
+1. [x] **Per-widget appearance.** Optional background color/opacity, border color/width, corner radius, internal padding, outer spacing, shadow, custom title, title visibility/color/size/alignment, and reset to theme defaults. Includes optional widget text, small bitmap icon, chart, and selection/highlight colors, including FusionZ row/header highlights used by DuplicateHider. Settings follow the widget and persist with its layout. Existing layouts retain their appearance until customization is enabled. Effects for every widget: linear/radial gradient fills, gradient borders and border opacity, shadow color/blur/distance/direction/opacity and glow, bold/italic titles with an optional line under the title, hover effects (grow, lift, glow, border highlight, brighten) with duration and easing, looping animations (breathe, float, pulse, sway, glow pulse, rotating gradient, color shift) and quick presets (Card, Glass, Gradient, Neon, Outline, Minimal). See [docs/PANEL-APPEARANCE.md](docs/PANEL-APPEARANCE.md).
 2. [x] **Customizable clock.** Size, color, alignment, date visibility/format, 12/24-hour time, optional seconds, and optional clock animation.
 3. [x] **Text widget.** Custom headings and notes with font size, color, alignment, and wrapping.
 4. [x] **Image widget.** Local images, banners, and logos with fit/fill choices and optional links.
@@ -53,6 +53,7 @@ Suggestions and bug reports are welcome through [GitHub Issues](https://github.c
 - Background opacity supports fractional steps of 0.01 and direct numeric entry. Done appears immediately above Reset.
 - Enable the widget text/icon/chart/highlight checkboxes and test each picker. Disable customization to restore original widget colors. External widgets that draw their own content may need specific support.
 - Invalid colors should show validation feedback without replacing the last valid value.
+- Try a quick preset, then **Background and border** (gradient fill/border), **Shadow and glow**, **Title**, **Hover effects** and **Animation**. Hover effects play outside Edit Mode; looping animations pause while the dashboard is hidden and follow the Windows animation setting unless that option is turned off.
 - **Reset appearance to theme defaults** disables customization and clears its appearance settings; title visibility remains controlled by **Show title**.
 
 Build verification does not replace visual testing in Playnite. Rounded corners affect the panel background/border; widget content is not cropped to rounded corners.

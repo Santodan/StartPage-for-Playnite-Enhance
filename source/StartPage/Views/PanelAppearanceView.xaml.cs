@@ -11,6 +11,11 @@ namespace LandingPage.Views
         public PanelAppearanceView()
         {
             InitializeComponent();
+            foreach (var preset in Models.Layout.PanelAppearance.PresetNames)
+            {
+                var button = new Button { Content = preset, Tag = preset, Padding = new Thickness(10,3,10,3), Margin = new Thickness(0,0,6,6) };
+                button.Click += Preset_Click; AppearancePresets.Children.Add(button);
+            }
             Loaded += (sender,args) => { LoadProviderSettings(); SetDefaultExpansion(); };
             DataContextChanged += (sender,args) => { providerModel = null; ProviderSettingsHost.Content = null; LoadProviderSettings(); SetDefaultExpansion(); };
         }
@@ -139,6 +144,12 @@ namespace LandingPage.Views
         {
             if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
                 model.GridNode.ViewProperties.ClockSettings = new LandingPage.Settings.ClockSettings();
+        }
+
+        private void Preset_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null && (sender as Button)?.Tag is string name)
+                model.GridNode.ViewProperties.Appearance.ApplyPreset(name);
         }
 
         private void ResetAppearance_Click(object sender, RoutedEventArgs e)

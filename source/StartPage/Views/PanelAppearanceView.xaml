@@ -4,6 +4,7 @@
     xmlns:controls="clr-namespace:LandingPage.Controls"
     xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings"
     xmlns:local="clr-namespace:LandingPage.Views"
+    xmlns:m="clr-namespace:LandingPage.Models.Layout"
     xmlns:numeric="http://gu.se/NumericInput">
     <UserControl.Resources>
         <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
@@ -168,7 +169,9 @@
                                                 </Expander.Header>
                                                 <StackPanel Margin="0,8,0,0">
                                             <controls:SettingsColumns><CheckBox Content="Use custom appearance" IsChecked="{Binding GridNode.ViewProperties.Appearance.Enabled}"/><CheckBox Content="Show title" IsChecked="{Binding GridNode.ViewProperties.ShowLabel}"/></controls:SettingsColumns>
+                                            <controls:SettingsField Label="Quick presets (turn on custom appearance; keep title, text colors and spacing)"><WrapPanel x:Name="AppearancePresets"/></controls:SettingsField>
                                             <controls:SettingsField Label="Custom title (blank = widget name)"><TextBox Text="{Binding GridNode.ViewProperties.Appearance.Title, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+<StackPanel x:Name="AppearanceOptions" IsEnabled="{Binding GridNode.ViewProperties.Appearance.Enabled}">
 <Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6" IsExpanded="True"><UniformGrid Columns="2" Margin="8,6,0,8">
     <controls:PopupColorPicker Label="Background" SelectedColor="{Binding GridNode.ViewProperties.Appearance.Background, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
     <controls:PopupColorPicker Label="Border" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
@@ -178,10 +181,68 @@
     <controls:PopupColorPicker Label="Chart" SelectedColor="{Binding GridNode.ViewProperties.Appearance.ChartColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeCharts, Mode=TwoWay}" Margin="0,4,8,4"/>
     <controls:PopupColorPicker Label="Highlight" SelectedColor="{Binding GridNode.ViewProperties.Appearance.HighlightColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeHighlights, Mode=TwoWay}" Margin="0,4,8,4"/>
 </UniformGrid></Expander>
+<Expander x:Name="BackgroundBorderSection" Header="Background and border" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6" IsExpanded="True"><StackPanel Margin="8,6,0,8">
                                             <controls:SettingsSlider x:Name="PanelOpacitySlider" Label="Background opacity" Value="{Binding GridNode.ViewProperties.Appearance.BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                            <controls:SettingsColumns>
+                                                <controls:SettingsField Label="Background fill"><ComboBox x:Name="PanelFillSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.BackgroundFill}" SelectedValuePath="Tag"><ComboBoxItem Content="Solid" Tag="{x:Static m:PanelFill.Solid}"/><ComboBoxItem Content="Linear gradient" Tag="{x:Static m:PanelFill.LinearGradient}"/><ComboBoxItem Content="Radial gradient" Tag="{x:Static m:PanelFill.RadialGradient}"/></ComboBox></controls:SettingsField>
+                                                <controls:PopupColorPicker Label="Gradient end color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BackgroundColor2, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                <controls:SettingsSlider Label="Gradient end opacity" Value="{Binding GridNode.ViewProperties.Appearance.GradientEndOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <controls:SettingsSlider Label="Gradient angle" Value="{Binding GridNode.ViewProperties.Appearance.GradientAngle}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
+                                            </controls:SettingsColumns>
                                             <controls:SettingsColumns x:Name="PanelDimensionColumns"><controls:SettingsSlider Label="Border width" Value="{Binding GridNode.ViewProperties.Appearance.BorderWidth}" Minimum="0" Maximum="10" Step="1" Precision="0"/><controls:SettingsSlider Label="Corner radius" Value="{Binding GridNode.ViewProperties.Appearance.CornerRadius}" Minimum="0" Maximum="100" Step="1" Precision="0"/><controls:SettingsSlider Label="Internal padding" Value="{Binding GridNode.ViewProperties.Appearance.Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/><controls:SettingsSlider Label="Outer spacing" Value="{Binding GridNode.ViewProperties.Appearance.Margin}" Minimum="0" Maximum="100" Step="1" Precision="0"/></controls:SettingsColumns>
+                                            <controls:SettingsColumns>
+                                                <controls:SettingsSlider Label="Border opacity" Value="{Binding GridNode.ViewProperties.Appearance.BorderOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <controls:PopupColorPicker Label="Gradient border end" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor2, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.BorderGradient, Mode=TwoWay}" Margin="0,4,8,4"/>
+                                            </controls:SettingsColumns>
+                                            <controls:SettingsHint Text="Gradients run from the Background (or Border) color to the end color, along the gradient angle (90 = top to bottom)."/>
+</StackPanel></Expander>
+<Expander x:Name="ShadowSection" Header="Shadow and glow" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
+                                            <CheckBox Content="Shadow" IsChecked="{Binding GridNode.ViewProperties.Appearance.Shadow}" Margin="0,4,0,4"/>
+                                            <controls:SettingsColumns>
+                                                <controls:PopupColorPicker Label="Shadow color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.ShadowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                <controls:PopupColorPicker Label="Glow color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.GlowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4" ToolTip="Used by the hover glow and the Glow pulse animation"/>
+                                                <controls:SettingsSlider Label="Blur" Value="{Binding GridNode.ViewProperties.Appearance.ShadowBlur}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+                                                <controls:SettingsSlider Label="Distance" Value="{Binding GridNode.ViewProperties.Appearance.ShadowDepth}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                                <controls:SettingsSlider Label="Direction" Value="{Binding GridNode.ViewProperties.Appearance.ShadowDirection}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
+                                                <controls:SettingsSlider Label="Shadow opacity" Value="{Binding GridNode.ViewProperties.Appearance.ShadowOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                            </controls:SettingsColumns>
+                                            <controls:SettingsHint Text="Distance 0 with a bright color makes a glow around the panel."/>
+</StackPanel></Expander>
+<Expander x:Name="TitleSection" Header="Title" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
                                             <controls:SettingsColumns><controls:SettingsSlider Label="Title size" Value="{Binding GridNode.ViewProperties.Appearance.TitleSize}" Minimum="8" Maximum="72" Step="1" Precision="0"/><controls:SettingsField Label="Title alignment"><ComboBox SelectedValue="{Binding GridNode.ViewProperties.Appearance.TitleAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
-                                            <CheckBox Content="Shadow" IsChecked="{Binding GridNode.ViewProperties.Appearance.Shadow}" Margin="0,8,0,0"/>
+                                            <WrapPanel Margin="0,6,0,0"><CheckBox Content="Bold" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleBold}" Margin="0,0,16,4"/><CheckBox Content="Italic" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleItalic}" Margin="0,0,16,4"/><CheckBox Content="Line under title" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleDivider}" Margin="0,0,16,4"/></WrapPanel>
+</StackPanel></Expander>
+<Expander x:Name="HoverSection" Header="Hover effects" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
+                                            <controls:SettingsColumns>
+                                                <controls:SettingsSlider Label="Grow" Value="{Binding GridNode.ViewProperties.Appearance.HoverScale}" Minimum="1" Maximum="1.2" Step="0.01" Precision="2"/>
+                                                <controls:SettingsSlider Label="Lift (px)" Value="{Binding GridNode.ViewProperties.Appearance.HoverLift}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+                                                <controls:SettingsSlider Label="Brighten background" Value="{Binding GridNode.ViewProperties.Appearance.HoverBrighten}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <controls:SettingsSlider Label="Duration (ms)" Value="{Binding GridNode.ViewProperties.Appearance.HoverDuration}" Minimum="0" Maximum="1500" Step="10" Precision="0"/>
+                                                <CheckBox Content="Glow (Glow color)" IsChecked="{Binding GridNode.ViewProperties.Appearance.HoverGlow}" Margin="0,8,0,4"/>
+                                                <controls:PopupColorPicker Label="Highlight border" SelectedColor="{Binding GridNode.ViewProperties.Appearance.HoverBorderColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.HoverHighlightBorder, Mode=TwoWay}" Margin="0,4,8,4"/>
+                                                <controls:SettingsField Label="Easing"><ComboBox SelectedValue="{Binding GridNode.ViewProperties.Appearance.HoverEasing}" SelectedValuePath="Tag"><ComboBoxItem Content="Smooth" Tag="{x:Static m:PanelEasing.Smooth}"/><ComboBoxItem Content="Linear" Tag="{x:Static m:PanelEasing.Linear}"/><ComboBoxItem Content="Spring" Tag="{x:Static m:PanelEasing.Spring}"/><ComboBoxItem Content="Snappy" Tag="{x:Static m:PanelEasing.Snappy}"/><ComboBoxItem Content="Bounce" Tag="{x:Static m:PanelEasing.Bounce}"/><ComboBoxItem Content="Elastic" Tag="{x:Static m:PanelEasing.Elastic}"/></ComboBox></controls:SettingsField>
+                                            </controls:SettingsColumns>
+                                            <controls:SettingsHint Text="Plays when the pointer is over the panel outside Edit mode. Highlight border needs a border width above 0."/>
+</StackPanel></Expander>
+<Expander x:Name="AnimationSection" Header="Animation" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
+                                            <controls:SettingsField Label="Looping animation"><ComboBox x:Name="IdleAnimationSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.IdleAnimation}" SelectedValuePath="Tag">
+                                                <ComboBoxItem Content="None" Tag="{x:Static m:PanelIdleAnimation.None}"/>
+                                                <ComboBoxItem Content="Breathe (fade in and out)" Tag="{x:Static m:PanelIdleAnimation.Breathe}"/>
+                                                <ComboBoxItem Content="Float (drift up and down)" Tag="{x:Static m:PanelIdleAnimation.Float}"/>
+                                                <ComboBoxItem Content="Pulse (grow and shrink)" Tag="{x:Static m:PanelIdleAnimation.Pulse}"/>
+                                                <ComboBoxItem Content="Sway (tilt side to side)" Tag="{x:Static m:PanelIdleAnimation.Sway}"/>
+                                                <ComboBoxItem Content="Glow pulse (Glow color)" Tag="{x:Static m:PanelIdleAnimation.GlowPulse}"/>
+                                                <ComboBoxItem Content="Rotate gradient" Tag="{x:Static m:PanelIdleAnimation.RotateGradient}"/>
+                                                <ComboBoxItem Content="Color shift (to the end colors)" Tag="{x:Static m:PanelIdleAnimation.ColorShift}"/>
+                                            </ComboBox></controls:SettingsField>
+                                            <controls:SettingsColumns>
+                                                <controls:SettingsSlider Label="Cycle length (s)" Value="{Binding GridNode.ViewProperties.Appearance.IdleDuration}" Minimum="0.5" Maximum="30" Step="0.5" Precision="1"/>
+                                                <controls:SettingsSlider Label="Intensity" Value="{Binding GridNode.ViewProperties.Appearance.IdleIntensity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+                                            </controls:SettingsColumns>
+                                            <controls:SettingsHint Text="Rotate gradient needs a gradient background or border. Color shift moves between the Background/Border colors and their end colors. Animations pause while the dashboard is hidden."/>
+                                            <CheckBox IsChecked="{Binding GridNode.ViewProperties.Appearance.RespectWindowsAnimations}" Margin="0,8,0,0"><TextBlock Text="Follow the Windows 'Show animations' setting" TextWrapping="Wrap"/></CheckBox>
+</StackPanel></Expander>
+</StackPanel>
                                                 </StackPanel>
                                             </Expander>
                                             <Button Content="Reset appearance to theme defaults" Click="ResetAppearance_Click" Margin="0,4,0,0"/>

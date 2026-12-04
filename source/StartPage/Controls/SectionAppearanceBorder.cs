@@ -46,13 +46,13 @@ namespace LandingPage.Controls
         private void Apply()
         {
             var enabled = observed?.Enabled == true;
-            Background = enabled ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(observed.Background)) { Opacity = observed.BackgroundOpacity } : Brushes.Transparent;
-            BorderBrush = enabled ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(observed.BorderColor)) : Brushes.Transparent;
+            Background = enabled ? PanelAppearanceFrame.CreateBackground(observed) : Brushes.Transparent;
+            BorderBrush = enabled ? PanelAppearanceFrame.CreateBorderBrush(observed) : Brushes.Transparent;
             BorderThickness = new Thickness(enabled ? observed.BorderWidth : 0);
             CornerRadius = new CornerRadius(enabled ? observed.CornerRadius : 0);
             Padding = new Thickness(enabled ? observed.Padding : 0);
             Margin = new Thickness(enabled && !customLayout ? observed.Margin : 0);
-            Effect = enabled && observed.Shadow ? new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = 0.35 } : null;
+            Effect = enabled && observed.Shadow ? PanelAppearanceFrame.CreateShadow(observed) : null;
             // The section owns its chosen text/icon palette; outer widget colors must not overwrite it.
             WidgetPalette.SetPreserveTextColor(this,enabled && observed.CustomizeText);
             WidgetPalette.SetAppearance(content,observed);

@@ -207,10 +207,7 @@ namespace LandingPage.ViewModels.Layout
                 {
                     var a = view.Appearance;
                     key.Append(";v:").Append(view.PluginId).Append(':').Append(view.ViewId).Append(':').Append(view.InstanceId).Append(':').Append(view.ShowLabel)
-                       .Append(':').Append(a.Enabled).Append(a.Title).Append('|').Append(a.Background).Append(a.BorderColor).Append(a.TitleColor).Append(a.TextColor)
-                       .Append(a.IconColor).Append(a.ChartColor).Append(a.HighlightColor).Append(a.CustomizeText).Append(a.CustomizeIcons).Append(a.CustomizeCharts)
-                       .Append(a.CustomizeHighlights).Append(a.BackgroundOpacity).Append(a.BorderWidth).Append(a.CornerRadius).Append(a.Padding).Append(a.Margin)
-                       .Append(a.TitleSize).Append(a.TitleAlignment).Append(a.Shadow);
+                       .Append(':').Append(a.HistoryKey());
                 }
             }
             foreach (var child in node.Children) AppendKey(child, key, settings);

@@ -19,7 +19,8 @@ All built-in widgets share PluginId `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5`.
    page layout `GridNode` and copy with profiles automatically. Exception: shelves (below).
 4. **Appearance editor**: `Views/PanelAppearanceView.xaml` shows one editor per ViewId via
    `DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="..."`. Common panel styling
-   (background/border/title) is in the same view; `Views/Settings/SectionAppearanceSettingsView` is reused
+   (background/border/title) is in the same view (model `PanelAppearance`, drawn by `Controls/PanelAppearanceFrame.cs` on
+   `PanelFrame` in `GridNodeView.xaml`: gradients, shadow/glow, hover, looping animations, presets; Test-PanelAppearance, doc PANEL-APPEARANCE); `Views/Settings/SectionAppearanceSettingsView` is reused
    by featured/detail sections. Legacy gear-settings come from `GetStartPageViewSettings` (only
    MostPlayed, GameShelves, RecentAchivements).
 

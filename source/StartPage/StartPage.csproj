@@ -81,6 +81,7 @@
     <Compile Include="Controls\RoundedClip.cs" />
     <Compile Include="Controls\FloatingPanel.cs" />
     <Compile Include="Controls\FeaturedSectionFrame.cs" />
+    <Compile Include="Controls\PanelAppearanceFrame.cs" />
     <Compile Include="Controls\SectionAppearanceBorder.cs" />
     <Compile Include="Controls\ContentAutoScroll.cs" />
     <Compile Include="Controls\LibraryDescriptionRenderer.cs" />
