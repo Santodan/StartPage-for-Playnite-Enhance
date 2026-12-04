@@ -103,6 +103,8 @@ namespace LandingPage.Views
             StopObservingShelf();
             observedShelf = (DataContext as ShelveViewModel)?.ShelveProperties;
             if (observedShelf != null) observedShelf.PropertyChanged += ShelfLayoutChanged;
+            observedModel = DataContext as ShelveViewModel;
+            if (observedModel != null) observedModel.PropertyChanged += ModelChanged;
             ApplyDisplayStyle();
         }
 
@@ -110,6 +112,8 @@ namespace LandingPage.Views
         {
             if (observedShelf != null) observedShelf.PropertyChanged -= ShelfLayoutChanged;
             observedShelf = null;
+            if (observedModel != null) observedModel.PropertyChanged -= ModelChanged;
+            observedModel = null;
         }
 
         private void ShelfLayoutChanged(object sender, PropertyChangedEventArgs args)
@@ -120,15 +124,24 @@ namespace LandingPage.Views
                 shelf.ParentViewModel.ShowDetails = false;
         }
 
+        private ShelveViewModel observedModel;
+        private void ModelChanged(object sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(ShelveViewModel.IsLargeShelf)) ApplyDisplayStyle();
+        }
+
         private ListBox styledList;
         private ShelfDisplayStyle? appliedStyle;
+        private bool appliedLarge;
 
         private void ApplyDisplayStyle()
         {
             if (GameListBox == null || !(DataContext is ShelveViewModel model)) return;
             var style = model.ShelveProperties.DisplayStyle;
-            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style) return;
-            styledList = GameListBox; appliedStyle = style;
+            // Step 25.2 second pass: large cover rows and compact lists only build the games on screen.
+            var large = model.IsLargeShelf && style != ShelfDisplayStyle.CoverGrid;
+            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large) return;
+            styledList = GameListBox; appliedStyle = style; appliedLarge = large;
             var original = style == ShelfDisplayStyle.CoverRow;
             if (Template.FindName("ShelveDockPanel", this) is DockPanel dock)
             {
@@ -164,7 +177,30 @@ namespace LandingPage.Views
                 ScrollViewer.SetVerticalScrollBarVisibility(GameListBox, grid || compact ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
                 GameListBox.SetValue(ScrollViewerHelper.UseHorizontalScrollingProperty, !grid && !compact);
             }
+            ApplyVirtualization(large, style == ShelfDisplayStyle.CompactList ? Orientation.Vertical : Orientation.Horizontal);
             InvalidateMeasure();
+        }
+
+        private void ApplyVirtualization(bool on, Orientation orientation)
+        {
+            if (!on)
+            {
+                foreach (var property in new[] { VirtualizingPanel.IsVirtualizingProperty, VirtualizingPanel.IsVirtualizingWhenGroupingProperty,
+                    VirtualizingPanel.ScrollUnitProperty, VirtualizingPanel.VirtualizationModeProperty, ScrollViewer.CanContentScrollProperty })
+                    GameListBox.ClearValue(property);
+                return;
+            }
+            var panel = new FrameworkElementFactory(typeof(VirtualizingStackPanel));
+            panel.SetValue(VirtualizingStackPanel.OrientationProperty, orientation);
+            var itemsPanel = new ItemsPanelTemplate(panel);
+            GameListBox.ItemsPanel = itemsPanel;
+            if (GameListBox.GroupStyle.Count > 0) GameListBox.GroupStyle[0].Panel = itemsPanel;
+            VirtualizingPanel.SetIsVirtualizing(GameListBox, true);
+            VirtualizingPanel.SetIsVirtualizingWhenGrouping(GameListBox, true);
+            VirtualizingPanel.SetScrollUnit(GameListBox, ScrollUnit.Pixel);
+            // Standard mode: hover state stays with its game instead of moving to a recycled container.
+            VirtualizingPanel.SetVirtualizationMode(GameListBox, VirtualizationMode.Standard);
+            ScrollViewer.SetCanContentScroll(GameListBox, true);
         }
 
         private static DispatcherTimer dispatcherTimer = null;
@@ -188,11 +224,18 @@ namespace LandingPage.Views
 
         public event EventHandler<PropertyChangedEventArgs> HoveredElementChanged;
 
+        private static GameClickAction clickedAction = GameClickAction.OpenInLibrary;
+        private ShelveProperties ClickSettings => (DataContext as ShelveViewModel)?.ShelveProperties;
+
         private void DispatcherTimer_Tick(object sender, EventArgs e)
         {
             dispatcherTimer.Stop();
-            clickedModel?.OpenCommand?.Execute(null);
+            clickedModel?.Execute(clickedAction);
         }
+
+        // Step 25.2 second pass: click and double-click actions chosen per shelf (defaults: select in library, play).
+        private GameClickAction ClickAction => ClickSettings?.ClickAction ?? GameClickAction.OpenInLibrary;
+        private GameClickAction DoubleClickAction => ClickSettings?.DoubleClickAction ?? GameClickAction.Play;
 
         public override void OnApplyTemplate()
         {
@@ -263,8 +306,7 @@ namespace LandingPage.Views
                 if (item.DataContext is GameModel model)
                 {
                     dispatcherTimer?.Stop();
-                    model.StartCommand?.Execute(null);
-                    e.Handled = true;
+                    if (model.Execute(DoubleClickAction)) e.Handled = true;
                 }
             }
         }
@@ -274,13 +316,16 @@ namespace LandingPage.Views
             if (sender is ListBoxItem item && (!(e.OriginalSource is TextBlock)
                 || (DataContext as ShelveViewModel)?.ShelveProperties.DisplayStyle != ShelfDisplayStyle.CoverRow))
             {
+                if (ClickAction == GameClickAction.Nothing) return;
                 if (dispatcherTimer == null)
                 {
                     dispatcherTimer = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher);
                     dispatcherTimer.Interval = TimeSpan.FromMilliseconds(250);
                     dispatcherTimer.Tick += DispatcherTimer_Tick;
                 }
+                dispatcherTimer.Stop();
                 dispatcherTimer.Start();
+                clickedAction = ClickAction;
 
                 if (item.DataContext is GameModel model)
                 {

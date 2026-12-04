@@ -203,6 +203,117 @@ if ([Newtonsoft.Json.JsonConvert]::SerializeObject($mp).Contains('DisplayLabel')
 $mp.GameCount = 99; if ($mp.GameCount -ne 50) { throw 'Game count not clamped' }
 'PASS: Most Played rows keep saved values, calendar and custom timeframes, headings and limits.'
 
+# Step 25.2 second pass: look, clicks, empty shelves, more info lines, sort and group fields, Most Played look.
+$look = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Name":"Saved"}', [LandingPage.Models.ShelveProperties])
+if ($look.CoverCornerRadius -ne 10 -or $look.CardCornerRadius -ne 0 -or $look.GameSpacing -ne 7 -or $look.CoverBorderWidth -ne 0 -or $look.UseCustomAspectRatio -or $look.DimNotInstalled -or !$look.ShowCoverButtons) { throw 'Saved shelves do not keep their cover look' }
+if ($look.CustomizeShelfName -or $look.ShowGameCount -or !$look.ShowGroupHeaders -or $look.EmptyShelfBehavior -ne [LandingPage.Models.EmptyShelfBehavior]::Placeholder) { throw 'Saved shelves do not keep their name and empty-shelf look' }
+if ($look.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary -or $look.DoubleClickAction -ne [LandingPage.Models.GameClickAction]::Play -or !$look.ShowInfoLabels) { throw 'Saved shelves do not keep their clicks and info labels' }
+if ($look.MetadataPosition -ne [LandingPage.Models.ShelfMetadataPosition]::BelowArtwork -or $look.MetadataOverlayVertical -ne [Windows.VerticalAlignment]::Bottom -or $look.MetadataOverlayHorizontal -ne [Windows.HorizontalAlignment]::Stretch -or $look.MetadataOverlayMargin -ne 0 -or $look.MetadataOverlayOnHover -or [int][LandingPage.Models.ShelfMetadataPosition]::OverArtwork -ne 1) { throw 'Saved shelves do not keep their info placement' }
+foreach ($name in 'ShowCompletionStatus','ShowReleaseYear','ShowUserScore','ShowCriticScore','ShowCommunityScore','ShowPlayCount','ShowDateAdded','ShowGenres','ShowDevelopers','ShowPublishers') { if ($look.$name) { throw ('New info line is on for saved shelves: ' + $name) } }
+$look.CoverCornerRadius = 500; $look.GameSpacing = -3; $look.CoverAspectRatio = 99; $look.NotInstalledOpacity = 0
+if ($look.CoverCornerRadius -ne 60 -or $look.GameSpacing -ne 0 -or $look.CoverAspectRatio -ne 3 -or $look.NotInstalledOpacity -ne 0.1) { throw 'Look values are not clamped' }
+$badColor = $false; try { $look.CoverBorderColor = 'not a color' } catch { $badColor = $true }
+if (!$badColor -or $look.CoverBorderColor -ne '#FFFFFF') { throw 'An invalid border color was accepted' }
+foreach ($name in 'CoverCornerRadius','GameSpacing','CoverAspectRatio','ShelfNameColor','EmptyShelfBehavior','ClickAction','ShowGenres','ShowInfoLabels') {
+    if ([LandingPage.Models.ShelveProperties]::AffectsGameSelection($name)) { throw ('Look option queries the library again: ' + $name) }
+}
+$look.CardCornerRadius = 12; $look.ShowGenres = $true; $look.ClickAction = [LandingPage.Models.GameClickAction]::Play; $look.EmptyShelfBehavior = [LandingPage.Models.EmptyShelfBehavior]::Hide
+$look.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Pop; $look.UsePlaytimeRule = $true
+$lookCopy = [LandingPage.Models.ShelveProperties]::new(); $lookCopy.Name = 'Other'
+[LandingPage.Models.ShelveProperties]::CopyLook($look, $lookCopy)
+if ($lookCopy.CardCornerRadius -ne 12 -or !$lookCopy.ShowGenres -or $lookCopy.ClickAction -ne [LandingPage.Models.GameClickAction]::Play -or $lookCopy.EmptyShelfBehavior -ne [LandingPage.Models.EmptyShelfBehavior]::Hide) { throw 'Use this look on every shelf did not copy the look' }
+if ($lookCopy.Name -ne 'Other' -or $lookCopy.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Classic -or $lookCopy.UsePlaytimeRule) { throw 'Copying the look changed the name, hover or rules' }
+$lookRound = [LandingPage.Models.DashboardProfiles]::Clone($lookCopy)
+if ($lookRound.CardCornerRadius -ne 12 -or !$lookRound.ShowGenres -or $lookRound.EmptyShelfBehavior -ne [LandingPage.Models.EmptyShelfBehavior]::Hide) { throw 'Look options do not survive a profile round-trip' }
+[LandingPage.Models.ShelveProperties]::CopyLook([LandingPage.Models.ShelveProperties]::new(), $lookCopy)
+if ($lookCopy.CardCornerRadius -ne 0 -or $lookCopy.ShowGenres -or $lookCopy.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary) { throw 'Reset look did not restore the defaults' }
+# Sorting and grouping by the first developer, publisher, series, platform, source and genre.
+function New-Named([type]$type, [string]$name) { $item = $type::new(); $item.Name = $name; $item }
+$companies = [Collections.Generic.List[Playnite.SDK.Models.Company]]::new(); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) 'Zeta')); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) 'apple')); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) ' '))
+if ([LandingPage.Models.GameModel]::FirstName($companies) -ne 'apple' -or $null -ne [LandingPage.Models.GameModel]::FirstName([Playnite.SDK.Models.Company[]]@())) { throw 'First name of a list is not the alphabetically first' }
+$decadeGame = [Playnite.SDK.Models.Game]::new(); $decadeGame.Name = 'Decade'; $model = [LandingPage.Models.GameModel]::new($decadeGame)
+if ($null -ne $model.ReleaseDecade) { throw 'Release decade without a date' }
+$decadeGame.ReleaseDate = [Playnite.SDK.Models.ReleaseDate]::new(1997); if ($model.ReleaseDecade -ne '1990s') { throw 'Release decade' }
+$model.Caption = '3 h'; $model.Rank = 2; if ($model.Caption -ne '3 h' -or $model.Rank -ne 2) { throw 'Game caption and rank' }
+foreach ($field in 'Developer','Publisher','Series','Platform','Source','Genre') { if ($null -eq [LandingPage.ViewModels.ShelveViewModel].GetMethod('SortPropertyPath',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null, @([LandingPage.Models.SortingField]::$field))) { throw ('No live sort path for ' + $field) } }
+if ([int][LandingPage.Models.SortingField]::Favorite -ne 15 -or [int][LandingPage.Models.GroupingField]::Favorite -ne 10) { throw 'Saved sort or group numbers moved' }
+$groupShelf = [LandingPage.Models.ShelveProperties]::new(); $groupShelf.GroupBy = [LandingPage.Models.GroupingField]::Developer
+$cvs = [Windows.Data.CollectionViewSource]::new(); $cvs.Source = [Collections.ObjectModel.ObservableCollection[LandingPage.Models.GameModel]]::new()
+[LandingPage.ViewModels.ShelveViewModel].GetMethod('UpdateGrouping',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null, @($groupShelf, $cvs)) | Out-Null
+if ($cvs.GroupDescriptions.Count -ne 1 -or $cvs.GroupDescriptions[0].PropertyName -ne 'DeveloperName' -or $cvs.GroupDescriptions[0].Converter.Convert($null, [string], $null, $null) -ne 'Other games') { throw 'Developer grouping' }
+'PASS: shelf look defaults, clamping and colors, look-only options, copy and reset look, first-name helper, live sort paths, release decade and developer grouping.'
+$mpLook = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}', [LandingPage.Models.GameActivity.MostPlayedLookSettings])
+if (!$mpLook.ShowHeadings -or !$mpLook.ShowHeadingLine -or $mpLook.CustomizeHeading -or $mpLook.ShowStats -or $mpLook.ShowRank -or $mpLook.CoverCornerRadius -ne 10 -or $mpLook.GameSpacing -ne 7) { throw 'Most Played look defaults changed' }
+if ($mpLook.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Classic -or $mpLook.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary) { throw 'Most Played hover or clicks changed' }
+$oldConfig = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"MostPlayedOptions":[{"Timeframe":2}]}', [LandingPage.LandingPageSettings])
+$oldLook = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($oldConfig)  # LandingPageSettings needs reflection in PowerShell
+if ($null -eq $oldLook -or !$oldLook.ShowHeadings) { throw 'Old configs get no Most Played look' }
+$mpLook.ShowRank = $true; $mpLook.Hover.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Lift; $mpLook.HeadingAlignment = [Windows.HorizontalAlignment]::Center
+$mpRound = [LandingPage.Models.DashboardProfiles]::Clone($mpLook)
+if (!$mpRound.ShowRank -or $mpRound.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift -or $mpRound.HeadingAlignment -ne [Windows.HorizontalAlignment]::Center) { throw 'Most Played look does not round-trip' }
+$mpLook.ResetLook(); if ($mpLook.ShowRank -or $mpLook.HeadingAlignment -ne [Windows.HorizontalAlignment]::Left) { throw 'Most Played Reset look' }
+if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Playtime, 5400) -notmatch '^1[.,]5 h$') { throw 'Playtime stat' }
+if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Playtime, 1200) -ne '20 min') { throw 'Short playtime stat' }
+if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Sessions, 1) -ne '1 session') { throw 'Session stat' }
+'PASS: Most Played look defaults, old configs, round-trip, reset and playtime/session text.'
+
+# Achievement progress look: old shelves keep the text line and theme bar; templates, reset and the hide rules.
+$ach = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"ShowAchievementProgress":true}', [LandingPage.Models.ShelveProperties])
+if ($ach.AchievementStyle -ne [LandingPage.Models.ShelfAchievementStyle]::TextAndBar -or $ach.AchievementTextTemplate -ne 'Achievements: {unlocked}/{total} ({percent}%)' -or $ach.AchievementBarHeight -ne 5 -or $ach.AchievementCustomColors -or $ach.AchievementHighlightComplete -or $ach.AchievementHideWhenNone -or $ach.AchievementHideWhenComplete -or $ach.AchievementBarPosition -ne [LandingPage.Models.ShelfAchievementBarPosition]::BelowText) { throw 'Saved shelves do not keep their achievement progress look' }
+if ([LandingPage.Models.ShelveProperties]::FormatAchievementText($ach.AchievementTextTemplate, 12, 40) -ne 'Achievements: 12/40 (30%)') { throw 'Default achievement text changed' }
+if ([LandingPage.Models.ShelveProperties]::FormatAchievementText('{UNLOCKED} of {Total}, {remaining} left ({percent}%) $1', 39, 40) -ne '39 of 40, 1 left (97%) $1') { throw 'Achievement text tokens' }
+$ach.AchievementBarHeight = 99; $ach.AchievementRingSize = 2; if ($ach.AchievementBarHeight -ne 24 -or $ach.AchievementRingSize -ne 12) { throw 'Achievement sizes are not clamped' }
+foreach ($name in 'AchievementStyle','AchievementTextTemplate','AchievementBarColor','AchievementHideWhenNone','AchievementRingSize') { if ([LandingPage.Models.ShelveProperties]::AffectsGameSelection($name)) { throw ('Achievement look option queries the library: ' + $name) } }
+$showsProgress = [LandingPage.Views.ShelfGameInfo].GetMethod('ShowsAchievementProgress',[Reflection.BindingFlags]'Static,NonPublic')
+if (!$showsProgress.Invoke($null,@($ach,0,40)) -or $showsProgress.Invoke($null,@($ach,0,0))) { throw 'Achievement progress shows for the wrong games' }
+$ach.AchievementHideWhenNone = $true; $ach.AchievementHideWhenComplete = $true
+if ($showsProgress.Invoke($null,@($ach,0,40)) -or $showsProgress.Invoke($null,@($ach,40,40)) -or !$showsProgress.Invoke($null,@($ach,5,40))) { throw 'Hide at 0% or when complete' }
+$ach.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Ring; $ach.AchievementCustomColors = $true; $ach.AchievementBarColor = '#FF112233'
+$achRound = [LandingPage.Models.DashboardProfiles]::Clone($ach)
+if ($achRound.AchievementStyle -ne [LandingPage.Models.ShelfAchievementStyle]::Ring -or $achRound.AchievementBarColor -ne '#FF112233' -or !$achRound.AchievementHideWhenComplete) { throw 'Achievement look does not round-trip' }
+$ach.ResetAchievementLook()
+if ($ach.AchievementStyle -ne [LandingPage.Models.ShelfAchievementStyle]::TextAndBar -or $ach.AchievementCustomColors -or $ach.AchievementHideWhenNone -or !$ach.ShowAchievementProgress) { throw 'Reset achievement progress' }
+$copyTarget = [LandingPage.Models.ShelveProperties]::new(); $ach.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::BarOnly
+[LandingPage.Models.ShelveProperties]::CopyLook($ach, $copyTarget); if ($copyTarget.AchievementStyle -ne [LandingPage.Models.ShelfAchievementStyle]::BarOnly) { throw 'Use this look on every shelf skips the achievement look' }
+'PASS: achievement progress defaults, text tokens, clamping, look-only options, hide rules, round-trip, reset and copy to other shelves.'
+$fx = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"AchievementStyle":4}', [LandingPage.Models.ShelveProperties])
+if ($fx.AchievementStyle -ne [LandingPage.Models.ShelfAchievementStyle]::RingAndText -or [int][LandingPage.Models.ShelfAchievementStyle]::Segments -ne 5 -or $fx.AchievementFill -ne [LandingPage.Models.ShelfAchievementFill]::Solid -or $fx.AchievementAnimation -ne [LandingPage.Models.ShelfAchievementAnimation]::None -or $fx.AchievementHideText -or $fx.AchievementPercentInBar -or $fx.AchievementTrackBorder -or $fx.AchievementSegments -ne 10) { throw 'Saved achievement styles changed or new effects are on' }
+$fx.AchievementSegments = 99; $fx.AchievementAnimationMs = 1; if ($fx.AchievementSegments -ne 40 -or $fx.AchievementAnimationMs -ne 100) { throw 'Segment count or animation length not clamped' }
+$fx.AchievementFill = [LandingPage.Models.ShelfAchievementFill]::Stripes; $fx.AchievementAnimation = [LandingPage.Models.ShelfAchievementAnimation]::Shimmer; $fx.ResetAchievementLook()
+if ($fx.AchievementFill -ne [LandingPage.Models.ShelfAchievementFill]::Solid -or $fx.AchievementAnimation -ne [LandingPage.Models.ShelfAchievementAnimation]::None -or $fx.AchievementSegments -ne 10) { throw 'Reset achievement progress missed the effects' }
+foreach ($name in 'AchievementFill','AchievementAnimation','AchievementSegments') { if ([LandingPage.Models.ShelveProperties]::AffectsGameSelection($name)) { throw ('Achievement effect queries the library: ' + $name) } }
+'PASS: achievement progress types and effects keep saved styles, start off, clamp and reset.'
+
+# Info card order, layout, formats and texts.
+$card = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}', [LandingPage.Models.ShelveProperties])
+if ($card.InfoOrder -ne '' -or $card.InfoLayout -ne [LandingPage.Models.ShelfInfoLayout]::Lines -or $card.InfoLineSpacing -ne 2 -or $card.InfoDateFormat -ne [LandingPage.Models.ShelfInfoDateFormat]::Short -or $card.PlaytimeFormat -ne [LandingPage.Models.ShelfPlaytimeFormat]::DecimalHours -or $card.InfoListLimit -ne 0 -or $card.FavoriteText -ne ([string][char]0x2605 + ' Favorite') -or $card.InstalledText -ne 'Installed' -or $card.NotInstalledText -ne 'Not installed' -or $card.InstallationDisplay -ne [LandingPage.Models.ShelfInstallationDisplay]::Both -or $card.InfoTextShadow -or $card.MetadataBackgroundGradient) { throw 'Saved shelves do not keep their info card' }
+$defaultOrder = [LandingPage.Models.ShelveProperties]::NormalizeInfoOrder('')
+if ($defaultOrder.Count -ne 17 -or $defaultOrder[0] -ne 'Playtime' -or $defaultOrder[16] -ne 'Achievements') { throw 'Default info order' }
+$custom = [LandingPage.Models.ShelveProperties]::NormalizeInfoOrder('favorite, Bogus, Playtime, favorite')
+if ($custom.Count -ne 17 -or $custom[0] -ne 'Favorite' -or $custom[1] -ne 'Playtime' -or $custom[2] -ne 'LastPlayed') { throw ('Info order normalization: ' + ($custom -join ',')) }
+$card.MoveInfoItem('Favorite', -1); $card.MoveInfoItem('Playtime', -5)
+$moved = [LandingPage.Models.ShelveProperties]::NormalizeInfoOrder($card.InfoOrder)
+if ($moved.IndexOf('Favorite') -ne 13 -or $moved[0] -ne 'Playtime') { throw ('Moving info lines: ' + ($moved -join ',')) }
+$nowDate = [datetime]'2026-12-04T10:00:00'
+foreach ($case in @(@(0,'today'),@(1,'yesterday'),@(3,'3 days ago'),@(8,'1 week ago'),@(20,'2 weeks ago'),@(45,'1 month ago'),@(100,'3 months ago'),@(400,'1 year ago'),@(800,'2 years ago'))) {
+    $text = [LandingPage.Models.ShelveProperties]::FormatDate($nowDate.AddDays(-$case[0]).ToUniversalTime(), [LandingPage.Models.ShelfInfoDateFormat]::Relative, $nowDate)
+    if ($text -ne $case[1]) { throw ('Relative date for ' + $case[0] + ' days: ' + $text) }
+}
+if ($null -ne [LandingPage.Models.ShelveProperties]::FormatDate($null, [LandingPage.Models.ShelfInfoDateFormat]::Short, $nowDate)) { throw 'A missing date was formatted' }
+$fmt = [LandingPage.Models.ShelfPlaytimeFormat]
+if ([LandingPage.Models.ShelveProperties]::FormatPlaytime(45000, $fmt::HoursMinutes) -ne '12 h 30 min' -or [LandingPage.Models.ShelveProperties]::FormatPlaytime(2700, $fmt::HoursMinutes) -ne '45 min' -or [LandingPage.Models.ShelveProperties]::FormatPlaytime(7200, $fmt::HoursMinutes) -ne '2 h') { throw 'Hours and minutes playtime' }
+if ([LandingPage.Models.ShelveProperties]::FormatPlaytime(45000, $fmt::Minutes) -ne '750 min' -or [LandingPage.Models.ShelveProperties]::FormatPlaytime(2700, $fmt::Automatic) -ne '45 min' -or [LandingPage.Models.ShelveProperties]::FormatPlaytime(45000, $fmt::Automatic) -notmatch '^12[.,]5 h$' -or [LandingPage.Models.ShelveProperties]::FormatPlaytime(45000, $fmt::DecimalHours) -notmatch '^12[.,]5 h$') { throw 'Playtime formats' }
+if ([LandingPage.Models.ShelveProperties]::JoinNames([string[]]@('Action','RPG','Indie','Puzzle'), 2) -ne 'Action, RPG +2' -or [LandingPage.Models.ShelveProperties]::JoinNames([string[]]@('Action','','RPG'), 0) -ne 'Action, RPG') { throw 'Name limit' }
+foreach ($name in 'InfoOrder','InfoLayout','PlaytimeFormat','FavoriteText','MetadataBackgroundGradient') { if ([LandingPage.Models.ShelveProperties]::AffectsGameSelection($name)) { throw ('Info layout option queries the library: ' + $name) } }
+$card.InfoLayout = [LandingPage.Models.ShelfInfoLayout]::Chips; $card.FavoriteText = 'Fav'; $card.ResetInfoLayout()
+if ($card.InfoOrder -ne '' -or $card.InfoLayout -ne [LandingPage.Models.ShelfInfoLayout]::Lines -or $card.FavoriteText -ne ([string][char]0x2605 + ' Favorite')) { throw 'Reset info layout' }
+$gradient = [LandingPage.Controls.MetadataBackgroundConverter]::new()
+$flat = $gradient.Convert(@('#FF112233',0.5,$false,[Windows.VerticalAlignment]::Bottom),[Windows.Media.Brush],$null,$null)
+$fade = $gradient.Convert(@('#FF112233',0.5,$true,[Windows.VerticalAlignment]::Bottom),[Windows.Media.Brush],$null,$null)
+$fadeTop = $gradient.Convert(@('#FF112233',0.5,$true,[Windows.VerticalAlignment]::Top),[Windows.Media.Brush],$null,$null)
+if (!($flat -is [Windows.Media.SolidColorBrush]) -or $flat.Opacity -ne 0.5 -or !($fade -is [Windows.Media.LinearGradientBrush]) -or $fade.GradientStops[0].Color.A -ne 0 -or $fade.GradientStops[2].Color.A -ne 255 -or $fadeTop.GradientStops[0].Color.A -ne 255) { throw 'Info background gradient' }
+'PASS: info card defaults, order normalization and moves, relative dates, playtime formats, name limit, look-only options, reset and the background gradient.'
+
 function Get-LogicalDescendants($root) { foreach ($child in [Windows.LogicalTreeHelper]::GetChildren($root)) { if ($child -is [Windows.DependencyObject]) { $child; Get-LogicalDescendants $child } } }
 $app = [Windows.Application]::new()
 try {

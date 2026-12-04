@@ -32,6 +32,31 @@
         <conv:IEnumerableNullOrEmptyToVisibilityConverter x:Key="IEnumerableNullOrEmptyToVisibilityConverter"/>
         <conv:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter"/>
         <conv:ObjectToGroupHeaderConverter x:Key="ObjectToGroupHeaderConverter"/>
+        <!-- Step 25.2 second pass: timeframe headings, the theme look unless "Customize the headings" is on. -->
+        <Style x:Key="MostPlayedHeading" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+            <Setter Property="HorizontalAlignment" Value="{Binding DataContext.Look.HeadingAlignment, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=Left}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.CustomizeHeading, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True">
+                    <Setter Property="FontSize" Value="{Binding DataContext.Look.HeadingSize, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="Foreground" Value="{Binding DataContext.Look.HeadingColor, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding DataContext.Look.CustomizeHeading, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/><Condition Binding="{Binding DataContext.Look.HeadingBold, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding DataContext.Look.CustomizeHeading, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/><Condition Binding="{Binding DataContext.Look.HeadingItalic, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontStyle" Value="Italic"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MostPlayedPill" TargetType="Border">
+            <Setter Property="Background" Value="#99000000"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
         <BitmapImage x:Key="InnerGlowBitmap" CreateOptions="IgnoreColorProfile" UriSource="pack://application:,,,/StartPagePlugin;component/innerglow.png" CacheOption="OnLoad"/>
         <system:Boolean x:Key="True">True</system:Boolean>
         <system:Boolean x:Key="False">False</system:Boolean>
@@ -119,9 +144,9 @@
                                 <RowDefinition SharedSizeGroup="GroupHeaderSize"/>
                                 <RowDefinition/>
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Padding="5,0">
-                                <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource NormalBrush}" Padding="0">
-                                    <TextBlock Style="{StaticResource BaseTextBlockStyle}" Margin="{TemplateBinding Padding}">
+                            <Border Grid.Row="0" Padding="5,0" Visibility="{Binding DataContext.Look.ShowHeadings, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Visible}">
+                                <Border BorderThickness="{Binding DataContext.Look.ShowHeadingLine, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={x:Static conv:MostPlayedLineConverter.Instance}, FallbackValue='0,0,0,1'}" BorderBrush="{StaticResource NormalBrush}" Padding="0">
+                                    <TextBlock Style="{StaticResource MostPlayedHeading}" Margin="{TemplateBinding Padding}">
                                         <ContentPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" ContentSource="Header"
                                                           RecognizesAccessKey="True" />
                                     </TextBlock>
@@ -136,7 +161,7 @@
         </Style>
         <DataTemplate x:Key="GameCoverDataTemplate" DataType="{x:Type lpm:GameModel}">
             <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
-                <Grid ClipToBounds="True"
+                <Grid ClipToBounds="True" Tag="{Binding DataContext.Look, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
                       MaxWidth="{mu:LandingPageSettings Settings.MaxCoverWidth}" x:Name="ImageGrid">
                     <Grid.Width>
                         <MultiBinding Converter="{StaticResource HeightToWidthMultiConverter}">
@@ -163,7 +188,7 @@
                     <Grid.OpacityMask>
                         <VisualBrush Stretch="None" AutoLayoutContent="True">
                             <VisualBrush.Visual>
-                                <Border Background="Black" CornerRadius="10" x:Name="Mask"
+                                <Border Background="Black" CornerRadius="{Binding ElementName=ImageGrid, Path=Tag.CoverCornerRadius, FallbackValue=10}" x:Name="Mask"
                                                         Width="{Binding ElementName=ImageGrid, Path=ActualWidth}"
                                                         Height="{Binding ElementName=ImageGrid, Path=ActualHeight}"/>
                             </VisualBrush.Visual>
@@ -175,6 +200,16 @@
                            x:Name="CoverImage"/>
                     <Image Source="{StaticResource InnerGlowBitmap}" Stretch="Fill" x:Name="GlowImage"
                                             RenderOptions.BitmapScalingMode="Fant" Opacity="0.0"/>
+                    <Border x:Name="CoverBorder" IsHitTestVisible="False" BorderBrush="{Binding Tag.CoverBorderColor, ElementName=ImageGrid}"
+                            BorderThickness="{Binding Tag.CoverBorderWidth, ElementName=ImageGrid, FallbackValue=0}" CornerRadius="{Binding Tag.CoverCornerRadius, ElementName=ImageGrid, FallbackValue=10}"/>
+                    <Border x:Name="RankPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Visibility="{Binding Tag.ShowRank, ElementName=ImageGrid, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+                    <Border x:Name="StatPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Visibility="{Binding Tag.ShowStats, ElementName=ImageGrid, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="12"/>
+                    </Border>
                     <TextBlock x:Name="NameTextBlock"
                                Text="{Binding Game.Name}" 
                                Style="{StaticResource BaseTextBlockStyle}" 
@@ -310,6 +345,9 @@
                         </BeginStoryboard>
                     </MultiDataTrigger.ExitActions>
                 </MultiDataTrigger>
+                <DataTrigger Binding="{Binding Tag.ShowCoverButtons, ElementName=ImageGrid}" Value="False">
+                    <Setter Property="Visibility" Value="Hidden" TargetName="Buttons"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Game.IsInstalled}" Value="{StaticResource False}">
                     <Setter Property="Text" Value="" TargetName="PlayIcon"/>
                 </DataTrigger>
@@ -318,51 +356,29 @@
         <Style x:Key="GameListItem" TargetType="ListBoxItem">
             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListBoxItem_MouseUp"/>
             <EventSetter Event="MouseDoubleClick" Handler="ListBoxItem_MouseDoubleClick"/>
+            <!-- Step 25.2 second pass: the shelf hover engine (Classic = the earlier 5% zoom by default). -->
+            <Setter Property="controls:ShelfHover.Settings" Value="{Binding DataContext.Look.Hover, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Margin" Value="{Binding DataContext.Look.GameSpacing, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=7}"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1" x:Name="Scale"/>
-                </Setter.Value>
-            </Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <ContentPresenter/>
+                        <ContentPresenter x:Name="GameContent"/>
+                        <ControlTemplate.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Game.IsInstalled}" Value="False"/>
+                                    <Condition Binding="{Binding DataContext.Look.DimNotInstalled, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="GameContent" Property="Opacity" Value="{Binding DataContext.Look.NotInstalledOpacity, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                            </MultiDataTrigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Trigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)"
-                                                 To="1.05"
-                                                 Duration="0:0:0.1"/>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)"
-                                                 To="1.05"
-                                                 Duration="0:0:0.1"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.EnterActions>
-                    <Trigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)"
-                                                 To="1"
-                                                 Duration="0:0:0.1"/>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)"
-                                                 To="1"
-                                                 Duration="0:0:0.1"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.ExitActions>
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </UserControl.Resources>
     <Grid HorizontalAlignment="Left" VerticalAlignment="Top">

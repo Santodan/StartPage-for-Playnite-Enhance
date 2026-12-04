@@ -70,6 +70,20 @@ namespace LandingPage.Controls
     {
         public static IValueConverter Not { get; } = new Negate();
         public static IValueConverter Visible { get; } = new ToVisibility();
+        // True when the value equals the ConverterParameter (enables a field for one choice of a drop-down).
+        public static IValueConverter IsValue { get; } = new IsEqual();
+        // True for a number above zero (enables a color only used when a width is set).
+        public static IValueConverter IsPositive { get; } = new Positive();
+        private sealed class Positive : IValueConverter
+        {
+            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => value is double number && number > 0 || value is int whole && whole > 0;
+            public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => Binding.DoNothing;
+        }
+        private sealed class IsEqual : IValueConverter
+        {
+            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => object.Equals(value,parameter);
+            public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => Binding.DoNothing;
+        }
         private sealed class Negate : IValueConverter
         {
             public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => !(value is bool flag && flag);

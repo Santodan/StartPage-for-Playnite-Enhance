@@ -78,6 +78,7 @@
     </Compile>
     <Compile Include="Controls\WidgetPalette.cs" />
     <Compile Include="Controls\ShelfHover.cs" />
+    <Compile Include="Controls\RoundedClip.cs" />
     <Compile Include="Controls\FloatingPanel.cs" />
     <Compile Include="Controls\FeaturedSectionFrame.cs" />
     <Compile Include="Controls\SectionAppearanceBorder.cs" />

@@ -7,6 +7,7 @@
              xmlns:controls="clr-namespace:LandingPage.Controls"
              xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon"
              xmlns:m="clr-namespace:LandingPage.Models.GameActivity"
+             xmlns:lpm="clr-namespace:LandingPage.Models"
              xmlns:numeric="http://gu.se/NumericInput"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800"
@@ -18,45 +19,127 @@
                 <Setter Property="Margin" Value="0,4,0,0"/>
                 <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
             </Style>
-        </StackPanel.Resources>
-        <controls:SettingsColumns>
-            <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousTimeframes}" IsChecked="{Binding Settings.SkipGamesInPreviousMostPlayed}"/>
-            <CheckBox Content="{DynamicResource LOCGameHiddenTitle}" IsChecked="{Binding Settings.ShowHiddenInMostPlayed}"/>
-        </controls:SettingsColumns>
-        <controls:SettingsHint Text="Each timeframe shows its most played games under its own heading. Rows with the same heading are shown together. Timeframes other than All time use GameActivity sessions." Margin="0,8,0,2"/>
-        <ItemsControl x:Name="TimeframeRows" ItemsSource="{Binding Settings.MostPlayedOptions}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type m:MostPlayedOptions}">
-                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="0,6,0,8">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:Timeframe}}}" SelectedItem="{Binding Timeframe}" ToolTip="Timeframe"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
-                                    <Button Content="&#x25B2;" Click="MoveTimeframeUp_Click" Padding="6,1" ToolTip="Move up" AutomationProperties.Name="Move timeframe up"/>
-                                    <Button Content="&#x25BC;" Click="MoveTimeframeDown_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Move down" AutomationProperties.Name="Move timeframe down"/>
-                                    <Button Content="&#x2715;" Click="RemoveTimeframe_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Remove this timeframe" AutomationProperties.Name="Remove timeframe"/>
-                                </StackPanel>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+            <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,8,0,0"/></Style>
+            <!-- Same page tabs as the shelf editor. -->
+            <Style x:Key="EditorTab" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Margin" Value="0,0,2,0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid Background="Transparent">
+                                <Border x:Name="Fill" CornerRadius="6,6,0,0" Background="{DynamicResource TextBrush}" Opacity="0"/>
+                                <ContentPresenter x:Name="Label" Margin="9,6" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                <Border x:Name="Underline" Height="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{DynamicResource GlyphBrush}" Visibility="Collapsed"/>
                             </Grid>
-                            <controls:SettingsColumns Margin="0,4,0,0" MinColumnWidth="110">
-                                <controls:SettingsField Label="Heading (empty = timeframe name)"><TextBox Text="{Binding Label, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
-                                <controls:SettingsField Label="Days">
-                                    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Timeframe}" Value="{x:Static m:Timeframe.CustomDays}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
-                                    <numeric:IntBox MinValue="1" MaxValue="36500" Value="{Binding CustomDays, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/>
-                                </controls:SettingsField>
-                                <controls:SettingsField Label="Rank by"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:MostPlayedRank}}}" SelectedItem="{Binding RankBy}"/></controls:SettingsField>
-                                <controls:SettingsField Label="Games"><numeric:IntBox MinValue="1" MaxValue="50" Value="{Binding GameCount, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-                                <controls:SettingsField Label="{DynamicResource LOC_SPG_SkippedGames}"><numeric:IntBox MinValue="0" Value="{Binding SkippedGames, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}" VerticalContentAlignment="Center"/></controls:SettingsField>
-                            </controls:SettingsColumns>
-                        </StackPanel>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Button x:Name="AddTimeframeButton" Content="Add timeframe" Click="AddTimeframe_Click" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,3"/>
-        <controls:SettingsHint Text="Skip passes over that many of the top games first. Most Played settings are shared by every Most Played widget."/>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value=".07"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Fill" Property="Opacity" Value=".12"/><Setter TargetName="Underline" Property="Visibility" Value="Visible"/><Setter TargetName="Label" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </StackPanel.Resources>
+        <!-- Step 25.2 second pass: Timeframes, Look and Hover pages, like the shelf editor. -->
+        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Margin="0,0,0,8">
+            <WrapPanel x:Name="PageButtons">
+                <RadioButton x:Name="TimeframesTab" Content="Timeframes" Tag="TimeframesPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" IsChecked="True" ToolTip="Timeframes, number of games and ranking"/>
+                <RadioButton x:Name="LookTab" Content="Look" Tag="LookPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Headings, covers, playtime and rank badges, clicks"/>
+                <RadioButton x:Name="HoverTab" Content="Hover" Tag="HoverPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Hover animation, the same effects as shelves"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Timeframes -->
+        <StackPanel x:Name="TimeframesPage">
+            <controls:SettingsColumns>
+                <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousTimeframes}" IsChecked="{Binding Settings.SkipGamesInPreviousMostPlayed}"/>
+                <CheckBox Content="{DynamicResource LOCGameHiddenTitle}" IsChecked="{Binding Settings.ShowHiddenInMostPlayed}"/>
+            </controls:SettingsColumns>
+            <controls:SettingsHint Text="Each timeframe shows its most played games under its own heading. Rows with the same heading are shown together. Timeframes other than All time use GameActivity sessions." Margin="0,8,0,2"/>
+            <ItemsControl x:Name="TimeframeRows" ItemsSource="{Binding Settings.MostPlayedOptions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type m:MostPlayedOptions}">
+                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="0,6,0,8">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:Timeframe}}}" SelectedItem="{Binding Timeframe}" ToolTip="Timeframe"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                                        <Button Content="&#x25B2;" Click="MoveTimeframeUp_Click" Padding="6,1" ToolTip="Move up" AutomationProperties.Name="Move timeframe up"/>
+                                        <Button Content="&#x25BC;" Click="MoveTimeframeDown_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Move down" AutomationProperties.Name="Move timeframe down"/>
+                                        <Button Content="&#x2715;" Click="RemoveTimeframe_Click" Padding="6,1" Margin="2,0,0,0" ToolTip="Remove this timeframe" AutomationProperties.Name="Remove timeframe"/>
+                                    </StackPanel>
+                                </Grid>
+                                <controls:SettingsColumns Margin="0,4,0,0" MinColumnWidth="110">
+                                    <controls:SettingsField Label="Heading (empty = timeframe name)"><TextBox Text="{Binding Label, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+                                    <controls:SettingsField Label="Days">
+                                        <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Timeframe}" Value="{x:Static m:Timeframe.CustomDays}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+                                        <numeric:IntBox MinValue="1" MaxValue="36500" Value="{Binding CustomDays, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/>
+                                    </controls:SettingsField>
+                                    <controls:SettingsField Label="Rank by"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type m:MostPlayedRank}}}" SelectedItem="{Binding RankBy}"/></controls:SettingsField>
+                                    <controls:SettingsField Label="Games"><numeric:IntBox MinValue="1" MaxValue="50" Value="{Binding GameCount, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+                                    <controls:SettingsField Label="{DynamicResource LOC_SPG_SkippedGames}"><numeric:IntBox MinValue="0" Value="{Binding SkippedGames, UpdateSourceTrigger=LostFocus}" Style="{StaticResource {x:Type TextBox}}" VerticalContentAlignment="Center"/></controls:SettingsField>
+                                </controls:SettingsColumns>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="AddTimeframeButton" Content="Add timeframe" Click="AddTimeframe_Click" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,3"/>
+            <controls:SettingsHint Text="Skip passes over that many of the top games first. Most Played settings are shared by every Most Played widget."/>
+        </StackPanel>
+
+        <!-- Look -->
+        <StackPanel x:Name="LookPage" Visibility="Collapsed">
+            <TextBlock Text="Headings" FontWeight="SemiBold"/>
+            <controls:SettingsColumns>
+                <CheckBox x:Name="ShowHeadingsBox" Content="Show the timeframe headings" IsChecked="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
+                <CheckBox Content="Line under the headings" IsChecked="{Binding Settings.MostPlayedLook.ShowHeadingLine}" IsEnabled="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
+                <controls:SettingsField Label="Alignment" IsEnabled="{Binding Settings.MostPlayedLook.ShowHeadings}"><ComboBox x:Name="HeadingAlignmentBox" SelectedValue="{Binding Settings.MostPlayedLook.HeadingAlignment}" SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/>
+                    <ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/>
+                    <ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/>
+                </ComboBox></controls:SettingsField>
+                <CheckBox x:Name="CustomizeHeadingBox" Content="Customize the heading text" IsChecked="{Binding Settings.MostPlayedLook.CustomizeHeading}" IsEnabled="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
+            </controls:SettingsColumns>
+            <controls:SettingsField Label="Heading text" Margin="0,6,0,0" IsEnabled="{Binding Settings.MostPlayedLook.CustomizeHeading}"><controls:TextFormatBar TextSize="{Binding Settings.MostPlayedLook.HeadingSize}" MinSize="8" MaxSize="72" Bold="{Binding Settings.MostPlayedLook.HeadingBold}" Italic="{Binding Settings.MostPlayedLook.HeadingItalic}" Color="{Binding Settings.MostPlayedLook.HeadingColor}" ColorLabel="Color"/></controls:SettingsField>
+            <TextBlock Text="On the covers" FontWeight="SemiBold" Margin="0,10,0,0"/>
+            <controls:SettingsColumns>
+                <CheckBox x:Name="ShowStatsBox" Content="Playtime or sessions in the timeframe" IsChecked="{Binding Settings.MostPlayedLook.ShowStats}"/>
+                <CheckBox x:Name="ShowRankBox" Content="Rank (#1, #2, ...)" IsChecked="{Binding Settings.MostPlayedLook.ShowRank}"/>
+                <CheckBox Content="Play and info buttons on the hovered cover" IsChecked="{Binding Settings.MostPlayedLook.ShowCoverButtons}"/>
+                <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding Settings.ShowTitleOnCover}"/>
+            </controls:SettingsColumns>
+            <controls:SettingsHint Text="Titles on covers and the details popup (Show game details) are shared with new shelves in the extension settings."/>
+            <Expander x:Name="MostPlayedCoversSection" Header="Covers" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+                <controls:SettingsColumns>
+                    <controls:SettingsSlider x:Name="MostPlayedCornerSlider" Label="Corner radius" Value="{Binding Settings.MostPlayedLook.CoverCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                    <controls:SettingsSlider x:Name="MostPlayedSpacingSlider" Label="Space around each game (px)" Value="{Binding Settings.MostPlayedLook.GameSpacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                    <controls:SettingsSlider Label="Border width (px)" Value="{Binding Settings.MostPlayedLook.CoverBorderWidth}" Minimum="0" Maximum="10" Step="0.5" Precision="1"/>
+                    <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" SelectedColor="{Binding Settings.MostPlayedLook.CoverBorderColor, Mode=TwoWay}" IsEnabled="{Binding Settings.MostPlayedLook.CoverBorderWidth, Converter={x:Static controls:SettingsLayoutConverters.IsPositive}}"/>
+                    <CheckBox Content="Fade games that are not installed" IsChecked="{Binding Settings.MostPlayedLook.DimNotInstalled}"/>
+                    <controls:SettingsSlider Label="Their opacity" Value="{Binding Settings.MostPlayedLook.NotInstalledOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding Settings.MostPlayedLook.DimNotInstalled}"/>
+                </controls:SettingsColumns>
+                <controls:SettingsHint Text="Cover shape (aspect ratio) and the maximum cover width are in the extension settings under Covers and shelves."/>
+            </StackPanel></Expander>
+            <TextBlock Text="Clicks" FontWeight="SemiBold" Margin="0,10,0,0"/>
+            <controls:SettingsColumns>
+                <controls:SettingsField Label="Click on a game"><ComboBox x:Name="MostPlayedClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.ClickAction}"/></controls:SettingsField>
+                <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.DoubleClickAction}"/></controls:SettingsField>
+            </controls:SettingsColumns>
+            <Button x:Name="ResetMostPlayedLookButton" Content="Reset look" Click="ResetLook_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="8,3"
+                    ToolTip="Put every option on this page back to its default (the hover options are reset on the Hover page)."/>
+        </StackPanel>
+
+        <!-- Hover: the shelf editor's Hover page, editing the Most Played hover options. -->
+        <StackPanel x:Name="HoverPage" Visibility="Collapsed">
+            <ContentControl x:Name="HoverEditorHost" HorizontalContentAlignment="Stretch"/>
+        </StackPanel>
     </StackPanel>
 </UserControl>

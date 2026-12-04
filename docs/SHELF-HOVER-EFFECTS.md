@@ -1,6 +1,6 @@
 # Game shelf hover effects
 
-Open a shelf's settings (the button beside its name, or the shelf widget's gear > Shelves) and choose the **Hover** tab. Settings apply to that shelf and persist in dashboard profiles. The text under **Effect** describes the chosen effect.
+Open a shelf's settings (the button beside its name, or the shelf widget's gear > Shelves) and choose the **Hover** tab. Settings apply to that shelf and persist in dashboard profiles. The text under **Effect** describes the chosen effect. The Most Played widget uses the same effects: its gear > Widget tab > **Hover** page shows this tab for all Most Played widgets (default: Classic growing from the center).
 
 - **Classic:** the previous subtle 5% hover zoom (the default).
 - **None:** no movement or magnification; optional glow/dimming still work.

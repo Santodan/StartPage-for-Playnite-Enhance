@@ -53,7 +53,7 @@
    <Button Content="&#x25BC;" Command="{Binding ParentViewModel.MoveShelveDownCommand}" CommandParameter="{Binding}" ToolTip="Move down" AutomationProperties.Name="Move shelf down"/>
    <Button Command="{Binding ParentViewModel.RemoveShelveCommand}" CommandParameter="{Binding}" ToolTip="Remove this shelf (Undo in Edit Mode brings it back)."><TextBlock Foreground="{DynamicResource WarningBrush}" Text="{DynamicResource LOCRemoveTitle}"/></Button>
   </WrapPanel>
-  <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Margin="0,0,0,8">
+  <Border x:Name="PageTabs" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Margin="0,0,0,8">
    <WrapPanel x:Name="PageButtons">
     <RadioButton x:Name="GamesTab" Content="Games" Tag="GamesPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Name, number of games, sorting and grouping"/>
     <RadioButton x:Name="FiltersTab" Content="Filters" Tag="FiltersPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Installed, favorites, hidden and include/exclude lists"/>
@@ -66,10 +66,7 @@
   <!-- Games -->
   <StackPanel x:Name="GamesPage">
    <controls:SettingsField Label="Shelf name"><TextBox x:Name="ShelfNameBox" Text="{Binding ShelveProperties.Name, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-   <controls:SettingsColumns Margin="0,4,0,0">
-    <CheckBox Content="Show the shelf name" IsChecked="{Binding ShelveProperties.ShowShelfName}"/>
-    <CheckBox x:Name="UnlimitedGamesBox" Content="Show all matching games" IsChecked="{Binding ShelveProperties.UnlimitedGames}"/>
-   </controls:SettingsColumns>
+   <CheckBox x:Name="UnlimitedGamesBox" Content="Show all matching games" IsChecked="{Binding ShelveProperties.UnlimitedGames}" Margin="0,6,0,0"/>
    <controls:SettingsColumns Margin="0,6,0,0">
     <controls:SettingsField Label="{DynamicResource LOC_SPG_NumberOfGames}" IsEnabled="{Binding ShelveProperties.UnlimitedGames, Converter={x:Static controls:SettingsLayoutConverters.Not}}">
      <numeric:IntBox x:Name="NumberOfGamesBox" Value="{Binding ShelveProperties.NumberOfGames, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
@@ -95,7 +92,18 @@
     </ComboBox></controls:SettingsField>
    </controls:SettingsColumns>
    <controls:SettingsField Label="{DynamicResource LOCMenuGroupByTitle}" Margin="0,6,0,0"><ComboBox x:Name="GroupByBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GroupingField}}}" SelectedItem="{Binding ShelveProperties.GroupBy}"/></controls:SettingsField>
-   <controls:SettingsHint Text="Random shelves keep their games until you press Refresh (or the circular arrow beside the shelf name). Random and Custom cannot be used as the second sort." />
+   <controls:SettingsHint Text="Random shelves keep their games until you press Refresh (or the circular arrow beside the shelf name). Random and Custom cannot be used as the second sort. Developer, publisher, series, platform and genre use the first name in alphabetical order." />
+   <TextBlock Text="Clicks" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Click on a game"><ComboBox x:Name="ClickActionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ShelveProperties.ClickAction}"/></controls:SettingsField>
+    <controls:SettingsField Label="Double-click"><ComboBox x:Name="DoubleClickActionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ShelveProperties.DoubleClickAction}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="The play and info buttons on a cover always play and select the game. They can be hidden under Look > Covers."/>
+   <TextBlock Text="When no game matches" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Show"><ComboBox x:Name="EmptyShelfBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:EmptyShelfBehavior}}}" SelectedItem="{Binding ShelveProperties.EmptyShelfBehavior}"/></controls:SettingsField>
+    <controls:SettingsField Label="Message" IsEnabled="{Binding ShelveProperties.EmptyShelfBehavior, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:EmptyShelfBehavior.Message}}"><TextBox x:Name="EmptyShelfMessageBox" Text="{Binding ShelveProperties.EmptyShelfMessage, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   </controls:SettingsColumns>
   </StackPanel>
 
   <!-- Filters -->
@@ -160,12 +168,60 @@
    <CheckBox x:Name="CustomCoverWidthBox" Content="Use its own cover width (instead of the widget's)" IsChecked="{Binding ShelveProperties.UseCustomCoverWidth}" Margin="0,8,0,0"/>
    <controls:SettingsSlider x:Name="CoverWidthSlider" Label="Cover width (horizontal cover row)" Value="{Binding ShelveProperties.CoverWidth}" Minimum="40" Maximum="600" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.UseCustomCoverWidth}"/>
    <controls:SettingsSlider x:Name="CardWidthSlider" Label="Card width (grid, list and wide styles)" Value="{Binding ShelveProperties.CardWidth}" Minimum="80" Maximum="500" Step="1" Precision="0"/>
+   <!-- Step 25.2 second pass: cover shape, spacing, border, own aspect ratio, dimming and buttons. -->
+   <Expander x:Name="CoversSection" Header="Covers" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+    <controls:SettingsColumns x:Name="CoverShapeColumns">
+     <controls:SettingsSlider x:Name="CoverCornerSlider" Label="Corner radius (cover row)" Value="{Binding ShelveProperties.CoverCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+     <controls:SettingsSlider x:Name="CardCornerSlider" Label="Corner radius (grid, list, wide)" Value="{Binding ShelveProperties.CardCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+     <controls:SettingsSlider x:Name="GameSpacingSlider" Label="Space around each game (px)" Value="{Binding ShelveProperties.GameSpacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+     <controls:SettingsSlider x:Name="CoverBorderSlider" Label="Border width (px)" Value="{Binding ShelveProperties.CoverBorderWidth}" Minimum="0" Maximum="10" Step="0.5" Precision="1"/>
+    </controls:SettingsColumns>
+    <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.CoverBorderColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.CoverBorderWidth, Converter={x:Static controls:SettingsLayoutConverters.IsPositive}}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+    <CheckBox x:Name="OwnAspectRatioBox" Content="Use its own cover shape (instead of the one in the extension settings)" IsChecked="{Binding ShelveProperties.UseCustomAspectRatio}" Margin="0,8,0,0"/>
+    <controls:SettingsSlider x:Name="AspectRatioSlider" Label="Width divided by height (0.67 = 2:3, 1 = square)" Value="{Binding ShelveProperties.CoverAspectRatio}" Minimum="0.3" Maximum="3" Step="0.01" Precision="2" IsEnabled="{Binding ShelveProperties.UseCustomAspectRatio}"/>
+    <controls:SettingsHint Text="Applies to the cover row and the grid style. Wide cards always use the background artwork's shape."/>
+    <controls:SettingsColumns Margin="0,4,0,0">
+     <CheckBox x:Name="DimNotInstalledBox" Content="Fade games that are not installed" IsChecked="{Binding ShelveProperties.DimNotInstalled}"/>
+     <controls:SettingsSlider Label="Their opacity" Value="{Binding ShelveProperties.NotInstalledOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.DimNotInstalled}"/>
+    </controls:SettingsColumns>
+    <CheckBox x:Name="CoverButtonsBox" Content="Show the play and info buttons on the hovered cover" IsChecked="{Binding ShelveProperties.ShowCoverButtons}"/>
+   </StackPanel></Expander>
+   <Expander x:Name="ShelfNameSection" Header="Shelf name and group labels"><StackPanel Margin="8,4,0,4">
+    <controls:SettingsColumns>
+     <CheckBox Content="Show the shelf name" IsChecked="{Binding ShelveProperties.ShowShelfName}"/>
+     <CheckBox x:Name="ShowGameCountBox" Content="Show the number of games beside it" IsChecked="{Binding ShelveProperties.ShowGameCount}"/>
+     <CheckBox x:Name="ShowGroupHeadersBox" Content="Show group labels (when grouping)" IsChecked="{Binding ShelveProperties.ShowGroupHeaders}"/>
+     <CheckBox x:Name="CustomizeShelfNameBox" Content="Customize the shelf name text" IsChecked="{Binding ShelveProperties.CustomizeShelfName}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsField Label="Shelf name text" Margin="0,6,0,0" IsEnabled="{Binding ShelveProperties.CustomizeShelfName}"><controls:TextFormatBar TextSize="{Binding ShelveProperties.ShelfNameSize}" MinSize="8" MaxSize="72" Bold="{Binding ShelveProperties.ShelfNameBold}" Italic="{Binding ShelveProperties.ShelfNameItalic}" Color="{Binding ShelveProperties.ShelfNameColor}" ColorLabel="Color"/></controls:SettingsField>
+    <controls:SettingsHint Text="Whether the name sits above the shelf or beside it is a widget option (horizontal shelf labels)."/>
+   </StackPanel></Expander>
    <Expander Header="Info and badges" IsExpanded="True"><StackPanel Margin="8,4,0,4">
-    <controls:SettingsField Label="Info placement"><ComboBox SelectedValue="{Binding ShelveProperties.MetadataPosition}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Below artwork" Tag="{x:Static lpm:ShelfMetadataPosition.BelowArtwork}"/>
+    <controls:SettingsField Label="Info placement"><ComboBox x:Name="InfoPlacementBox" SelectedValue="{Binding ShelveProperties.MetadataPosition}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Below artwork, title on the cover" Tag="{x:Static lpm:ShelfMetadataPosition.BelowArtwork}"/>
+     <ComboBoxItem Content="Below artwork with the title (nothing on the cover)" Tag="{x:Static lpm:ShelfMetadataPosition.BelowWithTitle}"/>
      <ComboBoxItem Content="Over artwork (card overlay)" Tag="{x:Static lpm:ShelfMetadataPosition.OverArtwork}"/>
     </ComboBox></controls:SettingsField>
-    <controls:SettingsHint Text="Compact lists keep the info beside the image."/>
+    <controls:SettingsHint Text="With the title on the cover, the game title stays on its dark strip at the bottom of the cover row's artwork (when titles on covers are on). Compact lists keep the info beside the image."/>
+    <!-- Step 25.2 second pass: where the card sits over the artwork. -->
+    <StackPanel x:Name="OverlayPositionOptions" Margin="0,4,0,0" IsEnabled="{Binding ShelveProperties.MetadataPosition, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfMetadataPosition.OverArtwork}}">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Over the artwork: up and down"><ComboBox x:Name="OverlayVerticalBox" SelectedValue="{Binding ShelveProperties.MetadataOverlayVertical}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+       <ComboBoxItem Content="Middle" Tag="{x:Static VerticalAlignment.Center}"/>
+       <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
+       <ComboBoxItem Content="Whole artwork" Tag="{x:Static VerticalAlignment.Stretch}"/>
+      </ComboBox></controls:SettingsField>
+      <controls:SettingsField Label="Side to side"><ComboBox x:Name="OverlayHorizontalBox" SelectedValue="{Binding ShelveProperties.MetadataOverlayHorizontal}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Full width" Tag="{x:Static HorizontalAlignment.Stretch}"/>
+       <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/>
+       <ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/>
+       <ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/>
+      </ComboBox></controls:SettingsField>
+      <controls:SettingsSlider x:Name="OverlayMarginSlider" Label="Distance from the edges (px)" Value="{Binding ShelveProperties.MetadataOverlayMargin}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+      <CheckBox x:Name="OverlayOnHoverBox" Content="Only while the game is hovered" IsChecked="{Binding ShelveProperties.MetadataOverlayOnHover}" VerticalAlignment="Bottom"/>
+     </controls:SettingsColumns>
+    </StackPanel>
     <controls:SettingsColumns x:Name="BadgeColumns" Margin="0,4,0,0">
      <CheckBox Content="Playtime" IsChecked="{Binding ShelveProperties.ShowPlaytime}"/>
      <CheckBox Content="Last played date" IsChecked="{Binding ShelveProperties.ShowLastPlayed}"/>
@@ -177,9 +233,137 @@
      <CheckBox Content="Installation status" IsChecked="{Binding ShelveProperties.ShowInstallationStatus}"/>
      <CheckBox Content="Achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}"/>
      <CheckBox Content="Trophy beside achievement progress" IsChecked="{Binding ShelveProperties.ShowAchievementTrophy}"/>
+     <CheckBox Content="Play count" IsChecked="{Binding ShelveProperties.ShowPlayCount}"/>
+     <CheckBox Content="Date added" IsChecked="{Binding ShelveProperties.ShowDateAdded}"/>
+     <CheckBox Content="Release year" IsChecked="{Binding ShelveProperties.ShowReleaseYear}"/>
+     <CheckBox Content="Completion status" IsChecked="{Binding ShelveProperties.ShowCompletionStatus}"/>
+     <CheckBox Content="User score" IsChecked="{Binding ShelveProperties.ShowUserScore}"/>
+     <CheckBox Content="Critic score" IsChecked="{Binding ShelveProperties.ShowCriticScore}"/>
+     <CheckBox Content="Community score" IsChecked="{Binding ShelveProperties.ShowCommunityScore}"/>
+     <CheckBox Content="Genres" IsChecked="{Binding ShelveProperties.ShowGenres}"/>
+     <CheckBox Content="Developers" IsChecked="{Binding ShelveProperties.ShowDevelopers}"/>
+     <CheckBox Content="Publishers" IsChecked="{Binding ShelveProperties.ShowPublishers}"/>
     </controls:SettingsColumns>
+    <CheckBox x:Name="InfoLabelsBox" Content="Name each line (&quot;Playtime: 12 h&quot; instead of &quot;12 h&quot;)" IsChecked="{Binding ShelveProperties.ShowInfoLabels}"/>
     <controls:SettingsHint Text="Platform icons use the icons set for your platforms in Playnite; platforms without one show their name."/>
     <controls:SettingsSlider Label="Icon size" Value="{Binding ShelveProperties.MetadataIconSize}" Minimum="8" Maximum="48" Step="1" Precision="0" Margin="0,4,0,0"/>
+   </StackPanel></Expander>
+   <!-- Step 25.2 follow-up: order, layout, formats and texts of the info lines. -->
+   <Expander x:Name="InfoLayoutSection" Header="Info order, layout and formats"><StackPanel Margin="8,4,0,4">
+    <TextBlock Text="Order" FontWeight="SemiBold"/>
+    <Grid Margin="0,2,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <ListBox x:Name="InfoOrderList" Height="150" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+     <StackPanel Grid.Column="1" Margin="6,0,0,0">
+      <Button x:Name="InfoUpButton" Content="&#x25B2;" Click="InfoUp_Click" Padding="8,2" ToolTip="Move up" AutomationProperties.Name="Move info line up"/>
+      <Button x:Name="InfoDownButton" Content="&#x25BC;" Click="InfoDown_Click" Padding="8,2" Margin="0,4,0,0" ToolTip="Move down" AutomationProperties.Name="Move info line down"/>
+     </StackPanel>
+    </Grid>
+    <controls:SettingsHint Text="The order of the lines turned on under Info and badges (lines that are off are skipped). The game title always comes first."/>
+    <TextBlock Text="Layout" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Show the info"><ComboBox x:Name="InfoLayoutBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoLayout}}}" SelectedItem="{Binding ShelveProperties.InfoLayout}"/></controls:SettingsField>
+     <controls:SettingsSlider x:Name="InfoLineSpacingSlider" Label="Space between lines (px)" Value="{Binding ShelveProperties.InfoLineSpacing}" Minimum="0" Maximum="24" Step="1" Precision="0"/>
+     <controls:SettingsField Label="Separator (row)" IsEnabled="{Binding ShelveProperties.InfoLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Row}}"><TextBox x:Name="InfoSeparatorBox" Text="{Binding ShelveProperties.InfoSeparator, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <controls:PopupColorPicker Label="Chip color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.InfoChipColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.InfoLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Chips}}"/>
+     <controls:SettingsSlider Label="Chip corner radius" Value="{Binding ShelveProperties.InfoChipCornerRadius}" Minimum="0" Maximum="20" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.InfoLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Chips}}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsHint Text="In a row or as chips, the lines flow side by side and wrap when there is no room; the achievement progress stays below them."/>
+    <TextBlock Text="Formats" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Dates (last played, added)"><ComboBox x:Name="InfoDateFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoDateFormat}}}" SelectedItem="{Binding ShelveProperties.InfoDateFormat}"/></controls:SettingsField>
+     <controls:SettingsField Label="Playtime"><ComboBox x:Name="PlaytimeFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfPlaytimeFormat}}}" SelectedItem="{Binding ShelveProperties.PlaytimeFormat}"/></controls:SettingsField>
+     <controls:SettingsSlider x:Name="InfoListLimitSlider" Label="Most names per list (0 = all)" Value="{Binding ShelveProperties.InfoListLimit}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
+    </controls:SettingsColumns>
+    <controls:SettingsHint Text="The name limit applies to genres, developers, publishers and platform names; the rest are counted, for example &quot;Action, RPG +3&quot;."/>
+    <TextBlock Text="Texts" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Favorite"><TextBox x:Name="FavoriteTextBox" Text="{Binding ShelveProperties.FavoriteText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <controls:SettingsField Label="Installation status"><ComboBox x:Name="InstallationDisplayBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInstallationDisplay}}}" SelectedItem="{Binding ShelveProperties.InstallationDisplay}"/></controls:SettingsField>
+     <controls:SettingsField Label="Installed"><TextBox x:Name="InstalledTextBox" Text="{Binding ShelveProperties.InstalledText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <controls:SettingsField Label="Not installed"><TextBox x:Name="NotInstalledTextBox" Text="{Binding ShelveProperties.NotInstalledText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+    </controls:SettingsColumns>
+    <TextBlock Text="Readability" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsColumns>
+     <CheckBox x:Name="InfoShadowBox" Content="Shadow behind the info text" IsChecked="{Binding ShelveProperties.InfoTextShadow}"/>
+     <controls:SettingsSlider Label="Shadow strength" Value="{Binding ShelveProperties.InfoShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.InfoTextShadow}"/>
+     <CheckBox x:Name="InfoGradientBox" Content="Fade the background in (over the artwork)" IsChecked="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
+    </controls:SettingsColumns>
+    <Button x:Name="ResetInfoLayoutButton" Content="Reset order, layout and formats" Click="ResetInfoLayout_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
+   </StackPanel></Expander>
+   <!-- Step 25.2 follow-up: everything about the achievement progress line (shown when Achievement progress is on). -->
+   <Expander x:Name="AchievementSection" Header="Achievement progress"><StackPanel Margin="8,4,0,4">
+    <CheckBox x:Name="ShowAchievementBox" Content="Show achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}" Margin="0"/>
+    <StackPanel x:Name="AchievementOptions" IsEnabled="{Binding ShelveProperties.ShowAchievementProgress}">
+     <controls:SettingsColumns Margin="0,4,0,0">
+      <controls:SettingsField Label="Style"><ComboBox x:Name="AchievementStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementStyle}}}" SelectedItem="{Binding ShelveProperties.AchievementStyle}"/></controls:SettingsField>
+      <controls:SettingsField Label="Bar position"><ComboBox x:Name="AchievementBarPositionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementBarPosition}}}" SelectedItem="{Binding ShelveProperties.AchievementBarPosition}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Text="Text" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsField Label="Text"><TextBox x:Name="AchievementTemplateBox" Text="{Binding ShelveProperties.AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <WrapPanel x:Name="AchievementPresets" Margin="0,4,0,0">
+      <WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,4,4"/><Setter Property="Padding" Value="6,2"/><EventSetter Event="Click" Handler="AchievementPreset_Click"/></Style></WrapPanel.Resources>
+      <Button Content="Achievements: 12/40 (30%)" Tag="Achievements: {unlocked}/{total} ({percent}%)"/>
+      <Button Content="12/40" Tag="{}{unlocked}/{total}"/>
+      <Button Content="30%" Tag="{}{percent}%"/>
+      <Button Content="12/40 · 30%" Tag="{}{unlocked}/{total} · {percent}%"/>
+      <Button Content="28 left" Tag="{}{remaining} left"/>
+      <Button Content="12 of 40 unlocked" Tag="{}{unlocked} of {total} unlocked"/>
+     </WrapPanel>
+     <controls:SettingsField Label="Text when every achievement is unlocked (empty = the same)"><TextBox x:Name="AchievementCompleteTemplateBox" Text="{Binding ShelveProperties.AchievementCompleteTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <controls:SettingsHint Text="Use {unlocked}, {total}, {percent} and {remaining} anywhere in the text, for example &quot;Completed! ({total})&quot;."/>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="AchievementTextSizeSlider" Label="Text size (0 = info size)" Value="{Binding ShelveProperties.AchievementTextSize}" Minimum="0" Maximum="72" Step="1" Precision="0"/>
+      <CheckBox Content="Bold" IsChecked="{Binding ShelveProperties.AchievementTextBold}" VerticalAlignment="Bottom"/>
+      <CheckBox x:Name="AchievementTextColorBox" Content="Own text color" IsChecked="{Binding ShelveProperties.AchievementCustomTextColor}"/>
+      <controls:PopupColorPicker Label="Text color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementTextColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomTextColor}"/>
+     </controls:SettingsColumns>
+     <TextBlock Text="Bar and ring" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="AchievementBarHeightSlider" Label="Bar height (px)" Value="{Binding ShelveProperties.AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
+      <controls:SettingsSlider x:Name="AchievementBarCornerSlider" Label="Bar corner radius" Value="{Binding ShelveProperties.AchievementBarCornerRadius}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
+      <controls:SettingsSlider x:Name="AchievementBarWidthSlider" Label="Bar width (px, 0 = full width)" Value="{Binding ShelveProperties.AchievementBarWidth}" Minimum="0" Maximum="400" Step="1" Precision="0"/>
+      <controls:SettingsSlider x:Name="AchievementRingSizeSlider" Label="Ring, gauge and star size (px)" Value="{Binding ShelveProperties.AchievementRingSize}" Minimum="12" Maximum="96" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Ring thickness (px)" Value="{Binding ShelveProperties.AchievementRingThickness}" Minimum="1" Maximum="16" Step="0.5" Precision="1"/>
+      <CheckBox Content="Percentage inside the ring" IsChecked="{Binding ShelveProperties.AchievementRingPercent}" VerticalAlignment="Bottom"/>
+     </controls:SettingsColumns>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="AchievementSegmentsSlider" Label="Segments or dots" Value="{Binding ShelveProperties.AchievementSegments}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Gap between segments (px)" Value="{Binding ShelveProperties.AchievementSegmentGap}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
+      <CheckBox x:Name="AchievementPercentInBarBox" Content="Percentage inside the bar (8 px or taller)" IsChecked="{Binding ShelveProperties.AchievementPercentInBar}"/>
+      <CheckBox x:Name="AchievementTrackBorderBox" Content="Outline around the track" IsChecked="{Binding ShelveProperties.AchievementTrackBorder}"/>
+      <CheckBox x:Name="AchievementHideTextBox" Content="Hide the text (segments, dots, line, blocks, gauge, stars)" IsChecked="{Binding ShelveProperties.AchievementHideText}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Ring size also sizes the gauge and the stars. Bar height sizes segments, dots, the line and the blocks (one block per achievement, grouped when a game has more than 120)."/>
+     <TextBlock Text="Fill effect and animation" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Fill effect"><ComboBox x:Name="AchievementFillBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding ShelveProperties.AchievementFill}"/></controls:SettingsField>
+      <controls:PopupColorPicker Label="Second gradient color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementGradientColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementFill, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfAchievementFill.Gradient}}"/>
+      <controls:SettingsField Label="Animation"><ComboBox x:Name="AchievementAnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding ShelveProperties.AchievementAnimation}"/></controls:SettingsField>
+      <controls:SettingsSlider x:Name="AchievementAnimationSlider" Label="Animation length (ms)" Value="{Binding ShelveProperties.AchievementAnimationMs}" Minimum="100" Maximum="5000" Step="50" Precision="0"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Pulse and shimmer keep redrawing while the shelf is shown, which costs a little CPU on large shelves. Animations follow the shelf's Windows animation preference (Hover tab)."/>
+     <TextBlock Text="Colors" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <CheckBox x:Name="AchievementCustomColorsBox" Content="Own bar and ring colors (instead of the theme's)" IsChecked="{Binding ShelveProperties.AchievementCustomColors}"/>
+      <controls:PopupColorPicker Label="Progress color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementBarColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomColors}"/>
+      <controls:PopupColorPicker Label="Track color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementTrackColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomColors}"/>
+      <CheckBox x:Name="AchievementHighlightBox" Content="Another color when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementHighlightComplete}"/>
+      <controls:PopupColorPicker Label="Completed color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementHighlightComplete}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
+     <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShelveProperties.ShowAchievementTrophy}"/>
+      <CheckBox x:Name="AchievementTrophyCompleteBox" Content="Trophy only when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementTrophyOnlyComplete}" IsEnabled="{Binding ShelveProperties.ShowAchievementTrophy}"/>
+      <controls:SettingsSlider Label="Trophy size (0 = icon size)" Value="{Binding ShelveProperties.AchievementTrophySize}" Minimum="0" Maximum="64" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.ShowAchievementTrophy}"/>
+      <CheckBox x:Name="AchievementHideNoneBox" Content="Hide when nothing is unlocked yet" IsChecked="{Binding ShelveProperties.AchievementHideWhenNone}"/>
+      <CheckBox x:Name="AchievementHideCompleteBox" Content="Hide when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementHideWhenComplete}"/>
+     </controls:SettingsColumns>
+     <Button x:Name="ResetAchievementButton" Content="Reset achievement progress" Click="ResetAchievement_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"
+             ToolTip="Put every option in this section back to its default look (the text line and the theme's 5 px bar)."/>
+    </StackPanel>
+    <controls:SettingsHint Text="Progress comes from the achievement provider chosen in the extension settings (SuccessStory or Playnite Achievements). Games without achievement data show nothing."/>
    </StackPanel></Expander>
    <Expander Header="Info text"><StackPanel Margin="8,4,0,4">
     <CheckBox x:Name="CustomizeInfoTextBox" Content="Customize the info text" IsChecked="{Binding ShelveProperties.CustomizeMetadataText}"/>
@@ -208,6 +392,12 @@
      <controls:SettingsSlider Label="Corner radius" Value="{Binding ShelveProperties.MetadataCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
     </controls:SettingsColumns>
    </StackPanel></Expander>
+   <WrapPanel Margin="0,10,0,0">
+    <Button x:Name="LookToAllShelvesButton" Content="Use this look on every shelf" Click="LookToAllShelves_Click" Padding="8,3" Margin="0,0,6,4"
+            ToolTip="Copy every option on this tab, the click actions and the empty-shelf choice to the other shelves of this widget (not the shelf name or hover)."/>
+    <Button x:Name="ResetLookButton" Content="Reset look" Click="ResetLook_Click" Padding="8,3" Margin="0,0,6,4"
+            ToolTip="Put every option on this tab, the click actions and the empty-shelf choice back to their defaults."/>
+   </WrapPanel>
   </StackPanel>
 
   <!-- Hover -->

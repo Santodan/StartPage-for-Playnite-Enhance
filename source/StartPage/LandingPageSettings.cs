@@ -277,6 +277,11 @@ namespace LandingPage
                 : value.Any(option => option == null) ? new ObservableCollection<MostPlayedOptions>(value.Where(option => option != null)) : value);
         }
 
+        // Step 25.2 second pass: look, clicks and hover of the Most Played widgets (old configs get the earlier look).
+        private MostPlayedLookSettings mostPlayedLook = new MostPlayedLookSettings();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public MostPlayedLookSettings MostPlayedLook { get => mostPlayedLook ?? (mostPlayedLook = new MostPlayedLookSettings()); set => SetValue(ref mostPlayedLook, value ?? new MostPlayedLookSettings()); }
+
         private bool skipGamesInPreviousShelves = false;
         public bool SkipGamesInPreviousShelves { get => skipGamesInPreviousShelves; set => SetValue(ref skipGamesInPreviousShelves, value); }
 

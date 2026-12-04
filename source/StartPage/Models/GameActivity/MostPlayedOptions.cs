@@ -119,4 +119,81 @@ namespace LandingPage.Models.GameActivity
             : Timeframe == Timeframe.CustomDays ? $"Last {CustomDays} days"
             : new EnumDescriptionTypeConverter(typeof(Timeframe)).ConvertToString(Timeframe);
     }
+
+    // Step 25.2 second pass: how every Most Played widget looks and reacts. Defaults reproduce the earlier fixed look
+    // (headings shown, 10 px corners, 7 px around each game, the original 5% hover zoom, click selects, double-click plays).
+    public class MostPlayedLookSettings : ObservableObject
+    {
+        private static double Clamp(double value, double fallback, double min, double max) => double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Max(min, Math.Min(max, value));
+        private static string ValidColor(string value)
+        {
+            try { System.Windows.Media.ColorConverter.ConvertFromString(value ?? string.Empty); }
+            catch (Exception) { throw new ArgumentException("Enter a valid color."); }
+            return value;
+        }
+
+        private bool showHeadings = true;
+        public bool ShowHeadings { get => showHeadings; set => SetValue(ref showHeadings, value); }
+        private System.Windows.HorizontalAlignment headingAlignment = System.Windows.HorizontalAlignment.Left;
+        public System.Windows.HorizontalAlignment HeadingAlignment { get => headingAlignment; set => SetValue(ref headingAlignment, value); }
+        private bool customizeHeading = false;
+        public bool CustomizeHeading { get => customizeHeading; set => SetValue(ref customizeHeading, value); }
+        private double headingSize = 14;
+        public double HeadingSize { get => headingSize; set => SetValue(ref headingSize, Clamp(value, 14, 8, 72)); }
+        private bool headingBold = false;
+        public bool HeadingBold { get => headingBold; set => SetValue(ref headingBold, value); }
+        private bool headingItalic = false;
+        public bool HeadingItalic { get => headingItalic; set => SetValue(ref headingItalic, value); }
+        private string headingColor = "#FFFFFF";
+        public string HeadingColor { get => headingColor; set => SetValue(ref headingColor, ValidColor(value)); }
+        private bool showHeadingLine = true;
+        public bool ShowHeadingLine { get => showHeadingLine; set => SetValue(ref showHeadingLine, value); }
+
+        private bool showStats = false;
+        public bool ShowStats { get => showStats; set => SetValue(ref showStats, value); }
+        private bool showRank = false;
+        public bool ShowRank { get => showRank; set => SetValue(ref showRank, value); }
+
+        private double coverCornerRadius = 10;
+        public double CoverCornerRadius { get => coverCornerRadius; set => SetValue(ref coverCornerRadius, Clamp(value, 10, 0, 60)); }
+        private double gameSpacing = 7;
+        public double GameSpacing { get => gameSpacing; set => SetValue(ref gameSpacing, Clamp(value, 7, 0, 40)); }
+        private double coverBorderWidth = 0;
+        public double CoverBorderWidth { get => coverBorderWidth; set => SetValue(ref coverBorderWidth, Clamp(value, 0, 0, 10)); }
+        private string coverBorderColor = "#FFFFFF";
+        public string CoverBorderColor { get => coverBorderColor; set => SetValue(ref coverBorderColor, ValidColor(value)); }
+        private bool dimNotInstalled = false;
+        public bool DimNotInstalled { get => dimNotInstalled; set => SetValue(ref dimNotInstalled, value); }
+        private double notInstalledOpacity = 0.5;
+        public double NotInstalledOpacity { get => notInstalledOpacity; set => SetValue(ref notInstalledOpacity, Clamp(value, 0.5, 0.1, 1)); }
+        private bool showCoverButtons = true;
+        public bool ShowCoverButtons { get => showCoverButtons; set => SetValue(ref showCoverButtons, value); }
+
+        private global::LandingPage.Models.GameClickAction clickAction = global::LandingPage.Models.GameClickAction.OpenInLibrary;
+        public global::LandingPage.Models.GameClickAction ClickAction { get => clickAction; set => SetValue(ref clickAction, value); }
+        private global::LandingPage.Models.GameClickAction doubleClickAction = global::LandingPage.Models.GameClickAction.Play;
+        public global::LandingPage.Models.GameClickAction DoubleClickAction { get => doubleClickAction; set => SetValue(ref doubleClickAction, value); }
+
+        // Hover effect, edited with the shelf Hover tab; only its Hover* options are used.
+        private global::LandingPage.Models.ShelveProperties hover;
+        public global::LandingPage.Models.ShelveProperties Hover { get => hover ?? (hover = NewHover()); set => SetValue(ref hover, value ?? NewHover()); }
+        public static global::LandingPage.Models.ShelveProperties NewHover() => new global::LandingPage.Models.ShelveProperties { Name = "Most Played", HoverDirection = global::LandingPage.Models.ShelfHoverDirection.Center };
+
+        public void ResetLook()
+        {
+            ShowHeadings = true; HeadingAlignment = System.Windows.HorizontalAlignment.Left; CustomizeHeading = false; HeadingSize = 14; HeadingBold = false;
+            HeadingItalic = false; HeadingColor = "#FFFFFF"; ShowHeadingLine = true; ShowStats = false; ShowRank = false; CoverCornerRadius = 10; GameSpacing = 7;
+            CoverBorderWidth = 0; CoverBorderColor = "#FFFFFF"; DimNotInstalled = false; NotInstalledOpacity = 0.5; ShowCoverButtons = true;
+            ClickAction = global::LandingPage.Models.GameClickAction.OpenInLibrary; DoubleClickAction = global::LandingPage.Models.GameClickAction.Play;
+        }
+
+        // Text under a cover: the playtime or number of sessions counted for the timeframe.
+        public static string FormatStat(MostPlayedRank rank, double value)
+        {
+            if (rank == MostPlayedRank.Sessions) return value == 1 ? "1 session" : string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0} sessions", value);
+            var hours = value / 3600d;
+            return hours < 1 ? string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0} min", Math.Max(0, value / 60d))
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.#} h", hours);
+        }
+    }
 }

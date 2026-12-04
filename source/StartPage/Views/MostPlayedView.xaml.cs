@@ -50,6 +50,7 @@ namespace LandingPage.Views
                     var lists = presenters.Select(ele => UiHelper.FindVisualChildren<ListBox>(ele, "GroupList").FirstOrDefault()).ToList();
                     foreach (var listBox in lists)
                     {
+                        if (listBox == null) continue;
                         var itemCount = listBox.ItemsSource?.Cast<object>().Count() ?? 0;
                         if (listBox.IsVisible && itemCount > 0)
                         {
@@ -62,24 +63,28 @@ namespace LandingPage.Views
                                     break;
                                 }
                             }
+                            // Not generated yet or not hosted in a dashboard panel: try again on the next size change.
+                            if (container == null) continue;
                             var desiredWidth = listBox.DesiredSize.Width;
                             var itemWidth = container.ActualWidth + container.Margin.Left + container.Margin.Right;
                             var scrollViewer = UiHelper.FindVisualChildren<ScrollViewer>(listBox).FirstOrDefault();
                             // itemWidth = desiredWidth / itemCount;
-                            int gameCount = lists.Sum(lb => lb.Items.Count);
+                            int gameCount = lists.Sum(lb => lb?.Items.Count ?? 0);
                             var availableWidth = newWidth / gameCount;
                             FrameworkElement panel = VisualTreeHelper.GetParent(this) as FrameworkElement;
-                            while (!(panel is GridNodeView))
+                            while (panel != null && !(panel is GridNodeView))
                             {
                                 panel = VisualTreeHelper.GetParent(panel) as FrameworkElement;
                             }
-                            availableWidth = (panel.ActualWidth - 14 * gameCount) / gameCount;
+                            if (panel == null) continue;
+                            var spacing = (DataContext as LandingPage.ViewModels.GameActivity.MostPlayedViewModel)?.Look?.GameSpacing ?? 7;
+                            availableWidth = (panel.ActualWidth - 2 * spacing * gameCount) / gameCount;
                             var newListWidth = availableWidth;
 
                             for(int i = 0; i < presenters.Count(); ++i)
                             {
                                 var presenter = presenters[i];
-                                presenter.MaxWidth = panel.ActualWidth / gameCount * lists[i].Items.Count;
+                                presenter.MaxWidth = panel.ActualWidth / gameCount * (lists[i]?.Items.Count ?? 0);
                             }
 
                             foreach (var gameItem in listBox.Items.OfType<object>().Select(item => listBox.ItemContainerGenerator.ContainerFromItem(item)).OfType<FrameworkElement>())
@@ -113,6 +118,10 @@ namespace LandingPage.Views
         {
             if (sender is ListBoxItem item && !(e.OriginalSource is TextBlock))
             {
+                var action = Look?.ClickAction ?? GameClickAction.OpenInLibrary;
+                if (action == GameClickAction.Nothing) return;
+                clickedAction = action;
+                dispatcherTimer?.Stop();
                 if (dispatcherTimer == null)
                 {
                     dispatcherTimer = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher);
@@ -129,10 +138,14 @@ namespace LandingPage.Views
             }
         }
 
+        private static GameClickAction clickedAction = GameClickAction.OpenInLibrary;
+        // Step 25.2 second pass: click and double-click actions from the Most Played look settings.
+        private LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPage.ViewModels.GameActivity.MostPlayedViewModel)?.Look;
+
         private void DispatcherTimer_Tick(object sender, EventArgs e)
         {
             dispatcherTimer.Stop();
-            clickedModel?.OpenCommand?.Execute(null);
+            clickedModel?.Execute(clickedAction);
         }
 
         private void ListBoxItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -142,8 +155,7 @@ namespace LandingPage.Views
                 if (item.DataContext is GameModel model)
                 {
                     dispatcherTimer?.Stop();
-                    model.StartCommand?.Execute(null);
-                    e.Handled = true;
+                    if (model.Execute(Look?.DoubleClickAction ?? GameClickAction.Play)) e.Handled = true;
                 }
             }
         }

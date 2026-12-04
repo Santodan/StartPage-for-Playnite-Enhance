@@ -42,6 +42,43 @@
         <conv:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter"/>
         <conv:ObjectToGroupHeaderConverter x:Key="ObjectToGroupHeaderConverter"/>
         <conv:DoubleToNegativeTopMarginConverter x:Key="DoubleToNegativeTopMarginConverter"/>
+        <controls:ShelfArtworkHeightConverter x:Key="ShelfArtworkHeightConverter"/>
+        <controls:MetadataBackgroundConverter x:Key="MetadataBackgroundConverter"/>
+        <!-- Step 25.2 second pass: shelf name text, the theme look unless "Customize the shelf name" is on. -->
+        <Style x:Key="ShelfNameHorizontal" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True">
+                    <Setter Property="FontSize" Value="{Binding ShelveProperties.ShelfNameSize}"/>
+                    <Setter Property="Foreground" Value="{Binding ShelveProperties.ShelfNameColor}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True"/><Condition Binding="{Binding ShelveProperties.ShelfNameBold}" Value="False"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontWeight" Value="Normal"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True"/><Condition Binding="{Binding ShelveProperties.ShelfNameItalic}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontStyle" Value="Italic"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ShelfNameSideways" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True">
+                    <Setter Property="FontSize" Value="{Binding ShelveProperties.ShelfNameSize}"/>
+                    <Setter Property="Foreground" Value="{Binding ShelveProperties.ShelfNameColor}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True"/><Condition Binding="{Binding ShelveProperties.ShelfNameBold}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding ShelveProperties.CustomizeShelfName}" Value="True"/><Condition Binding="{Binding ShelveProperties.ShelfNameItalic}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter Property="FontStyle" Value="Italic"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BaseTextBlockStyle}" />
         <Style x:Key="GameGroupListStyle" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
             <Setter Property="VirtualizingPanel.IsContainerVirtualizable" Value="True"/>
@@ -91,18 +128,36 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding DataContext.ShelveProperties.MetadataPosition, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}">
                     <Setter Property="Grid.Row" Value="0"/>
-                    <Setter Property="VerticalAlignment" Value="Bottom"/>
+                    <Setter Property="VerticalAlignment" Value="{Binding DataContext.ShelveProperties.MetadataOverlayVertical, RelativeSource={RelativeSource AncestorType=ListBox}, FallbackValue=Bottom}"/>
+                    <Setter Property="HorizontalAlignment" Value="{Binding DataContext.ShelveProperties.MetadataOverlayHorizontal, RelativeSource={RelativeSource AncestorType=ListBox}, FallbackValue=Stretch}"/>
+                    <Setter Property="Margin" Value="{Binding DataContext.ShelveProperties.MetadataOverlayMargin, RelativeSource={RelativeSource AncestorType=ListBox}, FallbackValue=0}"/>
                     <Setter Property="MaxHeight" Value="{Binding ActualHeight, ElementName=ImageGrid}"/>
                     <Setter Property="Panel.ZIndex" Value="2"/>
                     <Setter Property="Padding" Value="{Binding DataContext.ShelveProperties.MetadataPadding, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                     <Setter Property="CornerRadius" Value="{Binding DataContext.ShelveProperties.MetadataCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                     <Setter Property="Background"><Setter.Value>
-                        <SolidColorBrush Color="{Binding Settings.MetadataBackground, ElementName=MetadataInfo}"
-                                         Opacity="{Binding Settings.MetadataOpacity, ElementName=MetadataInfo}"/>
+                        <MultiBinding Converter="{StaticResource MetadataBackgroundConverter}">
+                            <Binding Path="Settings.MetadataBackground" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataOpacity" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataBackgroundGradient" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataOverlayVertical" ElementName="MetadataInfo"/>
+                        </MultiBinding>
                     </Setter.Value></Setter>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding DataContext.ShelveProperties.ShowMetadataBackground, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False">
                     <Setter Property="Background" Value="{x:Null}"/>
+                </DataTrigger>
+                <!-- Step 25.2 second pass: info over the artwork only while the game is hovered (also over enlarged artwork). -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.ShelveProperties.MetadataPosition, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}"/>
+                        <Condition Binding="{Binding DataContext.ShelveProperties.MetadataOverlayOnHover, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True"/>
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Opacity" Value="0"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -146,20 +201,23 @@
                 <Grid>
                     <Grid ClipToBounds="True"
                           MaxWidth="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ListBox}, Path=DataContext.CoverWidth}" 
+                          Tag="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"
                           x:Name="ImageGrid">
                         <Grid.Width>
                             <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.CoverWidth"/>
                         </Grid.Width>
                         <Grid.Height>
-                            <MultiBinding Converter="{StaticResource WidthToHeightMultiConverter}">
+                            <MultiBinding Converter="{StaticResource ShelfArtworkHeightConverter}">
                                 <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.CoverWidth"/>
+                                <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.UseCustomAspectRatio"/>
+                                <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.CoverAspectRatio"/>
                                 <mu:LandingPageSettings Path="Settings.CoverAspectRatio"/>
                             </MultiBinding>
                         </Grid.Height>
                         <Grid.OpacityMask>
                             <VisualBrush Stretch="None" AutoLayoutContent="True">
                                 <VisualBrush.Visual>
-                                    <Border Background="Black" CornerRadius="10" x:Name="Mask"
+                                    <Border Background="Black" CornerRadius="{Binding ElementName=ImageGrid, Path=Tag.CoverCornerRadius, FallbackValue=10}" x:Name="Mask"
                                                             Width="{Binding ElementName=ImageGrid, Path=ActualWidth}"
                                                             Height="{Binding ElementName=ImageGrid, Path=ActualHeight}"/>
                                 </VisualBrush.Visual>
@@ -183,6 +241,8 @@
                         </Image>
                         <Image Source="{StaticResource InnerGlowBitmap}" Stretch="Fill" x:Name="GlowImage"
                                                 RenderOptions.BitmapScalingMode="Fant" Opacity="0.0"/>
+                        <Border x:Name="CoverBorder" IsHitTestVisible="False" BorderBrush="{Binding Tag.CoverBorderColor, ElementName=ImageGrid}"
+                                BorderThickness="{Binding Tag.CoverBorderWidth, ElementName=ImageGrid, FallbackValue=0}" CornerRadius="{Binding Tag.CoverCornerRadius, ElementName=ImageGrid, FallbackValue=10}"/>
                         <TextBlock x:Name="NameTextBlock"
                                    Text="{Binding Game.Name}" 
                                    Style="{StaticResource MetadataCoverTitle}"
@@ -228,7 +288,7 @@
                     </Border>
                 </Grid>
 
-                <Border Style="{StaticResource MetadataCardPanel}" Width="{Binding ActualWidth, ElementName=ImageGrid}"
+                <Border Style="{StaticResource MetadataCardPanel}" MaxWidth="{Binding ActualWidth, ElementName=ImageGrid}"
                         Visibility="{Binding Visibility, ElementName=MetadataInfo}">
                     <ScrollViewer Style="{StaticResource MetadataCardScroll}">
                         <local:ShelfGameInfo x:Name="MetadataInfo" IncludeTitle="False" Model="{Binding}"
@@ -296,6 +356,9 @@
                 <DataTrigger Binding="{Binding Game.IsInstalled}" Value="{StaticResource False}">
                     <Setter Property="Text" Value="" TargetName="PlayIcon"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.ShelveProperties.ShowCoverButtons, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False">
+                    <Setter Property="Visibility" Value="Hidden" TargetName="Buttons"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding DataContext.ShelveProperties.TitleDisplay, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Static lpm:ShelfTitleDisplay.Show}">
                     <Setter Property="Visibility" TargetName="NameTextBlock" Value="Visible"/>
                 </DataTrigger>
@@ -303,6 +366,11 @@
                     <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding DataContext.ShelveProperties.MetadataPosition, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                    <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
+                </DataTrigger>
+                <!-- Below the artwork with the title: nothing is drawn over the cover. -->
+                <DataTrigger Binding="{Binding DataContext.ShelveProperties.MetadataPosition, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Static lpm:ShelfMetadataPosition.BelowWithTitle}">
                     <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
                     <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
                 </DataTrigger>
@@ -319,7 +387,8 @@
                                 <RowDefinition Height="Auto" SharedSizeGroup="GroupHeaderSize"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border x:Name="GroupHeader" Grid.Row="0" Padding="5,0">
+                            <Border x:Name="GroupHeader" Grid.Row="0" Padding="5,0"
+                                    Visibility="{Binding DataContext.ShelveProperties.ShowGroupHeaders, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Visible}">
                                 <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource NormalBrush}" Padding="0">
                                     <TextBlock Style="{StaticResource BaseTextBlockStyle}" Margin="{TemplateBinding Padding}">
                                         <ContentPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" ContentSource="Header"
@@ -338,9 +407,16 @@
             <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave"
                         Width="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}}">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid x:Name="ImageGrid" ClipToBounds="True"
-                      Height="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource MultiplyConverter}, ConverterParameter=1.4}">
+                <Grid x:Name="ImageGrid" ClipToBounds="True" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                    <Grid.Height>
+                        <MultiBinding Converter="{StaticResource ShelfArtworkHeightConverter}" ConverterParameter="1.4">
+                            <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.CardWidth"/>
+                            <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.UseCustomAspectRatio"/>
+                            <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.CoverAspectRatio"/>
+                        </MultiBinding>
+                    </Grid.Height>
                     <Image Source="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}" Stretch="UniformToFill"/>
+                    <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <Border Style="{StaticResource MetadataCardPanel}" Visibility="{Binding Visibility, ElementName=MetadataInfo}">
                     <ScrollViewer Style="{StaticResource MetadataCardScroll}">
@@ -351,8 +427,9 @@
         </DataTemplate>
         <DataTemplate x:Key="ShelfCompactTemplate">
             <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
-                <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0">
+                <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}">
                     <Image Source="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}" Stretch="UniformToFill"/>
+                    <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <local:ShelfGameInfo Model="{Binding}" VerticalAlignment="Center"
                                      Width="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
@@ -363,7 +440,7 @@
             <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave"
                         Width="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource MultiplyConverter}, ConverterParameter=1.6}">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid x:Name="ImageGrid" ClipToBounds="True"
+                <Grid x:Name="ImageGrid" ClipToBounds="True" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"
                       Height="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource MultiplyConverter}, ConverterParameter=0.9}">
                     <Image Stretch="UniformToFill">
                         <Image.Style>
@@ -380,6 +457,7 @@
                             </Style>
                         </Image.Style>
                     </Image>
+                    <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <Border Style="{StaticResource MetadataCardPanel}" Visibility="{Binding Visibility, ElementName=MetadataInfo}">
                     <ScrollViewer Style="{StaticResource MetadataCardScroll}">
@@ -393,7 +471,7 @@
             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListBoxItem_MouseUp"/>
             <Setter Property="controls:ShelfHover.Settings" Value="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Margin" Value="{Binding DataContext.ShelveProperties.GameSpacing, RelativeSource={RelativeSource AncestorType=ListBox}, FallbackValue=7}"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -405,7 +483,16 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <ContentPresenter/>
+                        <ContentPresenter x:Name="GameContent"/>
+                        <ControlTemplate.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Game.IsInstalled}" Value="False"/>
+                                    <Condition Binding="{Binding DataContext.ShelveProperties.DimNotInstalled, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="GameContent" Property="Opacity" Value="{Binding DataContext.ShelveProperties.NotInstalledOpacity, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                            </MultiDataTrigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -465,8 +552,8 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <TextBlock Text="{Binding ShelveProperties.Name}" Style="{StaticResource {x:Type TextBlock}}" FontSize="{DynamicResource FontSizeLarge}"
-                                           FontWeight="Bold" Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    <TextBlock x:Name="ShelfNameText" Text="{Binding ShelfTitle}" Style="{StaticResource ShelfNameHorizontal}"
+                                           Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     <Button Command="{Binding ManualUpdateCommand}"  DockPanel.Dock="Bottom" Background="Transparent">
                         <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"/>
                         <Button.Style>
@@ -505,6 +592,12 @@
                         </ToggleButton.Content>
                     </ToggleButton>
                 </StackPanel>
+                <!-- Step 25.2 second pass: shown while a large shelf is filled in steps (or a slow query runs), so Playnite stays responsive. -->
+                <StackPanel x:Name="ShelfLoadingPanel" DockPanel.Dock="Top" Margin="8,2,8,4"
+                            Visibility="{Binding ShowLoading, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                    <TextBlock x:Name="ShelfLoadingText" Text="{Binding LoadingText}" Style="{StaticResource {x:Type TextBlock}}" FontSize="12" Opacity="0.8"/>
+                    <ProgressBar x:Name="ShelfLoadingBar" Height="4" Margin="0,3,0,0" Minimum="0" Maximum="1" Value="{Binding LoadingProgress, Mode=OneWay}" IsIndeterminate="{Binding LoadingIndeterminate}"/>
+                </StackPanel>
                 <DockPanel DockPanel.Dock="Left" Background="Transparent" x:Name="ListDescription" LastChildFill="False" VerticalAlignment="Bottom" Height="{Binding ElementName=PART_GamesListBox, Path=ActualHeight}"
                                                    HorizontalAlignment="Right">
                     <DockPanel.Style>
@@ -540,9 +633,11 @@
                         </Border>
                     </Popup>
 
-                    <controls:SidewaysTextBlock Text="{Binding ShelveProperties.Name}" VerticalAlignment="Bottom"
+                    <controls:SidewaysTextBlock Text="{Binding ShelfTitle}" VerticalAlignment="Bottom"
                                                                     DockPanel.Dock="Bottom" Margin="10,10,5,30" HorizontalAlignment="Right"
-                                                                    Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                    Visibility="{Binding ShelveProperties.ShowShelfName, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <controls:SidewaysTextBlock.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource ShelfNameSideways}"/></controls:SidewaysTextBlock.Resources>
+                    </controls:SidewaysTextBlock>
                     <Button Command="{Binding ManualUpdateCommand}"  DockPanel.Dock="Bottom" Background="Transparent">
                         <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"/>
                         <Button.Style>
@@ -566,6 +661,9 @@
                     <controls:SidewaysTextBlock Text="Placeholder" VerticalAlignment="Bottom" Visibility="Hidden"
                                                                     DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="10,10,5,30"/>
                 </DockPanel>
+                <!-- Step 25.2 second pass: shown instead of the empty cover when the shelf is set to show a message. -->
+                <TextBlock x:Name="EmptyShelfMessage" DockPanel.Dock="Left" Visibility="Collapsed" Text="{Binding ShelveProperties.EmptyShelfMessage}" TextWrapping="Wrap"
+                           Style="{StaticResource {x:Type TextBlock}}" Opacity="0.75" Margin="10,12" VerticalAlignment="Center"/>
                 <ListBox x:Name="PART_GamesListBox" 
                                              VerticalAlignment="Bottom"
                                              Style="{DynamicResource GameGroupListStyle}"
@@ -607,6 +705,25 @@
                 <Trigger Property="IsOpen" SourceName="SettingsPopup" Value="True">
                     <Setter Property="DataContext" TargetName="SettingsPopup" Value="{Binding .}"/>
                 </Trigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsEmpty}" Value="True"/>
+                        <Condition Binding="{Binding ShelveProperties.EmptyShelfBehavior}" Value="{x:Static lpm:EmptyShelfBehavior.Message}"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="PART_GamesListBox" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="EmptyShelfMessage" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ListDescription" Property="Height" Value="NaN"/>
+                    <Setter TargetName="ListDescription" Property="MinHeight" Value="60"/>
+                </MultiDataTrigger>
+                <!-- Hidden outside Edit Mode, so it can still be found and edited. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsEmpty}" Value="True"/>
+                        <Condition Binding="{Binding ShelveProperties.EmptyShelfBehavior}" Value="{x:Static lpm:EmptyShelfBehavior.Hide}"/>
+                        <Condition Binding="{Binding DataContext.EditModeEnabled, RelativeSource={RelativeSource AncestorType=local:GridNodeView}, FallbackValue=False}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </MultiDataTrigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
     </UserControl.Template>

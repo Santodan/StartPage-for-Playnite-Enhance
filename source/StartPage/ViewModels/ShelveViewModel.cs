@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace LandingPage.ViewModels
 {
@@ -53,6 +54,32 @@ namespace LandingPage.ViewModels
         // Cover width used by this shelf: its own width when set, otherwise the widget's maximum cover width.
         public double CoverWidth => ShelveProperties?.UseCustomCoverWidth == true ? ShelveProperties.CoverWidth : (ShelveSettings?.MaxCoverWidth ?? 140);
 
+        // Step 25.2 second pass: true once a query found no game (the shelf then shows only the placeholder).
+        private bool hasResult;
+        public bool IsEmpty => hasResult && !isLoadingGames && Games.All(model => ReferenceEquals(model.Game, DummyGame));
+
+        // Step 25.2 second pass: large shelves (for example "Show all matching games" on a big library) are filled in
+        // steps with a progress bar instead of blocking Playnite, and the view switches to a virtualizing panel for them.
+        internal const int LargeShelfThreshold = 80;
+        internal const int LoadBatchSize = 40;
+        private int applyGeneration;
+        private bool isLargeShelf;
+        public bool IsLargeShelf { get => isLargeShelf; private set => SetValue(ref isLargeShelf, value); }
+        private bool isLoadingGames;
+        public bool IsLoadingGames { get => isLoadingGames; private set { SetValue(ref isLoadingGames, value); OnPropertyChanged(nameof(ShowLoading)); } }
+        private bool loadingIndeterminate;
+        public bool LoadingIndeterminate { get => loadingIndeterminate; private set { SetValue(ref loadingIndeterminate, value); OnPropertyChanged(nameof(ShowLoading)); } }
+        private double loadingProgress;
+        public double LoadingProgress { get => loadingProgress; private set => SetValue(ref loadingProgress, value); }
+        private string loadingText = string.Empty;
+        public string LoadingText { get => loadingText; private set => SetValue(ref loadingText, value); }
+        public bool ShowLoading => isLoadingGames || loadingIndeterminate;
+        public int GameCount => Games.Count(model => !ReferenceEquals(model.Game, DummyGame));
+        // Shelf name as shown beside the shelf, with the number of games when that option is on.
+        public string ShelfTitle => ShelveProperties == null ? string.Empty
+            : ShelveProperties.ShowGameCount && hasResult ? $"{ShelveProperties.Name} ({GameCount})" : ShelveProperties.Name;
+        private void NotifyResult() { OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(GameCount)); OnPropertyChanged(nameof(ShelfTitle)); }
+
         public ICommand SetSortOrderCommand { get; }
 
         public ShelveViewModel(ShelveProperties shelveProperties, LandingPage.Settings.ShelvesSettings shelveSettings, IPlayniteAPI playniteAPI, ObservableCollection<ShelveViewModel> viewModels, ObservableCollection<GameModel> customSource = null)
@@ -77,6 +104,7 @@ namespace LandingPage.ViewModels
             this.shelveSettings = shelveSettings;
             // UpdateGames(shelveProperties);
             observedProperties = this.shelveProperties;
+            RememberSelectionValues(observedProperties);
             observedProperties.PropertyChanged += ShelveProperties_PropertyChangedAsync;
             PropertyChanged += ShelveViewModel_PropertyChangedAsync;
             if (shelveSettings != null) shelveSettings.PropertyChanged += ShelveSettings_PropertyChanged;
@@ -87,6 +115,7 @@ namespace LandingPage.ViewModels
                 ShelveProperties.PropertyChanged -= ShelveProperties_PropertyChangedAsync;
                 try { ShelveProperties.ResetAdvancedFilters(); }
                 finally { ShelveProperties.PropertyChanged += ShelveProperties_PropertyChangedAsync; }
+                RememberSelectionValues(ShelveProperties);
                 ShelveProperties.Categories.Clear();
                 ShelveProperties.Tags.Clear();
                 ShelveProperties.Genres.Clear();
@@ -147,6 +176,7 @@ namespace LandingPage.ViewModels
             {
                 if (observedProperties != null) observedProperties.PropertyChanged -= ShelveProperties_PropertyChangedAsync;
                 observedProperties = ShelveProperties;
+                RememberSelectionValues(observedProperties);
                 observedProperties.PropertyChanged += ShelveProperties_PropertyChangedAsync;
                 UpdateOrder(ShelveProperties, CollectionViewSource);
                 UpdateSorting(ShelveProperties, CollectionViewSource);
@@ -160,7 +190,7 @@ namespace LandingPage.ViewModels
             if (sender is ShelveProperties shelveProperties)
             {
                 var cvs = CollectionViewSource;
-                if (ShelveProperties.AffectsGameSelection(e.PropertyName))
+                if (ShelveProperties.AffectsGameSelection(e.PropertyName) && SelectionValueChanged(shelveProperties, e.PropertyName))
                 {
                     await UpdateGamesAsync(shelveProperties, true);
                 }
@@ -172,6 +202,8 @@ namespace LandingPage.ViewModels
                 }
                 if (e.PropertyName == nameof(ShelveProperties.UseCustomCoverWidth) || e.PropertyName == nameof(ShelveProperties.CoverWidth))
                     OnPropertyChanged(nameof(CoverWidth));
+                if (e.PropertyName == nameof(ShelveProperties.Name) || e.PropertyName == nameof(ShelveProperties.ShowGameCount))
+                    OnPropertyChanged(nameof(ShelfTitle));
                 if (e.PropertyName == nameof(ShelveProperties.SortBy) || e.PropertyName == nameof(ShelveProperties.UseSecondarySort)
                     || e.PropertyName == nameof(ShelveProperties.ThenBy) || e.PropertyName == nameof(ShelveProperties.ThenOrder))
                 {
@@ -183,6 +215,41 @@ namespace LandingPage.ViewModels
                     UpdateGrouping(shelveProperties, cvs);
                     LandingPageExtension.Instance.NotifyPreviewFallbackChanged();
                 }
+            }
+        }
+
+        // Playnite's ObservableObject reports every write, also of an unchanged value (an editor opening writes its
+        // number boxes back). Simple values are remembered so that only a real change queries the library again;
+        // lists (filters edited in place) always count as changed.
+        private readonly Dictionary<string, object> selectionValues = new Dictionary<string, object>();
+        private ShelveProperties selectionValuesOf;
+        private bool SelectionValueChanged(ShelveProperties shelf, string propertyName)
+        {
+            if (!ReferenceEquals(selectionValuesOf, shelf)) { selectionValues.Clear(); selectionValuesOf = shelf; }
+            var property = typeof(ShelveProperties).GetProperty(propertyName);
+            if (property == null || property.GetIndexParameters().Length > 0) return true;
+            object value;
+            try { value = property.GetValue(shelf); } catch (Exception) { return true; }
+            if (!(value is ValueType || value is string)) return true;
+            var known = selectionValues.TryGetValue(propertyName, out var previous);
+            selectionValues[propertyName] = value;
+            if (known) return !Equals(previous, value);
+            // First report of this property: compare with the value it had when the shelf was observed.
+            return !(initialSelectionValues != null && ReferenceEquals(initialSelectionValuesOf, shelf)
+                && initialSelectionValues.TryGetValue(propertyName, out var initial) && Equals(initial, value));
+        }
+        private Dictionary<string, object> initialSelectionValues;
+        private ShelveProperties initialSelectionValuesOf;
+        private void RememberSelectionValues(ShelveProperties shelf)
+        {
+            initialSelectionValuesOf = shelf; initialSelectionValues = new Dictionary<string, object>();
+            selectionValues.Clear(); selectionValuesOf = shelf;
+            if (shelf == null) return;
+            foreach (var property in typeof(ShelveProperties).GetProperties())
+            {
+                if (!property.CanRead || property.GetIndexParameters().Length > 0 || !ShelveProperties.AffectsGameSelection(property.Name)) continue;
+                try { var value = property.GetValue(shelf); if (value is ValueType || value is string) initialSelectionValues[property.Name] = value; }
+                catch (Exception) { }
             }
         }
 
@@ -421,6 +488,23 @@ namespace LandingPage.ViewModels
                         groupDescriptions.Add(newGroupDescription);
                         break;
                     }
+                case GroupingField.Platform:
+                case GroupingField.Genre:
+                case GroupingField.Developer:
+                case GroupingField.Publisher:
+                case GroupingField.Series:
+                case GroupingField.ReleaseDecade:
+                    {
+                        // Step 25.2 second pass: grouped by the first name of the list; games without one come last.
+                        var field = shelveProperties.GroupBy;
+                        newGroupDescription.PropertyName = field == GroupingField.Platform ? "PlatformName" : field == GroupingField.Genre ? "GenreName"
+                            : field == GroupingField.Developer ? "DeveloperName" : field == GroupingField.Publisher ? "PublisherName"
+                            : field == GroupingField.Series ? "SeriesName" : "ReleaseDecade";
+                        newGroupDescription.Converter = GroupLabelConverter.Named;
+                        newGroupDescription.CustomSort = new GroupNameComparer(field == GroupingField.ReleaseDecade ? shelveProperties.Order : Order.Ascending);
+                        groupDescriptions.Add(newGroupDescription);
+                        break;
+                    }
                 case GroupingField.CompletionStatus:
                     {
                         newGroupDescription.PropertyName = "Game.CompletionStatus";
@@ -438,7 +522,7 @@ namespace LandingPage.ViewModels
         // Group labels for the step 25.2 groupings; the sort key keeps "Unknown"/"Not installed" after the real values.
         internal sealed class GroupLabelConverter : IValueConverter
         {
-            internal static readonly GroupLabelConverter ReleaseYear = new GroupLabelConverter(0), Installed = new GroupLabelConverter(1), Favorite = new GroupLabelConverter(2);
+            internal static readonly GroupLabelConverter ReleaseYear = new GroupLabelConverter(0), Installed = new GroupLabelConverter(1), Favorite = new GroupLabelConverter(2), Named = new GroupLabelConverter(3);
             private readonly int kind;
             private GroupLabelConverter(int kind) { this.kind = kind; }
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
@@ -447,6 +531,7 @@ namespace LandingPage.ViewModels
                 {
                     case 0: return value is ReleaseDate date ? date.Year.ToString() : "Unknown release year";
                     case 1: return value is bool installed && installed ? "Installed" : "Not installed";
+                    case 3: return value is string name && !string.IsNullOrWhiteSpace(name) ? name : "Other games";
                     default: return value is bool favorite && favorite ? "Favorites" : "Other games";
                 }
             }
@@ -484,6 +569,12 @@ namespace LandingPage.ViewModels
                 case SortingField.PlayCount: return "Game.PlayCount";
                 case SortingField.InstallationStatus: return "Game.IsInstalled";
                 case SortingField.Favorite: return "Game.Favorite";
+                case SortingField.Developer: return "DeveloperName";
+                case SortingField.Publisher: return "PublisherName";
+                case SortingField.Series: return "SeriesName";
+                case SortingField.Platform: return "PlatformName";
+                case SortingField.Source: return "SourceName";
+                case SortingField.Genre: return "GenreName";
                 default: return null;
             }
         }
@@ -555,7 +646,17 @@ namespace LandingPage.ViewModels
             try
             {
                 var selectionWatch = System.Diagnostics.Stopwatch.StartNew();
-                var gameSelection = await GetGamesAsync(shelveProperties, librarySnapshot, PreviousShelfGameIds());
+                // A query that takes a while shows "Finding games..." instead of nothing.
+                DispatcherTimer slowQuery = null;
+                if (Application.Current?.Dispatcher?.CheckAccess() == true)
+                {
+                    slowQuery = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    slowQuery.Tick += (sender, args) => { slowQuery.Stop(); LoadingText = "Finding games..."; LoadingIndeterminate = true; };
+                    slowQuery.Start();
+                }
+                List<Game> gameSelection;
+                try { gameSelection = await GetGamesAsync(shelveProperties, librarySnapshot, PreviousShelfGameIds()); }
+                finally { slowQuery?.Stop(); LoadingIndeterminate = false; }
                 ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Shelf selection available: widget {ParentViewModel?.InstanceId}, sort {shelveProperties.SortBy}, {selectionWatch.ElapsedMilliseconds} ms (includes scheduling/UI wait).");
                 var applyWatch = System.Diagnostics.Stopwatch.StartNew();
                 ApplyRequestedSelection(gameSelection, manualUpdate);
@@ -572,7 +673,8 @@ namespace LandingPage.ViewModels
             var currentIds = filterRefresh ? new HashSet<Guid>(Games.Select(model => model.Game.Id)) : null;
             var membershipChanged = filterRefresh && (Games.Count != selection.Count
                 || selection.Any(game => !currentIds.Contains(game.Id)));
-            ApplyGameSelection(selection);
+            ApplyGameSelectionThen(selection, () =>
+            {
             // Re-evaluate grouped/virtualized views after all replacements are in place.
             // Do not defer source mutations on a live-sorted view: WPF may access its
             // CurrentPosition while processing each collection change.
@@ -580,10 +682,14 @@ namespace LandingPage.ViewModels
             if (LandingPageExtension.Instance?.SettingsViewModel?.Settings?.EnableDashboardDiagnostics == true)
                 ExtensionDiagnostics.Record(LandingPageExtension.Instance,
                     $"Shelf filter display: shelf={ShelveProperties.Name}; requested={ShelveProperties.NumberOfGames}; unlimited={ShelveProperties.UnlimitedGames}; selected={selection.Count}; models={Games.Count}; view={CollectionViewSource.View.Cast<object>().Count()}; skip={ShelveProperties.SkippedGames}; excludedTags={ShelveProperties.ExcludedTags.Count}; groupedRefresh={filterRefresh && membershipChanged}.");
+            });
         }
 
-        private void ApplyGameSelection(IList<Game> selection)
+        private void ApplyGameSelection(IList<Game> selection) => ApplyGameSelectionThen(selection, null);
+
+        private void ApplyGameSelectionThen(IList<Game> selection, Action completed)
         {
+            var generation = ++applyGeneration;
             var ids = new HashSet<Guid>(selection.Select(game => game.Id));
             var retained = new HashSet<Guid>();
             for (var i = 0; i < Games.Count;)
@@ -591,17 +697,65 @@ namespace LandingPage.ViewModels
                 if (!ids.Contains(Games[i].Game.Id) || !retained.Add(Games[i].Game.Id)) Games.RemoveAt(i);
                 else ++i;
             }
-            for (var i = 0; i < selection.Count; ++i)
+            var models = Games.ToDictionary(model => model.Game.Id);
+            var large = selection.Count >= LargeShelfThreshold;
+            // The view picks its panel from this before the games arrive, so a large shelf only builds visible covers.
+            if (IsLargeShelf != large) IsLargeShelf = large;
+            var added = selection.Count(game => !models.ContainsKey(game.Id));
+            if (added >= LargeShelfThreshold && Application.Current?.Dispatcher?.CheckAccess() == true)
             {
-                var game = selection[i];
-                var model = Games.FirstOrDefault(item => item.Game.Id == game.Id);
-                if (model == null) Games.Insert(i, new GameModel(game));
-                else
+                _ = ApplyInStepsAsync(selection, models, generation, completed);
+                return;
+            }
+            for (var i = 0; i < selection.Count; ++i) ApplyAt(i, selection[i], models);
+            FinishSelection(completed);
+        }
+
+        private void ApplyAt(int index, Game game, Dictionary<Guid, GameModel> models)
+        {
+            if (!models.TryGetValue(game.Id, out var model))
+            {
+                model = new GameModel(game);
+                models[game.Id] = model;
+                Games.Insert(Math.Min(index, Games.Count), model);
+                return;
+            }
+            if (!ReferenceEquals(model.Game, game)) model.Game = game;
+            var current = Games.IndexOf(model);
+            if (current != index && index < Games.Count) Games.Move(current, index);
+        }
+
+        private void FinishSelection(Action completed)
+        {
+            IsLoadingGames = false;
+            hasResult = true;
+            NotifyResult();
+            completed?.Invoke();
+        }
+
+        // Adds the games a batch at a time and lets Playnite draw and respond between batches. A newer selection
+        // (another refresh) stops this one.
+        private async Task ApplyInStepsAsync(IList<Game> selection, Dictionary<Guid, GameModel> models, int generation, Action completed)
+        {
+            try
+            {
+                LoadingProgress = 0; LoadingText = $"Loading games... 0 of {selection.Count}"; IsLoadingGames = true;
+                OnPropertyChanged(nameof(IsEmpty));
+                for (var i = 0; i < selection.Count; ++i)
                 {
-                    if (!ReferenceEquals(model.Game, game)) model.Game = game;
-                    var index = Games.IndexOf(model);
-                    if (index != i) Games.Move(index, i);
+                    ApplyAt(i, selection[i], models);
+                    if ((i + 1) % LoadBatchSize != 0 || i + 1 >= selection.Count) continue;
+                    LoadingProgress = (i + 1) / (double)selection.Count;
+                    LoadingText = $"Loading games... {i + 1} of {selection.Count}";
+                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    if (generation != applyGeneration) return;
                 }
+                if (generation == applyGeneration) FinishSelection(completed);
+            }
+            catch (Exception ex)
+            {
+                LandingPageExtension.logger?.Warn(ex, "Unable to fill a large shelf.");
+                if (generation == applyGeneration) { IsLoadingGames = false; NotifyResult(); }
             }
         }
 
@@ -699,6 +853,12 @@ namespace LandingPage.ViewModels
                 case SortingField.PlayCount: key = g => g.PlayCount; break;
                 case SortingField.InstallationStatus: key = g => g.IsInstalled; break;
                 case SortingField.Favorite: key = g => g.Favorite; break;
+                case SortingField.Developer: key = g => GameModel.FirstName(g.Developers); break;
+                case SortingField.Publisher: key = g => GameModel.FirstName(g.Publishers); break;
+                case SortingField.Series: key = g => GameModel.FirstName(g.Series); break;
+                case SortingField.Platform: key = g => GameModel.FirstName(g.Platforms); break;
+                case SortingField.Source: key = g => g.Source?.Name; break;
+                case SortingField.Genre: key = g => GameModel.FirstName(g.Genres); break;
                 default: key = g => g.Name; break;
             }
             var comparer = Comparer<IComparable>.Create((a, b) => a == null ? (b == null ? 0 : -1) : b == null ? 1 : a.CompareTo(b));

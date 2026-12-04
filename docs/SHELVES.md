@@ -18,10 +18,10 @@ The buttons along the top of the editor are **Refresh**, **Duplicate**, **Extend
 
 | Tab | What it holds |
 | --- | --- |
-| Games | Name, show or hide the name, number of games (or all matching games), skip, sort, second sort, group |
+| Games | Name, number of games (or all matching games), skip, sort, second sort, group, click and double-click actions, what to show when no game matches |
 | Filters | Installed, favorites and hidden switches; include and exclude lists for platforms, genres, categories, tags, features, completion status and sources; **Clear filters** |
 | Rules | Activity, playtime, play count, dates, release year, score, how include lists combine, and the wildcard patterns |
-| Look | Display style, game titles, the shelf's own cover width, card width, info and badges, info text and info background |
+| Look | Display style, game titles, the shelf's own cover width, card width, covers (corners, spacing, border, own cover shape, fading, buttons), shelf name and group labels, info and badges, info text and info background, **Use this look on every shelf**, **Reset look** |
 | Hover | Details popup, 17 hover effects plus a Custom effect built from fields, copy the hover to every shelf, size and movement, timing (delay, return, easing), other games (dim, shrink, blur), glow and shadow, **Reset hover animations** |
 
 ## Adding shelves
@@ -40,14 +40,31 @@ stops, by skipping the games already shown.
 
 Sort fields are name, sorting name, last activity, date added, playtime, release date, critic, user and community
 score, completion status, random, custom, **recently updated** (when the game's library entry last changed),
-**play count**, **installation status** and **favorites**. Choose **Ascending** or **Descending** in **Order**.
+**play count**, **installation status**, **favorites**, **developer**, **publisher**, **series**, **platform**,
+**source/library** and **genre**. Choose **Ascending** or **Descending** in **Order**. For fields that can hold
+several names (developer, publisher, series, platform, genre) the first name in alphabetical order is used; games
+without one sort first in ascending order.
 
 **Then sort by another field** orders games that tie on the first field, for example play count and then name.
 Random and Custom cannot be the second sort.
 
 Grouping adds headers by last activity, date added, critic, user or community score, library, completion status,
-**release year**, **installation status** (Installed, then Not installed) and **favorites** (Favorites, then Other
-games). Games without a release date are grouped under *Unknown release year* at the end.
+**release year**, **installation status** (Installed, then Not installed), **favorites** (Favorites, then Other
+games), **platform**, **genre**, **developer**, **publisher**, **series** and **release decade** (1990s, 2000s, ...).
+Games without a release date are grouped under *Unknown release year* at the end; games without a platform, genre,
+developer, publisher, series or release date are grouped under *Other games* at the end. **Show group labels**
+(Look > Shelf name and group labels) hides the group headers while keeping the grouping order.
+
+## Clicks and empty shelves
+
+On the Games tab:
+
+- **Click on a game** and **Double-click** choose between *Select it in the library* (the earlier click), *Play (or
+  install)* (the earlier double-click) and *Nothing*. The play and info buttons on a cover always play and select the
+  game.
+- **When no game matches > Show**: *Show an empty cover* (as before), *Show a message* (your own text, for example
+  "Nothing installed right now"), or *Hide the shelf*. A hidden shelf still shows in Edit Mode, so you can find and
+  edit it, and comes back as soon as a game matches again.
 
 ## Rules
 
@@ -72,9 +89,66 @@ tag. **Clear filters** also resets every rule.
 - **Use its own cover width** gives a horizontal cover row its own cover width. Shelves without their own width use
   the widget's **Maximum cover width**.
 - **Card width** sizes the grid, compact list and wide card styles.
-- **Show the shelf name** hides or shows the shelf's label (vertical or horizontal, as set for the widget).
-- **Info and badges**, **Info text** and **Info background** are the shelf metadata options, now with the same size,
-  bold, italic and color bar and labelled sliders used by the other widget editors.
+- **Covers**:
+  - **Corner radius** for the cover row (10 by default, as before) and for the grid, list and wide styles (square by
+    default). 0 gives square corners.
+  - **Space around each game** (7 px by default, as before).
+  - **Border width** and **Border color** around the artwork.
+  - **Use its own cover shape**: width divided by height for this shelf's cover row and grid (for example 1 for
+    square box art), instead of the shape set for all shelves in the extension settings. Wide cards keep the shape of
+    the background artwork.
+  - **Fade games that are not installed**, with their opacity.
+  - **Show the play and info buttons on the hovered cover** (cover row).
+- **Shelf name and group labels**: show or hide the shelf name, **Show the number of games beside it** (for example
+  *Backlog (24)*), **Show group labels**, and **Customize the shelf name text** with size, bold, italic and color.
+  Whether the name sits above or beside the shelf is the widget's horizontal labels option.
+- **Info placement**:
+  - *Below artwork, title on the cover* (the default): the info is under the artwork, and the game title stays on its
+    dark strip at the bottom of the cover when titles on covers are on.
+  - *Below artwork with the title (nothing on the cover)*: the title moves into the info under the artwork.
+  - *Over artwork (card overlay)*: the info card sits on the artwork. Choose **up and down** (bottom, middle, top or the
+    whole artwork), **side to side** (full width, left, center, right), the **distance from the edges**, and **Only
+    while the game is hovered**.
+- **Info and badges**, **Info text** and **Info background** are the shelf metadata options with the size, bold,
+  italic and color bar and labelled sliders used by the other widget editors. Besides playtime, last played, source,
+  platform, favorite, installation status and achievement progress, the info can list **play count**, **date
+  added**, **release year**, **completion status**, **user**, **critic** and **community score**, **genres**,
+  **developers** and **publishers**. **Name each line** can be turned off to show "12 h" instead of
+  "Playtime: 12 h".
+- **Info order, layout and formats** (Look tab):
+  - **Order**: pick a line and move it up or down (the title always comes first; lines that are off are skipped).
+  - **Show the info**: one per line (as before), in a row with your own separator (for example ` · ` or ` | `), or as
+    chips (small pills with your own color and corner radius). Rows and chips wrap when there is no room; the
+    achievement progress stays below them. **Space between lines** sets the gap.
+  - **Dates** (last played, date added): short date (as before), long date, month and year, or relative ("3 days ago").
+    **Playtime**: hours (12.5 h, as before), hours and minutes, minutes, or automatic.
+  - **Most names per list**: genres, developers, publishers and platform names show at most this many, then "+N".
+  - **Texts**: your own favorite text and installed / not installed texts, and whether installation status shows
+    for both, only installed or only not-installed games.
+  - **Readability**: a shadow behind the info text, and a background that fades in over the artwork instead of one
+    flat color.
+  - **Reset order, layout and formats**.
+- **Achievement progress** (Look tab, its own section; it needs SuccessStory or Playnite Achievements data):
+  - **Style**: text and bar (the default), text only, bar only, a ring, a ring with the text, a segmented bar (the
+    block that is partly reached is drawn partly filled), dots, a thin line with a marker, one block per achievement
+    (grouped when a game has more than 120), a half-circle gauge, or five stars. The last six show the text too unless
+    **Hide the text** is on. Segments/dots count and gap are adjustable; ring size also sizes the gauge and stars.
+  - **Fill effect**: solid (the default), a gradient to a second color, stripes, glossy or glow; optional percentage
+    inside the bar (8 px or taller) and an outline around the track.
+  - **Animation**: none (the default), fill in or fade in when shown, a pulse when complete, or a shimmer, with its
+    length. Pulse and shimmer keep redrawing while shown (stopped when the game leaves the screen); all animations
+    follow the shelf's Windows animation preference.
+  - **Text**: your own text with `{unlocked}`, `{total}`, `{percent}` and `{remaining}`, ready-made formats
+    (*Achievements: 12/40 (30%)*, *12/40*, *30%*, *12/40 · 30%*, *28 left*, *12 of 40 unlocked*), a different text
+    when every achievement is unlocked (for example *Completed!*), text size, bold and an own text color.
+  - **Bar and ring**: the bar below, above or beside the text, its height, corner radius and width (0 = full width);
+    the ring's size and thickness and whether it shows the percentage (a check mark when complete).
+  - **Colors**: the theme's colors (as before) or your own progress and track colors, and another color when every
+    achievement is unlocked (used for the bar, ring, text and trophy).
+  - **Trophy and when to show**: the trophy, only when complete, its size; hide the progress at 0% or when complete.
+  - **Reset achievement progress** brings back the text line and the theme's 5 px bar.
+- **Use this look on every shelf** copies the Look tab, the click actions and the empty-shelf choice to the widget's
+  other shelves (not the names, rules or hover). **Reset look** puts them back to their defaults.
 
 ## Widget options
 
@@ -88,7 +162,10 @@ In the widget settings window, under the shelf list:
 
 ## Most Played
 
-Most Played settings are shared by every Most Played widget (gear > Widget tab). Each row is one timeframe:
+Most Played settings are shared by every Most Played widget (gear > Widget tab). The editor has three tabs:
+**Timeframes**, **Look** and **Hover**.
+
+On **Timeframes**, each row is one timeframe:
 
 - **Timeframe**: last 24 hours to last 5 years, all time, **this week**, **this month**, **this year**, or a
   **custom number of days**.
@@ -102,10 +179,30 @@ Most Played settings are shared by every Most Played widget (gear > Widget tab).
 Timeframes other than *All time* use GameActivity sessions. *All time* uses Playnite's recorded playtime or play
 count, and leaves out games with none.
 
+On **Look**:
+
+- **Headings**: show or hide the timeframe headings, the line under them, their alignment (left, center, right), and
+  **Customize the heading text** with size, bold, italic and color.
+- **On the covers**: **Playtime or sessions in the timeframe** (a badge such as *12.5 h* or *8 sessions*, following
+  the row's Rank by), **Rank** (#1, #2, ...), the play and info buttons, and titles on covers.
+- **Covers**: corner radius, space around each game, border width and color, and fading of games that are not
+  installed. The cover shape and maximum cover width stay in the extension settings (Covers and shelves).
+- **Clicks**: the same click and double-click actions as shelves.
+- **Reset look** restores the defaults of this page.
+
+On **Hover**, Most Played uses the same hover engine and Hover tab as shelves: every effect, the Custom effect,
+timing, other games, glow and shadow. The default is *Classic* growing from the center, which is the earlier 5% zoom.
+
 ## Performance notes
 
-- Changing how a shelf looks (style, widths, info, badges, hover, name) never queries the library again. Only
-  options that change which games are shown refresh the shelf.
+- Changing how a shelf looks (style, widths, covers, info, badges, hover, name, clicks, empty-shelf choice) never
+  queries the library again. Only options that change which games are shown refresh the shelf.
+- Opening a shelf editor no longer refreshes the shelf: its number boxes write their values back when they appear,
+  and a value that did not really change is now ignored.
+- Large shelves (80 games or more, for example **Show all matching games** on a big library) are filled 40 games at a
+  time with a progress bar (*Loading games... 120 of 2400*), so Playnite keeps responding. A query that takes longer
+  than 0.4 s shows *Finding games...*. Large cover rows and compact lists only build the covers that are on screen
+  and build the rest while you scroll; smaller shelves are unchanged.
 - *Skip games already shown in shelves above* collects the earlier shelves' games once per refresh, instead of
   checking every earlier shelf for every game.
 - Random shelves shuffle with their own random generator, so several random shelves refreshing at once can no

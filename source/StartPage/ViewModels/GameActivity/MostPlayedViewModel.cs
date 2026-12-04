@@ -31,6 +31,9 @@ namespace LandingPage.ViewModels.GameActivity
         internal LandingPageSettingsViewModel settings;
         public LandingPageSettingsViewModel Settings => settings;
 
+        // Step 25.2 second pass: look, clicks and hover shared by the Most Played widgets.
+        public MostPlayedLookSettings Look => settings?.Settings?.MostPlayedLook;
+
         public MostPlayedViewModel(IPlayniteAPI playniteApi, LandingPageSettingsViewModel settingsViewModel, GameActivityViewModel gameActivityViewModel)
         {
             GameActivityViewModel = gameActivityViewModel;
@@ -96,12 +99,14 @@ namespace LandingPage.ViewModels.GameActivity
         private async void SettingsViewModel_PropertyChangedAsync(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (closed || e.PropertyName != nameof(LandingPageSettingsViewModel.Settings)) return;
+            OnPropertyChanged(nameof(Look));
             BindSettings();
             await RefreshSafelyAsync();
         }
         private async void Settings_PropertyChangedAsync(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (closed) return;
+            if (e.PropertyName == nameof(LandingPageSettings.MostPlayedLook)) { OnPropertyChanged(nameof(Look)); return; }
             if (e.PropertyName == nameof(LandingPageSettings.MostPlayedOptions))
             {
                 BindSettings();
@@ -183,6 +188,7 @@ namespace LandingPage.ViewModels.GameActivity
                 else
                 {
                     if (!ReferenceEquals(existing.Game, next.Game)) existing.Game = next.Game;
+                    existing.Caption = next.Caption; existing.Rank = next.Rank;
                     var index = current.IndexOf(existing);
                     if (index != i) current.Move(index, i);
                 }
@@ -268,15 +274,18 @@ namespace LandingPage.ViewModels.GameActivity
             foreach (var options in Settings.Settings.MostPlayedOptions.ToArray())
             {
                 if (options == null || options.Timeframe == Timeframe.None) continue;
-                List<Game> ranked;
+                // Each game with the value it is ranked by (playtime in seconds or number of sessions in the timeframe).
+                List<KeyValuePair<Game, double>> ranked;
                 var start = options.StartDate(today);
+                var bySessions = options.RankBy == MostPlayedRank.Sessions;
                 if (!start.HasValue)
                 {
                     ranked = playniteAPI.Database.Games
                         .Where(g => !g.Hidden || showHidden)
                         .Where(g => !(g.TagIds?.Contains(tagId) ?? false))
-                        .Where(g => options.RankBy == MostPlayedRank.Sessions ? g.PlayCount > 0 : g.Playtime > 0)
-                        .OrderByDescending(g => options.RankBy == MostPlayedRank.Sessions ? (double)g.PlayCount : g.Playtime)
+                        .Where(g => bySessions ? g.PlayCount > 0 : g.Playtime > 0)
+                        .Select(g => new KeyValuePair<Game, double>(g, bySessions ? (double)g.PlayCount : g.Playtime))
+                        .OrderByDescending(pair => pair.Value)
                         .ToList();
                 }
                 else
@@ -289,25 +298,28 @@ namespace LandingPage.ViewModels.GameActivity
                             .Where(a => a.Game is Game && a.Items.Count > 0)
                             .Where(a => !a.Game.Hidden || showHidden)
                             .Where(a => !(a.Game.TagIds?.Contains(tagId) ?? false))
-                            .OrderByDescending(a => options.RankBy == MostPlayedRank.Sessions ? a.Items.Count : a.Items.Sum(i => (long)i.ElapsedSeconds))
-                            .Select(a => a.Game)
+                            .Select(a => new KeyValuePair<Game, double>(a.Game, bySessions ? a.Items.Count : a.Items.Sum(i => (double)i.ElapsedSeconds)))
+                            .OrderByDescending(pair => pair.Value)
                             .ToList();
                     }
                     finally { GameActivityViewModel.ActivityLock.ExitReadLock(); }
                 }
 
                 var picked = ranked.Skip(Math.Max(0, options.SkippedGames))
-                    .Where(g => !skipShown || !shown.Contains(g.Id))
+                    .Where(pair => !skipShown || !shown.Contains(pair.Key.Id))
                     .Take(Math.Max(1, options.GameCount))
                     .ToList();
                 if (picked.Count == 0) continue;
                 var label = options.DisplayLabel;
                 var group = groups.LastOrDefault();
                 if (group?.Label != label) { group = new GameGroup { Label = label }; groups.Add(group); }
-                foreach (var game in picked)
+                var position = 0;
+                foreach (var pair in picked)
                 {
+                    var game = pair.Key;
+                    ++position;
                     if (group.Games.Any(model => model.Game.Id == game.Id)) continue;
-                    group.Games.Add(new GameModel(game));
+                    group.Games.Add(new GameModel(game) { Caption = MostPlayedLookSettings.FormatStat(options.RankBy, pair.Value), Rank = position });
                     shown.Add(game.Id);
                 }
             }

@@ -32,6 +32,7 @@ namespace LandingPage.Views.Settings
             observedShelf = (DataContext as ShelveViewModel)?.ShelveProperties;
             if (observedShelf != null) observedShelf.PropertyChanged += ShelfChanged;
             UpdateAnimationsNotice();
+            RefreshInfoOrder();
         }
 
         private void StopObservingShelf()
@@ -43,6 +44,7 @@ namespace LandingPage.Views.Settings
         private void ShelfChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(Models.ShelveProperties.HoverRespectWindowsAnimations)) UpdateAnimationsNotice();
+            if (e.PropertyName == nameof(Models.ShelveProperties.InfoOrder)) RefreshInfoOrder();
         }
 
         public void UpdateAnimationsNotice()
@@ -59,14 +61,31 @@ namespace LandingPage.Views.Settings
 
         public string CurrentPage { get; private set; } = "GamesPage";
 
+        // Step 25.2 second pass: only the Hover tab, without the shelf actions and tabs (used by the Most Played editor,
+        // whose hover options live in a ShelveProperties). Set before the editor is shown.
+        private bool hoverOnly;
+        public bool HoverOnly
+        {
+            get => hoverOnly;
+            set
+            {
+                hoverOnly = value;
+                var hidden = value ? Visibility.Collapsed : Visibility.Visible;
+                ShelfActions.Visibility = PageTabs.Visibility = HoverToAllShelvesButton.Visibility = HoverDetailsBox.Visibility = hidden;
+                if (value) ShowPage("HoverPage");
+            }
+        }
+
         public void ShowPage(string page)
         {
+            if (HoverOnly) page = "HoverPage";
             if (!(FindName(page) is FrameworkElement target)) page = "GamesPage";
             foreach (var name in new[] { "GamesPage", "FiltersPage", "RulesPage", "LookPage", "HoverPage" })
                 if (FindName(name) is FrameworkElement element) element.Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
             foreach (var child in PageButtons.Children)
                 if (child is RadioButton button && button.Tag as string == page && button.IsChecked != true) button.IsChecked = true;
-            CurrentPage = lastPage = page;
+            CurrentPage = page;
+            if (!HoverOnly) lastPage = page;
         }
 
         private void Page_Checked(object sender, RoutedEventArgs e)
@@ -95,6 +114,69 @@ namespace LandingPage.Views.Settings
                 Models.ShelveProperties.CopyHover(model.ShelveProperties, other.ShelveProperties); ++copied;
             }
             if (sender is Button button) button.ToolTip = copied == 1 ? "Copied to 1 other shelf." : $"Copied to {copied} other shelves.";
+        }
+
+        // Step 25.2 second pass: copies the Look tab (and clicks and the empty-shelf choice) to the widget's other shelves.
+        private void LookToAllShelves_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(DataContext is ShelveViewModel model) || model.ParentViewModel == null) return;
+            var copied = 0;
+            foreach (var other in model.ParentViewModel.ShelveViewModels.ToList())
+            {
+                if (ReferenceEquals(other, model) || other?.ShelveProperties == null) continue;
+                Models.ShelveProperties.CopyLook(model.ShelveProperties, other.ShelveProperties); ++copied;
+            }
+            if (sender is Button button) button.ToolTip = copied == 1 ? "Copied to 1 other shelf." : $"Copied to {copied} other shelves.";
+        }
+
+        private void ResetLook_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ShelveViewModel model) Models.ShelveProperties.CopyLook(new Models.ShelveProperties(), model.ShelveProperties);
+        }
+
+        // Step 25.2 follow-up: achievement progress text presets and reset.
+        private void AchievementPreset_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ShelveViewModel model && (sender as FrameworkElement)?.Tag is string template) model.ShelveProperties.AchievementTextTemplate = template;
+        }
+
+        private void ResetAchievement_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ShelveViewModel model) model.ShelveProperties.ResetAchievementLook();
+        }
+
+        // Step 25.2 follow-up: info line order list with move buttons, and reset of the info layout.
+        private static readonly System.Collections.Generic.Dictionary<string, string> infoNames = new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["Playtime"] = "Playtime", ["LastPlayed"] = "Last played", ["PlayCount"] = "Play count", ["DateAdded"] = "Date added", ["ReleaseYear"] = "Release year",
+            ["CompletionStatus"] = "Completion status", ["UserScore"] = "User score", ["CriticScore"] = "Critic score", ["CommunityScore"] = "Community score",
+            ["Genres"] = "Genres", ["Developers"] = "Developers", ["Publishers"] = "Publishers", ["Source"] = "Source/library", ["Platforms"] = "Platforms",
+            ["Favorite"] = "Favorite", ["Installation"] = "Installation status", ["Achievements"] = "Achievement progress"
+        };
+
+        internal sealed class InfoEntry { public string Key { get; set; } public string Name { get; set; } public override string ToString() => Name; }
+
+        public void RefreshInfoOrder()
+        {
+            var shelf = (DataContext as ShelveViewModel)?.ShelveProperties;
+            var selected = (InfoOrderList.SelectedItem as InfoEntry)?.Key;
+            var entries = shelf == null ? null : Models.ShelveProperties.NormalizeInfoOrder(shelf.InfoOrder)
+                .Select(key => new InfoEntry { Key = key, Name = infoNames.TryGetValue(key, out var name) ? name : key }).ToList();
+            InfoOrderList.ItemsSource = entries;
+            if (selected != null && entries != null) InfoOrderList.SelectedItem = entries.FirstOrDefault(entry => entry.Key == selected);
+        }
+
+        private void MoveInfo(int delta)
+        {
+            if (DataContext is ShelveViewModel model && InfoOrderList.SelectedItem is InfoEntry entry) model.ShelveProperties.MoveInfoItem(entry.Key, delta);
+        }
+
+        private void InfoUp_Click(object sender, RoutedEventArgs e) => MoveInfo(-1);
+        private void InfoDown_Click(object sender, RoutedEventArgs e) => MoveInfo(1);
+
+        private void ResetInfoLayout_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ShelveViewModel model) model.ShelveProperties.ResetInfoLayout();
         }
 
         private void Filter_PreviewKeyDown(object sender, KeyEventArgs e)

@@ -299,6 +299,70 @@ $body = @'
     foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played editor' }
     'PASS: tabbed shelf editor pages fit and switch, own cover width, sorting and groupings, widget shelf placement/spacing, Most Played add/remove rows.'
 
+    # Step 25.2 second pass: clicks, empty shelf, cover look, copy/reset look, hover-only editor and the Most Played pages.
+    $lookProps = [LandingPage.Models.ShelveProperties]::new(); $lookProps.Name = 'Look'; $lookOther = [LandingPage.Models.ShelveProperties]::new(); $lookOther.Name = 'Other'
+    $lookList = [Collections.ObjectModel.ObservableCollection[LandingPage.ViewModels.ShelveViewModel]]::new()
+    $lookModel = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@($lookProps,[LandingPage.Settings.ShelvesSettings]::new(),$api,$lookList,$null))
+    $lookEditor = [LandingPage.Views.Settings.ShelfEditorView]::new(); $lookEditor.DataContext = $lookModel; $lookHost = Host-Editor $lookEditor 400
+    $lookEditor.ShowPage('GamesPage'); Flush-Layout
+    # No library is loaded here, so a query would fail: writing back unchanged values (as opening the editor does) must not query.
+    $lookProps.NumberOfGames = $lookProps.NumberOfGames; $lookProps.MinimumPlaytimeHours = $lookProps.MinimumPlaytimeHours; Flush-Layout
+    $lookEditor.FindName('ClickActionBox').SelectedItem = [LandingPage.Models.GameClickAction]::Play; $lookEditor.FindName('DoubleClickActionBox').SelectedItem = [LandingPage.Models.GameClickAction]::Nothing
+    if ($lookProps.ClickAction -ne [LandingPage.Models.GameClickAction]::Play -or $lookProps.DoubleClickAction -ne [LandingPage.Models.GameClickAction]::Nothing) { throw 'Click actions do not edit the shelf' }
+    $messageField = [Windows.Media.VisualTreeHelper]::GetParent($lookEditor.FindName('EmptyShelfMessageBox'))
+    while ($messageField -and !($messageField -is [LandingPage.Controls.SettingsField])) { $messageField = [Windows.Media.VisualTreeHelper]::GetParent($messageField) }
+    if ($messageField.IsEnabled) { throw 'Empty-shelf message is editable while the shelf shows an empty cover' }
+    $lookEditor.FindName('EmptyShelfBox').SelectedItem = [LandingPage.Models.EmptyShelfBehavior]::Message; Flush-Layout
+    if ($lookProps.EmptyShelfBehavior -ne [LandingPage.Models.EmptyShelfBehavior]::Message -or !$messageField.IsEnabled) { throw 'Empty-shelf choice does not enable the message' }
+    $lookEditor.ShowPage('LookPage'); Expand-All $lookEditor
+    $lookEditor.FindName('GameSpacingSlider').Slider.Value = 14; $lookEditor.FindName('CardCornerSlider').Slider.Value = 8
+    $lookEditor.FindName('OwnAspectRatioBox').IsChecked = $true; $lookEditor.FindName('AspectRatioSlider').Slider.Value = 1; Flush-Layout
+    if ($lookProps.GameSpacing -ne 14 -or $lookProps.CardCornerRadius -ne 8 -or !$lookProps.UseCustomAspectRatio -or $lookProps.CoverAspectRatio -ne 1) { throw 'Cover look sliders do not edit the shelf' }
+    $lookEditor.FindName('ShowGameCountBox').IsChecked = $true; $lookEditor.FindName('InfoLabelsBox').IsChecked = $false
+    if (!$lookProps.ShowGameCount -or $lookProps.ShowInfoLabels -or $lookModel.ShelfTitle -notmatch '^Look( \(0\))?$') { throw ('Game count and info label boxes, or the shelf title: ' + $lookModel.ShelfTitle) }
+    $lookEditor.FindName('LookToAllShelvesButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    $lookEditor.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
+    if ($lookProps.GameSpacing -ne 7 -or $lookProps.UseCustomAspectRatio -or $lookProps.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary -or $lookProps.Name -ne 'Look') { throw 'Reset look did not restore the look only' }
+    foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost 'Shelf editor Look page with the new sections' }
+    [void]$view.Content.Children.Remove($lookHost)
+    $hoverOnly = [LandingPage.Views.Settings.ShelfEditorView]::new(); $hoverOnly.HoverOnly = $true; $hoverOnly.DataContext = $lookModel; $hoverOnlyHost = Host-Editor $hoverOnly 400
+    if ($hoverOnly.CurrentPage -ne 'HoverPage' -or $hoverOnly.FindName('ShelfActions').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('PageTabs').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('HoverToAllShelvesButton').Visibility -ne 'Collapsed') { throw 'Hover-only editor shows shelf actions or tabs' }
+    [void]$view.Content.Children.Remove($hoverOnlyHost)
+    $afterHoverOnly = [LandingPage.Views.Settings.ShelfEditorView]::new(); $afterHoverOnly.DataContext = $lookModel; $afterHost = Host-Editor $afterHoverOnly 400
+    if ($afterHoverOnly.CurrentPage -ne 'LookPage') { throw 'The hover-only editor changed the page shelf editors reopen on' }
+    [void]$view.Content.Children.Remove($afterHost)
+    $mpLook = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($settingsModel.Settings); $mpLookBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook)
+    if ($mostPlayedEditor.CurrentPage -ne 'TimeframesPage' -or $mostPlayedEditor.FindName('LookPage').Visibility -ne 'Collapsed') { throw 'Most Played editor does not open on its timeframes' }
+    $mostPlayedEditor.FindName('LookTab').IsChecked = $true; Expand-All $mostPlayedEditor
+    if ($mostPlayedEditor.FindName('LookPage').Visibility -ne 'Visible' -or $mostPlayedEditor.FindName('TimeframesPage').Visibility -ne 'Collapsed') { throw 'Most Played Look tab does not switch pages' }
+    if ([Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook) -ne $mpLookBefore) { throw 'Opening the Most Played Look page changed the settings' }
+    foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played Look page' }
+    $mostPlayedEditor.FindName('ShowRankBox').IsChecked = $true; $mostPlayedEditor.FindName('MostPlayedSpacingSlider').Slider.Value = 12; $mostPlayedEditor.FindName('HeadingAlignmentBox').SelectedIndex = 2; Flush-Layout
+    if (!$mpLook.ShowRank -or $mpLook.GameSpacing -ne 12 -or $mpLook.HeadingAlignment -ne [Windows.HorizontalAlignment]::Right) { throw 'Most Played look controls do not edit the settings' }
+    $mostPlayedEditor.FindName('ResetMostPlayedLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    if ($mpLook.ShowRank -or $mpLook.GameSpacing -ne 7) { throw 'Most Played Reset look' }
+    $mostPlayedEditor.FindName('HoverTab').IsChecked = $true; Flush-Layout
+    $mpHoverEditor = $mostPlayedEditor.FindName('HoverEditorHost').Content
+    if (!($mpHoverEditor -is [LandingPage.Views.Settings.ShelfEditorView]) -or !$mpHoverEditor.HoverOnly -or !([object]::ReferenceEquals($mpHoverEditor.DataContext.ShelveProperties, $mpLook.Hover))) { throw 'Most Played Hover page does not edit the Most Played hover' }
+    foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played Hover page' }
+    $mpHoverEditor.FindName('HoverEffectBox').SelectedValue = [LandingPage.Models.ShelfHoverEffect]::Lift
+    if ($mpLook.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift) { throw 'Most Played hover effect not saved' }
+    $mpLook.Hover.ResetHoverAppearance(); $mostPlayedEditor.FindName('TimeframesTab').IsChecked = $true; Flush-Layout
+    if ($null -ne $mostPlayedEditor.FindName('HoverEditorHost').Content) { throw 'Most Played hover editor stays open on another page' }
+    'PASS: shelf clicks, empty-shelf message, cover look, copy and reset look, hover-only editor, Most Played Timeframes/Look/Hover pages.'
+    # Info order list: 17 lines, moving the selected one updates the shelf and keeps it selected.
+    $orderProps = [LandingPage.Models.ShelveProperties]::new()
+    $orderModel = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@($orderProps,[LandingPage.Settings.ShelvesSettings]::new(),$api,$null,[Collections.ObjectModel.ObservableCollection[LandingPage.Models.GameModel]]::new()))
+    $orderEditor = [LandingPage.Views.Settings.ShelfEditorView]::new(); $orderEditor.DataContext = $orderModel; $orderHost = Host-Editor $orderEditor 400
+    $orderEditor.ShowPage('LookPage'); Expand-All $orderEditor
+    $orderList = $orderEditor.FindName('InfoOrderList')
+    if (@($orderList.Items).Count -ne 17 -or "$($orderList.Items[0])" -ne 'Playtime') { throw 'Info order list does not show the lines in order' }
+    $orderList.SelectedIndex = 14; $orderEditor.FindName('InfoUpButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
+    if ([LandingPage.Models.ShelveProperties]::NormalizeInfoOrder($orderProps.InfoOrder)[13] -ne 'Favorite' -or "$($orderList.SelectedItem)" -ne 'Favorite' -or "$($orderList.Items[13])" -ne 'Favorite') { throw 'Moving an info line up' }
+    foreach($width in @(280,520)) { $orderHost.Width = $width; Flush-Layout; Assert-Fits $orderHost 'Shelf editor info order and formats' }
+    [void]$view.Content.Children.Remove($orderHost)
+    'PASS: info order list shows every line and moves the selected one.'
+
     # Editors fit narrow and wide settings panels and do not modify settings when shown.
     foreach($pair in @(@($textHost,'Text editor'),@($imageHost,'Image editor'),@($clockHost,'Clock editor'),@($dividerHost,'Divider editor'),@($shortcutHost,'Shortcut editor'),@($toolbarHost,'Toolbar editor'),@($statsHost,'Library statistics editor'),@($chartsHost,'Library charts editor'),@($featuredHost,'Featured game editor'),@($detailHost,'Game detail editor'),@($achievementHost,'Achievement editor'),@($mostPlayedHost,'Most played editor'),@($shelvesHost,'Shelves editor'),@($panelHost,'Panel appearance'),@($mediaHost,'Transition media editor'),@($transitionHost,'Transition editor'))) {
         foreach($width in @(260,520)) { $pair[0].Width = $width; Flush-Layout; Assert-Fits $pair[0] $pair[1] }

@@ -51,7 +51,7 @@ namespace LandingPage.Models
         {
             "Padding", "FixGridSize", "FixedGridHeight", "LayoutSettings", "CoverAspectRatio", "MaxCoverWidth", "HideScrollbarInShelves",
             "DownScaleCovers", "EnableNotifications", "EnableGlobalProgressBar", "EnableGlobalBackground", "GlobalBackgroundOpacity", "GlobalDashboardBackground",
-            "MostPlayedOptions", "SkipGamesInPreviousMostPlayed", "MaxNumberRecentAchievements", "MaxNumberRecentAchievementsPerGame",
+            "MostPlayedOptions", "MostPlayedLook", "SkipGamesInPreviousMostPlayed", "MaxNumberRecentAchievements", "MaxNumberRecentAchievementsPerGame",
             "SelectedAchievementsProvider", "ShowDetails", "ShowTitleOnCover", "NumberOfGames", "HorizontalShelveLabels",
             "SkipGamesInPreviousShelves", "IgnoreTagId", "IgnoreMostPlayedTagId", "UseSharedToolbar", "SharedToolbarId",
             "PageNavigationWrapAround", "AutoRotatePages", "AutoRotateSeconds", "AutoRotatePauseOnHover"

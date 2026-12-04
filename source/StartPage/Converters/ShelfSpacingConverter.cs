@@ -16,4 +16,12 @@ namespace LandingPage.Converters
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
+
+    // Step 25.2 second pass: the line under a Most Played heading (shown unless turned off).
+    public class MostPlayedLineConverter : IValueConverter
+    {
+        public static readonly MostPlayedLineConverter Instance = new MostPlayedLineConverter();
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is bool show && !show ? new Thickness(0) : new Thickness(0, 0, 0, 1);
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    }
 }

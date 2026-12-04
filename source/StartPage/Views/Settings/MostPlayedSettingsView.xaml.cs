@@ -23,6 +23,50 @@ namespace LandingPage.Views.Settings
         public MostPlayedSettingsView()
         {
             InitializeComponent();
+            Unloaded += (sender, args) => CloseHoverEditor();
+            DataContextChanged += (sender, args) => { if (CurrentPage == "HoverPage") OpenHoverEditor(); else CloseHoverEditor(); };
+        }
+
+        // Step 25.2 second pass: Timeframes, Look and Hover pages.
+        public string CurrentPage { get; private set; } = "TimeframesPage";
+
+        public void ShowPage(string page)
+        {
+            foreach (var name in new[] { "TimeframesPage", "LookPage", "HoverPage" })
+                if (FindName(name) is FrameworkElement element) element.Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var child in PageButtons.Children)
+                if (child is RadioButton button && button.Tag as string == page && button.IsChecked != true) button.IsChecked = true;
+            CurrentPage = page;
+            if (page == "HoverPage") OpenHoverEditor(); else CloseHoverEditor();
+        }
+
+        private void Page_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is RadioButton button && button.Tag is string page && page != CurrentPage && PageButtons != null) ShowPage(page);
+        }
+
+        private LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPageSettingsViewModel)?.Settings?.MostPlayedLook;
+
+        private void ResetLook_Click(object sender, RoutedEventArgs e) => Look?.ResetLook();
+
+        // The shelf editor's Hover page edits the Most Played hover options through a light shelf model without games.
+        private LandingPage.ViewModels.ShelveViewModel hoverModel;
+
+        private void OpenHoverEditor()
+        {
+            var look = Look;
+            if (look == null) { CloseHoverEditor(); return; }
+            if (hoverModel != null && ReferenceEquals(hoverModel.ShelveProperties, look.Hover)) return;
+            CloseHoverEditor();
+            hoverModel = new LandingPage.ViewModels.ShelveViewModel(look.Hover, null, LandingPageExtension.Instance?.PlayniteApi, null, new System.Collections.ObjectModel.ObservableCollection<LandingPage.Models.GameModel>());
+            HoverEditorHost.Content = new ShelfEditorView { HoverOnly = true, DataContext = hoverModel };
+        }
+
+        private void CloseHoverEditor()
+        {
+            HoverEditorHost.Content = null;
+            hoverModel?.OnViewClosed();
+            hoverModel = null;
         }
 
         // Step 25.2: explicit add/remove/move for timeframe rows.

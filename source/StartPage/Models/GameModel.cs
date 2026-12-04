@@ -63,6 +63,13 @@ namespace LandingPage.Models
                     OnPropertyChanged(nameof(LogoUri));
                     OnPropertyChanged(nameof(SortingName));
                     OnPropertyChanged(nameof(TrailerUri));
+                    OnPropertyChanged(nameof(PlatformName));
+                    OnPropertyChanged(nameof(GenreName));
+                    OnPropertyChanged(nameof(DeveloperName));
+                    OnPropertyChanged(nameof(PublisherName));
+                    OnPropertyChanged(nameof(SeriesName));
+                    OnPropertyChanged(nameof(SourceName));
+                    OnPropertyChanged(nameof(ReleaseDecade));
                 }
             }
         }
@@ -108,6 +115,34 @@ namespace LandingPage.Models
 
         public string SortingName => string.IsNullOrEmpty(Game?.SortingName) ? Game?.Name : Game?.SortingName;
         public GameSource Source => Game?.Source ?? DefaultGameSource;
+
+        // Step 25.2 second pass: first name of each list, used to sort and group shelves.
+        public static string FirstName<T>(IEnumerable<T> items) where T : DatabaseObject
+            => items?.Where(item => item != null && !string.IsNullOrWhiteSpace(item.Name)).Select(item => item.Name).OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase).FirstOrDefault();
+        public string PlatformName => FirstName(Game?.Platforms);
+        public string GenreName => FirstName(Game?.Genres);
+        public string DeveloperName => FirstName(Game?.Developers);
+        public string PublisherName => FirstName(Game?.Publishers);
+        public string SeriesName => FirstName(Game?.Series);
+        public string SourceName => Game?.Source?.Name;
+        public string ReleaseDecade => Game?.ReleaseDate is ReleaseDate date ? (date.Year / 10 * 10) + "s" : null;
+
+        // Optional line under the cover (Most Played: playtime or sessions in the timeframe) and position in its list.
+        private string caption;
+        public string Caption { get => caption; set => SetValue(ref caption, value); }
+        private int rank;
+        public int Rank { get => rank; set => SetValue(ref rank, value); }
+
+        // Runs a shelf or Most Played click action; false when the action is Nothing (the click is left alone).
+        public bool Execute(GameClickAction action)
+        {
+            switch (action)
+            {
+                case GameClickAction.Play: StartCommand?.Execute(null); return true;
+                case GameClickAction.OpenInLibrary: OpenCommand?.Execute(null); return true;
+                default: return false;
+            }
+        }
 
         public ICommand OpenCommand { get; private set; }
 
