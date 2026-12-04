@@ -27,7 +27,7 @@ All built-in widgets share PluginId `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5`.
 
 | ViewId | View | Settings / model | Editor (`Views/Settings/`) | Tests | Doc |
 | --- | --- | --- | --- | --- | --- |
-| `GameShelves` | `Views/ShelvesView`, `ShelveView`, `ShelfGameInfo.cs`, `Controls/ShelfHover.cs` | `Settings/ShelvesSettings.cs`, `Models/ShelveProperties.cs`, `Models/AdvancedShelfRules.cs`; VMs `ShelvesViewModel`, `ShelveViewModel` | `ShelfEditorView` (tabbed per-shelf editor, DataContext `ShelveViewModel`; hosted by the shelf popup in `ShelveView.xaml` and by `ShelvesSettingsView` via the live `ShelvesViewModel`), `ShelvesSettingsView`, `Views/AdvancedShelfRulesView` | AdvancedShelfRules, ShelfPatterns, ShelfHover, SettingsLayout, FloatingPanels | SHELVES, SHELF-PATTERNS, SHELF-HOVER-EFFECTS |
+| `GameShelves` | `Views/ShelvesView`, `ShelveView`, `ShelfGameInfo.cs`, `Controls/ShelfHover.cs` | `Settings/ShelvesSettings.cs`, `Models/ShelveProperties.cs`, `Models/AdvancedShelfRules.cs`; VMs `ShelvesViewModel`, `ShelveViewModel` | `ShelfEditorView` (tabbed per-shelf editor, DataContext `ShelveViewModel`; hosted by the shelf popup in `ShelveView.xaml` and by `ShelvesSettingsView` via the live `ShelvesViewModel`; `HoverOnly` shows just the Hover tab), `ShelvesSettingsView`, `Views/AdvancedShelfRulesView` | AdvancedShelfRules, ShelfPatterns, ShelfHover, SettingsLayout, FloatingPanels, ShelfLook (renders the real ShelveView/MostPlayedView) | SHELVES, SHELF-PATTERNS, SHELF-HOVER-EFFECTS |
 | `ToolbarWidget` | `Views/ToolbarWidgetView.cs` (renders `EffectiveSettings()`: own or shared), `Controls/NativeToolbarCatalog.cs`; window size item `window.size` -> `Utils/WindowSizer.cs`, `Views/WindowSizeDialog`, `Settings/WindowSizePreset.cs` | `Settings/ToolbarWidgetSettings.cs` (`Defaults()` = 7 items, `KeepOwnToolbar`); shared source `Models/SharedToolbar.cs` + `LandingPageSettings.UseSharedToolbar/SharedToolbarId` | `Controls/SharedToolbarEditor` hosting `ToolbarSettingsView` | DashboardPages, ToolbarSizeAndSharing | DASHBOARD-PAGES |
 | `TextWidget` | `Views/TextWidgetView` | `Settings/TextWidgetSettings.cs` | `TextWidgetSettingsView` | SettingsSerialization, DashboardProfiles | - |
 | `ImageWidget` | `Views/ImageWidgetView` (still `Image` + `Controls/BackgroundMediaArtwork` for GIF/video) | `Settings/ImageWidgetSettings.cs` (`ApplyTo` media options) | `ImageWidgetSettingsView` | ImageWidgetMedia, DashboardProfiles, DashboardPages | ANIMATED-BACKGROUNDS |
@@ -38,7 +38,7 @@ All built-in widgets share PluginId `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5`.
 | `LibraryStatistics`, `LibraryChart` | `Views/LibraryStatisticsView.cs` (`chartOnly` ctor flag), `Controls/LibraryChartPlot.cs` | `Settings/LibraryStatisticsSettings.cs`, `Models/LibraryStatistics.cs`, `Models/PeriodPlaytime.cs` | `LibraryStatisticsSettingsView` | LibraryStatistics, LibraryChartPlot, PeriodPlaytime, DashboardPages | LIBRARY-STATISTICS |
 | `FeaturedGame` | `Views/FeaturedGameView.cs`, `Controls/FeaturedSectionFrame.cs` | `Settings/FeaturedGameSettings.cs`, `Models/FeaturedGameSelection.cs`, `Models/FeaturedDescription.cs` | `FeaturedGameSettingsView` | FeaturedGame, LibraryDescription | FEATURED-GAME |
 | `GameDetail{Artwork,Title,Description,Activity,Details,Library,Scores,Links,Actions}` | `FeaturedGameView(detail)` | `Models/GameDetailWidgets.cs` (`Definitions`, `Find`, `CreateSettings`) -> `FeaturedGameSettings` | `GameDetailSettingsView` | GameDetailWidgets | GAME-DETAIL-WIDGETS |
-| `MostPlayed` | `Views/MostPlayedView` | `ViewModels/GameActivity/MostPlayedViewModel.cs`, `Models/GameActivity/MostPlayedOptions.cs` (global, on `LandingPageSettings`) | `MostPlayedSettingsView` (row add/remove/move in code-behind) | AdvancedShelfRules (options), SettingsLayout | SHELVES |
+| `MostPlayed` | `Views/MostPlayedView` (hover = `ShelfHover` with `MostPlayedLook.Hover`) | `ViewModels/GameActivity/MostPlayedViewModel.cs` (`Look`), `Models/GameActivity/MostPlayedOptions.cs` (`MostPlayedOptions` rows + `MostPlayedLookSettings`; both global on `LandingPageSettings`, in profile `sharedNames`) | `MostPlayedSettingsView` (Timeframes/Look/Hover tabs; rows add/remove/move in code-behind; Hover hosts `ShelfEditorView { HoverOnly = true }` over a game-less `ShelveViewModel`) | AdvancedShelfRules (options, look), SettingsLayout, ShelfLook | SHELVES |
 | `WeeklyActivity` | `Views/GameActivityView` | `ViewModels/GameActivity/GameActivityViewModel.cs` | - | - | - |
 
 `MostPlayed` / `WeeklyActivity` return `null` unless the GameActivity extension data folder
@@ -65,7 +65,12 @@ created on first view in `ShelvesViewModel` ctor (new shelves via `AddShelfAsync
 `LandingPageExtension` (~l.704), captured by `DashboardProfile` as `Snapshot.Shelves`, and removed in
 `OnViewRemoved`. Any new shelf-level feature must survive profile capture/apply and page deletion.
 A look-only shelf property must be added to `ShelveProperties.displayOnlyProperties` (or start with `Hover`), otherwise
-changing it re-queries the library. Append new `SortingField`/`GroupingField`/`Timeframe` values at the end (saved as numbers).
+changing it re-queries the library; that list is also what **Use this look on every shelf** / **Reset look** copy (`CopyLook`).
+Playnite's `ObservableObject` fires on unchanged writes, so `ShelveViewModel.SelectionValueChanged` skips re-queries for
+unchanged simple values (call `RememberSelectionValues` after changing selection properties while unsubscribed).
+Selections of `LargeShelfThreshold` (80)+ games fill in batches (`ApplyInStepsAsync`, `IsLoadingGames`/`LoadingProgress`, the
+`ShelfLoadingPanel` in `ShelveView.xaml`) and set `IsLargeShelf`, which makes `ShelveView.ApplyVirtualization` use a
+virtualizing panel; tests must pump the dispatcher until `IsLoadingGames` is false. Append new `SortingField`/`GroupingField`/`Timeframe` values at the end (saved as numbers).
 
 ## Checklist: add a setting to an existing widget
 
