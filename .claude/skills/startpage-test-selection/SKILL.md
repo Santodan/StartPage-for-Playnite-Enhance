@@ -1,0 +1,117 @@
+---
+name: startpage-test-selection
+description: Which StartPage-for-Playnite-Enhance tests to run after a code change, instead of the whole 5-12 minute suite - a source-area to test checklist, when the slow Test-DashboardPages is really needed, and a script that picks (and runs) the tests for the changed files. Use after every code change, before running tests, and when adding a test or a new source file.
+---
+
+# Test selection
+
+Repo root: `E:/Programs/Playnite/CustomExtension/StartPage-for-Playnite`. Tests: `tests/Test-*.ps1` (41 scripts), run
+with Windows PowerShell 5.1 through `startpage-recipes` (`run-tests.ps1`).
+
+## Why the suite is slow
+
+| Test | Typical time |
+| --- | --- |
+| **DashboardPages** | **4-12 min** (pumps the dispatcher ~125 times; alone it is ~60-85% of the suite) |
+| ShelfLook, StartupIntro, SettingsLayout | 27-40 s each |
+| LayoutEditing, MediaEndRepeat | 17-18 s |
+| SettingsWindow, StartupAnimation, DividerWidget, BackgroundMedia, ImageWidgetMedia, LaunchIntroOrder | 6-8 s |
+| the other 29 | under 5 s each (most about 1 s) |
+
+Skipping DashboardPages is the biggest saving. A typical selection without it finishes in 10-60 s.
+
+## Script (do this, not a manual pick)
+
+```powershell
+# what to run for the uncommitted changes (tracked edits + new files); -Explain shows the rule per file
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-test-selection/scripts/select-tests.ps1 -Explain
+# inner loop while iterating: build + selected tests without DashboardPages
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-test-selection/scripts/select-tests.ps1 -Run -Quick
+# before reporting done: the same selection including DashboardPages when the map selects it
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-test-selection/scripts/select-tests.ps1 -Run
+# other inputs: -Base HEAD~3 (commits + uncommitted) or -Files source/StartPage/Views/ClockView.xaml,tests/Test-X.ps1
+```
+
+It prints `Tests (N): A,B,C`, `No tests needed`, `build only` or `FULL SUITE`. A plugin `.cs`/`.xaml` file that no rule
+matches selects the full suite and is printed as **Unmapped**: add a rule (see Maintenance).
+
+## Levels
+
+1. **No tests:** only `*.md`, `docs/`, `.claude/`/`.agents/` skills, `AddonManifest/`, `InstallerManifest/`,
+   `extension.yaml`, `AssemblyInfo.cs`.
+2. **Build only:** `StartPage.csproj`/`.sln`, the legacy original layout (`Views/LandingPageView`, `LandingPageViewModel`,
+   `GameCover`, `LoadingView`, grid presets, `GroupListBox`, `Models/Objects`).
+3. **Inner loop:** `select-tests.ps1 -Run -Quick` after each edit.
+4. **Before reporting done:** `select-tests.ps1 -Run` (adds DashboardPages only when the changed area needs it).
+5. **Full suite** (`run-tests.ps1 -Build`): before a release or a commit series you will push, and automatically for
+   `LandingPageSettings.cs`, `Markup/LandingPageSettings`, `ObservableObjectExt`, `Models/ObservableObject`,
+   `BusyObservableObject`, the SDK projects, `extern/`, or any unmapped file.
+
+## Checklist: changed area -> tests
+
+D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds the exact regexes; this is the readable copy.
+
+| Changed area | Tests | D? |
+| --- | --- | --- |
+| Model `ViewProperties` / `PanelAppearance` | PanelAppearance, SettingsSerialization, DashboardProfiles, ConfigStartup, LayoutEditing, FeaturedGame, GameDetailWidgets, AchievementWidgets | no |
+| `PanelAppearanceFrame`, `PanelAppearanceView` | PanelAppearance, SettingsLayout | yes |
+| `SectionAppearanceBorder`, `FeaturedSectionFrame`, `SectionAppearanceSettingsView` | FeaturedGame, GameDetailWidgets, PanelAppearance, SettingsLayout | yes |
+| `WidgetPalette` | PanelAppearance, SettingsLayout | yes |
+| Editor kit: `SettingsLayout`, `PopupColorPicker`, `ColorPicker`, `TextSettingsSelector` | SettingsLayout, ColorPickerLayout | yes |
+| `GridNodeView`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
+| `Models/Layout/AdjacentPanelMerge` | AdjacentPanelMerge, LayoutEditing | no |
+| Pages/profiles models: `DashboardPage(s)`, `DashboardProfile(s)`, `GridNode` | DashboardProfiles, SettingsSerialization, ConfigStartup, StarterProfiles, LayoutEditing, OriginalSettingsImport | yes |
+| Starter templates, `DashboardTemplatePreview` | StarterProfiles | yes |
+| `StartPageViewModel`, `DashboardPagesViewModel`, `DashboardProfilesViewModel` | LayoutEditing, DashboardProfiles, StartupIntro, ToolbarSizeAndSharing | yes |
+| Other `StartPageView` parts (`StartPageView.xaml/.cs`) | LayoutEditing, StartupAnimation, StartupIntro, ToolbarSizeAndSharing | yes |
+| Startup animation (`StartupAnimator`, `StartPageView.Startup`, settings) | StartupAnimation, StartupIntro | no |
+| Startup intros (`IntroHost`, `LaunchIntro`, `IntroPresenter`, `StartPageView.Intro`, settings/editor) | StartupIntro, LaunchIntroOrder, MediaEndRepeat, SettingsLayout | no |
+| Page transitions (`TransitionPlayer`, `StartPageView.PageTransition`, `TransitionSettingsView`) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
+| Transition presets / `PageTransitionSettings` | TransitionPresets, SettingsSerialization, TransitionMediaFit | yes |
+| Transition media (`TransitionMediaSettings/Layer`, `TransitionPreviewBox`, editor) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
+| Backgrounds (`BackgroundAppearanceSettings`, `BackgroundArtwork`, `BackgroundView`, `BackgroundViewModel`, editor) | BackgroundAppearance, SettingsSerialization | yes |
+| GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
+| Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |
+| `ShelfHover` | ShelfHover, ShelfLook | yes |
+| Most Played (`Models/GameActivity`, `MostPlayedViewModel/View`, `MostPlayedSettingsView`, `GameDetailsView/Popup`, `TrailerPlayer`) | AdvancedShelfRules, ShelfLook, SettingsLayout | yes |
+| Weekly activity (`GameActivityView`) | - | yes |
+| Toolbar (`ToolbarWidgetSettings`, `SharedToolbar`, `NativeToolbarCatalog`, `SharedToolbarEditor`, `ToolbarWidgetView`, editor) | ToolbarSizeAndSharing, SettingsSerialization, SettingsLayout, DashboardProfiles | yes |
+| Window size (`WindowSizer`, `WindowSizePreset`, `WindowSizeDialog`) | ToolbarSizeAndSharing | yes |
+| Text widget | SettingsLayout, DashboardProfiles, SettingsSerialization | no |
+| Clock | SettingsLayout, DashboardProfiles | yes |
+| Image widget | ImageWidgetMedia, SettingsLayout, StartupAnimation | no |
+| Divider/spacer (`DividerWidget*`, `Controls/Divider*`) | DividerWidget, SettingsLayout | no |
+| Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout | no |
+| Achievements (settings, providers, SuccessStory/PlayniteAchievements VMs, achievement views/editors) | AchievementWidgets, ShelfLook, SettingsLayout, SettingsSerialization | yes |
+| Library statistics/charts (`LibraryStatistics*`, `PeriodPlaytime`, `LibraryChartPlot`) | LibraryStatistics, LibraryChartPlot, PeriodPlaytime, SettingsLayout | yes |
+| Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `LibraryDescriptionRenderer`, editors) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |
+| `LandingPageExtension.cs` (registry, factories, save) | ConfigStartup, LayoutEditing, StarterProfiles | yes |
+| `LandingPageExtension.Updates.cs`, `GitHubUpdateChecker` | UpdateChecker | no |
+| `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |
+| `LandingPageSettingsView`, `Localization/en_US.xaml` | SettingsWindow, SettingsLayout | no |
+| `StartupPageRule`, `ShortcutSettings`, `PlayniteRestart`, `ShortcutBox` | LayoutEditing, SettingsSerialization, SettingsWindow | no |
+| `ContentAutoScroll` | ContentAutoScroll | yes |
+| `FloatingPanel` / `PopupHelper` / `NotificationPanelCloser` | FloatingPanels / PopupZOrder / NotificationPanel (+D) | no / no / yes |
+| A test script `tests/Test-X.ps1` | that test | - |
+| `tests/Test-DashboardPages.ps1` | D + the 13 fixture users (below) | yes |
+
+**Fixture users** run the Test-DashboardPages prefix up to `$window.Show()` (not the slow part): AdjacentPanelMerge,
+BackgroundAppearance, BackgroundMedia, DividerWidget, ImageWidgetMedia, LayoutEditing, SettingsLayout, SettingsWindow,
+ShelfLook, ShortcutWidget, StartupAnimation, StartupIntro, ToolbarSizeAndSharing. Editing that prefix (fixture setup,
+proxies, helper functions) affects all of them.
+
+## When DashboardPages is really needed
+
+It is the only test that drives the real `StartPageView` with pages, profiles, transitions, live widgets and their
+registrations. Run it when the change touches: page/profile switching or persistence, `StartPageView*`/`StartPageViewModel*`,
+`GridNodeView`/`GridNodeViewModel`, widget registration in `LandingPageExtension`, shelf refresh/caching, live
+statistics/charts, featured/detail/achievement views, toolbar and window sizing, transitions, background view, the
+unified panel editor (`PanelAppearanceView`) or the notification bell. A change only to a settings model's property
+with a round-trip test, an editor-only layout tweak, or a self-contained control (ShelfHover math, FloatingPanel,
+PopupHelper, GIF decoder, divider renderer) does not need it.
+
+## Maintenance
+
+- New source file: add it to a rule in `scripts/select-tests.ps1` (or it selects the full suite) and to the table above.
+- New test: add it to the rules of the files it covers; if it uses the DashboardPages fixture, add it to `$fixtureUsers`.
+- Keep the two skill copies identical: `cp -r .claude/skills/startpage-test-selection .agents/skills/`.

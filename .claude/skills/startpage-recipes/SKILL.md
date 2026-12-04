@@ -22,6 +22,9 @@ Tests load `source/StartPage/bin/Release/*.dll`, so **rebuild before testing** a
 
 ## Tests
 
+**Pick tests with `startpage-test-selection` first** (`select-tests.ps1 -Run -Quick` while iterating, `-Run` before
+reporting done); the full suite below is for releases, shared infrastructure and unmapped files.
+
 ```powershell
 # all (~4 min, 2 tests at a time), or a subset; prints only failures + summary, exit code = failures
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-recipes/scripts/run-tests.ps1 -Build
@@ -93,8 +96,8 @@ and `ViewModels/LandingPageViewModel` (original fixed layout; sidebar opens `Sta
 
 ## Before reporting done
 
-Build clean (no `error`/`warning CS`), run the affected tests (full suite for shared code such as
-`LandingPageSettings`, `DashboardPage(s)`, `GridNodeViewModel`, `BackgroundView`), mojibake scan if text
+Build clean (no `error`/`warning CS`), run the affected tests (`startpage-test-selection` `select-tests.ps1 -Run`;
+it escalates to the full suite for shared code such as `LandingPageSettings` and for unmapped files), mojibake scan if text
 changed, update the matching `docs/*.md`. Do not commit unless asked.
 
 ## Commits (only when asked)

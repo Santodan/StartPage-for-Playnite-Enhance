@@ -27,6 +27,9 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
   interfaces (`source/StartPage.SDK*`): the fork deliberately shares them with the original so
   settings and external widgets keep working. Package Id is `santodan_StartPage_Enhanced_Plugin`.
   Details: `docs/FORK-IDENTITY.md`.
+- Tests: never run the full suite for a small or widget-specific change. Pick tests with `startpage-test-selection`
+  (`select-tests.ps1 -Run -Quick` while iterating, `-Run` once before reporting done). Full suite only when the script
+  escalates (shared infrastructure, unmapped files) or for a release.
 - User data safety: changes to persisted settings must keep old `config.json` files loading
   (defaults for new properties, legacy migration). Add a serialization/round-trip test.
 
@@ -60,6 +63,7 @@ Key code areas (details in the map skills):
 - `startpage-widgets` - every widget: ViewId -> view, settings class, editor, test, doc; adding a widget/setting.
 - `startpage-dashboard-state` - pages, profiles, backgrounds (shared/per-page), settings edit/save flow.
 - `startpage-recipes` - build, tests, probes, cheap reading of huge files, encoding checks.
+- `startpage-test-selection` - which tests a change needs (area checklist + `select-tests.ps1`); avoids the 5-12 min full suite.
 - `startpage-release` - version bump and release checklist.
 
 ## Conventions and gotchas
