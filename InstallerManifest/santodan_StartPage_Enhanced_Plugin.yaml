@@ -1,5 +1,17 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.3
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-06
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.3/santodan_StartPage_Enhanced_Plugin_0_25_3.pext
+    Changelog:
+      - Added tabbed Featured game and Game widget editors with new sources, rotation, field layouts, headings, title logos and button, link and score styles.
+      - Added artwork types (icon, logo, Steam trailer, slideshow) with zoom, blur, corners, overlays, slow movement and transitions between games.
+      - Added the Game: Similar games widget with library and Steam/GOG store suggestions, shelf-style filters, grouping and games per group.
+      - Added shelf look, info card and achievement progress options, and Most Played look and hover settings.
+      - Added panel gradients, shadow and glow, hover effects and looping animations.
+      - Fixed StartPage drop-downs and menus that could not be clicked past the Playnite window edge.
+      - Fixed the game widget artwork type resetting to the background after an update.
   - Version: 0.25.2
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-03
