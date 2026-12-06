@@ -58,6 +58,7 @@ $rules = @(
     @('^Controls/(SettingsLayout|PopupColorPicker|ColorPicker|TextSettingsSelector)', @('SettingsLayout','ColorPickerLayout',$D)),
     @('^Controls/ContentAutoScroll', @('ContentAutoScroll',$D)),
     @('^Controls/FloatingPanel', @('FloatingPanels')),
+    @('^Controls/PopupFit', @('PopupFit','SettingsLayout')),
     @('^Controls/NotificationPanelCloser', @('NotificationPanel',$D)),
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played

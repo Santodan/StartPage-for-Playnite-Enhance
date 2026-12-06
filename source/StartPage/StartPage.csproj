@@ -95,6 +95,7 @@
     <Compile Include="Models\GameDetailWidgets.cs" />
     <Compile Include="Models\SimilarGames.cs" />
     <Compile Include="Models\StoreSimilarGames.cs" />
+    <Compile Include="Controls\PopupFit.cs" />
     <Compile Include="Models\FeaturedDescription.cs" />
     <Compile Include="Views\FeaturedGameView.cs" />
     <Compile Include="Views\FeaturedGameView.Look.cs" />

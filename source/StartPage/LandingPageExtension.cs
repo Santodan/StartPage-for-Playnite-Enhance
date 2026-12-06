@@ -484,6 +484,8 @@ namespace LandingPage
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStarted");
             StartUpdateChecks();
             Application.Current.Deactivated += OnApplicattionDeactivated;
+            // Keep StartPage's drop-downs and context menus inside the Playnite window (owner report, step 25.3).
+            Controls.PopupFit.Register();
             // set cover path
             var extensionPath = typeof(LandingPageExtension).Assembly.Location;
             extensionPath = Path.GetDirectoryName(extensionPath);
