@@ -24,7 +24,8 @@ namespace LandingPage.Models
             new GameDetailWidgetDefinition("Library","Game: Library information",FeaturedGameSection.LibraryInformation),
             new GameDetailWidgetDefinition("Scores","Game: Scores",FeaturedGameSection.Scores),
             new GameDetailWidgetDefinition("Links","Game: Links",FeaturedGameSection.Links),
-            new GameDetailWidgetDefinition("Actions","Game: Actions",FeaturedGameSection.Actions)
+            new GameDetailWidgetDefinition("Actions","Game: Actions",FeaturedGameSection.Actions),
+            new GameDetailWidgetDefinition("Similar","Game: Similar games",FeaturedGameSection.SimilarGames)
         });
         public static GameDetailWidgetDefinition Find(string id) => Definitions.FirstOrDefault(item => item.Id == id);
         public static FeaturedGameSettings CreateSettings(string id)
@@ -35,7 +36,7 @@ namespace LandingPage.Models
                 ShowArtwork = artwork, UseCoverArtwork = artwork, OverlayOpacity = 0,
                 ArtworkSizing = FeaturedArtworkSizing.Fit,
                 ShowGameDetails = true, ShowLibraryDetails = true, ShowScores = true, ShowLinks = true,
-                ShowLastPlayed = true, ShowAchievements = true, ShowDescriptionImages = Find(id)?.Section == FeaturedGameSection.Description, DescriptionLength = 0, ContentWidth = 1400,
+                ShowLastPlayed = true, ShowAchievements = true, ShowSimilarGames = true, ShowDescriptionImages = Find(id)?.Section == FeaturedGameSection.Description, DescriptionLength = 0, ContentWidth = 1400,
                 Alignment = System.Windows.HorizontalAlignment.Stretch, VerticalAlignment = System.Windows.VerticalAlignment.Top
             };
         }

@@ -6,9 +6,11 @@ using LandingPage.Models.Layout;
 
 namespace LandingPage.Settings
 {
-    public enum FeaturedGameSource { Pinned, LastPlayed, LastAdded, Random, RandomFavorite, SelectedGame, HoveredGame, HoveredOrSelectedGame }
+    public enum FeaturedGameSource { Pinned, LastPlayed, LastAdded, Random, RandomFavorite, SelectedGame, HoveredGame, HoveredOrSelectedGame,
+        // Step 25.3 (appended: saved as numbers).
+        MostPlayed, TopRated, RecentlyUpdated, RandomUnplayed }
     public enum FeaturedArtworkSizing { Fill, Fit, FitWithoutEnlarging, Stretch, OriginalSize }
-    public enum FeaturedGameSection { Title, Description, Activity, GameDetails, LibraryInformation, Scores, Links, Actions }
+    public enum FeaturedGameSection { Title, Description, Activity, GameDetails, LibraryInformation, Scores, Links, Actions, SimilarGames }
     public class FeaturedSectionLayout : ObservableObjectExt
     {
         public FeaturedGameSection Section { get; set; }
@@ -17,7 +19,7 @@ namespace LandingPage.Settings
         private PanelAppearance appearance = new PanelAppearance();
         public PanelAppearance Appearance { get => appearance; set => SetValue(ref appearance,value ?? new PanelAppearance()); }
         [Newtonsoft.Json.JsonIgnore]
-        public string Name => Section == FeaturedGameSection.GameDetails ? "Game details" : Section == FeaturedGameSection.LibraryInformation ? "Library information" : Section.ToString();
+        public string Name => Section == FeaturedGameSection.GameDetails ? "Game details" : Section == FeaturedGameSection.LibraryInformation ? "Library information" : Section == FeaturedGameSection.SimilarGames ? "Similar games" : Section.ToString();
         private double x = 24, y = 24, width = 620, height = 100;
         private static double Bound(double value, double min, double max) => double.IsNaN(value) || double.IsInfinity(value) ? min : Math.Max(min,Math.Min(max,value));
         public double X { get => x; set => SetValue(ref x,Bound(value,0,5000)); }
@@ -25,7 +27,7 @@ namespace LandingPage.Settings
         public double Width { get => width; set => SetValue(ref width,Bound(value,120,1400)); }
         public double Height { get => height; set => SetValue(ref height,Bound(value,48,2000)); }
     }
-    public class FeaturedGameSettings : ObservableObjectExt
+    public partial class FeaturedGameSettings : ObservableObjectExt
     {
         private PanelAppearance sectionAppearance = new PanelAppearance();
         public PanelAppearance SectionAppearance { get => sectionAppearance; set => SetValue(ref sectionAppearance,value ?? new PanelAppearance()); }

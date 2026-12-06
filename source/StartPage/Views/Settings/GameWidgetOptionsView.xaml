@@ -1,0 +1,375 @@
+<UserControl x:Class="LandingPage.Views.Settings.GameWidgetOptionsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:controls="clr-namespace:LandingPage.Controls"
+ xmlns:numeric="http://gu.se/NumericInput" xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon">
+ <!-- Step 25.3: options shared by the Featured game and Game: widget editors. DataContext is a FeaturedGameSettings.
+      Parts="A,B" shows only those groups (each group's Tag is its name). -->
+ <UserControl.Resources>
+  <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,4,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,8,0,0"/></Style>
+  <!-- Include/exclude list: tick items; the closed box shows what is ticked (lists fill when opened). -->
+  <Style x:Key="GameFilterBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+   <Setter Property="IsEditable" Value="True"/>
+   <Setter Property="StaysOpenOnEdit" Value="True"/>
+   <Setter Property="IsSynchronizedWithCurrentItem" Value="False"/>
+   <Setter Property="IsTextSearchEnabled" Value="True"/>
+   <Setter Property="IsTextSearchCaseSensitive" Value="False"/>
+   <Setter Property="TextSearch.TextPath" Value="Name"/>
+   <Setter Property="ToolTip" Value="Type a name and press Enter to add or remove it. Ctrl+Delete removes the matching filter. A partial name must match only one item."/>
+   <EventSetter Event="PreviewKeyDown" Handler="Filter_PreviewKeyDown"/>
+   <EventSetter Event="SelectionChanged" Handler="Filter_SelectionChanged"/>
+   <EventSetter Event="Loaded" Handler="Filter_Loaded"/>
+   <Setter Property="ItemTemplate"><Setter.Value><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0"/></DataTemplate></Setter.Value></Setter>
+  </Style>
+ </UserControl.Resources>
+ <StackPanel x:Name="Groups">
+
+  <!-- Game source extras -->
+  <StackPanel Tag="Source">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Choose among the first N games"><numeric:IntBox x:Name="CandidateCountBox" Value="{Binding CandidateCount}" MinValue="1" MaxValue="50" Style="{StaticResource {x:Type TextBox}}" ToolTip="Last played, recently added, most played, top rated and recently updated: 1 shows the first game; more lets Another game and rotation move through them."/></controls:SettingsField>
+    <controls:SettingsField Label="Change the game every (minutes, 0 = never)"><numeric:DoubleBox x:Name="RotateMinutesBox" Value="{Binding RotateMinutes}" MinValue="0" MaxValue="1440" Style="{StaticResource {x:Type TextBox}}" ToolTip="Random sources pick again; sorted sources move to the next of their first N games. Pauses while the page is hidden or in Edit Mode."/></controls:SettingsField>
+    <controls:SettingsField Label="Top rated by"><ComboBox x:Name="TopRatedScoreBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfScoreField}}}" SelectedItem="{Binding TopRatedScore}"/></controls:SettingsField>
+    <CheckBox Content="Favorites only (automatic selection)" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Bottom"/>
+   </controls:SettingsColumns>
+   <controls:SettingsField Label="When no game matches"><ComboBox x:Name="EmptyBehaviorBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedEmptyBehavior}}}" SelectedItem="{Binding EmptyBehavior}"/></controls:SettingsField>
+   <controls:SettingsField Label="Message" IsEnabled="{Binding EmptyBehavior, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedEmptyBehavior.Message}}"><TextBox Text="{Binding EmptyMessage, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Synchronize the game widgets of this page -->
+  <StackPanel Tag="Sync" Margin="0,10,0,0">
+   <TextBlock Text="Game widgets on this page" FontWeight="SemiBold"/>
+   <controls:SettingsHint Text="Copy this widget's settings to the Featured game and Game: widgets on the same dashboard page, so they show the same game and look alike." Margin="0,2,0,4"/>
+   <WrapPanel>
+    <WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,4"/><Setter Property="Padding" Value="8,3"/></Style></WrapPanel.Resources>
+    <Button x:Name="CopySourceButton" Content="Use this game source on every game widget" Click="CopySource_Click" ToolTip="Source, hover delay, pinned game, filters, rotation and what to show when no game matches."/>
+    <Button x:Name="CopyLookButton" Content="Use this text look on every game widget" Click="CopyLook_Click" ToolTip="Text sizes, colors, title and heading style, field layout and formats, score and button styles, shadow and transition."/>
+   </WrapPanel>
+   <TextBlock x:Name="SyncStatus" Opacity=".8" TextWrapping="Wrap"/>
+  </StackPanel>
+
+  <!-- Title look -->
+  <StackPanel Tag="Title">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Title alignment"><ComboBox x:Name="TitleAlignmentBox" SelectedValue="{Binding TitleAlignment}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
+    </ComboBox></controls:SettingsField>
+    <controls:SettingsField Label="Most lines (0 = no limit)"><numeric:IntBox Value="{Binding TitleMaxLines}" MinValue="0" MaxValue="10" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <CheckBox x:Name="ShowLogoBox" Content="Show the game's logo instead of the title when it has one (Extra Metadata Loader)" IsChecked="{Binding ShowLogo}"/>
+   <controls:SettingsColumns IsEnabled="{Binding ShowLogo}">
+    <controls:SettingsSlider Label="Logo height (most)" Value="{Binding LogoMaxHeight}" Minimum="24" Maximum="600" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Logo width (most)" Value="{Binding LogoMaxWidth}" Minimum="48" Maximum="1400" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+   <CheckBox x:Name="ShowSubtitleBox" Content="Show a line under the title" IsChecked="{Binding ShowSubtitle}"/>
+   <StackPanel IsEnabled="{Binding ShowSubtitle}" Margin="12,0,0,0">
+    <controls:SettingsColumns><CheckBox Content="Release year" IsChecked="{Binding SubtitleYear}"/><CheckBox Content="Platforms" IsChecked="{Binding SubtitlePlatform}"/>
+     <CheckBox Content="Developers" IsChecked="{Binding SubtitleDeveloper}"/><CheckBox Content="Genres" IsChecked="{Binding SubtitleGenre}"/><CheckBox Content="Series" IsChecked="{Binding SubtitleSeries}"/></controls:SettingsColumns>
+    <controls:SettingsField Label="Separator"><TextBox Text="{Binding SubtitleSeparator, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   </StackPanel>
+  </StackPanel>
+
+  <!-- Description extras -->
+  <StackPanel Tag="Description">
+   <controls:SettingsField Label="Show"><ComboBox x:Name="DescriptionSourceBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedDescriptionSource}}}" SelectedItem="{Binding DescriptionSource}"/></controls:SettingsField>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding DescriptionHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Activity extras -->
+  <StackPanel Tag="Activity">
+   <controls:SettingsColumns><CheckBox Content="Play count" IsChecked="{Binding ShowActivityPlayCount}"/><CheckBox Content="Completion status" IsChecked="{Binding ShowActivityCompletion}"/>
+    <CheckBox Content="Favorite badge" IsChecked="{Binding ShowActivityFavorite}"/><CheckBox Content="Installed / not installed" IsChecked="{Binding ShowActivityInstallation}"/>
+    <CheckBox Content="Date added" IsChecked="{Binding ShowActivityAdded}"/></controls:SettingsColumns>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ActivityHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   <Expander Header="Achievement progress look">
+    <StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Style"><ComboBox x:Name="AchievementStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementStyle}}}" SelectedItem="{Binding AchievementStyle}"/></controls:SettingsField>
+      <controls:SettingsField Label="Fill"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding AchievementFill}"/></controls:SettingsField>
+      <controls:SettingsField Label="Animation"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding AchievementAnimation}"/></controls:SettingsField>
+      <controls:SettingsField Label="Text ({unlocked}, {total}, {percent}, {remaining})"><TextBox Text="{Binding AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider Label="Bar height" Value="{Binding AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Ring and gauge size" Value="{Binding AchievementRingSize}" Minimum="12" Maximum="120" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <CheckBox Content="Use my own colors" IsChecked="{Binding AchievementCustomColors}"/>
+     <WrapPanel IsEnabled="{Binding AchievementCustomColors}">
+      <controls:PopupColorPicker Label="Progress" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding AchievementBarColor, Mode=TwoWay}"/>
+      <controls:PopupColorPicker Label="Track" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding AchievementTrackColor, Mode=TwoWay}"/>
+     </WrapPanel>
+     <CheckBox Content="Use a different color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
+     <controls:PopupColorPicker Label="Complete" ShowCustomColorOption="False" Margin="0,4,8,4" HorizontalAlignment="Left" SelectedColor="{Binding AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding AchievementHighlightComplete}"/>
+    </StackPanel>
+   </Expander>
+  </StackPanel>
+
+  <!-- Game details extras -->
+  <StackPanel Tag="Details">
+   <controls:SettingsColumns><CheckBox Content="Series" IsChecked="{Binding ShowSeries}"/><CheckBox Content="Age rating" IsChecked="{Binding ShowAgeRatings}"/><CheckBox Content="Region" IsChecked="{Binding ShowRegions}"/></controls:SettingsColumns>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding DetailsHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Library information extras -->
+  <StackPanel Tag="Library">
+   <controls:SettingsColumns><CheckBox Content="Library (source)" IsChecked="{Binding ShowLibrarySource}"/><CheckBox Content="Last played" IsChecked="{Binding ShowLibraryLastPlayed}"/>
+    <CheckBox Content="Playtime" IsChecked="{Binding ShowLibraryPlaytime}"/><CheckBox Content="Play count" IsChecked="{Binding ShowLibraryPlayCount}"/>
+    <CheckBox Content="Favorite" IsChecked="{Binding ShowLibraryFavorite}"/><CheckBox Content="Last updated" IsChecked="{Binding ShowModified}"/>
+    <CheckBox Content="Installation folder" IsChecked="{Binding ShowInstallDirectory}"/></controls:SettingsColumns>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding LibraryHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Scores extras -->
+  <StackPanel Tag="Scores">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Show scores as"><ComboBox x:Name="ScoreFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedScoreFormat}}}" SelectedItem="{Binding ScoreFormat}"/></controls:SettingsField>
+    <controls:PopupColorPicker Label="Bar color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ScoreBarColor, Mode=TwoWay}" IsEnabled="{Binding ScoreFormat, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedScoreFormat.Bar}}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ScoresHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Links extras -->
+  <StackPanel Tag="Links">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Show links as"><ComboBox x:Name="LinkStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedLinkStyle}}}" SelectedItem="{Binding LinkStyle}"/></controls:SettingsField>
+    <controls:SettingsField Label="Most links (0 = all)"><numeric:IntBox Value="{Binding MaxLinks}" MinValue="0" MaxValue="50" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <CheckBox Content="Show each website's icon" IsChecked="{Binding ShowLinkIcons}"/>
+   <controls:SettingsField Label="Only links named (comma-separated, in this order; empty = all)"><TextBox x:Name="LinkFilterBox" Text="{Binding LinkFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="For example: Steam, Wikipedia, Official website. A part of the name is enough."/></controls:SettingsField>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding LinksHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Action extras -->
+  <StackPanel Tag="Actions">
+   <controls:SettingsColumns><CheckBox Content="Add to / remove from favorites" IsChecked="{Binding ShowFavoriteButton}"/><CheckBox Content="Open installation folder" IsChecked="{Binding ShowFolderButton}"/>
+    <CheckBox Content="Open manual" IsChecked="{Binding ShowManualButton}"/><CheckBox Content="Open the first link" IsChecked="{Binding ShowFirstLinkButton}"/>
+    <CheckBox Content="Another game (random or first N games)" IsChecked="{Binding ShowAnotherGameButton}"/><CheckBox Content="Symbols on the buttons" IsChecked="{Binding ShowButtonIcons}"/></controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Button style"><ComboBox x:Name="ButtonStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedButtonStyle}}}" SelectedItem="{Binding ButtonStyle}"/></controls:SettingsField>
+    <controls:SettingsField Label="Buttons alignment"><ComboBox SelectedValue="{Binding ButtonAlignment}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/><ComboBoxItem Content="Full width (one per row)" Tag="{x:Static HorizontalAlignment.Stretch}"/>
+    </ComboBox></controls:SettingsField>
+   </controls:SettingsColumns>
+   <CheckBox Content="One button per row" IsChecked="{Binding ButtonsVertical}"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="Text size (0 = default)" Value="{Binding ButtonFontSize}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Button size" Value="{Binding ButtonPaddingScale}" Minimum="0.5" Maximum="3" Step="0.05" Precision="2"/>
+    <controls:SettingsSlider Label="Space between buttons" Value="{Binding ButtonSpacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Pill corner radius" Value="{Binding ButtonCornerRadius}" Minimum="0" Maximum="30" Step="1" Precision="0" IsEnabled="{Binding ButtonStyle, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedButtonStyle.Pill}}"/>
+   </controls:SettingsColumns>
+   <WrapPanel IsEnabled="{Binding ButtonStyle, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedButtonStyle.Pill}}">
+    <controls:PopupColorPicker Label="Pill color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ButtonColor, Mode=TwoWay}"/>
+    <controls:PopupColorPicker Label="Pill text color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ButtonTextColor, Mode=TwoWay}"/>
+   </WrapPanel>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Play label"><TextBox Text="{Binding PlayLabel}"/></controls:SettingsField>
+    <controls:SettingsField Label="Install label"><TextBox Text="{Binding InstallLabel}"/></controls:SettingsField>
+    <controls:SettingsField Label="Library label"><TextBox Text="{Binding LibraryLabel}"/></controls:SettingsField>
+    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ActionsHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+  </StackPanel>
+
+  <!-- Similar games -->
+  <StackPanel Tag="Similar">
+   <controls:SettingsHint Text="Games that share the most series, developers, genres, tags and other details with the shown game. The best matches come first."/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Number of games"><numeric:IntBox x:Name="SimilarCountBox" Value="{Binding SimilarCount}" MinValue="1" MaxValue="30" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsField Label="Click a game to"><ComboBox x:Name="SimilarClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:SimilarGameClickAction}}}" SelectedItem="{Binding SimilarClickAction}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Suggestions from"><ComboBox x:Name="SimilarSourceBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:SimilarGamesSource}}}" SelectedItem="{Binding SimilarSource}"/></controls:SettingsField>
+    <controls:SettingsField Label="Group the games by"><ComboBox x:Name="SimilarGroupBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:SimilarGamesGrouping}}}" SelectedItem="{Binding SimilarGroupBy}"/></controls:SettingsField>
+    <controls:SettingsField Label="Games per group (0 = no limit)"><numeric:IntBox x:Name="SimilarPerGroupBox" Value="{Binding SimilarPerGroup}" MinValue="0" MaxValue="30" Style="{StaticResource {x:Type TextBox}}" ToolTip="With groups, each group shows up to this many games (for example 5 per source). Number of games then no longer limits the whole list."/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <CheckBox Content="Leave out store suggestions that are already in your library (otherwise they show as your games)" IsChecked="{Binding SimilarHideOwnedStoreGames}"/>
+   <CheckBox Content="Show where store suggestions come from on the widget" IsChecked="{Binding SimilarShowSourceNote}"/>
+   <!-- Where the store suggestions come from and their limits, so nobody expects more than the stores offer. -->
+   <Border x:Name="StoreSourceInfo" CornerRadius="4" Padding="8,6" Margin="0,6,0,0" BorderThickness="1" BorderBrush="{DynamicResource NormalBorderBrush}">
+    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding SimilarSource}" Value="{x:Static settings:SimilarGamesSource.Library}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+    <StackPanel>
+     <TextBlock Text="Where store suggestions come from" FontWeight="SemiBold"/>
+     <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="&#x2022; Steam: Steam has no public API for similar games, so StartPage reads the &quot;More like this&quot; page of the Steam store. It can stop working if Steam changes that page, and some titles lose punctuation."/>
+     <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; GOG: GOG's public recommendations API."/>
+     <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; Epic, Amazon, EA, Ubisoft and other stores: no public list of similar games, so their games only get suggestions from your library."/>
+     <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; Only games imported by Playnite's Steam or GOG library are looked up. This needs an internet connection; results are kept until Playnite restarts."/>
+    </StackPanel>
+   </Border>
+   <Expander x:Name="SimilarFilters" Header="Filters" IsExpanded="True">
+    <StackPanel Margin="8,4,0,4">
+     <controls:SettingsHint Text="Tick items in a list, or type a name and press Enter even with the list closed (Ctrl+Delete removes it). A game must match every list that has ticked items; exclusions always win. (None) means games without a value; under Sources, games without a source (for example added manually, shown in the &quot;Playnite&quot; group) are &quot;Playnite (no source...)&quot;. Applies to your library games, including store suggestions you own."/>
+     <CheckBox Content="Favorites only" IsChecked="{Binding SimilarFilter.FavoritesOnly}"/>
+    <Expander Header="Platforms"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Platforms|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Platforms|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Platforms|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Genres"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Genres|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Genres|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Genres|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Categories"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Categories|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Categories|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Categories|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Tags"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Tags|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Tags|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Tags|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Features"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Features|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Features|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Features|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Completion status"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="CompletionStatus|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="CompletionStatus|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="CompletionStatus|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+    <Expander Header="Sources"><StackPanel Margin="8,4,0,4">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Include"><ComboBox Tag="Sources|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+      <controls:SettingsField Label="Exclude"><ComboBox Tag="Sources|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <TextBlock Tag="Sources|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel></Expander>
+     <Button x:Name="ClearSimilarFiltersButton" Content="Clear filters" Click="ClearSimilarFilters_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
+    </StackPanel>
+   </Expander>
+   <TextBlock Text="Match by" Margin="0,6,0,0" FontWeight="SemiBold"/>
+   <controls:SettingsColumns><CheckBox Content="Series" IsChecked="{Binding SimilarBySeries}"/><CheckBox Content="Developers" IsChecked="{Binding SimilarByDevelopers}"/>
+    <CheckBox Content="Genres" IsChecked="{Binding SimilarByGenres}"/><CheckBox Content="Publishers" IsChecked="{Binding SimilarByPublishers}"/>
+    <CheckBox Content="Tags" IsChecked="{Binding SimilarByTags}"/><CheckBox Content="Categories" IsChecked="{Binding SimilarByCategories}"/>
+    <CheckBox Content="Features" IsChecked="{Binding SimilarByFeatures}"/><CheckBox Content="Platforms" IsChecked="{Binding SimilarByPlatforms}"/></controls:SettingsColumns>
+   <controls:SettingsColumns><CheckBox Content="Installed games only" IsChecked="{Binding SimilarInstalledOnly}"/><CheckBox Content="Show the names" IsChecked="{Binding SimilarShowNames}"/>
+    <CheckBox Content="Mix the best matches (same order for the same game)" IsChecked="{Binding SimilarRandomOrder}"/></controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="Cover width" Value="{Binding SimilarCoverWidth}" Minimum="32" Maximum="300" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Cover corner radius" Value="{Binding SimilarCornerRadius}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+   <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding SimilarHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+  </StackPanel>
+
+  <!-- Field layout and formats (activity, details, library information, scores) -->
+  <StackPanel Tag="Fields">
+   <TextBlock Text="Fields (activity, details, library information, scores)" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Show the fields"><ComboBox x:Name="FieldLayoutBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoLayout}}}" SelectedItem="{Binding FieldLayout}"/></controls:SettingsField>
+    <controls:SettingsField Label="Separator (row)" IsEnabled="{Binding FieldLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Row}}"><TextBox Text="{Binding FieldSeparator, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+    <controls:SettingsField Label="Dates"><ComboBox x:Name="DateFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoDateFormat}}}" SelectedItem="{Binding DateFormat}"/></controls:SettingsField>
+    <controls:SettingsField Label="Playtime"><ComboBox x:Name="PlaytimeFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfPlaytimeFormat}}}" SelectedItem="{Binding PlaytimeFormat}"/></controls:SettingsField>
+    <controls:SettingsField Label="Most names per list (0 = all)"><numeric:IntBox Value="{Binding NameLimit}" MinValue="0" MaxValue="30" Style="{StaticResource {x:Type TextBox}}" ToolTip="Genres, tags, developers and other lists show this many names and then +N."/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns><CheckBox Content="Name each field (&quot;Genres: ...&quot;)" IsChecked="{Binding NameEachField}"/><CheckBox Content="Bold field names" IsChecked="{Binding BoldFieldNames}" IsEnabled="{Binding NameEachField}"/></controls:SettingsColumns>
+   <controls:SettingsColumns IsEnabled="{Binding FieldLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Chips}}">
+    <controls:PopupColorPicker Label="Chip color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChipColor, Mode=TwoWay}"/>
+    <controls:SettingsSlider Label="Chip corner radius" Value="{Binding ChipCornerRadius}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+  </StackPanel>
+
+  <!-- Headings -->
+  <StackPanel Tag="Headings">
+   <TextBlock Text="Section headings" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="Heading size (0 = field text size)" Value="{Binding HeadingSize}" Minimum="0" Maximum="64" Step="1" Precision="0"/>
+    <controls:PopupColorPicker Label="Heading color" ShowCustomColorOption="True" UseCustomColor="{Binding UseCustomHeadingColor, Mode=TwoWay}" Margin="0,4,8,4" SelectedColor="{Binding HeadingColor, Mode=TwoWay}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns><CheckBox Content="Bold" IsChecked="{Binding HeadingBold}"/><CheckBox Content="Italic" IsChecked="{Binding HeadingItalic}"/>
+    <CheckBox Content="Capital letters" IsChecked="{Binding HeadingUppercase}"/><CheckBox Content="Line under each heading" IsChecked="{Binding HeadingLine}"/></controls:SettingsColumns>
+  </StackPanel>
+
+  <!-- Text alignment and shadow -->
+  <StackPanel Tag="TextExtras">
+   <controls:SettingsField Label="Text alignment (fields, headings, plain text)"><ComboBox x:Name="TextAlignmentBox" SelectedValue="{Binding TextAlignment}" SelectedValuePath="Tag">
+    <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/><ComboBoxItem Content="Justify" Tag="{x:Static TextAlignment.Justify}"/>
+   </ComboBox></controls:SettingsField>
+   <CheckBox x:Name="TextShadowBox" Content="Shadow behind the text (easier to read over artwork)" IsChecked="{Binding TextShadow}"/>
+   <controls:SettingsColumns IsEnabled="{Binding TextShadow}">
+    <controls:SettingsSlider Label="Shadow strength" Value="{Binding TextShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+    <controls:SettingsSlider Label="Shadow softness" Value="{Binding TextShadowBlur}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+    <controls:PopupColorPicker Label="Shadow color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding TextShadowColor, Mode=TwoWay}"/>
+   </controls:SettingsColumns>
+  </StackPanel>
+
+  <!-- Artwork extras -->
+  <StackPanel Tag="Artwork">
+   <controls:SettingsField Label="Artwork"><ComboBox x:Name="ArtworkTypeBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedArtworkType}}}" SelectedItem="{Binding ArtworkType}"/></controls:SettingsField>
+   <controls:SettingsHint Text="Missing images fall back to the cover. Logos and trailers come from the Extra Metadata Loader extension; the trailer shows the still image until it starts." Margin="0,2,0,2"/>
+   <StackPanel x:Name="TrailerOptions" IsEnabled="{Binding ArtworkType, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedArtworkType.Trailer}}">
+    <controls:SettingsColumns><CheckBox Content="Mute the trailer" IsChecked="{Binding TrailerMuted}"/><CheckBox Content="Repeat the trailer" IsChecked="{Binding TrailerLoop}"/>
+     <CheckBox Content="Prefer the short trailer (micro trailer)" IsChecked="{Binding PreferMicroTrailer}"/></controls:SettingsColumns>
+    <CheckBox x:Name="TrailerFromSteamBox" Content="When no trailer is downloaded, play the game's Steam trailer (Steam games, needs internet)" IsChecked="{Binding TrailerFromSteam}"/>
+    <StackPanel Margin="18,0,0,0" IsEnabled="{Binding TrailerFromSteam}">
+     <CheckBox Content="Steam trailers in high quality (several times larger)" IsChecked="{Binding TrailerSteamHighQuality}"/>
+     <CheckBox x:Name="TrailerDownloadBox" Content="Download the full trailer when Steam only streams a short clip (newest trailers; 15-35 MB each, kept in StartPage's cache, no sound)" IsChecked="{Binding TrailerDownloadFromSteam}"/>
+    </StackPanel>
+    <CheckBox x:Name="TrailerEndArtworkBox" Content="When the trailer ends, go back to the artwork (instead of keeping the last frame)" IsChecked="{Binding TrailerEndShowArtwork}" IsEnabled="{Binding TrailerLoop, Converter={x:Static controls:SettingsLayoutConverters.Not}}" ToolTip="Only for trailers that do not repeat."/>
+    <CheckBox x:Name="TrailerArtworkBehindBox" Content="Keep the artwork visible behind the trailer" IsChecked="{Binding TrailerShowArtworkBehind}"/>
+    <controls:SettingsHint Text="Downloaded trailers come from Extra Metadata Loader (turn on its video downloads). Without one, Steam games stream their Steam trailer: StartPage asks Steam's store API for the trailers and plays the trailer's MP4 (with sound). The newest trailers only offer a short clip (microtrailer) to stream; the download option gets their full video once into StartPage's cache instead. In Edit Mode the widget says when a game has no trailer."/>
+    <controls:SettingsColumns>
+     <controls:SettingsSlider Label="Trailer volume" Value="{Binding TrailerVolume}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding TrailerMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>
+     <controls:SettingsSlider Label="Start the trailer after (seconds)" Value="{Binding TrailerDelaySeconds}" Minimum="0" Maximum="60" Step="0.5" Precision="1"/>
+    </controls:SettingsColumns>
+   </StackPanel>
+   <StackPanel IsEnabled="{Binding ArtworkType, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedArtworkType.Slideshow}}">
+    <controls:SettingsColumns>
+     <controls:SettingsSlider Label="Next image after (seconds)" Value="{Binding SlideshowSeconds}" Minimum="2" Maximum="120" Step="1" Precision="0"/>
+     <CheckBox Content="Include the cover in the slideshow" IsChecked="{Binding SlideshowIncludeCover}" VerticalAlignment="Center"/>
+    </controls:SettingsColumns>
+   </StackPanel>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Artwork horizontal position"><ComboBox x:Name="ArtworkHorizontalBox" SelectedValue="{Binding ArtworkHorizontalAlignment}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Automatic" Tag="{x:Static HorizontalAlignment.Stretch}"/><ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/>
+    </ComboBox></controls:SettingsField>
+    <controls:SettingsField Label="Artwork vertical position"><ComboBox SelectedValue="{Binding ArtworkVerticalAlignment}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Automatic" Tag="{x:Static VerticalAlignment.Stretch}"/><ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/><ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/><ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+    </ComboBox></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="Zoom" Value="{Binding ArtworkZoom}" Minimum="1" Maximum="3" Step="0.05" Precision="2"/>
+    <controls:SettingsSlider Label="Blur" Value="{Binding ArtworkBlur}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Corner radius" Value="{Binding ArtworkCornerRadius}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns><CheckBox Content="Black and white" IsChecked="{Binding ArtworkGrayscale}"/><CheckBox Content="Mirror" IsChecked="{Binding ArtworkFlip}"/></controls:SettingsColumns>
+   <controls:SettingsField Label="Overlay"><ComboBox x:Name="OverlayStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedOverlayStyle}}}" SelectedItem="{Binding OverlayStyle}"/></controls:SettingsField>
+   <TextBlock Text="Movement and changes" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Artwork movement"><ComboBox x:Name="ArtworkMotionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedArtworkMotion}}}" SelectedItem="{Binding ArtworkMotion}"/></controls:SettingsField>
+    <controls:SettingsField Label="When the game changes"><ComboBox x:Name="GameTransitionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedGameTransition}}}" SelectedItem="{Binding GameTransition}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="Movement cycle (seconds)" Value="{Binding ArtworkMotionSeconds}" Minimum="4" Maximum="300" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Movement amount" Value="{Binding ArtworkMotionAmount}" Minimum="0.02" Maximum="0.5" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Change length (milliseconds)" Value="{Binding TransitionMilliseconds}" Minimum="50" Maximum="3000" Step="10" Precision="0"/>
+   </controls:SettingsColumns>
+   <CheckBox x:Name="PlayAnimationsBox" Content="Play movement and changes even when Windows animations are off" IsChecked="{Binding PlayAnimationsAnyway}"/>
+   <TextBlock x:Name="AnimationsOffNotice" Visibility="Collapsed" TextWrapping="Wrap" Opacity=".85" Margin="0,4,0,0"
+              Text="Windows animations are turned off on this PC, so movement, changes and slideshow fades are skipped unless the option above is on."/>
+   <TextBlock Text="Clicks on the artwork" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Click"><ComboBox x:Name="ArtworkClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ArtworkClickAction}"/></controls:SettingsField>
+    <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ArtworkDoubleClickAction}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+  </StackPanel>
+
+  <!-- Section spacing (automatic layout) -->
+  <StackPanel Tag="Spacing">
+   <controls:SettingsSlider Label="Space between sections" Value="{Binding SectionSpacing}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+  </StackPanel>
+ </StackPanel>
+</UserControl>

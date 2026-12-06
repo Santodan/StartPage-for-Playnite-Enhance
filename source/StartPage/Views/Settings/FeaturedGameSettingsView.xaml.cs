@@ -10,7 +10,22 @@ namespace LandingPage.Views.Settings
 {
     public partial class FeaturedGameSettingsView : UserControl
     {
-        public FeaturedGameSettingsView() { InitializeComponent(); }
+        // Step 25.3: the editor reopens on the last page used.
+        internal static string LastPage = "GamePage";
+        public FeaturedGameSettingsView() { InitializeComponent(); ShowPage(LastPage); }
+        public string CurrentPage { get; private set; }
+        public void ShowPage(string page)
+        {
+            if (Pages.Children.OfType<FrameworkElement>().All(item => (item.Tag as string) != page)) page = "GamePage";
+            CurrentPage = page; LastPage = page;
+            foreach (FrameworkElement item in Pages.Children) item.Visibility = (item.Tag as string) == page ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var tab in new[] { GameTab, ContentTab, TextTab, ArtworkTab, SectionsTab, ScrollingTab })
+                if ((tab.Tag as string) == page && tab.IsChecked != true) tab.IsChecked = true;
+        }
+        private void Page_Checked(object sender, RoutedEventArgs args)
+        {
+            if (sender is RadioButton button && button.Tag is string page && page != CurrentPage && Pages != null) ShowPage(page);
+        }
         private void BeginSectionEditing_Click(object sender, RoutedEventArgs args)
         {
             if (!(DataContext is FeaturedGameSettings settings) || !settings.UseCustomSectionLayout) return;

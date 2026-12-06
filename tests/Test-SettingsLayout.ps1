@@ -154,8 +154,19 @@ $body = @'
     $featuredSettings = [LandingPage.Settings.FeaturedGameSettings]::new(); $featuredBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($featuredSettings)
     $featuredEditor = [LandingPage.Views.Settings.FeaturedGameSettingsView]::new(); $featuredEditor.DataContext = $featuredSettings
     $featuredHost = Host-Editor $featuredEditor 520; Expand-All $featuredEditor
+    # Step 25.3: tabbed pages; every page fits narrow and wide editors.
+    foreach($page in @('GamePage','ContentPage','TextPage','ArtworkPage','SectionsPage','ScrollingPage')) {
+        $featuredEditor.ShowPage($page); Expand-All $featuredEditor
+        if($featuredEditor.FindName($page).Visibility -ne 'Visible' -or $featuredEditor.CurrentPage -ne $page) { throw "Featured editor did not show $page" }
+        foreach($width in @(280,520)) { $featuredHost.Width = $width; Flush-Layout; Assert-Fits $featuredHost ("Featured game editor $page") }
+    }
+    $featuredHost.Width = 520; $featuredEditor.ShowPage('TextPage'); Flush-Layout
     $titleBar = $featuredEditor.FindName('TitleFormatBar')
-    if(!$titleBar -or $titleBar.SizeBox.Value -ne $featuredSettings.TitleSize -or $titleBar.BoldButton.Visibility -ne 'Collapsed') { throw 'Featured title size/color is not a format bar bound to the title size' }
+    if(!$titleBar -or $titleBar.SizeBox.Value -ne $featuredSettings.TitleSize -or $titleBar.BoldButton.Visibility -ne 'Visible') { throw 'Featured title size/style/color is not a format bar bound to the title' }
+    $titleBar.BoldButton.IsChecked = $false; Flush-Layout
+    if($featuredSettings.TitleBold) { throw 'Featured title bold button is not bound to TitleBold' }
+    $featuredSettings.TitleBold = $true; Flush-Layout
+    $featuredEditor.ShowPage('SectionsPage'); Expand-All $featuredEditor
     $sectionSliders = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Background opacity' })
     if($sectionSliders.Count -lt 2) { throw 'Shared and per-section appearance opacity sliders are missing' }
     $perSection = $sectionSliders[$sectionSliders.Count-1]; $sectionAppearance = $perSection.DataContext; $sectionOpacity = $sectionAppearance.BackgroundOpacity
@@ -170,6 +181,9 @@ $body = @'
     $detailSettings = [LandingPage.Settings.FeaturedGameSettings]::new(); $detailBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($detailSettings)
     $detailEditor = [LandingPage.Views.Settings.GameDetailSettingsView]::new(); $detailEditor.WidgetId = $artworkId; $detailEditor.DataContext = $detailSettings
     $detailHost = Host-Editor $detailEditor 520; Expand-All $detailEditor
+    if($detailEditor.FindName('ArtworkTab').Visibility -ne 'Visible' -or $detailEditor.FindName('ContentTab').Visibility -ne 'Collapsed' -or $detailEditor.CurrentPage -notin @('GamePage','ArtworkPage')) { throw 'Game: Artwork editor shows the wrong tabs' }
+    foreach($page in @('GamePage','ArtworkPage')) { $detailEditor.ShowPage($page); Expand-All $detailEditor; foreach($width in @(280,520)) { $detailHost.Width = $width; Flush-Layout; Assert-Fits $detailHost ("Game: Artwork editor $page") } }
+    $detailHost.Width = 520
     if($detailEditor.FindName('ArtworkOptions').Visibility -ne 'Visible' -or $detailEditor.FindName('ScoresOptions').Visibility -ne 'Collapsed') { throw 'Game detail editor no longer shows only the artwork widget sections' }
     if(!@(Get-Descendants $detailEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Image opacity' }).Count) { throw 'Game detail image opacity is not a slider' }
     $achievementSettings = [LandingPage.Settings.AchievementWidgetSettings]::Create('AchievementProgress'); $achievementBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($achievementSettings)
@@ -177,6 +191,21 @@ $body = @'
     $achievementHost = Host-Editor $achievementEditor 520; Expand-All $achievementEditor
     if(@(Get-Descendants $achievementEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsColumns] -and $_.IsVisible }).Count -lt 2) { throw 'Achievement filters and display options are not in columns' }
     'PASS: game detail and achievement editors keep their widget-specific sections and use columns and sliders.'
+
+    # Step 25.3: every Game: widget editor page fits and opening it does not change the settings.
+    foreach($id in @('GameDetailActivity','GameDetailLinks','GameDetailActions','GameDetailSimilar')) {
+        $pageSettings = [LandingPage.Models.GameDetailWidgets]::CreateSettings($id); $pageBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($pageSettings)
+        $pageEditor = [LandingPage.Views.Settings.GameDetailSettingsView]::new(); $pageEditor.WidgetId = $id; $pageEditor.DataContext = $pageSettings
+        $pageHost = Host-Editor $pageEditor 520
+        if($pageEditor.FindName('ArtworkTab').Visibility -ne 'Collapsed' -or $pageEditor.FindName('LookTab').Visibility -ne 'Visible') { throw "$id editor shows the wrong tabs" }
+        foreach($page in @('GamePage','ContentPage','LookPage','ScrollingPage')) {
+            $pageEditor.ShowPage($page); Expand-All $pageEditor
+            foreach($width in @(280,520)) { $pageHost.Width = $width; Flush-Layout; Assert-Fits $pageHost ("$id editor $page") }
+        }
+        if([Newtonsoft.Json.JsonConvert]::SerializeObject($pageSettings) -ne $pageBefore) { throw "Opening the $id editor modified its settings" }
+        [void]$view.Content.Children.Remove($pageHost)
+    }
+    'PASS: Game: widget editors show their tabs, every page fits at 280 and 520 px and opening them changes nothing.'
 
     # Most played, shelves and the shared panel appearance section.
     $mostPlayedEditor = [LandingPage.Views.Settings.MostPlayedSettingsView]::new(); $mostPlayedEditor.DataContext = $settingsModel

@@ -1466,6 +1466,37 @@ try {
     if ($sectionTexts -contains 'Scores' -or $sectionTexts -contains 'Version: 2.4.1' -or $sectionTexts -contains 'Critic score: 88' -or $sectionTexts -notcontains 'User score: 0') { throw 'Section heading or individual field toggles failed' }
     $scoreText = [ToolbarTestVisuals]::Text($featured) | Where-Object Text -eq 'User score: 0' | Select-Object -First 1
     if ($scoreText.FontSize -ne 26 -or $scoreText.Foreground.Color.ToString() -ne '#FF3456CD') { throw 'Detail sections did not follow metadata formatting' }
+    # Step 25.3: field layouts and formats, headings, score formats, link and button styles, title options, shadow and spacing.
+    $lookBefore = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.FeaturedGameSettings]).Invoke($null,@($featured.Settings))
+    $s = $featured.Settings
+    $s.ShowSectionHeadings = $true; $s.ShowScores = $true; $s.ShowCriticScore = $true; $s.ScoreFormat = [LandingPage.Settings.FeaturedScoreFormat]::Stars
+    $s.ScoresHeading = 'Ratings'; $s.HeadingUppercase = $true; $s.HeadingLine = $true
+    $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    $lookTexts = @([ToolbarTestVisuals]::Text($featured) | ForEach-Object Text)
+    if ($lookTexts -notcontains 'RATINGS' -or $lookTexts -notcontains ('Critic score: ' + [string][char]0x2605*4 + [char]0x2606) -or $lookTexts -notcontains ('User score: ' + [string][char]0x2606*5)) { throw ('Score stars or custom heading did not render: ' + ($lookTexts -join ' / ')) }
+    $s.FieldLayout = [LandingPage.Models.ShelfInfoLayout]::Row; $s.FieldSeparator = ' | '; $s.NameEachField = $false; $s.ScoreFormat = [LandingPage.Settings.FeaturedScoreFormat]::OutOf10
+    $window.UpdateLayout(); $lookTexts = @([ToolbarTestVisuals]::Text($featured) | ForEach-Object Text)
+    if ($lookTexts -notcontains ' | ' -or $lookTexts -notcontains ((8.8).ToString('0.#') + '/10') -or @($lookTexts | Where-Object { $_ -like 'Critic score*' }).Count) { throw 'Row layout, unnamed fields or score out of 10 did not render' }
+    $s.FieldLayout = [LandingPage.Models.ShelfInfoLayout]::Chips; $window.UpdateLayout()
+    if (@([ToolbarTestVisuals]::Text($featured) | Where-Object Text -eq ' | ').Count) { throw 'Chips still drew the row separator' }
+    $s.FieldLayout = [LandingPage.Models.ShelfInfoLayout]::Lines; $s.NameEachField = $true; $s.ScoreFormat = [LandingPage.Settings.FeaturedScoreFormat]::Number
+    $s.ShowScores = $false; $s.ShowLinks = $true; $s.LinkStyle = [LandingPage.Settings.FeaturedLinkStyle]::TextLinks; $window.UpdateLayout()
+    if (@([ToolbarTestVisuals]::Buttons($featured) | Where-Object Content -eq 'Official website').Count -or @([ToolbarTestVisuals]::Text($featured) | Where-Object Text -eq 'Official website').Count -ne 1) { throw 'Text link style still drew a button' }
+    $s.ShowLinks = $false; $s.PlayLabel = 'Start now'; $s.ShowButtonIcons = $true; $s.ButtonStyle = [LandingPage.Settings.FeaturedButtonStyle]::Pill; $s.ButtonTextColor = '#FF0000'; $s.ShowFavoriteButton = $true
+    $window.UpdateLayout()
+    $startButton = @([ToolbarTestVisuals]::Buttons($featured) | Where-Object { "$($_.Content)" -eq ([string][char]0x25B6 + '  Start now') })[0]
+    if (!$startButton -or $startButton.Foreground.Color.ToString() -ne '#FFFF0000' -or !@([ToolbarTestVisuals]::Buttons($featured) | Where-Object { "$($_.Content)" -like '*favorites' }).Count) { throw 'Custom play label, symbols, pill style or favorite button did not render' }
+    $s.ShowTitle = $true; $s.ShowSubtitle = $true; $s.TitleBold = $false; $s.TitleMaxLines = 1; $s.TextShadow = $true; $s.SectionSpacing = 12; $window.UpdateLayout()
+    $titleBlock = @([ToolbarTestVisuals]::Text($featured) | Where-Object Text -eq 'Featured fixture')[0]
+    if (!$titleBlock -or $titleBlock.FontWeight -ne [Windows.FontWeights]::Normal -or $titleBlock.TextTrimming -ne [Windows.TextTrimming]::CharacterEllipsis -or !@([ToolbarTestVisuals]::Text($featured) | Where-Object { $_.Text -like '2024*' }).Count) { throw 'Title style, line limit or subtitle did not render' }
+    $panels = $featured.GetType().GetField('sectionPanels',$flags).GetValue($featured); $detailsPanel = $featured.GetType().GetField('details',$flags).GetValue($featured)
+    if ($panels[[LandingPage.Settings.FeaturedGameSection]::Title].Effect -isnot [Windows.Media.Effects.DropShadowEffect] -or !@($detailsPanel.Children | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Height -eq 12 }).Count) { throw 'Text shadow or section spacing did not apply' }
+    $s.ShowArtwork = $true; $s.OverlayStyle = [LandingPage.Settings.FeaturedOverlayStyle]::FadeFromBottom; $s.ArtworkBlur = 6; $s.ArtworkCornerRadius = 10; $window.UpdateLayout()
+    $shadeLayer = $featured.GetType().GetField('shade',$flags).GetValue($featured); $artworkLayer = $featured.GetType().GetField('artworkLayer',$flags).GetValue($featured)
+    if ($shadeLayer.Background -isnot [Windows.Media.LinearGradientBrush] -or $artworkLayer.Effect -isnot [Windows.Media.Effects.BlurEffect]) { throw 'Overlay style or artwork blur did not apply' }
+    $lookBefore.CopyTo($featured.Settings,[string[]]@([LandingPage.Settings.FeaturedGameSettings].GetProperties() | Where-Object { $_.CanWrite -and $_.GetSetMethod() -and $_.Name -notin @('EditSectionLayout','SectionLayouts','SectionAppearance','ArtworkSizing') } | ForEach-Object Name))
+    $window.UpdateLayout()
+    'PASS: step 25.3 field layouts, score formats, headings, link and button styles, title options, shadow, spacing, overlay and blur render.'
     $featured.Settings.ShowScores = $false; $featured.Settings.ShowLibraryDetails = $false; $featured.Settings.ShowGameDetails = $false; $featured.Settings.ShowLinks = $false
     $featured.Settings.ShowTitle = $true
     $featuredGame.Description = '<p>Before image</p><img src="' + ([uri]$imagePath).AbsoluteUri + '"><p>' + ('Long description ' * 500) + '</p>'
@@ -1682,7 +1713,8 @@ try {
         [void]$layout.Children.Remove($detailEditor)
         $detailWidgets += $detailWidget; $detailNodes += $detailNodeView; $detailIds += $detailId
     }
-    if ([DashboardTestProxy]::LibraryEnumerations -ne $detailQueries) { throw 'Selected detail widgets scanned the entire library' }
+    # Game: Similar games compares the shown game with the library once (on a worker); the other detail widgets never scan it.
+    if ([DashboardTestProxy]::LibraryEnumerations - $detailQueries -gt 1) { throw 'Selected detail widgets scanned the entire library' }
     $workerUpdateArgs = [Playnite.SDK.ItemUpdatedEventArgs[Playnite.SDK.Models.Game]]::new($featuredGame,$featuredGame)
     $workerChangedArgs = [Playnite.SDK.ItemCollectionChangedEventArgs[Playnite.SDK.Models.Game]]::new([Collections.Generic.List[Playnite.SDK.Models.Game]]::new(),[Collections.Generic.List[Playnite.SDK.Models.Game]]::new())
     foreach($detailWidget in $detailWidgets) {
@@ -1728,6 +1760,8 @@ try {
     $shelfRegistry = $plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin); $shelfRegistry.Add($fallbackShelfId,$fallbackGroup)
     Set-Setting $settingsModel.Settings 'GridLayout' $fallbackRoot
     $notifyFallback = $plugin.GetType().GetMethod('NotifyPreviewFallbackChanged',$flags)
+    # Game: Similar games compares each new game with the library by design; this check is about the preview fallback only.
+    foreach($detailWidget in $detailWidgets) { $detailWidget.Settings.ShowSimilarGames = $false }
     $beforeShelfFallbackQueries = [DashboardTestProxy]::LibraryEnumerations
     foreach($detailWidget in $detailWidgets) { $detailWidget.Settings.Source = [LandingPage.Settings.FeaturedGameSource]::HoveredGame; $detailWidget.Settings.KeepLastHoveredGame = $false; Wait-Task ($detailWidget.OnViewShownAsync()); if($detailWidget.FeaturedGame.Id -ne $hoverPreviewGame.Id) { throw 'Detail widget did not start with the first shelf game' } }
     $fallbackGames.Move(1,0); $notifyFallback.Invoke($plugin,@())
@@ -2278,6 +2312,10 @@ try {
         if ($editorControl -is [LandingPage.Views.Settings.GameDetailSettingsView]) { $editorControl.WidgetId = 'GameDetailTitle' }
         $editorControl.DataContext = $editorSettings
         [void]$view.Content.Children.Add($editorControl); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        # Step 25.3: the game editors keep their text settings on the Text / Look page.
+        if ($editorControl -is [LandingPage.Views.Settings.FeaturedGameSettingsView]) { $editorControl.ShowPage('TextPage') }
+        if ($editorControl -is [LandingPage.Views.Settings.GameDetailSettingsView]) { $editorControl.ShowPage('LookPage') }
+        $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
         $beforeTextSwitch = [Newtonsoft.Json.JsonConvert]::SerializeObject($editorSettings)
         $selectors = @(Find-TextEditors $editorControl)
         if (!$selectors.Count) { throw ('No text selector in '+$editorControl.GetType().Name) }

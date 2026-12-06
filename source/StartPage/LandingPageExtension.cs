@@ -303,7 +303,7 @@ namespace LandingPage
         internal Game GetPreviewFallback(Settings.FeaturedGameSettings options)
         {
             Func<Game,bool> matches = candidate => candidate != null && (options.IncludeHidden || !candidate.Hidden) && (!options.InstalledOnly || candidate.IsInstalled)
-                && (options.Source != LandingPage.Settings.FeaturedGameSource.RandomFavorite || candidate.Favorite);
+                && ((options.Source != LandingPage.Settings.FeaturedGameSource.RandomFavorite && !options.FavoritesOnly) || candidate.Favorite);
             var layout = Settings.GridLayout;
             if(layout != null && shelvesViewModels != null)
             {
@@ -324,9 +324,9 @@ namespace LandingPage
                 }
             }
             if(previewFallbackGames == null) previewFallbackGames = new Dictionary<string,Guid>();
-            var key = Settings.ActiveDashboardPageId+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite);
+            var key = Settings.ActiveDashboardPageId+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly);
             if(previewFallbackGames.TryGetValue(key,out var id) && matches(PlayniteApi.Database.Games.Get(id))) return PlayniteApi.Database.Games.Get(id);
-            var randomOptions = new Settings.FeaturedGameSettings { Source = options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite ? LandingPage.Settings.FeaturedGameSource.RandomFavorite : LandingPage.Settings.FeaturedGameSource.Random, IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly };
+            var randomOptions = new Settings.FeaturedGameSettings { Source = options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly ? LandingPage.Settings.FeaturedGameSource.RandomFavorite : LandingPage.Settings.FeaturedGameSource.Random, IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly };
             var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games,randomOptions,null,false);
             if(random != null) previewFallbackGames[key] = random.Id;
             return random;

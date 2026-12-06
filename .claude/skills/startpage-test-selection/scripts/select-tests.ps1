@@ -75,7 +75,7 @@ $rules = @(
     @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout')),
     @('^(Settings/(AchievementWidgetSettings|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
     @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
-    @('^(Settings/FeaturedGameSettings|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
+    @('^(Settings/(FeaturedGameSettings|GameListFilter)|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets|SimilarGames|StoreSimilarGames)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView|GameWidgetOptionsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
     # --- legacy original layout (sidebar no longer opens it): build only
     @('^(Views/(LandingPageView|GameCover|LoadingView|GridNodePresetsView)|ViewModels/(LandingPageViewModel|GridNodePresetsViewModel)|Models/(LandingPage|Layout/GridNodePreset)|Controls/GroupListBox|IStartPageViewModel|Models/Objects/)', 'BUILD')
 )
@@ -84,8 +84,9 @@ if ($Files) { $changed = @($Files | ForEach-Object { $_ -split ',' } | ForEach-O
 else {
     Push-Location $repo
     try {
-        $changed = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
-        if ($Base) { $changed += @(git diff --name-only "$Base...HEAD" 2>$null) }
+        # core.safecrlf=false: git's LF/CRLF warnings on stderr stop Windows PowerShell 5.1 when errors are terminating.
+        $changed = @(git -c core.safecrlf=false diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
+        if ($Base) { $changed += @(git -c core.safecrlf=false diff --name-only "$Base...HEAD" 2>$null) }
     } finally { Pop-Location }
     $changed = @($changed | Where-Object { $_ } | Sort-Object -Unique)
 }

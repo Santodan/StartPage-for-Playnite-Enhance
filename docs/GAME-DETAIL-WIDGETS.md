@@ -13,6 +13,7 @@ Create a game details page from independent dashboard panels. In dashboard Edit 
 | Game: Scores | Available user, critic and community scores |
 | Game: Links | Website links stored with the game |
 | Game: Actions | Play/Install and Open in library buttons |
+| Game: Similar games | Covers of games that share series, developers, genres, tags and more |
 
 Resize and arrange the dashboard panels normally. For example, put Artwork on the left, Title and Description on the right, with Activity and Actions underneath. Multiple copies of any widget are supported.
 
@@ -52,3 +53,13 @@ Descriptions preserve HTML formatting by default using Playnite's library descri
 When the configured preview source has no matching game, the widget uses the first matching game from the current dashboard's Game Shelves, in dashboard/shelf/display order. If there is no usable shelf game, it uses a random matching library game. The fallback is shared and cached so matching game widgets stay synchronized and do not reshuffle or scan the library on every refresh. Shelf loading/reordering updates previews when its first game becomes available.
 
 Normal hover/selection and keep-last-hovered behavior still take priority. Hidden/installed filters apply to fallbacks; random-favorite mode still requires favorites. Explicit pinned games remain explicit. If the library has no eligible game, preview widgets remain empty instead of showing a hover instruction.
+
+## Editor pages and more options (step 25.3)
+
+The Game: widget settings have pages: **Game**, **Content**, **Look** and **Scrolling** (**Game: Artwork** has **Game** and **Artwork**). Each widget still shows only its own options. They have the same new options as the Featured game widget (see [Featured game](FEATURED-GAME.md#editor-pages-and-more-options-step-253)): every source, first N games, rotation, favorites only, what to show when no game matches, the title logo and subtitle, field layouts and formats, headings, score/link/button styles, more buttons, the artwork types (icon, logo, trailer, slideshow) and effects, transitions and artwork clicks.
+
+**Game: Similar games** is a new widget: covers of games similar to the shown game, matched by series, developers, genres, tags and more. By default a click shows that game in the page's game widgets (as if it were hovered), so you can browse from game to game.
+
+It can also ask the store: **Suggestions from** your library, the store (Steam and GOG games) or both, and **Group the games by** library/store or platform. Store games you do not own show a Steam/GOG label and open their store page.
+
+To keep a page's widgets in step, set the source on one widget and press **Use this game source on every game widget**, and set the text look once and press **Use this text look on every game widget**.

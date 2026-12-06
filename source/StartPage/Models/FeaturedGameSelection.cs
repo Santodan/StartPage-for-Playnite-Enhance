@@ -18,13 +18,37 @@ namespace LandingPage.Models
             if (settings.Source == FeaturedGameSource.HoveredGame) return candidates.FirstOrDefault(game => game.Id == hoveredId);
             if (settings.Source == FeaturedGameSource.HoveredOrSelectedGame) return candidates.FirstOrDefault(game => game.Id == hoveredId) ?? candidates.FirstOrDefault(game => game.Id == selectedId);
             if (settings.Source == FeaturedGameSource.SelectedGame) return candidates.FirstOrDefault(game => game.Id == selectedId);
-            if (settings.Source == FeaturedGameSource.LastPlayed) return candidates.Where(game => game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).ThenBy(game => game.Name).FirstOrDefault();
-            if (settings.Source == FeaturedGameSource.LastAdded) return candidates.OrderByDescending(game => game.Added).ThenBy(game => game.Name).FirstOrDefault();
+            if (settings.FavoritesOnly) candidates = candidates.Where(game => game.Favorite);
+            if (settings.IsSortedSource)
+            {
+                // Step 25.3: pick among the first N games; Another game / rotation moves to the next one.
+                var top = Sorted(candidates, settings).Take(Math.Max(1, settings.CandidateCount)).ToList();
+                if (top.Count == 0) return null;
+                var index = currentId.HasValue ? top.FindIndex(game => game.Id == currentId) : -1;
+                if (shuffle) return top[(index + 1) % top.Count];
+                return index >= 0 ? top[index] : top[0];
+            }
             if (settings.Source == FeaturedGameSource.RandomFavorite) candidates = candidates.Where(game => game.Favorite);
+            if (settings.Source == FeaturedGameSource.RandomUnplayed) candidates = candidates.Where(game => game.Playtime == 0 && !game.LastActivity.HasValue);
             var games = candidates.ToList();
             if (!shuffle && currentId.HasValue && games.FirstOrDefault(game => game.Id == currentId) is Game existing) return existing;
             if (shuffle && games.Count > 1) games.RemoveAll(game => game.Id == currentId);
             lock (random) return games.Count == 0 ? null : games[random.Next(games.Count)];
+        }
+        public static IEnumerable<Game> Sorted(IEnumerable<Game> candidates, FeaturedGameSettings settings)
+        {
+            switch (settings.Source)
+            {
+                case FeaturedGameSource.LastPlayed: return candidates.Where(game => game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).ThenBy(game => game.Name);
+                case FeaturedGameSource.LastAdded: return candidates.OrderByDescending(game => game.Added).ThenBy(game => game.Name);
+                case FeaturedGameSource.MostPlayed: return candidates.Where(game => game.Playtime > 0).OrderByDescending(game => game.Playtime).ThenBy(game => game.Name);
+                case FeaturedGameSource.RecentlyUpdated: return candidates.Where(game => game.Modified.HasValue).OrderByDescending(game => game.Modified).ThenBy(game => game.Name);
+                case FeaturedGameSource.TopRated:
+                    Func<Game,int?> score = settings.TopRatedScore == ShelfScoreField.Critic ? (Func<Game,int?>)(game => game.CriticScore)
+                        : settings.TopRatedScore == ShelfScoreField.Community ? (Func<Game,int?>)(game => game.CommunityScore) : game => game.UserScore;
+                    return candidates.Where(game => score(game).HasValue).OrderByDescending(game => score(game)).ThenBy(game => game.Name);
+                default: return Enumerable.Empty<Game>();
+            }
         }
         public static string Description(string html, int maxLength)
         {

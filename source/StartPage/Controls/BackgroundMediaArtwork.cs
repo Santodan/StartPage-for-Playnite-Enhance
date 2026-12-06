@@ -42,6 +42,8 @@ namespace LandingPage.Controls
         public int RepeatCount => Volatile.Read(ref repeatCount);
         // Raised once when non-looping media reaches its end, or when playback fails (MediaError is then set).
         public event EventHandler MediaFinished;
+        // Raised when the first frame can be drawn (video opened or GIF decoded).
+        public event EventHandler MediaReady;
         private void RaiseFinished() => MediaFinished?.Invoke(this,EventArgs.Empty);
         private CancellationTokenSource cancellation;
         private readonly SemaphoreSlim resume = new SemaphoreSlim(0,1);
@@ -134,7 +136,7 @@ namespace LandingPage.Controls
                 gifFrame = new WriteableBitmap(decoder.Width,decoder.Height,96,96,PixelFormats.Pbgra32,null);
                 gifFrame.WritePixels(new Int32Rect(0,0,decoder.Width,decoder.Height),decoder.Pixels,decoder.Width*4,0);
                 LandingPageExtension.logger?.Debug("GIF background ready: "+decoder.Width+"x"+decoder.Height+"; frames="+decoder.FrameCount+"; pixelBufferBytes="+decoder.Pixels.Length+"; loadMs="+watch.ElapsedMilliseconds+".");
-                InvalidateVisual(); UpdatePlayback();
+                InvalidateVisual(); UpdatePlayback(); MediaReady?.Invoke(this,EventArgs.Empty);
                 var loaded = decoder;
                 await Task.Run(async () => {
                     var clock = Stopwatch.StartNew(); var last = clock.Elapsed.TotalMilliseconds; double position = 0;
@@ -181,6 +183,7 @@ namespace LandingPage.Controls
             if(sender != player) return;
             if(!player.HasVideo || player.NaturalVideoWidth<=0) { Fail(new InvalidOperationException("No video track"),"This file has no supported video track."); return; }
             natural = new Size(player.NaturalVideoWidth,player.NaturalVideoHeight); InvalidateVisual(); UpdatePlayback();
+            MediaReady?.Invoke(this,EventArgs.Empty);
             LandingPageExtension.logger?.Debug("Video background ready: "+natural+".");
         }
         private void VideoEnded(object sender,EventArgs e)

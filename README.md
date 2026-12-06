@@ -63,7 +63,7 @@ See [fork identity, import scope and compatibility](docs/FORK-IDENTITY.md) for t
 | Toolbar | Native Playnite and extension items, page navigation, labels, configurable groups, alignment and group appearance. |
 | Clock, text and images | Configurable clock/date formats, text styling, image sizing and optional links; the Image widget also plays GIFs and videos. |
 | Featured game | Selected, hovered, pinned or automatically chosen game, with artwork, formatted description, activity and actions. |
-| Game detail widgets | Independent artwork, title, description, activity, details, library information, scores, links and actions, synchronized to the same game. |
+| Game detail widgets | Independent artwork (cover, background, icon, logo, trailer or slideshow), title, description, activity, details, library information, scores, links, actions and similar games, synchronized to the same game. |
 | Library statistics | Library totals, playtime, progress, metadata coverage and source/platform breakdowns; per-counter layout, text and colors. |
 | Library charts | Multiple bar, vertical bar, pie and doughnut charts with configurable data, size, rotation, legends, labels and segment borders. |
 | Transitions | Fade, slide, zoom, wipe and custom presets with previews and JSON import/export, plus an optional image, GIF or video revealed by the effect, played instead of it or over it. One global transition (also in the extension settings) or a page's own, with copy to and from global. |

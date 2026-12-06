@@ -29,7 +29,32 @@ namespace LandingPage.Views.Settings
             ScoresOptions.Visibility = item?.Section == FeaturedGameSection.Scores ? Visibility.Visible : Visibility.Collapsed;
             LinksOptions.Visibility = item?.Section == FeaturedGameSection.Links ? Visibility.Visible : Visibility.Collapsed;
             ActionsOptions.Visibility = item?.Section == FeaturedGameSection.Actions ? Visibility.Visible : Visibility.Collapsed;
+            SimilarOptions.Visibility = item?.Section == FeaturedGameSection.SimilarGames ? Visibility.Visible : Visibility.Collapsed;
             FormattingOptions.Visibility = ScrollingOptions.Visibility = item?.IsArtwork == true ? Visibility.Collapsed : Visibility.Visible;
+            // Step 25.3: tabs. The artwork widget has Game and Artwork; the others Game, Content, Look and Scrolling.
+            var artwork = item?.IsArtwork == true;
+            ArtworkTab.Visibility = artwork ? Visibility.Visible : Visibility.Collapsed;
+            ContentTab.Visibility = LookTab.Visibility = ScrollingTab.Visibility = artwork ? Visibility.Collapsed : Visibility.Visible;
+            var fields = item?.Section == FeaturedGameSection.Activity || item?.Section == FeaturedGameSection.GameDetails
+                || item?.Section == FeaturedGameSection.LibraryInformation || item?.Section == FeaturedGameSection.Scores;
+            FieldOptions.Visibility = fields ? Visibility.Visible : Visibility.Collapsed;
+            GameHeadingTextEntry.IsAvailable = item?.Section != FeaturedGameSection.Title;
+            var page = CurrentPage ?? LastPage;
+            if ((page == "ArtworkPage" && !artwork) || (artwork && page != "GamePage" && page != "ArtworkPage")) page = artwork ? "ArtworkPage" : "ContentPage";
+            ShowPage(page);
+        }
+        internal static string LastPage = "GamePage";
+        public string CurrentPage { get; private set; }
+        public void ShowPage(string page)
+        {
+            CurrentPage = page; LastPage = page;
+            foreach (FrameworkElement panel in Pages.Children) panel.Visibility = (panel.Tag as string) == page ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var tab in new[] { GameTab, ContentTab, ArtworkTab, LookTab, ScrollingTab })
+                if ((tab.Tag as string) == page && tab.IsChecked != true) tab.IsChecked = true;
+        }
+        private void Page_Checked(object sender, RoutedEventArgs args)
+        {
+            if (sender is RadioButton button && button.Tag is string page && page != CurrentPage && Pages != null) ShowPage(page);
         }
         private sealed class Choice : GenericItemOption { public Guid GameId { get; set; } }
         private void ChooseGame_Click(object sender, RoutedEventArgs args)

@@ -84,7 +84,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout | no |
 | Achievements (settings, providers, SuccessStory/PlayniteAchievements VMs, achievement views/editors) | AchievementWidgets, ShelfLook, SettingsLayout, SettingsSerialization | yes |
 | Library statistics/charts (`LibraryStatistics*`, `PeriodPlaytime`, `LibraryChartPlot`) | LibraryStatistics, LibraryChartPlot, PeriodPlaytime, SettingsLayout | yes |
-| Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `LibraryDescriptionRenderer`, editors) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |
+| Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `SimilarGames`, `LibraryDescriptionRenderer`, editors incl. `GameWidgetOptionsView`) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |
 | `LandingPageExtension.cs` (registry, factories, save) | ConfigStartup, LayoutEditing, StarterProfiles | yes |
 | `LandingPageExtension.Updates.cs`, `GitHubUpdateChecker` | UpdateChecker | no |
 | `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |

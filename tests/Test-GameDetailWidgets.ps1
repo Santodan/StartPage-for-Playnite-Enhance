@@ -3,7 +3,7 @@ $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Rele
 Add-Type -AssemblyName PresentationFramework
 foreach ($name in @('Newtonsoft.Json','Playnite.SDK','StartPage.SDK','StartPage.SDK.Async','felixkmh.PlayniteCommon','StartPagePlugin')) { [void][Reflection.Assembly]::LoadFrom((Join-Path $build ($name+'.dll'))) }
 $definitions = [LandingPage.Models.GameDetailWidgets]::Definitions
-if ($definitions.Count -ne 9 -or @($definitions | Group-Object Id | Where-Object Count -ne 1).Count) { throw 'Detail widget catalog is incomplete or has duplicate IDs' }
+if ($definitions.Count -ne 10 -or @($definitions | Group-Object Id | Where-Object Count -ne 1).Count) { throw 'Detail widget catalog is incomplete or has duplicate IDs' }
 foreach ($definition in $definitions) {
     # The dashboard assigns ViewId to FrameworkElement.Name during creation.
     $element = [Windows.Controls.Border]::new(); $element.Name = $definition.Id
