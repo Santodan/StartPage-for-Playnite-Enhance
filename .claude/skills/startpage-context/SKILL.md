@@ -19,10 +19,11 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
   Commits show only the owner (the repo's configured git user). Check before committing:
   `git log -1 --format='%an <%ae>%n%B' | grep -iE 'claude|anthropic|co-authored|generated with|\bai\b'`
   must print nothing.
-- Do not bump versions or edit `source/StartPage/extension.yaml`, `Properties/AssemblyInfo.cs`,
-  `InstallerManifest/*.yaml` or README badges unless a release is requested (see `startpage-release`).
-  When a release is requested, the version is `0.<last completed roadmap step>.0` until v1.0.0
-  (patch bumps `0.N.1`, `0.N.2` for later fixes) - rule and checklist in `startpage-release`.
+- **The version follows the roadmap step being worked on and changes when a new step STARTS**: the first pass
+  of a new step (e.g. "move to step 25.4") also sets `source/StartPage/extension.yaml` and `Properties/AssemblyInfo.cs`
+  to that step's version (25.4 -> `0.25.4`; whole steps before 25 were `0.<step>.0`). Say so in the summary.
+  `InstallerManifest/*.yaml` and the README `.pext` path change only when a release is requested.
+  Otherwise do not edit these files. Rule and release checklist in `startpage-release`.
 - Never change the plugin runtime GUID `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5` or the public SDK
   interfaces (`source/StartPage.SDK*`): the fork deliberately shares them with the original so
   settings and external widgets keep working. Package Id is `santodan_StartPage_Enhanced_Plugin`.

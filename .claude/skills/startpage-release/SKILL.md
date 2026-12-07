@@ -7,10 +7,15 @@ description: Release checklist for StartPage-for-Playnite-Enhance - which files 
 
 ## Version number rule (owner's instruction, until v1.0.0)
 
-- The version follows the **last completed roadmap step** in `CUSTOMIZATION-ROADMAP.md`: `0.<step>.0`.
-  Finishing step 23 makes the release `0.23.0`; finishing step 24 makes it `0.24.0`. Use the step number as
-  rendered in the roadmap list (the list is numbered 1, 2, 3, ... without gaps).
-- Fixes or small additions released before the next step is completed bump only the patch: `0.23.1`, `0.23.2`.
+- The version is the **roadmap step being worked on** in `CUSTOMIZATION-ROADMAP.md`, and it is set **when work on
+  that step starts**, not at release time (owner's instruction, repeated 2026-12-06 after step 25.3 was built under
+  0.25.2). Starting step 25.4: set `extension.yaml` and `AssemblyInfo.cs` to `0.25.4` with the first change of the step.
+  Whole steps before 25 were `0.<step>.0` (23 -> `0.23.0`); step 25's substeps use the substep as the patch
+  (25.2 -> `0.25.2`, 25.3 -> `0.25.3`).
+- At release, the version is normally already right: add the installer manifest entry and README path, and check
+  that `extension.yaml`/`AssemblyInfo.cs` match the step.
+- Fixes released after a step's release and before the next step starts: ask the owner (the next patch number
+  belongs to the next substep).
 - Never reuse or skip back: if a version already exists as a tag/release, bump the patch.
 - `1.0.0` is the first stable release (owner decides when); after it, use normal semantic versioning.
 - Tags are `vX.Y.Z`; the package is `santodan_StartPage_Enhanced_Plugin_X_Y_Z.pext`.
