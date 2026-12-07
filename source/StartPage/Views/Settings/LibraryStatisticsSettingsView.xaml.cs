@@ -34,22 +34,68 @@ namespace LandingPage.Views.Settings
         private ObservableCollection<LibraryStatisticsSettings> observedCharts;
         private bool rebuilding;
         private bool Manager => ChartOnly && !ChildChart;
+        // Step 25.4: tabbed pages. Each section under Pages lists its pages in Tag; the editor reopens on the last page used.
+        internal static string LastStatisticsPage = "CountersPage", LastChartPage = "ChartPage";
+        // Layout, Text and Colors are sub-pages of the Look tab; the Look tab reopens the sub-page used last.
+        internal static string LastStatisticsLookPage = "LayoutPage", LastChartLookPage = "TextPage";
+        private static readonly string[] StatisticsPages = { "CountersPage","PeriodsPage","AchievementsPage","BreakdownsPage","GoalsPage","LayoutPage","TextPage","ColorsPage" };
+        private static readonly string[] ChartPages = { "ChartPage","DataPage","LabelsPage","TextPage","ColorsPage" };
+        private static readonly string[] LookPages = { "LayoutPage","TextPage","ColorsPage" };
+        public string CurrentPage { get; private set; }
+        private string[] ModePages => ChartOnly ? ChartPages : StatisticsPages;
+        public void ShowPage(string page)
+        {
+            if(Pages == null) return;
+            var pages = ModePages;
+            if(page == "LookPage") page = ChartOnly ? LastChartLookPage : LastStatisticsLookPage;
+            if(!pages.Contains(page)) page = pages[0];
+            CurrentPage = page;
+            if(ChartOnly) LastChartPage = page; else LastStatisticsPage = page;
+            var inLook = LookPages.Contains(page);
+            if(inLook) { if(ChartOnly) LastChartLookPage = page; else LastStatisticsLookPage = page; }
+            foreach(FrameworkElement section in Pages.Children)
+                section.Visibility = !Manager && ((section.Tag as string) ?? string.Empty).Split(' ').Contains(page) ? Visibility.Visible : Visibility.Collapsed;
+            foreach(var tab in PageTabs.Child is Panel panel ? panel.Children.OfType<RadioButton>() : Enumerable.Empty<RadioButton>())
+            {
+                var tag = tab.Tag as string; var look = tag == "LookPage";
+                tab.Visibility = look || pages.Contains(tag) ? Visibility.Visible : Visibility.Collapsed;
+                if((look ? inLook : tag == page) && tab.IsChecked != true) tab.IsChecked = true;
+            }
+            SubPageTabs.Visibility = inLook && !Manager ? Visibility.Visible : Visibility.Collapsed;
+            foreach(var tab in SubPageTabs.Child is Panel subPanel ? subPanel.Children.OfType<RadioButton>() : Enumerable.Empty<RadioButton>())
+            {
+                tab.Visibility = pages.Contains(tab.Tag as string) ? Visibility.Visible : Visibility.Collapsed;
+                if((tab.Tag as string) == page && tab.IsChecked != true) tab.IsChecked = true;
+            }
+        }
+        private void Page_Checked(object sender,RoutedEventArgs args)
+        {
+            if(sender is RadioButton button && button.Tag is string page && page != CurrentPage && Pages != null) ShowPage(page);
+        }
         private void UpdateMode()
         {
             if(CounterOptions == null) return;
-            foreach(var element in new FrameworkElement[] {CounterOptions,CounterGridOptions,PeriodOptions,AdditionalCounterOptions,StatisticGroupOptions,RowsOption,ValueTextOptions,CounterLabelStrikeToggle,CounterLabelTextOptions,CounterRenderingOptions,ValueSizeLabel,ValueSizeInput,TileWidthLabel,TileWidthInput}) element.Visibility = ChartOnly ? Visibility.Collapsed : Visibility.Visible;
-            ChartOptions.Visibility = ChartPaletteOptions.Visibility = ChartOnly && ChildChart ? Visibility.Visible : Visibility.Collapsed;
-            ChartColors.Header = ChartOnly ? "Colors" : "Global colors";
+            foreach(var element in new FrameworkElement[] {CounterOptions,AchievementCounterOptions,CounterGridOptions,PeriodOptions,ComparisonOptions,GoalOptions,ComparisonColorOptions,AdditionalCounterOptions,StatisticGroupOptions,RowsOption,ValueTextOptions,CounterLabelStrikeToggle,CounterLabelTextOptions,CounterRenderingOptions,ValueSizeLabel,ValueSizeInput,TileWidthLabel,TileWidthInput}) element.Visibility = ChartOnly ? Visibility.Collapsed : Visibility.Visible;
+            ChartOptions.Visibility = ChartDataOptions.Visibility = ChartLabelOptions.Visibility = ChartPaletteOptions.Visibility = ChartOnly && ChildChart ? Visibility.Visible : Visibility.Collapsed;
+            ColorsHeading.Text = ChartOnly ? "Colors" : "Global colors";
             GlobalTextColorToggle.CustomColorLabel = ChartOnly ? "Use custom label color" : "Use custom global text color";
             ChartColors.Visibility = ScopeOptions.Visibility = LayoutTextOptions.Visibility = Manager ? Visibility.Collapsed : Visibility.Visible;
             MultiChartOptions.Visibility = Manager ? Visibility.Visible : Visibility.Collapsed;
+            PageTabs.Visibility = Manager ? Visibility.Collapsed : Visibility.Visible;
             ShowChartOption.Visibility = Visibility.Collapsed;
+            ShowPage(ChartOnly ? LastChartPage : LastStatisticsPage);
             WatchCharts();
         }
         public LibraryStatisticsSettingsView()
         {
-            InitializeComponent(); UpdateMode();
-            DataContextChanged += (s,e) => { WatchCharts(); };
+            InitializeComponent();
+            GoalLookEditor.Presets = ProgressLookEditor.GoalPresets; GoalLookEditor.Placeholders = ProgressLookEditor.GoalPlaceholders; GoalLookEditor.Defaults = () => LibraryStatisticsSettings.DefaultGoalLook();
+            UpdateMode();
+            // Measures offered by each custom counter list (set here: XAML cannot create these enum values from text).
+            CustomPlaytimeCounterList.Tag = new[] { Models.CustomPeriodMeasure.Playtime,Models.CustomPeriodMeasure.GamesPlayed,Models.CustomPeriodMeasure.Sessions,Models.CustomPeriodMeasure.DaysPlayed,Models.CustomPeriodMeasure.AveragePerDay };
+            CustomAchievementCounterList.Tag = new[] { Models.CustomPeriodMeasure.Achievements,Models.CustomPeriodMeasure.AchievementDays,Models.CustomPeriodMeasure.AchievementGames };
+            DataContextChanged += (s,e) => { WatchCharts(); UpdateCustomLists(); };
+            UpdateCustomLists();
             Loaded += (s,e) => { WatchCharts(); }; Unloaded += (s,e) => { if(observedCharts != null) observedCharts.CollectionChanged -= ChartsChanged; observedCharts = null; };
         }
         private void WatchCharts()
@@ -114,6 +160,36 @@ namespace LandingPage.Views.Settings
         }
         private void ThemeValueFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.ValueFontFamily = string.Empty; }
         private void ThemeFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.LabelFontFamily = string.Empty; }
+        // ---- Step 25.4: custom periods (shared list) and counters for them ----
+        private void UpdateCustomLists()
+        {
+            if(CustomPlaytimeCounterList == null) return;
+            var settings = DataContext as LibraryStatisticsSettings;
+            CustomPlaytimeCounterList.ItemsSource = settings == null ? null : new ListCollectionView(settings.CustomCounters) { Filter = item => item is Models.CustomPeriodCounter counter && !counter.IsAchievement };
+            CustomAchievementCounterList.ItemsSource = settings == null ? null : new ListCollectionView(settings.CustomCounters) { Filter = item => item is Models.CustomPeriodCounter counter && counter.IsAchievement };
+        }
+        private void AddPeriod_Click(object sender,RoutedEventArgs args)
+        {
+            var periods = Models.StatisticsPeriod.Shared;
+            periods.Add(new Models.StatisticsPeriod { Name = "Period "+(periods.Count+1) });
+        }
+        private void DeletePeriod_Click(object sender,RoutedEventArgs args)
+        {
+            if((sender as FrameworkElement)?.DataContext is Models.StatisticsPeriod period) Models.StatisticsPeriod.Shared.Remove(period);
+        }
+        private void AddCustomCounter_Click(object sender,RoutedEventArgs args)
+        {
+            if(!(DataContext is LibraryStatisticsSettings settings)) return;
+            var periods = Models.StatisticsPeriod.Shared;
+            if(periods.Count == 0) periods.Add(new Models.StatisticsPeriod { Name = "Last 14 days" });
+            var achievements = (sender as FrameworkElement)?.Tag as string == "Achievements";
+            var row = settings.CounterPlacements.Where(item => item != null).Select(item => item.Row+item.RowSpan-1).Concat(settings.CustomCounters.Select(item => item.Placement.Row+item.Placement.RowSpan-1)).DefaultIfEmpty(0).Max()+1;
+            settings.CustomCounters.Add(new Models.CustomPeriodCounter { PeriodId = periods[0].Id, Measure = achievements ? Models.CustomPeriodMeasure.Achievements : Models.CustomPeriodMeasure.Playtime, Placement = new CounterPlacement { Row = Math.Min(100,row) } });
+        }
+        private void RemoveCustomCounter_Click(object sender,RoutedEventArgs args)
+        {
+            if(DataContext is LibraryStatisticsSettings settings && (sender as FrameworkElement)?.DataContext is Models.CustomPeriodCounter counter) settings.CustomCounters.Remove(counter);
+        }
         private void ResetCounterPositions_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.ResetCounterPositions(); }
         private void AddChart_Click(object sender,RoutedEventArgs args)
         {

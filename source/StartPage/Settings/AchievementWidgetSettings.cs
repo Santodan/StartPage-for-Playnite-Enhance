@@ -89,7 +89,24 @@ namespace LandingPage.Settings
         private AchievementCardLayout layout;
         public AchievementCardLayout Layout { get => layout; set => SetValue(ref layout,value); }
         private AchievementProgressStyle progressStyle;
-        public AchievementProgressStyle ProgressStyle { get => progressStyle; set => SetValue(ref progressStyle,value); }
+        public AchievementProgressStyle ProgressStyle { get => progressStyle; set { SetValue(ref progressStyle,value); if (progressLook != null && value != AchievementProgressStyle.None) progressLook.AchievementStyle = StyleFor(value); } }
+        // Step 25.4: the full progress look of the cards (shelf styles, fills, animations, colors, text, trophy) and of the
+        // Recent achievements group bar. Settings saved before 25.4 get a look made from their old graphic, sizes and colors.
+        private Models.ProgressLook progressLook, recentProgressLook;
+        public Models.ProgressLook ProgressLook { get => progressLook ?? (progressLook = LegacyCardLook()); set => SetValue(ref progressLook,value ?? LegacyCardLook()); }
+        public Models.ProgressLook RecentProgressLook { get => recentProgressLook ?? (recentProgressLook = LegacyRecentLook()); set => SetValue(ref recentProgressLook,value ?? LegacyRecentLook()); }
+        /// <summary>Cards show a progress graphic (the old "None" graphic hides it).</summary>
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore]
+        public bool ShowProgressGraphic { get => ProgressStyle != AchievementProgressStyle.None; set { if (value == ShowProgressGraphic) return; SetValue(ref progressStyle,value ? AchievementProgressStyle.Bar : AchievementProgressStyle.None,nameof(ProgressStyle)); NotifyPropertyChanged(nameof(ShowProgressGraphic),!value,value); } }
+        private static Models.ShelfAchievementStyle StyleFor(AchievementProgressStyle style) => style == AchievementProgressStyle.Ring ? Models.ShelfAchievementStyle.Ring : style == AchievementProgressStyle.Both ? Models.ShelfAchievementStyle.RingAndBar : Models.ShelfAchievementStyle.BarOnly;
+        public const string DefaultCardTemplate = "{unlocked}/{total} ({percent}%)";
+        private Models.ProgressLook LegacyCardLook() => new Models.ProgressLook {
+            AchievementStyle = StyleFor(ProgressStyle), AchievementHideText = true, AchievementRingSize = RingSize, AchievementRingThickness = Math.Min(BarHeight,RingSize/4),
+            AchievementRingPercent = ShowPercent, AchievementBarHeight = Math.Min(24,BarHeight), AchievementCustomColors = true, AchievementBarColor = ProgressColor,
+            AchievementTrackColor = TrackColor, AchievementHighlightComplete = true, AchievementCompleteColor = CompleteColor };
+        private Models.ProgressLook LegacyRecentLook() => new Models.ProgressLook {
+            AchievementStyle = Models.ShelfAchievementStyle.BarOnly, AchievementBarHeight = 2, AchievementCustomColors = CustomizeRecentProgress, AchievementBarColor = ProgressColor,
+            AchievementAnimation = Models.ShelfAchievementAnimation.GrowIn, AchievementAnimationMs = 1000 };
         private AchievementGameOrder order;
         public AchievementGameOrder Order { get => order; set => SetValue(ref order,value); }
         private double minimumPercent;

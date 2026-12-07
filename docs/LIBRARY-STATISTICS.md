@@ -208,3 +208,73 @@ Existing statistics default to both global options enabled. Per-statistic overri
 Text formatting uses compact B (bold), I (italic), U (underline) and S (strike-through) toggles with styled letters and descriptive tooltips. This also applies to text-widget and shelf metadata formatting where those options are available.
 
 Resizing the host or widget no longer rebuilds chart views, recreates series or recalculates library aggregates. Existing WPF/LiveCharts controls reflow to their allocated dimensions. Data, style and explicit chart-setting changes still update the visuals as needed.
+
+## Tabbed editors, periods, comparisons, goals and charts over time (step 25.4)
+
+### Editor pages
+
+Both editors now use tabs like the shelf, Most Played, Featured game and Game: editors, and reopen on the last page used.
+
+| Widget | Pages |
+| --- | --- |
+| Library statistics | **Counters** (counters, More statistics, library scope, playtime format), **Periods** (playtime by period, more periods, comparison), **Achievements**, **Breakdowns**, **Goals**, **Look** with the sub-tabs **Layout** (counter grid, tiles or rows, spacing, alignment), **Text** and **Colors** |
+| Library chart | The chart list stays at the top. The selected chart has **Chart** (name, title, style, size, pie/doughnut, bars/lines/areas, reference lines, look), **Data** (statistic, breakdown, periods over time, order, groups, library scope, playtime format), **Labels** (legend, label content, placement, connectors) and **Look** with the sub-tabs **Text** and **Colors** |
+
+Each counter still has its own **Colors** and **Position** sections, and now a **Goal** section.
+
+The chart pages show only the options that apply: pie/doughnut options for pie and doughnut charts, axes and line options for bars, lines and areas, reference lines for vertical bars, lines and areas, the period only for breakdowns that can use one (the custom period picker and **Your periods** only for "A custom period"), order and groups only for breakdowns that are not in date order, legend options only for the grouped legend and label distance/connectors only for labels beside the chart. The breakdown list is grouped by Library, Metadata, Playtime, Over time and Achievements. On the Periods page the comparison options are greyed out while the comparison is off.
+
+### Playtime format
+
+**Counters > Library scope > Playtime format** (or **Data** for a chart): hours (12.5 h, the default), hours and minutes (12 h 30 min), minutes or automatic (45 min below one hour). It applies to every playtime counter, breakdown, legend and label.
+
+### More periods
+
+**Periods** adds, next to today/this week/this month/this year: playtime yesterday, last week, last month and last year (whole calendar periods), the last 7 and 30 days (ending now), games played this week/month, sessions this week/month, days played this month/year, and the current and longest play streak. A day counts as played when any recorded session touches it; the current streak still counts today until a day without play has passed. All use GameActivity sessions, split at local midnight and period boundaries, with the widget's hidden/installed scope.
+
+### Compare with the previous period
+
+**Periods > Compare with the previous period**:
+
+- **Same point in the previous period**: a week in progress (Monday to Wednesday noon) is compared with last Monday to Wednesday noon, so a partial period is not compared with a whole one.
+- **Whole previous period**: compared with all of last week/month/year or all of yesterday.
+- The last 7 and 30 days are always compared with the 7 or 30 days before them.
+- **Show the change as**: difference and percent (`▲ 1.5 h (+25%) vs last week`), difference, percent, or the previous value (`Last week: 6 h`). **Name the previous period** adds "vs last week". **Color rises and falls** uses the Rise/Fall colors on the Colors page; turned off, the text uses the label color. Changes under 30 seconds show as `=`.
+
+### Goals
+
+Open a counter on the **Counters** or **Periods** page and expand **Goal**. Playtime goals are in hours, percentage goals in percent and the rest in games, days or sessions; 0 means no goal. Counters without a number (most-played game, largest source, breakdowns) ignore goals.
+
+On the **Goals** page, every goal uses one **progress look**, with every option of the shelves' achievement progress: style (text and bar, text only, bar only, ring, ring and text, ring and bar, segments, dots, line with a marker, one block per unit, half-circle gauge, stars), bar position, text and "complete" text with `{value}`, `{goal}`, `{percent}` and `{remaining}` (playtime uses the widget's playtime format; presets fill the text), text size, bold and color, bar height, corners and width, ring/gauge/star size and thickness, percentage in the ring or bar, segments and gap, track outline, fill effect (solid, gradient, stripes, glossy, glow), animation and its length, own progress, track and completed colors, a trophy (only when reached, own size) and hiding at 0% or when reached. The default is the goal text over a 6 px rounded theme bar, with "✓ Goal reached" once reached. The chart goal line has its own **Goal line** color on the Colors page.
+
+### Achievements
+
+The **Achievements** page adds counters from the achievement provider chosen in StartPage settings (SuccessStory or Playnite Achievements). All start off.
+
+- **Totals**: achievements unlocked, available and remaining, achievement completion (unlocked of all), average completion per game, games with achievements, perfect games (every achievement unlocked) and games in progress.
+- **Unlocked by period**: today, yesterday, this/last week, this/last month, this/last year, the last 7 and 30 days, days with unlocks this month, and the latest achievement (with its game; the unlock time in the tooltip).
+
+They follow the Library scope (hidden/installed games), the week start on the Periods page and local time. **Compare with the previous period** applies to today, this week/month/year and the last 7/30 days (as counts), and each counter has a **Goal** (percent for the two completion counters). The provider data is read again every 5 minutes, at midnight and when the scope changes. Providers without unlock dates show 0 for the periods, with a note.
+
+### Custom periods
+
+Your own periods are kept in one list shared by every Library statistics widget and Library chart (and saved in dashboard profiles). Open **Your periods** on the **Periods** or **Achievements** page, or on a chart's **Data** page, to add, edit or delete them. A period covers the last N days, weeks, months or years, the time since a date, two dates (both included), or this calendar week, month or year plus the N before it. Three examples are there to start with (last 14 days, last 3 months, last 6 months).
+
+- **Counters for custom periods**: on the **Periods** page, **Add a custom-period counter** shows playtime, games played, sessions, days played or the average per day in a period (GameActivity sessions); on the **Achievements** page the same button adds achievements unlocked, days with unlocks or games with unlocks. Each counter has its own label (empty = automatic, for example "Games played (Last 14 days)"), colors, position, goal and can be removed. The comparison compares with the same length right before the period. A counter whose period was deleted says "Period deleted".
+- **Charts for a period**: on a chart's **Data** page, **Period** limits the chart to today, yesterday, this/last week, month or year, the last 7/30 days or one of your periods. Playtime then becomes the session time recorded in the period and Number of games counts the games played in it, for every breakdown except release years, charts over time and the achievement progress charts; Achievements by game counts unlocks in the period. The chart title says the period.
+
+### Achievement charts
+
+On a chart's **Data** page: **Achievements unlocked over time** (by days, weeks, months or years), **Achievement progress** (games with every achievement, in progress, not started), **Achievement completion ranges** (0%, 1-24%, 25-49%, 50-74%, 75-99%, 100%) and **Achievements by game** (unlocked per game, or in the chosen period). They use the achievement provider chosen in StartPage settings and the Library scope; the Statistic choice does not apply to them.
+
+### Charts
+
+- **Styles**: horizontal bars, vertical bars, **line**, **area**, doughnut and pie. Lines and areas use the first series color; set thickness, smoothing, points and area opacity on the Chart page.
+- **Breakdowns**: categories, tags, features, developers and publishers join sources, platforms, genres and completion statuses. Games in several groups count once in each group.
+- **Over time**: **Release years** (every year with games, oldest first), **Games added over time** and **Playtime / games played over time**. The last two group by days, weeks, months or years for the last N periods (up to 366) ending now. Number of games counts the games added (or played) in each period; recorded playtime sums their lifetime playtime (or the session time played in each period). Playtime over time needs GameActivity.
+- **Order and groups**: largest first, smallest first or by name. **Maximum groups** keeps the largest groups first; **Combine the remaining groups as Other** can be turned off to drop them. Charts over time always stay in date order and keep empty periods.
+- **Label content**: name, value and percent (default), name and value, name and percent, value only, percent only or name only. Applies to labels and the grouped legend; percent still needs **Show percentages**.
+- **Reference lines** (vertical bars, lines and areas): average, trend (least squares) and a goal line in the chart's unit (hours for playtime). The goal line uses the **Goal line** color.
+- **Doughnut total**: shows the chart's total in the center, with your own text under it (blank = Games or Played).
+
+Old settings load unchanged: new options are off or neutral, new period counters start off and goals start at 0.

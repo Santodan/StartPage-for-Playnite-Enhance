@@ -114,6 +114,12 @@
     <Page Include="Views\Settings\GameDetailSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\FeaturedGameSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\GameWidgetOptionsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Compile Include="Models\ProgressLook.cs" />
+    <Compile Include="Models\AchievementStatistics.cs" />
+    <Compile Include="Models\StatisticsPeriod.cs" />
+    <Compile Include="Controls\ProgressGraphic.cs" />
+    <Compile Include="Views\Settings\ProgressLookEditor.xaml.cs"><DependentUpon>ProgressLookEditor.xaml</DependentUpon></Compile>
+    <Page Include="Views\Settings\ProgressLookEditor.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Compile Include="Models\DashboardTransitionPreset.cs" />
     <Compile Include="Settings\ClockSettings.cs" />
     <Compile Include="Views\Settings\ClockSettingsView.xaml.cs"><DependentUpon>ClockSettingsView.xaml</DependentUpon></Compile>
@@ -122,9 +128,11 @@
     <Compile Include="Views\AchievementWidgetView.cs" />
     <Compile Include="Views\Settings\AchievementWidgetSettingsView.cs" />
     <Compile Include="Settings\LibraryStatisticsSettings.cs" />
+    <Compile Include="Settings\LibraryStatisticsSettings.Insights.cs" />
     <Compile Include="Models\LibraryStatistics.cs" />
     <Compile Include="Models\PeriodPlaytime.cs" />
     <Compile Include="Views\LibraryStatisticsView.cs" />
+    <Compile Include="Views\LibraryStatisticsView.Insights.cs" />
     <Compile Include="Views\Settings\LibraryStatisticsSettingsView.xaml.cs"><DependentUpon>LibraryStatisticsSettingsView.xaml</DependentUpon></Compile>
     <Page Include="Views\Settings\LibraryStatisticsSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Compile Include="Settings\TextWidgetSettings.cs" />

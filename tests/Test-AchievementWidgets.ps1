@@ -200,3 +200,38 @@ try {
 
 
 
+
+# Step 25.4: every progress graphic uses the shared progress look (shelf styles, fills, colors, text and trophy).
+$legacy = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"ProgressStyle":2,"RingSize":80,"BarHeight":10,"ProgressColor":"#FF123456","TrackColor":"#FF222222","CompleteColor":"#FF00AA00","ShowPercent":false,"CustomizeRecentProgress":true}',[LandingPage.Settings.AchievementWidgetSettings])
+$look = $legacy.ProgressLook
+if ($look.AchievementStyle -ne 'RingAndBar' -or $look.AchievementRingSize -ne 80 -or $look.AchievementRingThickness -ne 10 -or $look.AchievementBarHeight -ne 10 -or !$look.AchievementCustomColors -or $look.AchievementBarColor -ne '#FF123456' -or $look.AchievementTrackColor -ne '#FF222222' -or !$look.AchievementHighlightComplete -or $look.AchievementCompleteColor -ne '#FF00AA00' -or $look.AchievementRingPercent -or !$look.AchievementHideText) { throw 'Old achievement card graphic did not convert to the progress look' }
+$recentLook = $legacy.RecentProgressLook
+if ($recentLook.AchievementStyle -ne 'BarOnly' -or $recentLook.AchievementBarHeight -ne 2 -or !$recentLook.AchievementCustomColors -or $recentLook.AchievementBarColor -ne '#FF123456') { throw 'Old Recent achievements bar did not convert' }
+$legacy.ProgressStyle = [LandingPage.Settings.AchievementProgressStyle]::Ring
+if ($legacy.ProgressLook.AchievementStyle -ne 'Ring') { throw 'The old graphic choice no longer updates the look' }
+$legacy.ProgressLook.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Segments; $legacy.ShowProgressGraphic = $false; $legacy.ShowProgressGraphic = $true
+if ($legacy.ProgressLook.AchievementStyle -ne 'Segments') { throw 'Hiding and showing the graphic reset its style' }
+$legacy.ProgressLook.AchievementFill = [LandingPage.Models.ShelfAchievementFill]::Stripes; $legacy.RecentProgressLook.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Dots
+$cloned = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($legacy))
+if ($cloned.ProgressLook.AchievementStyle -ne 'Segments' -or $cloned.ProgressLook.AchievementFill -ne 'Stripes' -or $cloned.RecentProgressLook.AchievementStyle -ne 'Dots' -or [object]::ReferenceEquals($cloned.ProgressLook,$legacy.ProgressLook)) { throw 'Progress looks did not persist in profiles' }
+# The card draws the chosen style: segments with the custom color.
+$segmentView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
+try {
+    $segmentView.Settings.ShowArtwork = $false; $segmentView.Settings.ProgressLook = $cloned.ProgressLook
+    Field $segmentView 'visible' $true; Field $segmentView 'games' $games; Field $segmentView 'progress' $data
+    $card = (Render $segmentView).Children[0]
+    $graphic = @($card.Child.Children | Where-Object Name -eq 'ProgressGraphic')
+    if ($graphic.Count -ne 1 -or $graphic[0].Children[0] -isnot [Windows.Controls.Primitives.UniformGrid] -or $graphic[0].Children[0].Columns -ne 10) { throw 'Achievement card did not draw the segmented progress look' }
+    $segmentView.Settings.ShowProgressGraphic = $false
+    if (@((Render $segmentView).Children[0].Child.Children | Where-Object Name -eq 'ProgressGraphic').Count -ne 0) { throw 'Hidden progress graphic is still drawn' }
+} finally { $segmentView.OnViewClosed() }
+# The shared look is implemented by shelves, the Featured game settings and the stand-alone look with the same option names.
+$featured = [LandingPage.Settings.FeaturedGameSettings]::new(); $featured.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Gauge; $featured.AchievementSegments = 7; $featured.AchievementTextBold = $true
+$copy = [LandingPage.Models.ProgressLook]::new(); $copy.CopyFrom($featured)
+if ($copy.AchievementStyle -ne 'Gauge' -or $copy.AchievementSegments -ne 7 -or !$copy.AchievementTextBold -or ![LandingPage.Models.IProgressLook].IsAssignableFrom([LandingPage.Models.ShelveProperties])) { throw 'Progress look options do not match between widgets' }
+$featuredClone = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.FeaturedGameSettings]).Invoke($null,@($featured))
+if ($featuredClone.AchievementStyle -ne 'Gauge' -or $featuredClone.AchievementSegments -ne 7 -or !$featuredClone.AchievementTextBold -or !$featuredClone.ShowAchievementTrophy) { throw 'Featured game progress options did not persist' }
+# Recent achievements: the group bar redraws from its look.
+$hostControl = [LandingPage.Controls.ProgressGraphicHost]::new(); $hostControl.Total = 1; $hostControl.Value = 0.25; $hostControl.Look = $cloned.RecentProgressLook
+if ($hostControl.Content -isnot [Windows.Controls.StackPanel] -or !@($hostControl.Content.Children | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] }) -or !(@(Texts $hostControl.Content) -contains '25%')) { throw 'Recent achievements group progress did not use its look' }
+'PASS: achievement cards and Recent achievements use the shared progress look; old graphics convert; looks persist in profiles; shelves and game widgets share the option names.'

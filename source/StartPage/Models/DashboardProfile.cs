@@ -54,7 +54,7 @@ namespace LandingPage.Models
             "MostPlayedOptions", "MostPlayedLook", "SkipGamesInPreviousMostPlayed", "MaxNumberRecentAchievements", "MaxNumberRecentAchievementsPerGame",
             "SelectedAchievementsProvider", "ShowDetails", "ShowTitleOnCover", "NumberOfGames", "HorizontalShelveLabels",
             "SkipGamesInPreviousShelves", "IgnoreTagId", "IgnoreMostPlayedTagId", "UseSharedToolbar", "SharedToolbarId",
-            "PageNavigationWrapAround", "AutoRotatePages", "AutoRotateSeconds", "AutoRotatePauseOnHover"
+            "PageNavigationWrapAround", "AutoRotatePages", "AutoRotateSeconds", "AutoRotatePauseOnHover", "StatisticsPeriods"
         };
 
         public static DashboardProfile Capture(LandingPageSettings settings, string name)

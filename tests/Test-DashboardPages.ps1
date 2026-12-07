@@ -1807,7 +1807,7 @@ try {
     $statsEditor = [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new(); $statsEditor.DataContext = $statsWidget.Settings
     [void]$layout.Children.Add($statsEditor); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
     if($statsEditor.FindName('Statuses') -or $statsEditor.FindName('CompletionMappingOptions')) { throw 'Statistics editor still contains the removed completion mapping' }
-    $totalSection = $statsEditor.FindName('CounterOptions').Content.Children[0]; $totalSection.IsExpanded = $true; $window.UpdateLayout()
+    $totalSection = $statsEditor.FindName('CounterOptions').Children[1]; $totalSection.IsExpanded = $true; $window.UpdateLayout()
     $colorEditor = $totalSection.Content.Children[0]
     $totalColorModel = @($statsWidget.Settings.CounterPlacements | Where-Object Counter -eq ([LandingPage.Settings.StatisticsCounter]::Total))[0].Colors
     if(![object]::ReferenceEquals($colorEditor.Content,$totalColorModel)) { throw 'Per-statistic color editor did not bind to the correct statistic' }
@@ -1817,7 +1817,7 @@ try {
     if(![ToolbarTestVisuals]::Named($colorSection,'StatisticValueColorPicker')) { throw 'Opening statistic Colors did not create its color pickers' }
     $totalSection.IsExpanded = $false
     if($statsEditor.FindName('SelectedCounterPlacements')) { throw 'A separate per-statistic positions list is still present' }
-    if(![object]::ReferenceEquals($statsEditor.Content.Children[0],$statsEditor.FindName('CounterGridOptions'))) { throw 'Global grid setup is not at the top of statistic settings' }
+    if(![object]::ReferenceEquals($statsEditor.FindName('LayoutSection').Children[0],$statsEditor.FindName('CounterGridOptions'))) { throw 'Global grid setup is not at the top of the Layout page' }
     $totalSection.IsExpanded = $true; $window.UpdateLayout()
     $positionEditor = $totalSection.Content.Children[1]
     $storedPosition = @($statsWidget.Settings.CounterPlacements | Where-Object Counter -eq ([LandingPage.Settings.StatisticsCounter]::Total))[0]
@@ -1855,14 +1855,14 @@ try {
     $collectionArgs = [Playnite.SDK.ItemCollectionChangedEventArgs[Playnite.SDK.Models.Game]]::new($addedStats,$removedStats)
     $statsSource.GetType().GetMethod('CollectionChanged',$flags).Invoke($statsSource,@($null,$collectionArgs))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
-    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false))
+    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null))
     if(!(@([ToolbarTestVisuals]::Text($statsWidget) | ForEach-Object Text) -contains $sourceTotals.Total.ToString('N0'))) { throw 'Library addition did not update rendered statistics' }
     $extraStatsGame.Playtime = 7200
     $updates = [Collections.Generic.List[Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]]::new()
     $updates.Add([Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]::new($extraStatsGame,$extraStatsGame))
     $statsSource.GetType().GetMethod('Updated',$flags).Invoke($statsSource,@($null,[Playnite.SDK.ItemUpdatedEventArgs[Playnite.SDK.Models.Game]]::new($updates)))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
-    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false))
+    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null))
     if(!(@([ToolbarTestVisuals]::Text($statsWidget) | ForEach-Object Text) -contains $sourceTotals.Playtime)) { throw 'Library update did not refresh rendered playtime' }
     $otherStatsId = [guid]::NewGuid(); $otherStatsWidget = $plugin.GetStartPageView('LibraryStatistics',$otherStatsId)
     Wait-Task ($otherStatsWidget.OnViewShownAsync())
@@ -1909,6 +1909,26 @@ try {
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout(); Wait-ChartRender
     $customPlot = [ToolbarTestVisuals]::Named($chartWidgets[0],'StatisticsPlot')
     if($customPlot.Chart.Series[0].Fill.GradientStops[1].Color.ToString() -ne '#FFFE1234' -or ($customPlot.Chart.InnerRadius -le 0)) { throw 'Custom colors or doughnut geometry failed' }
+    # Step 25.4: doughnut total, reference lines over bars and charts over time render on the real widget.
+    $chartWidgets[0].Settings.ShowCenterTotal = $true; $chartWidgets[0].Settings.CenterLabel = 'Library'; Wait-ChartRender
+    $center = [ToolbarTestVisuals]::Named($chartWidgets[0],'ChartCenterTotal')
+    if(!$center -or !(@([ToolbarTestVisuals]::Text($center) | ForEach-Object Text) -contains 'Library')) { throw 'Doughnut total is missing' }
+    $chartWidgets[0].Settings.ChartStyle = [LandingPage.Settings.StatisticsChartStyle]::VerticalBars; $chartWidgets[0].Settings.ShowAverageLine = $true; Wait-ChartRender
+    $barPlot = [ToolbarTestVisuals]::Named($chartWidgets[0],'StatisticsPlot')
+    if($barPlot.Chart.Series.Count -ne 2 -or $barPlot.Chart.Series[1].Title -ne 'Average' -or [ToolbarTestVisuals]::Named($chartWidgets[0],'ChartCenterTotal')) { throw 'Average line over bars failed or the doughnut total stayed on a bar chart' }
+    $chartWidgets[0].Settings.Breakdown = [LandingPage.Settings.StatisticsBreakdown]::AddedOverTime; $chartWidgets[0].Settings.TimeBucket = [LandingPage.Settings.StatisticsTimeBucket]::Year; $chartWidgets[0].Settings.TimeBucketCount = 3; Wait-ChartRender
+    $timeText = @([ToolbarTestVisuals]::Text($chartWidgets[0]) | ForEach-Object Text)
+    $timePlot = [ToolbarTestVisuals]::Named($chartWidgets[0],'StatisticsPlot')
+    if(!($timeText -match 'Added to the library') -or (!$timePlot -and !($timeText -match 'in this range')) -or ($timePlot -and @($timePlot.Chart.Series[0].ChartPoints).Count -ne 3)) { throw ('Games added over time did not render three yearly periods: ' + ($timeText -join '|')) }
+    # Step 25.4: achievement charts and charts limited to a period render a chart or say what they need.
+    $chartWidgets[0].Settings.Breakdown = [LandingPage.Settings.StatisticsBreakdown]::AchievementStatus; Wait-ChartRender
+    $achText = (@([ToolbarTestVisuals]::Text($chartWidgets[0]) | ForEach-Object Text) -join '|')
+    if($achText -notmatch 'Achievement') { throw ('Achievement chart shows nothing: ' + $achText) }
+    $chartWidgets[0].Settings.Breakdown = [LandingPage.Settings.StatisticsBreakdown]::Sources; $chartWidgets[0].Settings.ChartPeriod = [LandingPage.Settings.StatisticsChartPeriod]::Last7Days; Wait-ChartRender
+    $periodText = (@([ToolbarTestVisuals]::Text($chartWidgets[0]) | ForEach-Object Text) -join '|')
+    if($periodText -notmatch 'last 7 days|GameActivity|Loading') { throw ('Chart for a period shows nothing: ' + $periodText) }
+    $chartWidgets[0].Settings.ChartPeriod = [LandingPage.Settings.StatisticsChartPeriod]::AllTime
+    $chartWidgets[0].Settings.ShowCenterTotal = $false; $chartWidgets[0].Settings.ShowAverageLine = $false; $chartWidgets[0].Settings.Breakdown = [LandingPage.Settings.StatisticsBreakdown]::Installation; $chartWidgets[0].Settings.ChartStyle = [LandingPage.Settings.StatisticsChartStyle]::Doughnut; Wait-ChartRender
     $chartEditor.GetType().GetMethod('AddChart_Click',$flags).Invoke($chartEditor,@($null,[Windows.RoutedEventArgs]::new()))
     $extraChart = $chartWidgets[0].Settings.ExtraCharts[0]; $extraChart.ChartTitle = 'Second graph'; $extraChart.Metric = [LandingPage.Settings.StatisticsMetric]::GameCount
     $chartWidgets[0].Settings.ChartColumns = 2
@@ -2315,6 +2335,7 @@ try {
         # Step 25.3: the game editors keep their text settings on the Text / Look page.
         if ($editorControl -is [LandingPage.Views.Settings.FeaturedGameSettingsView]) { $editorControl.ShowPage('TextPage') }
         if ($editorControl -is [LandingPage.Views.Settings.GameDetailSettingsView]) { $editorControl.ShowPage('LookPage') }
+        if ($editorControl -is [LandingPage.Views.Settings.LibraryStatisticsSettingsView]) { $editorControl.ShowPage('TextPage') }
         $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
         $beforeTextSwitch = [Newtonsoft.Json.JsonConvert]::SerializeObject($editorSettings)
         $selectors = @(Find-TextEditors $editorControl)

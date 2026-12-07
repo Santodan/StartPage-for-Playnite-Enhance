@@ -176,7 +176,9 @@ namespace LandingPage.Models
         [Description("Thin line with a marker")] Line,
         [Description("One block per achievement")] PerAchievement,
         [Description("Half-circle gauge")] Gauge,
-        [Description("Stars (five)")] Stars
+        [Description("Stars (five)")] Stars,
+        // Step 25.4: ring and bar together (the achievement widgets' "Both").
+        [Description("Ring and bar")] RingAndBar
     }
 
     [TypeConverter(typeof(EnumDescriptionTypeConverter))]
@@ -242,7 +244,7 @@ namespace LandingPage.Models
         [Description("Beside the text")] BesideText
     }
 
-    public partial class ShelveProperties : ObservableObject
+    public partial class ShelveProperties : ObservableObject, IProgressLook
     {
         private ShelfHoverEffect hoverEffect = ShelfHoverEffect.Classic;
         public ShelfHoverEffect HoverEffect { get => hoverEffect; set => SetValue(ref hoverEffect, value); }
@@ -756,6 +758,9 @@ namespace LandingPage.Models
         public bool AchievementPercentInBar { get => achievementPercentInBar; set => SetValue(ref achievementPercentInBar, value); }
         private bool achievementTrackBorder = false;
         public bool AchievementTrackBorder { get => achievementTrackBorder; set => SetValue(ref achievementTrackBorder, value); }
+
+        // Step 25.4: the shared progress look (ProgressGraphic) follows the shelf's Windows animation option.
+        bool IProgressLook.ProgressFollowsWindowsAnimations => HoverRespectWindowsAnimations;
 
         public void ResetAchievementLook()
         {

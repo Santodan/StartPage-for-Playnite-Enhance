@@ -52,7 +52,7 @@ The Featured game settings are split into pages like the shelf editor: **Game**,
 **Content**
 
 - Description: show the description, the notes, or one when the other is empty, and an optional heading.
-- Activity: play count, completion status, favorite, installed/not installed and date added, plus the shelf's achievement progress looks (style, fill, animation, text template, bar height, ring size and own colors).
+- Activity: play count, completion status, favorite, installed/not installed and date added, plus every option of the shelf's achievement progress through the shared progress look editor (step 25.4: also bar position, complete text, text size/bold/color, corners, width, ring thickness and percent, segments, track outline, gradient color, animation length, trophy and hiding at 0% or 100%).
 - Game details: series, age rating and region. Library information: library, last played, playtime, play count, favorite, last updated and installation folder.
 - Scores as a number, out of 100, out of 10, stars or a bar with its own color.
 - Links as buttons, text links or chips, with website icons, a limit, and a name filter that also sets their order (for example `Steam, Wikipedia`).

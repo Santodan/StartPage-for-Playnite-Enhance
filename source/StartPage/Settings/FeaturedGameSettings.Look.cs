@@ -118,7 +118,7 @@ namespace LandingPage.Settings
         [Description("Platform")] Platform
     }
 
-    public partial class FeaturedGameSettings
+    public partial class FeaturedGameSettings : IProgressLook
     {
         private static string ValidColor(string value, string fallback)
         {
@@ -278,6 +278,36 @@ namespace LandingPage.Settings
         public string AchievementCompleteColor { get => achievementCompleteColor; set => SetValue(ref achievementCompleteColor, ValidColor(value, "#FFD54F")); }
         private bool achievementHighlightComplete;
         public bool AchievementHighlightComplete { get => achievementHighlightComplete; set => SetValue(ref achievementHighlightComplete, value); }
+        // Step 25.4: the rest of the shelf's achievement progress options (the shared progress look and editor).
+        private string achievementCompleteTemplate = string.Empty, achievementTextColor = "#FFFFFF", achievementGradientColor = "#B388FF";
+        public string AchievementCompleteTemplate { get => achievementCompleteTemplate; set => SetValue(ref achievementCompleteTemplate, value ?? string.Empty); }
+        private ShelfAchievementBarPosition achievementBarPosition = ShelfAchievementBarPosition.BelowText;
+        public ShelfAchievementBarPosition AchievementBarPosition { get => achievementBarPosition; set => SetValue(ref achievementBarPosition, value); }
+        private double achievementBarCornerRadius, achievementBarWidth, achievementRingThickness = 4, achievementTextSize, achievementTrophySize, achievementSegmentGap = 2;
+        public double AchievementBarCornerRadius { get => achievementBarCornerRadius; set => SetValue(ref achievementBarCornerRadius, Clamp(value, 0, 12)); }
+        public double AchievementBarWidth { get => achievementBarWidth; set => SetValue(ref achievementBarWidth, Clamp(value, 0, 400)); }
+        public double AchievementRingThickness { get => achievementRingThickness; set => SetValue(ref achievementRingThickness, Clamp(value, 1, 16)); }
+        public double AchievementTextSize { get => achievementTextSize; set => SetValue(ref achievementTextSize, Clamp(value, 0, 72)); }
+        public double AchievementTrophySize { get => achievementTrophySize; set => SetValue(ref achievementTrophySize, Clamp(value, 0, 64)); }
+        public double AchievementSegmentGap { get => achievementSegmentGap; set => SetValue(ref achievementSegmentGap, Clamp(value, 0, 12)); }
+        private bool achievementRingPercent = true, achievementCustomTextColor, achievementTextBold, showAchievementTrophy = true, achievementTrophyOnlyComplete,
+            achievementHideWhenNone, achievementHideWhenComplete, achievementHideText, achievementPercentInBar, achievementTrackBorder;
+        public bool AchievementRingPercent { get => achievementRingPercent; set => SetValue(ref achievementRingPercent, value); }
+        public bool AchievementCustomTextColor { get => achievementCustomTextColor; set => SetValue(ref achievementCustomTextColor, value); }
+        public string AchievementTextColor { get => achievementTextColor; set => SetValue(ref achievementTextColor, ValidColor(value, "#FFFFFF")); }
+        public bool AchievementTextBold { get => achievementTextBold; set => SetValue(ref achievementTextBold, value); }
+        public bool ShowAchievementTrophy { get => showAchievementTrophy; set => SetValue(ref showAchievementTrophy, value); }
+        public bool AchievementTrophyOnlyComplete { get => achievementTrophyOnlyComplete; set => SetValue(ref achievementTrophyOnlyComplete, value); }
+        public bool AchievementHideWhenNone { get => achievementHideWhenNone; set => SetValue(ref achievementHideWhenNone, value); }
+        public bool AchievementHideWhenComplete { get => achievementHideWhenComplete; set => SetValue(ref achievementHideWhenComplete, value); }
+        public bool AchievementHideText { get => achievementHideText; set => SetValue(ref achievementHideText, value); }
+        private int achievementSegments = 10, achievementAnimationMs = 700;
+        public int AchievementSegments { get => achievementSegments; set => SetValue(ref achievementSegments, Math.Max(2, Math.Min(40, value))); }
+        public string AchievementGradientColor { get => achievementGradientColor; set => SetValue(ref achievementGradientColor, ValidColor(value, "#B388FF")); }
+        public int AchievementAnimationMs { get => achievementAnimationMs; set => SetValue(ref achievementAnimationMs, Math.Max(100, Math.Min(5000, value))); }
+        public bool AchievementPercentInBar { get => achievementPercentInBar; set => SetValue(ref achievementPercentInBar, value); }
+        public bool AchievementTrackBorder { get => achievementTrackBorder; set => SetValue(ref achievementTrackBorder, value); }
+        bool IProgressLook.ProgressFollowsWindowsAnimations => !PlayAnimationsAnyway;
 
         // ---- Description ----
         private FeaturedDescriptionSource descriptionSource = FeaturedDescriptionSource.Description;

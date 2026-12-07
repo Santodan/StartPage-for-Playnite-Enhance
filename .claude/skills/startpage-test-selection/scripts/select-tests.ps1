@@ -59,6 +59,8 @@ $rules = @(
     @('^Controls/ContentAutoScroll', @('ContentAutoScroll',$D)),
     @('^Controls/FloatingPanel', @('FloatingPanels')),
     @('^Controls/PopupFit', @('PopupFit','SettingsLayout')),
+    # Step 25.4: the shared progress look and graphic (shelves, Featured game/Game: widgets, achievement widgets, Recent achievements, statistics goals).
+    @('^(Models/ProgressLook|Controls/ProgressGraphic|Views/Settings/ProgressLookEditor)', @('ShelfLook','AdvancedShelfRules','AchievementWidgets','FeaturedGame','PeriodPlaytime','SettingsLayout','DashboardPages')),
     @('^Controls/NotificationPanelCloser', @('NotificationPanel',$D)),
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played
@@ -75,7 +77,7 @@ $rules = @(
     @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout')),
     @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout')),
     @('^(Settings/(AchievementWidgetSettings|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
-    @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
+    @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime|AchievementStatistics|StatisticsPeriod)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
     @('^(Settings/(FeaturedGameSettings|GameListFilter)|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets|SimilarGames|StoreSimilarGames)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView|GameWidgetOptionsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
     # --- legacy original layout (sidebar no longer opens it): build only
     @('^(Views/(LandingPageView|GameCover|LoadingView|GridNodePresetsView)|ViewModels/(LandingPageViewModel|GridNodePresetsViewModel)|Models/(LandingPage|Layout/GridNodePreset)|Controls/GroupListBox|IStartPageViewModel|Models/Objects/)', 'BUILD')

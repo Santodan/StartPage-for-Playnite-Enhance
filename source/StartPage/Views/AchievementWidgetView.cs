@@ -75,7 +75,9 @@ namespace LandingPage.Views
             foreach (var style in observed.TextStyles.Values) { style.PropertyChanged += Changed; observedTextStyles.Add(style); }
             observedCollection = observed.Goals; observedCollection.CollectionChanged += GoalsChanged;
             foreach (var goal in observed.Goals) { goal.PropertyChanged += Changed; observedGoals.Add(goal); }
+            observedLook = observed.ProgressLook; observedLook.PropertyChanged += Changed;
         }
+        private Models.ProgressLook observedLook;
         private void Unobserve()
         {
             if (context != null) { context.FeaturedSelectionChanged -= GameContextChanged; context.FeaturedHoverChanged -= GameContextChanged; context.FeaturedFallbackChanged -= GameContextChanged; context = null; }
@@ -83,6 +85,7 @@ namespace LandingPage.Views
             if (observedCollection != null) observedCollection.CollectionChanged -= GoalsChanged; observedCollection = null;
             foreach (var style in observedTextStyles) style.PropertyChanged -= Changed; observedTextStyles.Clear();
             foreach (var goal in observedGoals) goal.PropertyChanged -= Changed;
+            if (observedLook != null) observedLook.PropertyChanged -= Changed; observedLook = null;
             observedGoals.Clear(); observed = null;
         }
         private Guid? ResolveContextGame(LandingPageExtension plugin)
@@ -103,7 +106,7 @@ namespace LandingPage.Views
         {
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => Changed(sender,e))); return; }
             styleRevision++;
-            if (e.PropertyName == nameof(AchievementWidgetSettings.Goals) || e.PropertyName == nameof(AchievementWidgetSettings.TextStyles)) Observe();
+            if (e.PropertyName == nameof(AchievementWidgetSettings.Goals) || e.PropertyName == nameof(AchievementWidgetSettings.TextStyles) || e.PropertyName == nameof(AchievementWidgetSettings.ProgressLook)) Observe();
             ScheduleRender();
         }
         private void ScheduleRender() { if (visible && !closed) { editTimer.Stop(); editTimer.Start(); } }
@@ -362,27 +365,16 @@ namespace LandingPage.Views
             }
             if (widgetId == "AchievementGoals") text.Children.Add(Text("Target: " + target.ToString("0.#") + "%" + (reached ? " - reached" : ""),false,AchievementTextRole.Goal));
             header.Children.Add(text); body.Children.Add(header);
-            if (o.ProgressStyle == AchievementProgressStyle.Ring || o.ProgressStyle == AchievementProgressStyle.Both) {
-                var ring = new Grid { Width = o.RingSize, Height = o.RingSize, Margin = new Thickness(0,6,0,6) };
-                ring.Children.Add(new Ellipse { Stroke = Brush(o.TrackColor), StrokeThickness = Math.Min(o.BarHeight,o.RingSize/4) });
-                var thickness = Math.Min(o.BarHeight,o.RingSize/4);
-                var radius = (o.RingSize-thickness)/2;
-                if (percent >= 100) ring.Children.Add(new Ellipse { Stroke = accent, StrokeThickness = thickness });
-                else if (percent > 0) {
-                    var center = o.RingSize/2; var angle = percent/100 * Math.PI*2;
-                    var figure = new PathFigure { StartPoint = new Point(center,center-radius) };
-                    figure.Segments.Add(new ArcSegment(new Point(center+radius*Math.Sin(angle),center-radius*Math.Cos(angle)),new Size(radius,radius),0,percent>50,SweepDirection.Clockwise,true));
-                    ring.Children.Add(new Path { Data = new PathGeometry(new[] { figure }), Stroke = accent, StrokeThickness = thickness });
-                }
-                var label = Text(percent.ToString("0.#") + "%",false,AchievementTextRole.Percentage); label.TextAlignment = TextAlignment.Center; label.VerticalAlignment = VerticalAlignment.Center;
-                if (o.ShowPercent) ring.Children.Add(label); body.Children.Add(ring);
-            }
-            if (o.ProgressStyle == AchievementProgressStyle.Bar || o.ProgressStyle == AchievementProgressStyle.Both) {
-                var bar = new Grid { Height = o.BarHeight, Margin = new Thickness(0,8,0,0), Background = Brush(o.TrackColor) };
-                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(.00001,percent),GridUnitType.Star) });
-                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(.00001,100-percent),GridUnitType.Star) });
-                if (percent > 0) bar.Children.Add(new Border { Background = accent });
-                body.Children.Add(bar);
+            // Step 25.4: the shared progress graphic (every shelf style, fill, animation, color, text and trophy option).
+            if (o.ShowProgressGraphic) {
+                var look = o.ProgressLook; int unlocked = data.Unlocked, total = data.Total;
+                var graphic = Controls.ProgressGraphic.BuildPanel(new Controls.ProgressGraphic.Request {
+                    Look = look, Value = unlocked, Total = total, Complete = reached, Units = total, UnitsDone = unlocked, Resources = this, IconSize = Math.Max(12,o.DetailSize),
+                    Text = Controls.ProgressGraphic.Text(look,reached,AchievementWidgetSettings.DefaultCardTemplate,t => Models.ShelveProperties.FormatAchievementText(t,unlocked,total)),
+                    Tooltip = Models.ShelveProperties.FormatAchievementText(Models.ShelveProperties.DefaultAchievementTemplate,unlocked,total),
+                    MakeLabel = t => Text(t,false,AchievementTextRole.Percentage) });
+                ((FrameworkElement)graphic).Margin = new Thickness(0,6,0,0);
+                if (Controls.ProgressGraphic.Shows(look,unlocked,total)) body.Children.Add(graphic);
             }
             var background = Brush(o.CardColor); background.Opacity = o.BackgroundOpacity;
             var card = new Border { Child = body, Padding = new Thickness(o.Padding), Margin = new Thickness(o.Spacing/2),

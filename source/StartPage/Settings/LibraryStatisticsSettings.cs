@@ -6,12 +6,12 @@ namespace LandingPage.Settings
 {
     public enum StatisticsTextSize { Custom, ThemeSmall, ThemeNormal, ThemeLarge, ThemeLarger, ThemeLargest }
     public enum StatisticsValueColor { Theme, MatchLabels, Custom }
-    public enum StatisticsChartStyle { Bars, Doughnut, Pie, VerticalBars }
-    public enum StatisticsBreakdown { Installation, Played, Completed, Sources, Platforms, Genres, CompletionStatuses, Games, PlaytimeRanges }
+    public enum StatisticsChartStyle { Bars, Doughnut, Pie, VerticalBars, Line, Area }
+    public enum StatisticsBreakdown { Installation, Played, Completed, Sources, Platforms, Genres, CompletionStatuses, Games, PlaytimeRanges, Categories, Tags, Features, Developers, Publishers, ReleaseYears, AddedOverTime, PlaytimeOverTime, AchievementsOverTime, AchievementStatus, AchievementCompletionRanges, AchievementsByGame }
     public enum StatisticsMetric { GameCount, Playtime }
     public enum StatisticsLabelPosition { Legend, BesideSegments, AboveBars }
     public enum StatisticsLegendPosition { Bottom, Top, Left, Right }
-    public enum StatisticsCounter { Total, Installed, Unplayed, Completed, TotalPlaytime, AveragePlaytime, PlayedGames, Today, Week, Month, Year, NotInstalled, Hidden, Favorites, SourceCount, PlatformCount, GenreCount, CategoryCount, TagCount, FeatureCount, DeveloperCount, PublisherCount, StatusCount, PlayedIncludingDates, NeverLaunched, TotalLaunches, InstalledPercent, PlayedPercent, CompletedPercent, FavoritesPercent, MedianPlaytime, LongestPlaytime, AverageAllPlaytime, InstalledPlaytime, CompletedPlaytime, UninstalledPlaytime, MostPlayedGame, LargestSource, NoSource, NoPlatform, NoGenre, NoCategory, NoTags, NoFeatures, NoCompletionStatus, MissingCover, MissingBackground, MissingIcon, MissingDescription, NoReleaseDate, SourcesBreakdown, PlatformsBreakdown, GenresBreakdown, CategoriesBreakdown, TagsBreakdown, FeaturesBreakdown, DevelopersBreakdown, PublishersBreakdown, CompletionStatusesBreakdown }
+    public enum StatisticsCounter { Total, Installed, Unplayed, Completed, TotalPlaytime, AveragePlaytime, PlayedGames, Today, Week, Month, Year, NotInstalled, Hidden, Favorites, SourceCount, PlatformCount, GenreCount, CategoryCount, TagCount, FeatureCount, DeveloperCount, PublisherCount, StatusCount, PlayedIncludingDates, NeverLaunched, TotalLaunches, InstalledPercent, PlayedPercent, CompletedPercent, FavoritesPercent, MedianPlaytime, LongestPlaytime, AverageAllPlaytime, InstalledPlaytime, CompletedPlaytime, UninstalledPlaytime, MostPlayedGame, LargestSource, NoSource, NoPlatform, NoGenre, NoCategory, NoTags, NoFeatures, NoCompletionStatus, MissingCover, MissingBackground, MissingIcon, MissingDescription, NoReleaseDate, SourcesBreakdown, PlatformsBreakdown, GenresBreakdown, CategoriesBreakdown, TagsBreakdown, FeaturesBreakdown, DevelopersBreakdown, PublishersBreakdown, CompletionStatusesBreakdown, Yesterday, LastWeek, LastMonth, LastYear, Last7Days, Last30Days, GamesPlayedWeek, GamesPlayedMonth, SessionsWeek, SessionsMonth, DaysPlayedMonth, DaysPlayedYear, CurrentStreak, LongestStreak, AchievementsUnlocked, AchievementsTotal, AchievementsRemaining, AchievementCompletion, GamesWithAchievements, PerfectGames, StartedAchievementGames, AverageGameCompletion, AchievementsToday, AchievementsYesterday, AchievementsWeek, AchievementsLastWeek, AchievementsMonth, AchievementsLastMonth, AchievementsYear, AchievementsLastYear, AchievementsLast7Days, AchievementsLast30Days, AchievementDaysMonth, LatestAchievement }
     public sealed class StatisticColors : ObservableObjectExt
     {
         private bool useGlobalValueColor = true,useGlobalLabelColor = true;
@@ -29,12 +29,15 @@ namespace LandingPage.Settings
         public StatisticColors Colors { get => colors; set => SetValue(ref colors,value ?? new StatisticColors()); }
         [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore]
         public string Label => GetLabel(Counter);
-        public static string GetLabel(StatisticsCounter counter) { var labels = new[] { "Total games","Installed","Unplayed","Completed","Total playtime","Average playtime","Games with playtime","Today","This week","This month","This year","Not installed","Hidden games","Favorite games","Sources represented","Platforms represented","Genres represented","Categories represented","Tags represented","Features represented","Developers represented","Publishers represented","Completion statuses represented","Played games (time or last played)","Games with no recorded launches","Recorded game launches","Installed percentage","Played percentage","Completed percentage","Favorites percentage","Median playtime (played games)","Longest recorded playtime","Average playtime (all games)","Installed games playtime","Completed games playtime","Uninstalled games playtime","Most-played game","Largest source by game count","Games without a source","Games without a platform","Games without a genre","Games without a category","Games without tags","Games without features","Games without a completion status","Games missing cover artwork","Games missing background artwork","Games missing an icon","Games missing a description","Games without a release date","By source","By platform","By genre","By category","By tag","By feature","By developer","By publisher","By completion status" }; return (int)counter >= 0 && (int)counter < labels.Length ? labels[(int)counter] : "Unknown counter"; }
+        public static string GetLabel(StatisticsCounter counter) { var labels = new[] { "Total games","Installed","Unplayed","Completed","Total playtime","Average playtime","Games with playtime","Today","This week","This month","This year","Not installed","Hidden games","Favorite games","Sources represented","Platforms represented","Genres represented","Categories represented","Tags represented","Features represented","Developers represented","Publishers represented","Completion statuses represented","Played games (time or last played)","Games with no recorded launches","Recorded game launches","Installed percentage","Played percentage","Completed percentage","Favorites percentage","Median playtime (played games)","Longest recorded playtime","Average playtime (all games)","Installed games playtime","Completed games playtime","Uninstalled games playtime","Most-played game","Largest source by game count","Games without a source","Games without a platform","Games without a genre","Games without a category","Games without tags","Games without features","Games without a completion status","Games missing cover artwork","Games missing background artwork","Games missing an icon","Games missing a description","Games without a release date","By source","By platform","By genre","By category","By tag","By feature","By developer","By publisher","By completion status","Playtime yesterday","Playtime last week","Playtime last month","Playtime last year","Playtime in the last 7 days","Playtime in the last 30 days","Games played this week","Games played this month","Sessions this week","Sessions this month","Days played this month","Days played this year","Current play streak","Longest play streak","Achievements unlocked","Achievements available","Achievements remaining","Achievement completion","Games with achievements","Perfect games (every achievement)","Games with achievements in progress","Average completion per game","Achievements today","Achievements yesterday","Achievements this week","Achievements last week","Achievements this month","Achievements last month","Achievements this year","Achievements last year","Achievements in the last 7 days","Achievements in the last 30 days","Days with unlocks this month","Latest achievement" }; return (int)counter >= 0 && (int)counter < labels.Length ? labels[(int)counter] : "Unknown counter"; }
         private int row = 1, column = 1, rowSpan = 1, columnSpan = 1;
         public int Row { get => row; set => SetValue(ref row,Math.Max(1,Math.Min(100,value))); }
         public int Column { get => column; set => SetValue(ref column,Math.Max(1,Math.Min(100,value))); }
         public int RowSpan { get => rowSpan; set => SetValue(ref rowSpan,Math.Max(1,Math.Min(100,value))); }
         public int ColumnSpan { get => columnSpan; set => SetValue(ref columnSpan,Math.Max(1,Math.Min(100,value))); }
+        // Step 25.4: a goal for this statistic (hours for playtime, percent for percentages, 0 = none).
+        private double goal;
+        public double Goal { get => goal; set => SetValue(ref goal,double.IsNaN(value) || double.IsInfinity(value) ? 0 : Math.Max(0,Math.Min(1000000000,value))); }
     }
     public sealed class StatisticCounterOption : ObservableObjectExt
     {
@@ -42,7 +45,7 @@ namespace LandingPage.Settings
         private bool enabled;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
         [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string Label => CounterPlacement.GetLabel(Counter);
-        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string Section => (int)Counter >= (int)StatisticsCounter.NoSource ? "Metadata coverage" : (int)Counter >= (int)StatisticsCounter.PlayedIncludingDates && Counter != StatisticsCounter.LargestSource ? "Playtime and progress" : "Library";
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string Section => LibraryStatisticsSettings.IsAchievementCounter(Counter) ? (LibraryStatisticsSettings.IsAchievementPeriod(Counter) ? "Unlocked by period" : "Totals") : (int)Counter >= (int)StatisticsCounter.NoSource ? "Metadata coverage" : (int)Counter >= (int)StatisticsCounter.PlayedIncludingDates && Counter != StatisticsCounter.LargestSource ? "Playtime and progress" : "Library";
     }
     public enum StatisticGroup { Sources,Platforms,Genres,Categories,Tags,Features,Developers,Publishers,CompletionStatuses }
     public sealed class StatisticSelectionChoice { public Guid Id { get; set; } public string Name { get; set; } }
@@ -80,7 +83,7 @@ namespace LandingPage.Settings
         public double X { get => x; set => SetValue(ref x,double.IsNaN(value) || double.IsInfinity(value) ? 0 : Math.Max(-2000,Math.Min(2000,value))); }
         public double Y { get => y; set => SetValue(ref y,double.IsNaN(value) || double.IsInfinity(value) ? 0 : Math.Max(-2000,Math.Min(2000,value))); }
     }
-    public class LibraryStatisticsSettings : ObservableObjectExt
+    public partial class LibraryStatisticsSettings : ObservableObjectExt
     {
         private bool customSegmentBorderColor;
         private string segmentBorderColor = "#808080";
@@ -107,6 +110,7 @@ namespace LandingPage.Settings
                 if(!CounterPlacements.Any(item => item != null && item.Counter == counter)) CounterPlacements.Add(new CounterPlacement { Counter = counter,Row = CounterPlacements.Count == 0 ? 1 : CounterPlacements.Where(item => item != null).Select(item => item.Row+item.RowSpan-1).DefaultIfEmpty(0).Max()+1 });
             }
             foreach(var group in Enum.GetValues(typeof(StatisticGroup)).Cast<StatisticGroup>()) if(!StatisticGroups.Any(item => item != null && item.Group == group)) StatisticGroups.Add(new StatisticGroupOption { Group = group });
+            EnsurePeriodCounters();
         }
         private bool editCharts;
         [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore]
@@ -161,7 +165,7 @@ namespace LandingPage.Settings
                 case StatisticsCounter.Week: return ShowWeekPlaytime;
                 case StatisticsCounter.Month: return ShowMonthPlaytime;
                 case StatisticsCounter.Year: return ShowYearPlaytime;
-                default: return AdditionalCounters.Any(item => item != null && item.Counter == counter && item.Enabled) || StatisticGroups.Any(item => item != null && item.Counter == counter && item.Enabled);
+                default: return AdditionalCounters.Any(item => item != null && item.Counter == counter && item.Enabled) || PeriodCounters.Any(item => item != null && item.Counter == counter && item.Enabled) || AchievementCounters.Any(item => item != null && item.Counter == counter && item.Enabled) || StatisticGroups.Any(item => item != null && item.Counter == counter && item.Enabled);
             }
         }
         public void ResetCounterPositions()

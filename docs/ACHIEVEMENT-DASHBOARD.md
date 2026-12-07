@@ -102,3 +102,11 @@ Title and shared detail-size fields use compact numeric inputs with **B** (bold)
 The achievement text editor now shows one selected element at a time. The dropdown includes Title, Shared detail style and the relevant individual text types; size, B/I and Colors controls belong to that selection. Switching entries preserves all other text settings.
 
 Text colors use a compact swatch beside size and B/I. Click it to open a Playnite-themed popup with **Use custom color**, a palette, RGB/transparency sliders and hex input. Disable custom color to use the theme while keeping your saved color. Card background opacity spans the full width below the two-column dimension fields. The selected text element remains visible in the closed dropdown.
+
+## Progress look (step 25.4)
+
+Progress, Finish next and Goals cards draw their progress with the same **progress look** as the shelves, the Featured game and Game: widgets and the statistics goals. In **Layout**, **Show a progress graphic** turns it on or off; the **Progress look** section has every shelf option: style (bar, ring, ring and bar, segments, dots, line, one block per achievement, gauge, stars, with or without text), bar position, text templates (`{unlocked}`, `{total}`, `{percent}`, `{remaining}`) and a text when complete, text size/bold/color, bar height/corners/width, ring size and thickness, percentage in the ring or bar, segments, track outline, fill effects, animations, progress/track/completed colors, trophy and hiding at 0% or 100%. For Achievement goals, "complete" means the goal's target is reached.
+
+Settings saved before 0.25.4 are converted: the old Bar/Ring/Both graphic becomes Bar only, Ring or Ring and bar, Ring size, Bar / ring thickness and the Progress, Completed and Track colors move into the look, and the card's own text lines stay as they were (the look's text is hidden). These options left the Layout and Colors sections.
+
+Recent achievements has a **Game-group progress look** for the bar under each game group, starting as the earlier 2 px bar that grows in (its old custom Progress color is kept). The group progress is a share, so its text uses `{percent}`.

@@ -15,6 +15,12 @@ public static class PlotFixture {
    i => new SolidColorBrush(new [] {Colors.DodgerBlue,Colors.Orange,Colors.MediumSeaGreen}[i]),
    i => new [] {"Steam 60","Epic 25","GOG 15"}[i],i => new TextBlock { FontSize = 14 },(text,i) => {}) { Height = 240 };
  }
+ // Step 25.4: line/area charts with average, trend and goal lines.
+ public static LibraryChartPlot MakeLines(StatisticsChartStyle type) {
+  var settings = LibraryStatisticsSettings.CreateChartSettings(); settings.ChartStyle = type; settings.ShowAverageLine = true; settings.ShowTrendLine = true; settings.ChartGoal = 30; settings.LineThickness = 3; settings.AreaOpacity = 0.4;
+  return new LibraryChartPlot(settings,new [] {"Jan","Feb","Mar"},new [] {10d,20d,60d},
+   i => new SolidColorBrush(Colors.DodgerBlue),i => "",i => new TextBlock { FontSize = 14 },(text,i) => {}) { Height = 240 };
+ }
 }
 '@
 $window = [Windows.Window]::new(); $window.Width = 900; $window.Height = 600
@@ -22,9 +28,11 @@ $window.Background = [Windows.Media.Brushes]::Black
 $window.Resources['TextBrush'] = [Windows.Media.Brushes]::LightSteelBlue
 $grid = [Windows.Controls.Primitives.UniformGrid]::new(); $grid.Columns = 2
 $plots = @()
-foreach($style in [enum]::GetValues([LandingPage.Settings.StatisticsChartStyle])) {
+$lineStyles = @([LandingPage.Settings.StatisticsChartStyle]::Line,[LandingPage.Settings.StatisticsChartStyle]::Area)
+foreach($style in @([enum]::GetValues([LandingPage.Settings.StatisticsChartStyle]) | Where-Object { $lineStyles -notcontains $_ })) {
  $plot = [PlotFixture]::Make($style); $plots += $plot; [void]$grid.Children.Add($plot)
 }
+$linePlots = @(); foreach($style in $lineStyles) { $plot = [PlotFixture]::MakeLines($style); $linePlots += $plot; [void]$grid.Children.Add($plot) }
 $window.Content = $grid
 try {
  $window.Show()
@@ -57,5 +65,15 @@ try {
  $doughnut = $plots[1]; $doughnut.Width = 80; $window.UpdateLayout()
  $window.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
  if($doughnut.Chart.InnerRadius -ge 40) { throw 'Doughnut hole did not shrink to fit a narrow widget' }
+ foreach($plot in $linePlots) {
+  $main = $plot.Chart.Series[0]
+  if($main -isnot [LiveCharts.Wpf.LineSeries] -or $main.Stroke.Color -ne [Windows.Media.Colors]::DodgerBlue -or $main.StrokeThickness -ne 3) { throw 'Line/area series style failed' }
+  $titles = @($plot.Chart.Series | Select-Object -Skip 1 | ForEach-Object Title)
+  if(($titles -join ',') -ne 'Average,Trend,Goal') { throw ('Reference lines missing: ' + ($titles -join ',')) }
+  $average = @($plot.Chart.Series[1].Values)[0]; $trend = @($plot.Chart.Series[2].Values); $goal = @($plot.Chart.Series[3].Values)[2]
+  if($average -ne 30 -or $goal -ne 30 -or [Math]::Abs($trend[0]-5) -gt .01 -or [Math]::Abs($trend[2]-55) -gt .01) { throw 'Average, trend or goal line values are wrong' }
+ }
+ if($linePlots[0].Chart.Series[0].Fill -ne [Windows.Media.Brushes]::Transparent -or [Math]::Abs($linePlots[1].Chart.Series[0].Fill.Opacity-0.4) -gt .001) { throw 'Line should be unfilled and area filled at the chosen opacity' }
+ "PASS: line and area charts with average, trend and goal lines."
  "PASS: all four LiveCharts styles rendered real series with glossy fills and bounded height. Preview: $path"
 } finally { $window.Close() }

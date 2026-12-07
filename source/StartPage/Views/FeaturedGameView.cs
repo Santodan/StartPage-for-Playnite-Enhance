@@ -522,7 +522,7 @@ namespace LandingPage.Views
         {
             StartSection(FeaturedGameSection.Activity); AddHeading(Settings.ActivityHeading);
             var size = MetadataSize;
-            ContentPanel.Children.Add(new ShelfGameInfo { Model = new GameModel(game), IncludeTitle = false,
+            ContentPanel.Children.Add(new ShelfGameInfo { Model = new GameModel(game), IncludeTitle = false, ProgressLookOverride = Settings,
                 TextSizeOverride = size, TextBrushOverride = MetadataBrush, Settings = new ShelveProperties
             {
                 ShowPlaytime = Settings.ShowPlaytime, ShowLastPlayed = Settings.ShowLastPlayed, ShowSource = Settings.ShowSource, ShowSourceIcon = Settings.ShowSource,

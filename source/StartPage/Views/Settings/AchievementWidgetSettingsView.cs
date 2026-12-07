@@ -15,7 +15,7 @@ namespace LandingPage.Views.Settings
         public static readonly DependencyProperty WidgetIdProperty = DependencyProperty.Register(nameof(WidgetId),typeof(string),typeof(AchievementWidgetSettingsView),
             new PropertyMetadata(null,(sender,e) => ((AchievementWidgetSettingsView)sender).UpdateSourceVisibility()));
         public string WidgetId { get => (string)GetValue(WidgetIdProperty); set => SetValue(WidgetIdProperty,value); }
-        private Expander sourceSection, listSection, contentSection, goalsSection, layoutSection, colorsSection;
+        private Expander sourceSection, listSection, contentSection, goalsSection, layoutSection, colorsSection, progressSection;
         private StackPanel listFields;
         private StackPanel goalTarget, recentOptions;
         private ComboBox listSortChoice;
@@ -48,6 +48,7 @@ namespace LandingPage.Views.Settings
             if (progressLabel != null) progressLabel.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             if (progressChoice != null) progressChoice.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             if (listSection != null) listSection.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+            if (progressSection != null) progressSection.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             if (contentSection != null) contentSection.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             if (goalTarget != null) goalTarget.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             if (goalsSection != null) { goalsSection.Header = list ? "Pinned games" : "Goals"; goalsSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible; }
@@ -91,11 +92,13 @@ namespace LandingPage.Views.Settings
             Check(recentChecks,"Show game name inside each achievement row","ShowRecentGameName"); Check(recentChecks,"Show unlock date inside each achievement row","ShowRecentExtraDetails");
             var recentIcon = Columns(recentOptions);
             Check(recentIcon,"Customize icon size","CustomizeRecentIconSize"); NumberField(recentIcon,"Icon size","ArtworkSize");
-            var recentColors = new StackPanel(); recentOptions.Children.Add(new Expander { Header = "Colors", Content = recentColors, Margin = new Thickness(0,6,0,6) });
-            var recentPalette = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 }; recentColors.Children.Add(recentPalette);
-            foreach (var pair in new[] { new[] { "Progress color","ProgressColor" } }) {
-                var picker = InlineTextColor(pair[1],"CustomizeRecentProgress"); picker.Label = "Progress"; recentPalette.Children.Add(picker);
-            }
+            // Step 25.4: the game-group bar has the full progress look (styles, fills, animations, colors, text and trophy).
+            var recentLook = new ProgressLookEditor { Name = "RecentProgressLookEditor", Presets = new[] { "80%|{percent}%", "8/10|{value}/{total}" },
+                Placeholders = "Use {percent} anywhere in the text (the group progress is a share, so {value} is between 0 and 1).",
+                Defaults = () => new AchievementWidgetSettings().RecentProgressLook, Margin = new Thickness(8,4,0,4) };
+            recentLook.SetBinding(DataContextProperty,new Binding("RecentProgressLook"));
+            var recentLookSection = new Expander { Name = "RecentProgressLookSection", Header = "Game-group progress look", Content = recentLook, Margin = new Thickness(0,6,0,6) };
+            recentLookSection.SetResourceReference(Control.ForegroundProperty,"TextBrush"); recentOptions.Children.Add(recentLookSection);
             listFields = new StackPanel(); listOptions.Children.Add(listFields);
             var listChecks = Columns(listFields);
             Check(listChecks,"Show achievement icons","ShowArtwork"); Check(listChecks,"Show achievement names","ShowTitle");
@@ -113,12 +116,11 @@ namespace LandingPage.Views.Settings
             Check(contentChecks,"Show artwork","ShowArtwork"); Check(contentChecks,"Show game title","ShowTitle");
             Check(contentChecks,"Show earned / total","ShowCounts"); Check(contentChecks,"Show percentage","ShowPercent"); Check(contentChecks,"Show remaining count","ShowRemaining");
             var layout = Section("Layout"); layoutSection = (Expander)layout.Parent;
-            Choice(layout,"Layout",typeof(AchievementCardLayout),"Layout"); Choice(layout,"Progress graphic",typeof(AchievementProgressStyle),"ProgressStyle");
-            progressLabel = (FrameworkElement)layout.Children[2]; progressChoice = (FrameworkElement)layout.Children[3];
+            Choice(layout,"Layout",typeof(AchievementCardLayout),"Layout"); Check(layout,"Show a progress graphic (its look is under Progress look)","ShowProgressGraphic");
+            progressLabel = progressChoice = (FrameworkElement)layout.Children[2];
             Choice(layout,"Text alignment",typeof(TextAlignment),"Alignment");
             var dimensions = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Name = "AppearanceDimensions" }; layout.Children.Add(dimensions);
             foreach (var pair in new[] { new[] { "Card width","CardWidth" },new[] { "Artwork size","ArtworkSize" }, new[] { "Space between cards","Spacing" },
-                new[] { "Ring size","RingSize" },new[] { "Bar / ring thickness","BarHeight" },
                 new[] { "Card padding","Padding" },new[] { "Corner radius","CornerRadius" },new[] { "Border width","BorderWidth" },new[] { "Card background opacity","BackgroundOpacity" } }) {
                 var field = new StackPanel { Margin = new Thickness(0,0,8,4) };
                 if (pair[1] == "BackgroundOpacity") {
@@ -156,11 +158,16 @@ namespace LandingPage.Views.Settings
             }
             var colors = Section("Colors",false); colorsSection = (Expander)colors.Parent;
             var palette = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 }; colors.Children.Add(palette);
-            foreach (var pair in new[] { new[] { "Progress","ProgressColor" },
-                new[] { "Completed / goal reached","CompleteColor" },new[] { "Progress track","TrackColor" },new[] { "Card background","CardColor" },new[] { "Card border","BorderColor" } }) {
+            foreach (var pair in new[] { new[] { "Card background","CardColor" },new[] { "Card border","BorderColor" } }) {
                 var picker = new PopupColorPicker { Label = pair[0], ShowCustomColorOption = false, Margin = new Thickness(0,4,8,4) };
                 picker.SetBinding(PopupColorPicker.SelectedColorProperty,Bind(pair[1])); palette.Children.Add(picker);
             }
+            // Step 25.4: the cards' progress graphic: every option of the shelf's achievement progress (progress, track and completed colors moved here).
+            var progressOptions = Section("Progress look",false); progressSection = (Expander)progressOptions.Parent; progressSection.Name = "ProgressLookSection";
+            var cardLook = new ProgressLookEditor { Name = "ProgressLookEditor", Placeholders = ProgressLookEditor.AchievementPlaceholders + " Goals count as complete at their target.",
+                Defaults = () => new AchievementWidgetSettings().ProgressLook };
+            cardLook.SetBinding(DataContextProperty,new Binding("ProgressLook")); progressOptions.Children.Add(cardLook);
+            UpdateSourceVisibility();
             var goals = Section("Goals",false); goalsSection = (Expander)goals.Parent;
             pinnedDescription = Hint(goals,"Used by Achievement goals. Add a game, then set its target percentage.");
             var add = new Button { Content = "Add pinned game", Margin = new Thickness(0,6,0,6) }; add.Click += AddGoal; goals.Children.Add(add);

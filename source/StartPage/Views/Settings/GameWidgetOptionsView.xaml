@@ -1,6 +1,6 @@
 <UserControl x:Class="LandingPage.Views.Settings.GameWidgetOptionsView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:controls="clr-namespace:LandingPage.Controls"
+ xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:local="clr-namespace:LandingPage.Views.Settings"
  xmlns:numeric="http://gu.se/NumericInput" xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon">
  <!-- Step 25.3: options shared by the Featured game and Game: widget editors. DataContext is a FeaturedGameSettings.
       Parts="A,B" shows only those groups (each group's Tag is its name). -->
@@ -82,26 +82,9 @@
     <CheckBox Content="Favorite badge" IsChecked="{Binding ShowActivityFavorite}"/><CheckBox Content="Installed / not installed" IsChecked="{Binding ShowActivityInstallation}"/>
     <CheckBox Content="Date added" IsChecked="{Binding ShowActivityAdded}"/></controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ActivityHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-   <Expander Header="Achievement progress look">
-    <StackPanel Margin="8,4,0,4">
-     <controls:SettingsColumns>
-      <controls:SettingsField Label="Style"><ComboBox x:Name="AchievementStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementStyle}}}" SelectedItem="{Binding AchievementStyle}"/></controls:SettingsField>
-      <controls:SettingsField Label="Fill"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding AchievementFill}"/></controls:SettingsField>
-      <controls:SettingsField Label="Animation"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding AchievementAnimation}"/></controls:SettingsField>
-      <controls:SettingsField Label="Text ({unlocked}, {total}, {percent}, {remaining})"><TextBox Text="{Binding AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-     </controls:SettingsColumns>
-     <controls:SettingsColumns>
-      <controls:SettingsSlider Label="Bar height" Value="{Binding AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
-      <controls:SettingsSlider Label="Ring and gauge size" Value="{Binding AchievementRingSize}" Minimum="12" Maximum="120" Step="1" Precision="0"/>
-     </controls:SettingsColumns>
-     <CheckBox Content="Use my own colors" IsChecked="{Binding AchievementCustomColors}"/>
-     <WrapPanel IsEnabled="{Binding AchievementCustomColors}">
-      <controls:PopupColorPicker Label="Progress" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding AchievementBarColor, Mode=TwoWay}"/>
-      <controls:PopupColorPicker Label="Track" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding AchievementTrackColor, Mode=TwoWay}"/>
-     </WrapPanel>
-     <CheckBox Content="Use a different color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
-     <controls:PopupColorPicker Label="Complete" ShowCustomColorOption="False" Margin="0,4,8,4" HorizontalAlignment="Left" SelectedColor="{Binding AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding AchievementHighlightComplete}"/>
-    </StackPanel>
+   <!-- Step 25.4: every option of the shelf's achievement progress, through the shared progress editor. -->
+   <Expander x:Name="AchievementLookSection" Header="Achievement progress look">
+    <local:ProgressLookEditor x:Name="AchievementLookEditor" Margin="8,4,0,4"/>
    </Expander>
   </StackPanel>
 

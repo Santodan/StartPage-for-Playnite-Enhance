@@ -132,20 +132,69 @@ $body = @'
     # Library statistics and charts: former bare sliders gain numeric boxes; rotation stays a real slider.
     $statsSettings = [LandingPage.Settings.LibraryStatisticsSettings]::new()
     $statsEditor = [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new(); $statsEditor.DataContext = $statsSettings
-    $statsHost = Host-Editor $statsEditor 520; Expand-All $statsEditor
+    $statsHost = Host-Editor $statsEditor 520; $statsEditor.ShowPage('TextPage'); Expand-All $statsEditor
     $statsBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($statsSettings)
     $valueOpacity = @(Get-Descendants $statsEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Value opacity' })
     if(!$valueOpacity.Count) { throw 'Statistic value opacity is not a labeled slider with a numeric box' }
     $valueOpacity[0].Slider.Value = 0.5; Flush-Layout
     if([Math]::Abs($statsSettings.ValueOpacity - 0.5) -gt 0.001) { throw 'Statistic value opacity slider does not update the setting' }
     $valueOpacity[0].Slider.Value = [Newtonsoft.Json.JsonConvert]::DeserializeObject($statsBefore,[LandingPage.Settings.LibraryStatisticsSettings]).ValueOpacity; Flush-Layout
-    if(![object]::ReferenceEquals($statsEditor.Content.Children[0],$statsEditor.FindName('CounterGridOptions'))) { throw 'Counter grid options are no longer first in statistic settings' }
+    if(![object]::ReferenceEquals($statsEditor.FindName('LayoutSection').Children[0],$statsEditor.FindName('CounterGridOptions'))) { throw 'Counter grid options are no longer first on the Layout page' }
+    # Step 25.4: tabbed pages; every page fits narrow and wide editors, opening changes nothing and the editor reopens on the last page.
+    $tabsEditor = [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new(); $tabsEditor.DataContext = $statsSettings; $tabsHost = Host-Editor $tabsEditor 520
+    foreach($page in @('CountersPage','PeriodsPage','AchievementsPage','BreakdownsPage','GoalsPage','LayoutPage','TextPage','ColorsPage')) {
+        $tabsEditor.ShowPage($page); Expand-All $tabsEditor
+        if($tabsEditor.CurrentPage -ne $page) { throw "Statistics editor did not show $page" }
+        $visible = @($tabsEditor.FindName('Pages').Children | Where-Object { $_.Visibility -eq 'Visible' })
+        if($visible.Count -eq 0 -or ($visible | Where-Object { -not (($_.Tag -split ' ') -contains $page) })) { throw "Wrong sections visible on $page" }
+        foreach($width in @(280,520)) { $tabsHost.Width = $width; Flush-Layout; Assert-Fits $tabsHost ("Library statistics editor $page") }
+    }
+    foreach($chartTab in @('ChartTab','DataTab','LabelsTab')) { if($tabsEditor.FindName($chartTab).Visibility -ne 'Collapsed') { throw "Statistics editor shows chart tab $chartTab" } }
+    # Step 25.4: Layout, Text and Colors are sub-tabs of Look; the main tabs are one row at 520 px.
+    $tabsEditor.ShowPage('TextPage'); Flush-Layout
+    if(!$tabsEditor.FindName('LookTab').IsChecked -or $tabsEditor.FindName('SubPageTabs').Visibility -ne 'Visible' -or !$tabsEditor.FindName('TextTab').IsChecked) { throw 'Text page is not shown as Look > Text' }
+    $tabsEditor.ShowPage('CountersPage'); Flush-Layout
+    if($tabsEditor.FindName('SubPageTabs').Visibility -ne 'Collapsed') { throw 'Look sub-tabs stay visible on another page' }
+    $tabsEditor.ShowPage('LookPage'); if($tabsEditor.CurrentPage -ne 'TextPage') { throw 'Look tab does not reopen the last sub-page' }
+    $tabsHost.Width = 520; Flush-Layout
+    $mainTabs = @($tabsEditor.FindName('PageTabs').Child.Children | Where-Object { $_.Visibility -eq 'Visible' })
+    if(@($mainTabs | ForEach-Object { [Math]::Round($_.TranslatePoint([Windows.Point]::new(0,0),$tabsEditor).Y) } | Select-Object -Unique).Count -ne 1) { throw 'Statistics main tabs wrap to a second row at 520 px' }
+    [void]$view.Content.Children.Remove($tabsHost)
+    if([LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new().CurrentPage -ne 'TextPage') { throw 'Statistics editor does not reopen on the last page' }
+    [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new().ShowPage('CountersPage')
+    if([Newtonsoft.Json.JsonConvert]::SerializeObject($statsSettings) -ne $statsBefore) { throw 'Opening the statistics pages changed settings' }
     $chartSettings = [LandingPage.Settings.LibraryStatisticsSettings]::new()
     $chartsEditor = [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new(); $chartsEditor.ChartOnly = $true; $chartsEditor.DataContext = $chartSettings
     $chartsHost = Host-Editor $chartsEditor 520; Expand-All $chartsEditor
     $chartBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($chartSettings)
     $selectedChart = $chartsEditor.FindName('ExtraChartEditor').Content; Expand-All $selectedChart
     if($selectedChart.FindName('RotationSlider') -isnot [Windows.Controls.Slider]) { throw 'Chart rotation is no longer a slider' }
+    if($chartsEditor.FindName('PageTabs').Visibility -ne 'Collapsed') { throw 'The chart list should not show page tabs' }
+    foreach($page in @('ChartPage','DataPage','LabelsPage','TextPage','ColorsPage')) {
+        $selectedChart.ShowPage($page); Expand-All $selectedChart
+        $visible = @($selectedChart.FindName('Pages').Children | Where-Object { $_.Visibility -eq 'Visible' })
+        if($selectedChart.CurrentPage -ne $page -or $visible.Count -eq 0) { throw "Chart editor did not show $page" }
+        foreach($width in @(280,520)) { $chartsHost.Width = $width; Flush-Layout; Assert-Fits $chartsHost ("Library chart editor $page") }
+    }
+    foreach($statsTab in @('CountersTab','PeriodsTab','BreakdownsTab','GoalsTab','LayoutTab')) { if($selectedChart.FindName($statsTab).Visibility -ne 'Collapsed') { throw "Chart editor shows statistics tab $statsTab" } }
+    # Final UI pass: options appear only where they apply.
+    function Shown($element) { $element.IsVisible }
+    $selectedChart.ShowPage('ChartPage'); $chartSettings.ChartStyle = 'Bars'; Flush-Layout
+    $rotation = $selectedChart.FindName('RotationSlider')
+    if((Shown $rotation)) { throw 'Pie rotation is shown for a bar chart' }
+    $chartSettings.ChartStyle = 'Pie'; Flush-Layout
+    if(!(Shown $rotation) -or (Shown $selectedChart.FindName('ChartGoalInput'))) { throw 'Pie options or reference lines are not switched for a pie chart' }
+    $chartSettings.ChartStyle = 'Line'; Flush-Layout
+    if(!(Shown $selectedChart.FindName('ChartGoalInput'))) { throw 'Reference lines are hidden for a line chart' }
+    $selectedChart.ShowPage('DataPage'); $chartSettings.Breakdown = 'AddedOverTime'; Flush-Layout
+    if((Shown $selectedChart.FindName('ChartPeriodPanel')) -or (Shown $selectedChart.FindName('ChartGroupPanel'))) { throw 'Period and grouping are shown for a chart over time' }
+    $chartSettings.Breakdown = 'Sources'; $chartSettings.ChartPeriod = 'Today'; Flush-Layout
+    if(!(Shown $selectedChart.FindName('ChartPeriodPanel')) -or (Shown $selectedChart.FindName('ChartCustomPeriodBox'))) { throw 'Custom period picker should appear only for a custom period' }
+    $chartSettings.ChartPeriod = 'Custom'; Flush-Layout
+    if(!(Shown $selectedChart.FindName('ChartCustomPeriodBox'))) { throw 'Custom period picker is hidden for a custom period' }
+    $chartSettings.ChartStyle = [Newtonsoft.Json.JsonConvert]::DeserializeObject($chartBefore,[LandingPage.Settings.LibraryStatisticsSettings]).ChartStyle; $chartSettings.Breakdown = [Newtonsoft.Json.JsonConvert]::DeserializeObject($chartBefore,[LandingPage.Settings.LibraryStatisticsSettings]).Breakdown; $chartSettings.ChartPeriod = 'AllTime'; Flush-Layout
+    $selectedChart.ShowPage('ChartPage')
+    if([Newtonsoft.Json.JsonConvert]::SerializeObject($chartSettings) -ne $chartBefore) { throw 'Opening the chart pages changed settings' }
     $chartSliders = @(Get-Descendants $selectedChart | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] } | ForEach-Object Label)
     foreach($label in @('Segment border width (0 = none)','Doughnut hole size')) { if($chartSliders -notcontains $label) { throw "Chart slider '$label' has no numeric box" } }
     'PASS: library statistics/chart editors use labeled sliders with numeric boxes and keep their named sections.'

@@ -262,6 +262,15 @@ namespace LandingPage
         private Dictionary<Guid, Settings.ShelvesSettings> shelveInstanceSettings = null;
         public Dictionary<Guid, Settings.ShelvesSettings> ShelveInstanceSettings { get => shelveInstanceSettings; set => SetValue(ref shelveInstanceSettings, value); }
 
+        // Step 25.4: custom periods for the Library statistics counters and charts (shared by every widget, kept in profiles).
+        private ObservableCollection<Models.StatisticsPeriod> statisticsPeriods = new ObservableCollection<Models.StatisticsPeriod>(Models.StatisticsPeriod.Defaults());
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public ObservableCollection<Models.StatisticsPeriod> StatisticsPeriods
+        {
+            get => statisticsPeriods;
+            set => SetValue(ref statisticsPeriods, value == null ? new ObservableCollection<Models.StatisticsPeriod>(Models.StatisticsPeriod.Defaults()) : new ObservableCollection<Models.StatisticsPeriod>(value.Where(period => period != null)));
+        }
+
         private static ObservableCollection<MostPlayedOptions> DefaultMostPlayedOptions() => new ObservableCollection<MostPlayedOptions>
         {
             new MostPlayedOptions { Timeframe = Timeframe.Last14Days },

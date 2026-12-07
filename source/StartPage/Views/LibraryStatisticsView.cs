@@ -21,7 +21,7 @@ using LandingPage.Settings;
 using StartPage.SDK.Async;
 namespace LandingPage.Views
 {
-    public sealed class LibraryStatisticsView : UserControl, IAsyncStartPageControl, IStartPageViewModel
+    public sealed partial class LibraryStatisticsView : UserControl, IAsyncStartPageControl, IStartPageViewModel
     {
         public static readonly DependencyProperty SettingsProperty = DependencyProperty.Register(nameof(Settings),typeof(LibraryStatisticsSettings),typeof(LibraryStatisticsView),new PropertyMetadata(null,SettingsChanged));
         public LibraryStatisticsSettings Settings { get => (LibraryStatisticsSettings)GetValue(SettingsProperty); set => SetValue(SettingsProperty,value); }
@@ -103,7 +103,9 @@ namespace LandingPage.Views
         private readonly DispatcherTimer optionsTimer;
         private Controls.LibraryChartPlot activePlot;
         private string layoutLogReason;
-        private bool NeedsPeriods => !chartOnly && (Settings.ShowTodayPlaytime || Settings.ShowWeekPlaytime || Settings.ShowMonthPlaytime || Settings.ShowYearPlaytime);
+        private bool NeedsPeriods => !chartOnly && Settings.NeedsSessionHistory;
+        private bool NeedsHistory => NeedsPeriods || (chartOnly && (Settings.Breakdown == StatisticsBreakdown.PlaytimeOverTime
+            || (Settings.ChartPeriod != StatisticsChartPeriod.AllTime && LibraryStatisticsSettings.SupportsChartPeriod(Settings.Breakdown) && !LibraryStatisticsSettings.IsAchievementBreakdown(Settings.Breakdown))));
         private readonly ScrollViewer viewport = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, CanContentScroll = false, PanningMode = PanningMode.Both };
         public LibraryStatisticsView() : this(false) { }
         internal LibraryStatisticsView(bool chartOnly,bool allowExtraCharts = true)
@@ -207,6 +209,9 @@ namespace LandingPage.Views
         {
             if(observedCounterOptions != null) observedCounterOptions.CollectionChanged -= LayoutCollectionChanged;
             if(observedGroupOptions != null) observedGroupOptions.CollectionChanged -= LayoutCollectionChanged;
+            if(observedPeriodOptions != null) observedPeriodOptions.CollectionChanged -= LayoutCollectionChanged;
+            if(observedCustomCounters != null) observedCustomCounters.CollectionChanged -= LayoutCollectionChanged;
+            if(observedSharedPeriods != null) observedSharedPeriods.CollectionChanged -= LayoutCollectionChanged;
             foreach(var option in statisticOptionSubscriptions) option.PropertyChanged -= PlacementChanged;
             statisticOptionSubscriptions.Clear();
         }
@@ -216,6 +221,15 @@ namespace LandingPage.Views
             foreach(var color in colorSubscriptions) color.PropertyChanged -= PlacementChanged; colorSubscriptions.Clear();
             observedCounterOptions = Settings?.AdditionalCounters; observedGroupOptions = Settings?.StatisticGroups;
             if(observedCounterOptions != null) { observedCounterOptions.CollectionChanged += LayoutCollectionChanged; foreach(var option in observedCounterOptions.Where(item => item != null)) { option.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(option); } }
+            if(Settings?.GoalLook != null) { Settings.GoalLook.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(Settings.GoalLook); }
+            if(Settings?.AchievementCounters != null) foreach(var option in Settings.AchievementCounters.Where(item => item != null)) { option.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(option); }
+            // Step 25.4: custom-period counters (with their colors/position/goal) and the shared periods redraw the widget.
+            observedCustomCounters = Settings?.CustomCounters;
+            if(observedCustomCounters != null) { observedCustomCounters.CollectionChanged += LayoutCollectionChanged; foreach(var counter in observedCustomCounters.Where(item => item != null)) foreach(var part in new System.ComponentModel.INotifyPropertyChanged[] { counter,counter.Placement,counter.Placement.Colors }) { part.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(part); } }
+            observedSharedPeriods = Settings == null ? null : StatisticsPeriod.Shared;
+            if(observedSharedPeriods != null) { observedSharedPeriods.CollectionChanged += LayoutCollectionChanged; foreach(var period in observedSharedPeriods.Where(item => item != null)) { period.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(period); } }
+            observedPeriodOptions = Settings?.PeriodCounters;
+            if(observedPeriodOptions != null) { observedPeriodOptions.CollectionChanged += LayoutCollectionChanged; foreach(var option in observedPeriodOptions.Where(item => item != null)) { option.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(option); } }
             if(observedGroupOptions != null) { observedGroupOptions.CollectionChanged += LayoutCollectionChanged; foreach(var option in observedGroupOptions.Where(item => item != null)) { option.PropertyChanged += PlacementChanged; statisticOptionSubscriptions.Add(option); } }
             if(observedCharts != null) observedCharts.CollectionChanged -= LayoutCollectionChanged;
             if(observedPlacements != null) observedPlacements.CollectionChanged -= LayoutCollectionChanged;
@@ -249,8 +263,8 @@ namespace LandingPage.Views
             if(manipulating) { deferredRender = true; return; }
             if(args.PropertyName == nameof(Settings.ChartRotation) && activePlot != null) { activePlot.UpdateRotation(Settings.ChartRotation); return; }
             if(Mouse.Captured is Thumb) { optionsTimer.Stop(); optionsTimer.Start(); return; }
-            if(args.PropertyName == nameof(Settings.AdditionalCounters) || args.PropertyName == nameof(Settings.StatisticGroups) || args.PropertyName == nameof(Settings.ExtraCharts) || args.PropertyName == nameof(Settings.CounterPlacements) || args.PropertyName == nameof(Settings.LabelOffsets)) WatchCollections();
-            if(args.PropertyName == nameof(Settings.IncludeHidden) || args.PropertyName == nameof(Settings.InstalledOnly) || args.PropertyName == nameof(Settings.WeekStartsOn)) periodsDirty = true;
+            if(args.PropertyName == nameof(Settings.AdditionalCounters) || args.PropertyName == nameof(Settings.PeriodCounters) || args.PropertyName == nameof(Settings.AchievementCounters) || args.PropertyName == nameof(Settings.CustomCounters) || args.PropertyName == nameof(Settings.GoalLook) || args.PropertyName == nameof(Settings.StatisticGroups) || args.PropertyName == nameof(Settings.ExtraCharts) || args.PropertyName == nameof(Settings.CounterPlacements) || args.PropertyName == nameof(Settings.LabelOffsets)) WatchCollections();
+            if(args.PropertyName == nameof(Settings.IncludeHidden) || args.PropertyName == nameof(Settings.InstalledOnly) || args.PropertyName == nameof(Settings.WeekStartsOn)) { periodsDirty = true; achievementsDirty = true; }
             Queue();
         }
         private void DataChanged(object sender,EventArgs args) { periodsDirty = true; Queue(); }
@@ -288,7 +302,7 @@ namespace LandingPage.Views
         }
         private async void RefreshPeriods()
         {
-            if(!NeedsPeriods) { StopHistoryWatching(); return; }
+            if(!NeedsHistory) { StopHistoryWatching(); historySessions = null; periodsDirty = true; return; }
             if(!periodTimer.IsEnabled) periodTimer.Start();
             if(history != null && observedActivities == null) { ObserveHistory(); periodsDirty = true; }
             var now = DateTime.Now; var minute = new DateTime(now.Year,now.Month,now.Day,now.Hour,now.Minute,0);
@@ -298,18 +312,18 @@ namespace LandingPage.Views
             {
                 history = history ?? LandingPageExtension.Instance.gameActivityViewModel?.Value;
                 historyMissing = history == null;
-                if(historyMissing) { periodTotals = null; periodMinute = minute; return; }
+                if(historyMissing) { periodTotals = null; historySessions = null; periodMinute = minute; return; }
                 ObserveHistory(); await history.Initialize();
                 if(closed || !visible || generation != historyGeneration) return;
                 // Initial parsing may replace the collection. That snapshot is included below.
                 periodsDirty = false;
                 var allowed = source.IncludedGameIds(Settings); var weekStarts = Settings.WeekStartsOn;
-                List<Session> sessions;
+                List<PeriodSession> sessions;
                 history.ActivityLock.EnterReadLock();
-                try { sessions = history.Activities.Where(activity => allowed.Contains(activity.Id)).SelectMany(activity => activity.Items ?? new List<Session>()).Select(session => new Session { DateSession = session.DateSession,ElapsedSeconds = session.ElapsedSeconds }).ToList(); }
+                try { sessions = history.Activities.Where(activity => allowed.Contains(activity.Id)).SelectMany(activity => (activity.Items ?? new List<Session>()).Where(session => session != null).Select(session => new PeriodSession { GameId = activity.Id,DateSession = session.DateSession,ElapsedSeconds = session.ElapsedSeconds })).ToList(); }
                 finally { history.ActivityLock.ExitReadLock(); }
                 var result = await Task.Run(() => PeriodPlaytime.Calculate(sessions,now,weekStarts));
-                if(!closed && visible && generation == historyGeneration && !periodsDirty) { periodTotals = result; periodMinute = minute; }
+                if(!closed && visible && generation == historyGeneration && !periodsDirty) { periodTotals = result; historySessions = sessions; historyTime = now; periodMinute = minute; }
             }
             catch(Exception ex) { historyMissing = true; periodTotals = null; periodMinute = minute; LandingPageExtension.logger.Warn(ex,"Unable to calculate period playtime from GameActivity history."); }
             finally { periodsLoading = false; if(visible && !closed) Queue(); }
@@ -324,7 +338,7 @@ namespace LandingPage.Views
             ++renderCount; labelPlacements.Clear();
             var savedOffset = viewport.VerticalOffset;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var totals = source.Calculate(Settings,true);
+            var totals = source.Calculate(Settings,true); currentTotals = totals;
                         Panel panel;
             if(!chartOnly && Settings.UseCounterGrid)
             {
@@ -338,8 +352,8 @@ namespace LandingPage.Views
             if(!chartOnly && Settings.ShowInstalled) Add(panel,"Installed",totals.Installed.ToString("N0"),StatisticsCounter.Installed);
             if(!chartOnly && Settings.ShowUnplayed) Add(panel,"Unplayed",totals.Unplayed.ToString("N0"),StatisticsCounter.Unplayed);
             if(!chartOnly && Settings.ShowCompleted) Add(panel,"Completed",totals.Completed.ToString("N0"),StatisticsCounter.Completed);
-            if(!chartOnly && Settings.ShowPlaytime) Add(panel,"Total playtime",totals.Playtime,StatisticsCounter.TotalPlaytime);
-            if(!chartOnly && Settings.ShowAveragePlaytime) Add(panel,"Average playtime (played games)",totals.AveragePlaytime,StatisticsCounter.AveragePlaytime);
+            if(!chartOnly && Settings.ShowPlaytime) Add(panel,"Total playtime",FormatTime(totals.PlaytimeSeconds),StatisticsCounter.TotalPlaytime);
+            if(!chartOnly && Settings.ShowAveragePlaytime) Add(panel,"Average playtime (played games)",FormatTime(totals.GamesWithPlaytime == 0 ? 0 : totals.PlaytimeSeconds/totals.GamesWithPlaytime),StatisticsCounter.AveragePlaytime);
             if(!chartOnly && Settings.ShowPlayedGames) Add(panel,"Games with playtime",totals.GamesWithPlaytime.ToString("N0"),StatisticsCounter.PlayedGames);
             if(!chartOnly)
             {
@@ -349,12 +363,16 @@ namespace LandingPage.Views
             RefreshPeriods();
             if(NeedsPeriods)
             {
-                if(Settings.ShowTodayPlaytime) Add(panel,"Playtime today",periodTotals == null ? "\u2014" : PeriodPlaytime.Hours(periodTotals.TodaySeconds),StatisticsCounter.Today);
-                if(Settings.ShowWeekPlaytime) Add(panel,"Playtime this week",periodTotals == null ? "\u2014" : PeriodPlaytime.Hours(periodTotals.WeekSeconds),StatisticsCounter.Week);
-                if(Settings.ShowMonthPlaytime) Add(panel,"Playtime this month",periodTotals == null ? "\u2014" : PeriodPlaytime.Hours(periodTotals.MonthSeconds),StatisticsCounter.Month);
-                if(Settings.ShowYearPlaytime) Add(panel,"Playtime this year",periodTotals == null ? "\u2014" : PeriodPlaytime.Hours(periodTotals.YearSeconds),StatisticsCounter.Year);
+                if(Settings.ShowTodayPlaytime) Add(panel,"Playtime today",periodTotals == null ? "\u2014" : FormatTime(periodTotals.TodaySeconds),StatisticsCounter.Today);
+                if(Settings.ShowWeekPlaytime) Add(panel,"Playtime this week",periodTotals == null ? "\u2014" : FormatTime(periodTotals.WeekSeconds),StatisticsCounter.Week);
+                if(Settings.ShowMonthPlaytime) Add(panel,"Playtime this month",periodTotals == null ? "\u2014" : FormatTime(periodTotals.MonthSeconds),StatisticsCounter.Month);
+                if(Settings.ShowYearPlaytime) Add(panel,"Playtime this year",periodTotals == null ? "\u2014" : FormatTime(periodTotals.YearSeconds),StatisticsCounter.Year);
+                foreach(var option in Settings.PeriodCounters.Where(item => item != null && item.Enabled)) Add(panel,option.Label,PeriodValue(option.Counter),option.Counter);
             }
+            if(!chartOnly) AddCustomCounters(panel,false);
             var content = new StackPanel(); content.Children.Add(panel);
+            AddAchievementCounters(panel,content);
+            if(!chartOnly) AddCustomCounters(panel,true);
             if(NeedsPeriods && historyMissing) content.Children.Add(Text("Day/week/month/year playtime requires GameActivity session history. Lifetime playtime cannot reconstruct past sessions.",Settings.LabelSize));
             else if(NeedsPeriods && periodTotals == null) content.Children.Add(Text("Loading recorded session history...",Settings.LabelSize));
             if(chartOnly)
@@ -390,8 +408,58 @@ namespace LandingPage.Views
             var time = Settings.Metric == StatisticsMetric.Playtime;
             var slices = new List<Slice>(); string title;
             var database = LandingPageExtension.Instance.PlayniteApi.Database;
-            switch(Settings.Breakdown)
+            // Step 25.4: achievement charts count achievements or games; a chart can cover a period (sessions or unlocks in it).
+            var achievementChart = LibraryStatisticsSettings.IsAchievementBreakdown(Settings.Breakdown);
+            if(achievementChart) time = false;
+            DateTime rangeStart = default, rangeEnd = default;
+            var periodName = LibraryStatisticsSettings.SupportsChartPeriod(Settings.Breakdown) ? ChartPeriodRange(out rangeStart,out rangeEnd) : null;
+            RangeTotals range = null; var playedInScope = 0;
+            string waiting = null;
+            if(achievementChart && achievementGames == null) waiting = achievementsMissing ? "Achievement charts need SuccessStory or Playnite Achievements data (the provider is chosen in StartPage settings)." : "Loading achievements...";
+            else if(periodName != null)
             {
+                if(achievementChart) { if(achievementUnlocks != null) range = RangeTotals.Calculate(null,achievementUnlocks,rangeStart,rangeEnd,DateTime.Now); else waiting = "Loading achievement unlock dates..."; }
+                else if(historySessions != null) { range = RangeTotals.Calculate(historySessions,null,rangeStart,rangeEnd,DateTime.Now); playedInScope = source.IncludedGameIds(Settings).Count; totals = source.Calculate(Settings,true,range.GameSeconds); }
+                else waiting = historyMissing ? "Charts for a period need GameActivity session history." : "Loading recorded session history...";
+            }
+            if(waiting != null)
+            {
+                var pending = Text(string.IsNullOrWhiteSpace(Settings.ChartTitle) ? "Chart" : Settings.ChartTitle,Settings.LabelSize+2); pending.Margin = new Thickness(0,Settings.Spacing,0,Settings.Spacing);
+                parent.Children.Add(pending); parent.Children.Add(Text(waiting,Settings.LabelSize)); return;
+            }
+            var timeSeries = TimeSeries(totals,time,out var timeTitle,out var timeEmpty);
+            if(timeSeries != null) { title = timeTitle; slices = timeSeries.Select(pair => new Slice { Key = pair.Key,Name = pair.Key,Value = pair.Value }).ToList(); }
+            else switch(Settings.Breakdown)
+            {
+                case StatisticsBreakdown.AchievementStatus:
+                    title = "Achievement progress";
+                    slices.Add(new Slice { Name = "Every achievement", Value = achievementGames.Count(game => game.Item2 >= game.Item3) });
+                    slices.Add(new Slice { Name = "In progress", Value = achievementGames.Count(game => game.Item2 > 0 && game.Item2 < game.Item3) });
+                    slices.Add(new Slice { Name = "Not started", Value = achievementGames.Count(game => game.Item2 <= 0) }); break;
+                case StatisticsBreakdown.AchievementCompletionRanges:
+                    title = "Achievement completion";
+                    var bands = new[] { "0%","1% to 24%","25% to 49%","50% to 74%","75% to 99%","100%" };
+                    var bandCounts = new int[bands.Length];
+                    foreach(var game in achievementGames) { var share = 100d*game.Item2/game.Item3; bandCounts[share <= 0 ? 0 : share >= 100 ? 5 : share < 25 ? 1 : share < 50 ? 2 : share < 75 ? 3 : 4]++; }
+                    for(var i = 0; i < bands.Length; i++) slices.Add(new Slice { Name = bands[i], Value = bandCounts[i] }); break;
+                case StatisticsBreakdown.AchievementsByGame:
+                    title = "Achievements by game";
+                    var perGame = range != null ? range.GameAchievements.ToDictionary(pair => pair.Key,pair => pair.Value) : achievementGames.ToDictionary(game => game.Item1,game => game.Item2);
+                    slices = perGame.Where(pair => pair.Value > 0).Select(pair => new Slice { Key = pair.Key.ToString(),Name = database.Games?.Get(pair.Key)?.Name ?? "Unknown game",Value = pair.Value }).ToList(); break;
+                case StatisticsBreakdown.Played when range != null:
+                    title = "Played in the period";
+                    slices.Add(new Slice { Name = "Played", Value = time ? (double)totals.PlaytimeSeconds : totals.Total });
+                    slices.Add(new Slice { Name = "Not played", Value = time ? 0 : Math.Max(0,playedInScope-totals.Total) }); break;
+                case StatisticsBreakdown.Categories:
+                    title = "By category"; slices = Group(totals.Categories,totals.CategoryPlaytime,id => id == Guid.Empty ? "No category" : database.Categories?.Get(id)?.Name ?? "Unknown category"); break;
+                case StatisticsBreakdown.Tags:
+                    title = "By tag"; slices = Group(totals.Tags,totals.TagPlaytime,id => id == Guid.Empty ? "No tags" : database.Tags?.Get(id)?.Name ?? "Unknown tag"); break;
+                case StatisticsBreakdown.Features:
+                    title = "By feature"; slices = Group(totals.Features,totals.FeaturePlaytime,id => id == Guid.Empty ? "No features" : database.Features?.Get(id)?.Name ?? "Unknown feature"); break;
+                case StatisticsBreakdown.Developers:
+                    title = "By developer"; slices = Group(totals.Developers,totals.DeveloperPlaytime,id => id == Guid.Empty ? "No developer" : database.Companies?.Get(id)?.Name ?? "Unknown developer"); break;
+                case StatisticsBreakdown.Publishers:
+                    title = "By publisher"; slices = Group(totals.Publishers,totals.PublisherPlaytime,id => id == Guid.Empty ? "No publisher" : database.Companies?.Get(id)?.Name ?? "Unknown publisher"); break;
                 case StatisticsBreakdown.Played:
                     title = "Played / unplayed"; slices.Add(new Slice { Name = "Played", Value = time ? (double)totals.PlaytimeSeconds : totals.Total - totals.Unplayed }); slices.Add(new Slice { Name = "Unplayed", Value = time ? 0 : totals.Unplayed }); break;
                 case StatisticsBreakdown.Completed:
@@ -414,14 +482,24 @@ namespace LandingPage.Views
                 default:
                     title = "Installed / not installed"; slices.Add(new Slice { Name = "Installed", Value = time ? (double)totals.InstalledPlaytime : totals.Installed }); slices.Add(new Slice { Name = "Not installed", Value = time ? (double)(totals.PlaytimeSeconds - totals.InstalledPlaytime) : totals.Total - totals.Installed }); break;
             }
-            slices = slices.Where(item => item.Value > 0).OrderByDescending(item => item.Value).ThenBy(item => item.Name).ToList();
-            if(Settings.GroupLimit > 0 && slices.Count > Settings.GroupLimit)
+            if(timeSeries == null)
             {
-                var rest = slices.Skip(Settings.GroupLimit).Sum(item => item.Value);
-                slices = slices.Take(Settings.GroupLimit).ToList(); slices.Add(new Slice { Name = "Other", Value = rest });
+                // Time-based breakdowns stay in date order with empty periods; the others keep the largest groups first, then apply the chosen order.
+                slices = slices.Where(item => item.Value > 0).OrderByDescending(item => item.Value).ThenBy(item => item.Name).ToList();
+                Slice other = null;
+                if(Settings.GroupLimit > 0 && slices.Count > Settings.GroupLimit)
+                {
+                    var rest = slices.Skip(Settings.GroupLimit).Sum(item => item.Value);
+                    slices = slices.Take(Settings.GroupLimit).ToList(); if(Settings.CombineOtherGroups) other = new Slice { Name = "Other", Value = rest };
+                }
+                if(Settings.ChartSort == StatisticsChartSort.ValueAscending) slices = slices.OrderBy(item => item.Value).ThenBy(item => item.Name).ToList();
+                else if(Settings.ChartSort == StatisticsChartSort.Name) slices = slices.OrderBy(item => item.Name,StringComparer.CurrentCultureIgnoreCase).ToList();
+                if(other != null) slices.Add(other);
             }
-            var heading = Text(string.IsNullOrWhiteSpace(Settings.ChartTitle) ? (time ? "Playtime: " : "Games: ")+title : Settings.ChartTitle,Settings.LabelSize + 2); heading.Margin = new Thickness(0,Settings.Spacing,0,Settings.Spacing); parent.Children.Add(heading);
-            if(slices.Count == 0) { parent.Children.Add(Text(time ? "No recorded playtime for matching games" : "No matching games",Settings.LabelSize)); return; }
+            var prefix = achievementChart ? (Settings.Breakdown == StatisticsBreakdown.AchievementsOverTime || Settings.Breakdown == StatisticsBreakdown.AchievementsByGame ? "Achievements: " : "Games: ") : time ? "Playtime: " : "Games: ";
+            if(periodName != null) title += " ("+periodName+")";
+            var heading = Text(string.IsNullOrWhiteSpace(Settings.ChartTitle) ? prefix+title : Settings.ChartTitle,Settings.LabelSize + 2); heading.Margin = new Thickness(0,Settings.Spacing,0,Settings.Spacing); parent.Children.Add(heading);
+            if(slices.Count == 0 || slices.Sum(item => item.Value) <= 0) { parent.Children.Add(Text(timeEmpty ?? (timeSeries != null ? (time ? "No recorded playtime in this range" : "No games in this range") : time ? "No recorded playtime for matching games" : "No matching games"),Settings.LabelSize)); return; }
             double sum = slices.Sum(item => item.Value);
             var colors = new[] { Settings.ChartColor1,Settings.ChartColor2,Settings.ChartColor3,Settings.ChartColor4,Settings.ChartColor5,Settings.ChartColor6 };
             var defaultColors = new[] { "#42A5F5", "#66BB6A", "#FFA726", "#AB47BC", "#EF5350", "#26C6DA" };
@@ -434,7 +512,7 @@ namespace LandingPage.Views
             if(Settings.ChartWidth > 0) plot.Width = Settings.ChartWidth*Settings.ChartScale;
             activePlot = plot;
             plot.Name = "StatisticsPlot";
-            FrameworkElement framedPlot = ResizeFrame(plot);
+            FrameworkElement framedPlot = ResizeFrame(plot); AddCenterTotal(framedPlot,sum,time);
             if(Settings.ShowLegend && Settings.LabelPosition == StatisticsLabelPosition.Legend)
             {
                 var side = Settings.LegendPosition == StatisticsLegendPosition.Left || Settings.LegendPosition == StatisticsLegendPosition.Right;
@@ -450,10 +528,10 @@ namespace LandingPage.Views
                     entry.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto,SharedSizeGroup = "SeriesValue" });
                     entry.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto,SharedSizeGroup = "SeriesPercent" });
                     var swatch = new Rectangle { Width = 10,Height = 10,Fill = brush(i),Margin = new Thickness(0,0,8,0),VerticalAlignment = VerticalAlignment.Center }; entry.Children.Add(swatch);
-                    var text = LabelText(slice.Name); text.TextAlignment = TextAlignment.Left; text.MaxWidth = Settings.LabelWidth; text.Margin = new Thickness(0,0,12,0);
+                    var text = LabelText(slice.Name); text.TextAlignment = TextAlignment.Left; if(!ShowsName) text.Visibility = Visibility.Collapsed; text.MaxWidth = Settings.LabelWidth; text.Margin = new Thickness(0,0,12,0);
                     var offset = Offset(slice); text.RenderTransform = new TranslateTransform(offset.X,offset.Y); DraggableLabel(text,slice); Grid.SetColumn(text,1); entry.Children.Add(text);
-                    var value = LabelText(time ? (slice.Value/3600).ToString("N1")+" h" : slice.Value.ToString("N0")); Grid.SetColumn(value,2); value.TextAlignment = TextAlignment.Right; entry.Children.Add(value);
-                    if(Settings.ShowPercentages) { var percent = LabelText((slice.Value/sum).ToString("P1")); percent.Margin = new Thickness(12,0,0,0); Grid.SetColumn(percent,3); percent.TextAlignment = TextAlignment.Right; entry.Children.Add(percent); }
+                    var value = LabelText(time ? FormatTime((decimal)slice.Value) : slice.Value.ToString("N0")); Grid.SetColumn(value,2); if(!ShowsValue) value.Visibility = Visibility.Collapsed; value.TextAlignment = TextAlignment.Right; entry.Children.Add(value);
+                    if(ShowsPercent) { var percent = LabelText((slice.Value/sum).ToString("P1")); percent.Margin = new Thickness(12,0,0,0); Grid.SetColumn(percent,3); percent.TextAlignment = TextAlignment.Right; entry.Children.Add(percent); }
                     entry.MouseEnter += (sender,args) => plot.Highlight(index,true); entry.MouseLeave += (sender,args) => plot.Highlight(index,false);
                     legend.Children.Add(entry);
                 }
@@ -464,7 +542,7 @@ namespace LandingPage.Views
                 dock.Children.Add(legendHost); dock.Children.Add(framedPlot); parent.Children.Add(dock);
             }
             else parent.Children.Add(framedPlot);
-            if(Settings.Breakdown == StatisticsBreakdown.Platforms || Settings.Breakdown == StatisticsBreakdown.Genres) parent.Children.Add(Text("Games can belong to multiple groups; percentages use group memberships.",Settings.LabelSize));
+            if(Settings.Breakdown == StatisticsBreakdown.Platforms || Settings.Breakdown == StatisticsBreakdown.Genres || Settings.Breakdown == StatisticsBreakdown.Categories || Settings.Breakdown == StatisticsBreakdown.Tags || Settings.Breakdown == StatisticsBreakdown.Features || Settings.Breakdown == StatisticsBreakdown.Developers || Settings.Breakdown == StatisticsBreakdown.Publishers) parent.Children.Add(Text("Games can belong to multiple groups; percentages use group memberships.",Settings.LabelSize));
         }
         private ChartLabelOffset LabelOffset(Slice slice)
         {
@@ -561,12 +639,12 @@ namespace LandingPage.Views
                 case StatisticsCounter.PlayedPercent: return Percent(totals.Total-totals.Unplayed,totals.Total);
                 case StatisticsCounter.CompletedPercent: return Percent(totals.Completed,totals.Total);
                 case StatisticsCounter.FavoritesPercent: return Percent(totals.Favorites,totals.Total);
-                case StatisticsCounter.MedianPlaytime: return PeriodPlaytime.Hours(totals.MedianPlaytimeSeconds);
-                case StatisticsCounter.LongestPlaytime: return PeriodPlaytime.Hours(totals.LongestPlaytimeSeconds);
-                case StatisticsCounter.AverageAllPlaytime: return PeriodPlaytime.Hours(totals.Total == 0 ? 0 : totals.PlaytimeSeconds/totals.Total);
-                case StatisticsCounter.InstalledPlaytime: return PeriodPlaytime.Hours(totals.InstalledPlaytime);
-                case StatisticsCounter.CompletedPlaytime: return PeriodPlaytime.Hours(totals.CompletedPlaytime);
-                case StatisticsCounter.UninstalledPlaytime: return PeriodPlaytime.Hours(totals.PlaytimeSeconds-totals.InstalledPlaytime);
+                case StatisticsCounter.MedianPlaytime: return FormatTime(totals.MedianPlaytimeSeconds);
+                case StatisticsCounter.LongestPlaytime: return FormatTime(totals.LongestPlaytimeSeconds);
+                case StatisticsCounter.AverageAllPlaytime: return FormatTime(totals.Total == 0 ? 0 : totals.PlaytimeSeconds/totals.Total);
+                case StatisticsCounter.InstalledPlaytime: return FormatTime(totals.InstalledPlaytime);
+                case StatisticsCounter.CompletedPlaytime: return FormatTime(totals.CompletedPlaytime);
+                case StatisticsCounter.UninstalledPlaytime: return FormatTime(totals.PlaytimeSeconds-totals.InstalledPlaytime);
                 case StatisticsCounter.MostPlayedGame: return totals.LongestPlaytimeSeconds == 0 ? "No recorded playtime" : totals.MostPlayedGameName ?? "Unnamed game";
                 case StatisticsCounter.LargestSource:
                     var largest = totals.Sources.Where(pair => pair.Key != Guid.Empty).OrderByDescending(pair => pair.Value).ThenBy(pair => LandingPageExtension.Instance.PlayniteApi.Database.Sources?.Get(pair.Key)?.Name).FirstOrDefault();
@@ -603,7 +681,7 @@ namespace LandingPage.Views
             if(!(parent is Grid)) block.Width = Math.Max(Settings.TileWidth,Math.Min(ActualWidth > 0 ? ActualWidth-24 : Settings.TileWidth*3,Settings.TileWidth*3+Settings.Spacing*3));
             foreach(var row in option.Limit > 0 ? rows.Take(option.Limit) : rows)
             {
-                Add(entries,row.Name,(time ? PeriodPlaytime.Hours(row.Value) : row.Value.ToString("N0"))+(option.ShowPercentages && total > 0 ? " ("+(row.Value/total).ToString("P1")+")" : ""),colorCounter: option.Counter);
+                Add(entries,row.Name,(time ? FormatTime(row.Value) : row.Value.ToString("N0"))+(option.ShowPercentages && total > 0 ? " ("+(row.Value/total).ToString("P1")+")" : ""),colorCounter: option.Counter);
                 var tile = (StackPanel)entries.Children[entries.Children.Count-1]; tile.ToolTip = row.Name;
                 var caption = tile.Children.OfType<TextBlock>().First(item => item.Name == "StatisticLabel");
                 caption.Visibility = option.ShowName ? Visibility.Visible : Visibility.Collapsed;
@@ -644,8 +722,18 @@ namespace LandingPage.Views
             }
             catch(Exception ex) { LandingPageExtension.logger.Debug(ex,"Unable to load a statistic source/platform icon."); return null; }
         }
-        private string Label(Slice slice,double sum) => slice.Name + "  " + (Settings.Metric == StatisticsMetric.Playtime ? (slice.Value/3600).ToString("N1")+" h" : slice.Value.ToString("N0")) + (Settings.ShowPercentages ? " ("+(slice.Value/sum).ToString("P1")+")" : string.Empty);
-        private void Add(Panel parent,string label,string value,StatisticsCounter? counter = null,StatisticsCounter? colorCounter = null)
+        private string Label(Slice slice,double sum)
+        {
+            var value = Settings.Metric == StatisticsMetric.Playtime ? FormatTime((decimal)slice.Value) : slice.Value.ToString("N0");
+            var percent = sum > 0 ? (slice.Value/sum).ToString("P1") : string.Empty;
+            var parts = new List<string>();
+            if(ShowsName) parts.Add(slice.Name);
+            if(ShowsValue) parts.Add(value);
+            if(ShowsPercent && percent.Length > 0) parts.Add(ShowsName || ShowsValue ? "("+percent+")" : percent);
+            if(parts.Count == 0) parts.Add(slice.Name);
+            return ShowsName && parts.Count > 1 ? parts[0]+"  "+string.Join(" ",parts.Skip(1)) : string.Join(" ",parts);
+        }
+        private StackPanel Add(Panel parent,string label,string value,StatisticsCounter? counter = null,StatisticsCounter? colorCounter = null,CounterPlacement own = null)
         {
             var inline = Settings.Rows && !(parent is Grid);
             var tile = new StackPanel { Margin = new Thickness(Settings.Spacing/2), Orientation = inline ? Orientation.Horizontal : Orientation.Vertical };
@@ -660,23 +748,36 @@ namespace LandingPage.Views
             number.Opacity = Settings.ValueOpacity;
             var customValueColor = Settings.ValueColorMode == StatisticsValueColor.Custom || (Settings.ValueColorMode == StatisticsValueColor.MatchLabels && Settings.CustomLabelColor);
             if(customValueColor) { number.Foreground = (Brush)new BrushConverter().ConvertFromString(Settings.ValueColorMode == StatisticsValueColor.Custom ? Settings.ValueColor : Settings.LabelColor); Controls.WidgetPalette.SetPreserveTextColor(number,true); }
-            ApplyCounterColors(counter ?? colorCounter,number,caption);
+            if(own != null) ApplyColors(own.Colors,number,caption); else ApplyCounterColors(counter ?? colorCounter,number,caption);
             number.TextWrapping = caption.TextWrapping = Settings.WrapCounterText ? TextWrapping.Wrap : TextWrapping.NoWrap;
             number.TextTrimming = caption.TextTrimming = Settings.CounterTextTrimming;
             if(inline) { caption.Width = Settings.TileWidth; caption.VerticalAlignment = VerticalAlignment.Center; tile.Children.Add(caption); tile.Children.Add(number); }
             else { tile.Children.Add(number); tile.Children.Add(caption); }
-            PlaceCounter(parent,tile,counter);
+            if(counter.HasValue && !chartOnly) DecorateCounter(tile,counter.Value);
+            if(own != null) PlaceAt(parent,tile,own); else PlaceCounter(parent,tile,counter);
             parent.Children.Add(tile);
+            return tile;
         }
         private void ApplyCounterColors(StatisticsCounter? counter,TextBlock value,TextBlock label)
         {
-            var colors = counter.HasValue ? Settings.CounterPlacements.FirstOrDefault(item => item?.Counter == counter.Value)?.Colors : null;
+            ApplyColors(counter.HasValue ? Settings.CounterPlacements.FirstOrDefault(item => item?.Counter == counter.Value)?.Colors : null,value,label);
+        }
+        private void ApplyColors(StatisticColors colors,TextBlock value,TextBlock label)
+        {
             if(colors == null) return;
             if(label != null && !colors.UseGlobalLabelColor) { label.Foreground = (Brush)new BrushConverter().ConvertFromString(colors.LabelColor); Controls.WidgetPalette.SetPreserveTextColor(label,true); }
             if(value == null) return;
             var custom = !colors.UseGlobalValueColor;
             var matchLocalLabel = Settings.ValueColorMode == StatisticsValueColor.MatchLabels && !colors.UseGlobalLabelColor;
             if(custom || matchLocalLabel) { value.Foreground = (Brush)new BrushConverter().ConvertFromString(custom ? colors.ValueColor : colors.LabelColor); Controls.WidgetPalette.SetPreserveTextColor(value,true); }
+        }
+        private void PlaceAt(Panel parent,FrameworkElement tile,CounterPlacement placement)
+        {
+            if(!(parent is Grid grid) || placement == null) return;
+            var row = placement.Row-1; var col = placement.Column-1;
+            while(grid.RowDefinitions.Count < row+placement.RowSpan) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            while(grid.ColumnDefinitions.Count < col+placement.ColumnSpan) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1,GridUnitType.Star) });
+            Grid.SetRow(tile,row); Grid.SetColumn(tile,col); Grid.SetRowSpan(tile,placement.RowSpan); Grid.SetColumnSpan(tile,placement.ColumnSpan);
         }
         private void PlaceCounter(Panel parent,FrameworkElement tile,StatisticsCounter? counter)
         {
@@ -727,7 +828,7 @@ namespace LandingPage.Views
         public Task InitializeAsync() => Task.CompletedTask;
         public Task OnViewShownAsync() { Show(); return Task.CompletedTask; }
         public Task OnViewHiddenAsync() { Hide(); return Task.CompletedTask; }
-        public Task OnDayChangedAsync(DateTime time) { periodsDirty = true; Queue(); return Task.CompletedTask; }
+        public Task OnDayChangedAsync(DateTime time) { periodsDirty = true; achievementsDirty = true; Queue(); return Task.CompletedTask; }
         public void OnViewClosed()
         {
             closed = true; Hide(); UnwatchStatisticOptions();

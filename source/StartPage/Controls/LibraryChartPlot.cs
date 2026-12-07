@@ -47,6 +47,7 @@ namespace LandingPage.Controls
         {
             var circular = settings.ChartStyle == StatisticsChartStyle.Pie || settings.ChartStyle == StatisticsChartStyle.Doughnut;
             var horizontal = settings.ChartStyle == StatisticsChartStyle.Bars;
+            var line = settings.ChartStyle == StatisticsChartStyle.Line || settings.ChartStyle == StatisticsChartStyle.Area;
             var series = new SeriesCollection();
             var foreground = settings.CustomLabelColor ? (Brush)new BrushConverter().ConvertFromString(settings.LabelColor) : TryFindResource("TextBrush") as Brush ?? Brushes.White;
             Brush separator = settings.CustomSegmentBorderColor ? (Brush)new BrushConverter().ConvertFromString(settings.SegmentBorderColor) : new SolidColorBrush(Color.FromArgb(45,128,128,128)); separator.Freeze();
@@ -61,7 +62,7 @@ namespace LandingPage.Controls
                 var cartesian = new CartesianChart(); Chart = cartesian;
                 var categories = Axis(settings,foreground,separator); categories.Labels = horizontal ? names.Reverse().ToList() : names.ToList(); categories.Separator.Step = 1; categories.Separator.IsEnabled = false;
                 var numbers = Axis(settings,foreground,separator); numbers.MinValue = 0;
-                numbers.LabelFormatter = value => value.ToString(settings.Metric == StatisticsMetric.Playtime ? "N1" : "N0");
+                numbers.LabelFormatter = value => value.ToString((settings.Metric == StatisticsMetric.Playtime && !LibraryStatisticsSettings.IsAchievementBreakdown(settings.Breakdown)) ? "N1" : "N0");
                 if(horizontal) { cartesian.AxisX.Add(numbers); cartesian.AxisY.Add(categories); }
                 else { cartesian.AxisX.Add(categories); cartesian.AxisY.Add(numbers); }
             }
@@ -80,7 +81,9 @@ namespace LandingPage.Controls
                     if(horizontal) mapping.X(value => value).Y((value,category) => values.Count-1-category);
                     else mapping.X((value,category) => category).Y(value => value);
                     mapping.Fill((value,category) => SeriesFill(color(category),settings.GlossySeries)).Stroke(value => separator);
-                    if(horizontal) item = new RowSeries { Configuration = mapping,Values = new ChartValues<double>(values), RowPadding = 6,
+                    if(line) item = new LineSeries { Configuration = LiveCharts.Configurations.Mappers.Xy<double>().X((value,category) => category).Y(value => value), Values = new ChartValues<double>(values),
+                        LineSmoothness = settings.LineSmoothing ? 0.6 : 0, PointGeometry = settings.ShowLinePoints ? DefaultGeometries.Circle : null, PointGeometrySize = 8, PointForeground = color(0) };
+                    else if(horizontal) item = new RowSeries { Configuration = mapping,Values = new ChartValues<double>(values), RowPadding = 6,
                         LabelsPosition = settings.LabelPosition == StatisticsLabelPosition.AboveBars ? BarLabelPosition.Parallel : BarLabelPosition.Top };
                     else item = new ColumnSeries { Configuration = mapping,Values = new ChartValues<double>(values), ColumnPadding = 6,
                         LabelsPosition = settings.LabelPosition == StatisticsLabelPosition.AboveBars ? BarLabelPosition.Parallel : BarLabelPosition.Top };
@@ -88,6 +91,7 @@ namespace LandingPage.Controls
                 item.Title = names[i]; item.Fill = SeriesFill(color(i),settings.GlossySeries);
                 item.Stroke = separator;
                 item.StrokeThickness = settings.SliceSeparatorWidth;
+                if(line) { item.Stroke = color(0); item.StrokeThickness = settings.LineThickness; item.Fill = settings.ChartStyle == StatisticsChartStyle.Area ? Faded(color(0),settings.AreaOpacity) : Brushes.Transparent; }
                 item.Foreground = foreground; item.FontSize = settings.LabelSize;
                 item.DataLabels = settings.ShowLegend && settings.LabelPosition != StatisticsLabelPosition.Legend;
                 item.LabelPoint = point => (horizontal ? point.X : point.Y) <= 0 ? string.Empty : label(circular ? index : point.Key);
@@ -117,10 +121,11 @@ namespace LandingPage.Controls
             }
             if(settings.ChartStyle == StatisticsChartStyle.Doughnut && Chart is PieChart doughnut)
                 doughnut.SizeChanged += (sender,args) => doughnut.InnerRadius = Math.Max(0,Math.Min(doughnut.ActualWidth,doughnut.ActualHeight)-10)*settings.HoleSize/2;
+            if(!circular && !horizontal && values.Count > 0) AddReferenceLines(series,settings,values,foreground);
             Chart.Series = series; Chart.LegendLocation = LegendLocation.None; Chart.DisableAnimations = !settings.ChartAnimations;
             Chart.AnimationsSpeed = TimeSpan.FromMilliseconds(250); Chart.Hoverable = true;
             WidgetPalette.SetPreserveTextColor(Chart,settings.CustomLabelColor);
-            Chart.DataTooltip = new LibraryTooltip(settings,names);
+            Chart.DataTooltip = new LibraryTooltip(settings,names,referenceSeries);
             Children.Add(Chart); Children.Add(connectors);
             Chart.UpdaterTick += sender => {
                 if(settings.ChartStyle == StatisticsChartStyle.Doughnut && Chart is PieChart ring)
@@ -220,7 +225,8 @@ namespace LandingPage.Controls
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
             private readonly LibraryStatisticsSettings settings;
             private readonly IList<string> names;
-            public LibraryTooltip(LibraryStatisticsSettings settings,IList<string> names) { this.settings = settings; this.names = names; }
+            private readonly HashSet<object> references;
+            public LibraryTooltip(LibraryStatisticsSettings settings,IList<string> names,HashSet<object> references) { this.settings = settings; this.names = names; this.references = references; }
             public TooltipSelectionMode? SelectionMode { get; set; } = TooltipSelectionMode.OnlySender;
             public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data),typeof(TooltipData),typeof(LibraryTooltip),new PropertyMetadata(null,(sender,args) => ((LibraryTooltip)sender).Refresh()));
             public TooltipData Data { get => (TooltipData)GetValue(DataProperty); set => SetValue(DataProperty,value); }
@@ -233,7 +239,8 @@ namespace LandingPage.Controls
                     var value = horizontal ? item.ChartPoint.X : item.ChartPoint.Y; if(value <= 0) continue;
                     var row = new StackPanel { Orientation = Orientation.Horizontal,Margin = new Thickness(0,2,0,2) };
                     row.Children.Add(new Rectangle { Width = 10,Height = 10,Fill = item.ChartPoint.Fill as Brush ?? item.Series.Fill,Margin = new Thickness(0,0,8,0),VerticalAlignment = VerticalAlignment.Center });
-                    var text = new TextBlock { Text = ((settings.ChartStyle == StatisticsChartStyle.Bars || settings.ChartStyle == StatisticsChartStyle.VerticalBars) ? names[item.ChartPoint.Key] : item.Series.Title)+"  "+value.ToString(settings.Metric == StatisticsMetric.Playtime ? "N1" : "N0")+(settings.Metric == StatisticsMetric.Playtime ? " h" : ""),FontSize = settings.LabelSize };
+                    var key = item.ChartPoint.Key; var category = key >= 0 && key < names.Count ? names[key] : string.Empty;
+                    var text = new TextBlock { Text = (references.Contains(item.Series) ? item.Series.Title+" \u00B7 "+category : (settings.ChartStyle == StatisticsChartStyle.Pie || settings.ChartStyle == StatisticsChartStyle.Doughnut) ? item.Series.Title : category)+"  "+value.ToString((settings.Metric == StatisticsMetric.Playtime && !LibraryStatisticsSettings.IsAchievementBreakdown(settings.Breakdown)) ? "N1" : "N0")+((settings.Metric == StatisticsMetric.Playtime && !LibraryStatisticsSettings.IsAchievementBreakdown(settings.Breakdown)) ? " h" : ""),FontSize = settings.LabelSize };
                     text.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush"); row.Children.Add(text); rows.Children.Add(row);
                 }
                 var border = new Border { CornerRadius = new CornerRadius(4),Padding = new Thickness(10,6,10,6),BorderThickness = new Thickness(1),Child = rows };
@@ -261,6 +268,34 @@ namespace LandingPage.Controls
                 var rectangle = view?.GetType().GetProperty("Rectangle")?.GetValue(view) as UIElement;
                 if(rectangle != null) rectangle.Opacity = active ? .7 : 1;
             }
+        }
+        // Step 25.4: average, trend and goal lines over bar, line and area charts.
+        private readonly HashSet<object> referenceSeries = new HashSet<object>();
+        private void AddReferenceLines(SeriesCollection series,LibraryStatisticsSettings settings,IList<double> values,Brush foreground)
+        {
+            var count = values.Count;
+            Action<string,IEnumerable<double>,Brush,DoubleCollection> add = (title,points,stroke,dash) => {
+                var reference = new LineSeries { Title = title, Values = new ChartValues<double>(points), Fill = Brushes.Transparent, Stroke = stroke, StrokeThickness = 1.5,
+                    StrokeDashArray = dash, PointGeometry = null, LineSmoothness = 0, DataLabels = false, Foreground = foreground };
+                referenceSeries.Add(reference); series.Add(reference);
+            };
+            if(settings.ShowAverageLine) add("Average",Enumerable.Repeat(values.Average(),count),foreground,new DoubleCollection { 4,3 });
+            if(settings.ShowTrendLine && count > 1)
+            {
+                var meanX = (count-1)/2.0; var meanY = values.Average();
+                var spread = Enumerable.Range(0,count).Sum(x => (x-meanX)*(x-meanX));
+                var slope = spread == 0 ? 0 : Enumerable.Range(0,count).Sum(x => (x-meanX)*(values[x]-meanY))/spread;
+                add("Trend",Enumerable.Range(0,count).Select(x => Math.Max(0,meanY+slope*(x-meanX))).ToList(),Faded(foreground,0.8),null);
+            }
+            if(settings.ChartGoal > 0)
+            {
+                Brush goal; try { goal = (Brush)new BrushConverter().ConvertFromString(settings.ChartGoalColor); } catch { goal = Brushes.LimeGreen; }
+                add("Goal",Enumerable.Repeat(settings.ChartGoal,count),goal,new DoubleCollection { 6,3 });
+            }
+        }
+        private static Brush Faded(Brush source,double opacity)
+        {
+            var brush = source.CloneCurrentValue(); brush.Opacity = Math.Max(0,Math.Min(1,opacity)); brush.Freeze(); return brush;
         }
         private static Brush SeriesFill(Brush source,bool glossy)
         {
