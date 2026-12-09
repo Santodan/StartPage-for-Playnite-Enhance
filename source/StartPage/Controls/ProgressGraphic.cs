@@ -59,6 +59,17 @@ namespace LandingPage.Controls
             public FrameworkElement Resources;
             /// <summary>Blocks: one per unit (achievements); null = one per whole value.</summary>
             public int? Units, UnitsDone;
+            /// <summary>The caller places the graphic on a side and turns the bars itself (achievement cards).</summary>
+            public bool SideLayout;
+        }
+
+        public static bool IsSide(ShelfAchievementBarPosition position) => position == ShelfAchievementBarPosition.LeftSide || position == ShelfAchievementBarPosition.RightSide;
+        /// <summary>Step 25.5: turns a bar, segments, dots, line or blocks vertical, filling from the bottom. Length = its width (Bar width, or the given default).</summary>
+        public static void MakeVertical(FrameworkElement bar, double length)
+        {
+            if (double.IsNaN(bar.Width) && length > 0) bar.Width = length;
+            bar.HorizontalAlignment = HorizontalAlignment.Left; bar.VerticalAlignment = VerticalAlignment.Center;
+            bar.LayoutTransform = new RotateTransform(-90);
         }
 
         public static List<FrameworkElement> Build(Request request)
@@ -124,6 +135,7 @@ namespace LandingPage.Controls
                 if (label != null) { label.Margin = new Thickness(0); label.VerticalAlignment = VerticalAlignment.Center; wrap.Children.Add(label); }
                 line = wrap;
             }
+            line.Name = "ProgressLine"; // Step 25.5: lets a card place the bar apart from the text (vertical side bars).
             var hasLine = line.Children.Count > 0;
             var barAbove = bar != null && !barBeside && s.AchievementBarPosition == ShelfAchievementBarPosition.AboveText && hasLine;
             if (barAbove) result.Add(bar);
@@ -213,7 +225,7 @@ namespace LandingPage.Controls
                 var radius = new CornerRadius(Math.Min(s.AchievementBarCornerRadius, s.AchievementBarHeight / 2));
                 var track = new Border { Height = s.AchievementBarHeight, Width = width, CornerRadius = radius, Margin = new Thickness(2, 3, 2, 2),
                     HorizontalAlignment = double.IsNaN(width) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, IsHitTestVisible = false };
-                if (s.AchievementCustomColors) track.Background = BrushFrom(s.AchievementTrackColor);
+                if (CustomColors) track.Background = BrushFrom(TrackColor);
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, percentage), GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, 100 - percentage), GridUnitType.Star) });
@@ -226,7 +238,7 @@ namespace LandingPage.Controls
                         Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 3, Opacity = 0.9 } };
                     Grid.SetColumnSpan(value, 2); grid.Children.Add(value);
                 }
-                if (!s.AchievementCustomColors)
+                if (!CustomColors)
                 {
                     // Theme colors: a faint track drawn from the text color behind the fill.
                     var faint = new Border { CornerRadius = radius, Opacity = 0.2 }; faint.SetResourceReference(Border.BackgroundProperty, "TextBrush");
@@ -245,7 +257,7 @@ namespace LandingPage.Controls
                 switch (s.AchievementFill)
                 {
                     case ShelfAchievementFill.Gradient:
-                        var second = BrushFrom(s.AchievementGradientColor) as SolidColorBrush;
+                        var second = BrushFrom(GradientColor) as SolidColorBrush;
                         var gradient = new LinearGradientBrush(ColorOf(baseBrush), second?.Color ?? Colors.White, 0); gradient.Freeze(); return gradient;
                     case ShelfAchievementFill.Stripes:
                         var color = ColorOf(baseBrush); var light = Color.FromArgb(color.A, (byte)Math.Min(255, color.R + 60), (byte)Math.Min(255, color.G + 60), (byte)Math.Min(255, color.B + 60));
@@ -275,7 +287,7 @@ namespace LandingPage.Controls
 
             private Brush TrackBrush()
             {
-                if (s.AchievementCustomColors) return BrushFrom(s.AchievementTrackColor);
+                if (CustomColors) return BrushFrom(TrackColor);
                 var color = (Resource("TextBrush") as SolidColorBrush)?.Color ?? Colors.White;
                 var brush = new SolidColorBrush(Color.FromArgb(51, color.R, color.G, color.B)); brush.Freeze(); return brush;
             }
@@ -405,7 +417,7 @@ namespace LandingPage.Controls
             {
                 var kind = s.AchievementAnimation;
                 if (kind == ShelfAchievementAnimation.None || (s.ProgressFollowsWindowsAnimations && !ShelfGameInfo.AnimationsEnabled())) return;
-                var duration = TimeSpan.FromMilliseconds(s.AchievementAnimationMs);
+                var duration = TimeSpan.FromMilliseconds(AnimationMs);
                 var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
                 switch (kind)
                 {
@@ -429,7 +441,7 @@ namespace LandingPage.Controls
                         mask.GradientStops.Add(new GradientStop(Colors.Black, 0.5)); mask.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 0.6));
                         mask.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 1));
                         var shift = new TranslateTransform(); mask.RelativeTransform = shift; element.OpacityMask = mask;
-                        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromMilliseconds(Math.Max(600, s.AchievementAnimationMs * 2))) { RepeatBehavior = RepeatBehavior.Forever });
+                        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromMilliseconds(Math.Max(600, AnimationMs * 2))) { RepeatBehavior = RepeatBehavior.Forever });
                         element.Unloaded += (sender, args) => shift.BeginAnimation(TranslateTransform.XProperty, null);
                         break;
                 }
@@ -440,7 +452,7 @@ namespace LandingPage.Controls
                 var size = s.AchievementRingSize; var thickness = Math.Min(s.AchievementRingThickness, size / 2 - 1);
                 var host = new Grid { Width = size, Height = size, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
                 var track = new Ellipse { StrokeThickness = thickness };
-                if (s.AchievementCustomColors) track.Stroke = BrushFrom(s.AchievementTrackColor);
+                if (CustomColors) track.Stroke = BrushFrom(TrackColor);
                 else { track.SetResourceReference(Shape.StrokeProperty, "TextBrush"); track.Opacity = 0.2; }
                 host.Children.Add(track);
                 var arc = new Path { StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };

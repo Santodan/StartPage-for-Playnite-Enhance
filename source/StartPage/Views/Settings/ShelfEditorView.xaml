@@ -1,6 +1,6 @@
 <UserControl x:Class="LandingPage.Views.Settings.ShelfEditorView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:lpvm="clr-namespace:LandingPage.ViewModels" xmlns:views="clr-namespace:LandingPage.Views"
+ xmlns:local="clr-namespace:LandingPage.Views.Settings" xmlns:lps="clr-namespace:LandingPage.Settings" xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:lpvm="clr-namespace:LandingPage.ViewModels" xmlns:views="clr-namespace:LandingPage.Views"
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:numeric="http://gu.se/NumericInput"
  xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon">
  <!-- Step 25.2: one editor for a shelf, used by the shelf's own settings popup and by the widget settings window.

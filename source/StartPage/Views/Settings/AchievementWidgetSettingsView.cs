@@ -38,22 +38,13 @@ namespace LandingPage.Views.Settings
             }
             foreach (var check in recentTypographyChecks) check.Visibility = recent ? Visibility.Visible : Visibility.Collapsed;
             if (listSortChoice != null) listSortChoice.ItemsSource = recent ? new[] { AchievementListOrder.RecentUnlock, AchievementListOrder.Name } : Enum.GetValues(typeof(AchievementListOrder));
-            if (layoutSection != null) layoutSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
-            if (colorsSection != null) colorsSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
-            if (listFields != null) listFields.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
-            if (recentOptions != null) recentOptions.Visibility = recent ? Visibility.Visible : Visibility.Collapsed;
-            if (listFilterLabel != null) listFilterLabel.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
-            if (listFilterChoice != null) listFilterChoice.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
-            foreach (var control in graphSizingControls) control.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (sourceSection != null) sourceSection.Visibility = WidgetId == "AchievementGoals" || WidgetId == "GameAchievementList" ? Visibility.Visible : Visibility.Collapsed;
-            if (progressLabel != null) progressLabel.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (progressChoice != null) progressChoice.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (listSection != null) listSection.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
-            if (progressSection != null) progressSection.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (contentSection != null) contentSection.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (goalTarget != null) goalTarget.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
-            if (goalsSection != null) { goalsSection.Header = list ? "Pinned games" : "Goals"; goalsSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible; }
-            if (pinnedDescription != null) pinnedDescription.Text = list ? "Add games for the pinned game source. Percentage targets are only used by Achievement goals." : "Used by Achievement goals. Add a game, then set its target percentage.";
+            foreach (var pair in onlyFor) pair.Key.Visibility = Applies(pair.Value) ? Visibility.Visible : Visibility.Collapsed;
+            var list = Kind == "list";
+            // Left/right side bars run along a whole card; the list's game summary keeps the other positions.
+            if (cardLook != null) cardLook.AllowSideBars = !list && Kind != "recent";
+            gamesTab.Content = list ? "Game" : "Games"; goalsTab.Content = list ? "Pinned games" : "Goals";
+            if (pinnedDescription != null) pinnedDescription.Text = list ? "Games used by the Pinned games source." : "Add a game, then set its target percentage. Goals count as complete at their target.";
+            ShowPage(LastPages.TryGetValue(Kind,out var last) ? last : null);
         }
         public void ShowPage(string page)
         {

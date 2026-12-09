@@ -241,7 +241,10 @@ namespace LandingPage.Models
     {
         [Description("Below the text")] BelowText,
         [Description("Above the text")] AboveText,
-        [Description("Beside the text")] BesideText
+        [Description("Beside the text")] BesideText,
+        // Step 25.5: on the left or right side of an achievement card, vertical along its full height (other places draw it below the text).
+        [Description("Left side (vertical)")] LeftSide,
+        [Description("Right side (vertical)")] RightSide
     }
 
     public partial class ShelveProperties : ObservableObject, IProgressLook

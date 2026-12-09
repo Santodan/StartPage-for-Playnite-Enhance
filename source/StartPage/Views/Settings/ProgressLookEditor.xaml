@@ -14,64 +14,16 @@
    <controls:SettingsField Label="Bar position"><ComboBox x:Name="BarPositionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementBarPosition}}}" SelectedItem="{Binding AchievementBarPosition}"/></controls:SettingsField>
   </controls:SettingsColumns>
 
-  <TextBlock Text="Text" FontWeight="SemiBold" Margin="0,8,0,0"/>
-  <controls:SettingsField Label="Text (empty = the default)"><TextBox x:Name="TemplateBox" Text="{Binding AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-  <WrapPanel x:Name="PresetButtons" Margin="0,4,0,0"/>
-  <controls:SettingsField Label="Text when complete (empty = the same)"><TextBox x:Name="CompleteTemplateBox" Text="{Binding AchievementCompleteTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-  <controls:SettingsHint x:Name="PlaceholderHint" Text="Use {value}, {total}, {percent} and {remaining} anywhere in the text."/>
-  <controls:SettingsColumns>
-   <controls:SettingsSlider x:Name="TextSizeSlider" Label="Text size (0 = surrounding text)" Value="{Binding AchievementTextSize}" Minimum="0" Maximum="72" Step="1" Precision="0"/>
-   <CheckBox Content="Bold" IsChecked="{Binding AchievementTextBold}" VerticalAlignment="Bottom"/>
-   <CheckBox Content="Own text color" IsChecked="{Binding AchievementCustomTextColor}"/>
-   <controls:PopupColorPicker Label="Text color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementTextColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomTextColor}"/>
-   <CheckBox x:Name="HideTextBox" Content="Hide the text (segments, dots, line, blocks, gauge, stars, ring and bar)" IsChecked="{Binding AchievementHideText}"/>
-  </controls:SettingsColumns>
-
-  <TextBlock Text="Bar and ring" FontWeight="SemiBold" Margin="0,8,0,0"/>
-  <controls:SettingsColumns>
-   <controls:SettingsSlider x:Name="BarHeightSlider" Label="Bar height (px)" Value="{Binding AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
-   <controls:SettingsSlider Label="Bar corner radius" Value="{Binding AchievementBarCornerRadius}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
-   <controls:SettingsSlider Label="Bar width (px, 0 = full width)" Value="{Binding AchievementBarWidth}" Minimum="0" Maximum="400" Step="1" Precision="0"/>
-   <controls:SettingsSlider x:Name="RingSizeSlider" Label="Ring, gauge and star size (px)" Value="{Binding AchievementRingSize}" Minimum="12" Maximum="96" Step="1" Precision="0"/>
-   <controls:SettingsSlider Label="Ring thickness (px)" Value="{Binding AchievementRingThickness}" Minimum="1" Maximum="16" Step="0.5" Precision="1"/>
-   <CheckBox Content="Percentage inside the ring and gauge" IsChecked="{Binding AchievementRingPercent}" VerticalAlignment="Bottom"/>
-  </controls:SettingsColumns>
-  <controls:SettingsColumns>
-   <controls:SettingsSlider x:Name="SegmentsSlider" Label="Segments or dots" Value="{Binding AchievementSegments}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
-   <controls:SettingsSlider Label="Gap between segments (px)" Value="{Binding AchievementSegmentGap}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
-   <CheckBox Content="Percentage inside the bar (8 px or taller)" IsChecked="{Binding AchievementPercentInBar}"/>
-   <CheckBox Content="Outline around the track" IsChecked="{Binding AchievementTrackBorder}"/>
-  </controls:SettingsColumns>
-  <controls:SettingsHint x:Name="SizeHint" Text="Ring size also sizes the gauge and the stars. Bar height sizes segments, dots, the line and the blocks (one block per unit, grouped when there are more than 120)."/>
-
-  <TextBlock Text="Fill effect and animation" FontWeight="SemiBold" Margin="0,8,0,0"/>
-  <controls:SettingsColumns>
-   <controls:SettingsField Label="Fill effect"><ComboBox x:Name="FillBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding AchievementFill}"/></controls:SettingsField>
-   <controls:PopupColorPicker Label="Second gradient color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementGradientColor, Mode=TwoWay}" IsEnabled="{Binding AchievementFill, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfAchievementFill.Gradient}}"/>
-   <controls:SettingsField Label="Animation"><ComboBox x:Name="AnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding AchievementAnimation}"/></controls:SettingsField>
-   <controls:SettingsSlider Label="Animation length (ms)" Value="{Binding AchievementAnimationMs}" Minimum="100" Maximum="5000" Step="50" Precision="0"/>
-  </controls:SettingsColumns>
-  <CheckBox x:Name="WindowsAnimationsBox" Content="Follow the Windows animation preference" IsChecked="{Binding RespectWindowsAnimations}"/>
-  <controls:SettingsHint x:Name="AnimationHint" Text="Pulse and shimmer keep redrawing while shown, which costs a little CPU."/>
-
-  <TextBlock Text="Colors" FontWeight="SemiBold" Margin="0,8,0,0"/>
-  <controls:SettingsColumns>
-   <CheckBox Content="Own bar and ring colors (instead of the theme's)" IsChecked="{Binding AchievementCustomColors}"/>
-   <controls:PopupColorPicker Label="Progress color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementBarColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomColors}"/>
-   <controls:PopupColorPicker Label="Track color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementTrackColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomColors}"/>
-   <CheckBox Content="Another color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
-   <controls:PopupColorPicker Label="Completed color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding AchievementHighlightComplete}"/>
-  </controls:SettingsColumns>
-  <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
-
-  <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
-  <controls:SettingsColumns>
-   <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShowAchievementTrophy}"/>
-   <CheckBox Content="Trophy only when complete" IsChecked="{Binding AchievementTrophyOnlyComplete}" IsEnabled="{Binding ShowAchievementTrophy}"/>
-   <controls:SettingsSlider Label="Trophy size (0 = icon size)" Value="{Binding AchievementTrophySize}" Minimum="0" Maximum="64" Step="1" Precision="0" IsEnabled="{Binding ShowAchievementTrophy}"/>
-   <CheckBox Content="Hide at 0%" IsChecked="{Binding AchievementHideWhenNone}"/>
-   <CheckBox Content="Hide when complete" IsChecked="{Binding AchievementHideWhenComplete}"/>
-  </controls:SettingsColumns>
-  <Button x:Name="ResetButton" Content="Reset progress look" Click="Reset_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
+   <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShowAchievementTrophy}"/>
+    <CheckBox Content="Trophy only when complete" IsChecked="{Binding AchievementTrophyOnlyComplete}" IsEnabled="{Binding ShowAchievementTrophy}"/>
+    <controls:SettingsSlider Label="Trophy size (0 = icon size)" Value="{Binding AchievementTrophySize}" Minimum="0" Maximum="64" Step="1" Precision="0" IsEnabled="{Binding ShowAchievementTrophy}"/>
+    <CheckBox Content="Hide at 0%" IsChecked="{Binding AchievementHideWhenNone}"/>
+    <CheckBox Content="Hide when complete" IsChecked="{Binding AchievementHideWhenComplete}"/>
+   </controls:SettingsColumns>
+   <Button x:Name="ResetButton" Content="Reset progress look" Click="Reset_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
+  </StackPanel>
+  </StackPanel>
  </StackPanel>
 </UserControl>

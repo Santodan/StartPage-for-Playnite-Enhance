@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using LandingPage.Models;
@@ -13,6 +14,17 @@ namespace LandingPage.Views.Settings
         public static readonly DependencyProperty PlaceholdersProperty = DependencyProperty.Register(nameof(Placeholders), typeof(string), typeof(ProgressLookEditor), new PropertyMetadata(null, (d, e) => ((ProgressLookEditor)d).UpdateHint()));
         /// <summary>Hint about the placeholders this place supports.</summary>
         public string Placeholders { get => (string)GetValue(PlaceholdersProperty); set => SetValue(PlaceholdersProperty, value); }
+        // Step 25.5: Left side / Right side bar positions only where a whole card has sides (achievement cards).
+        public static readonly DependencyProperty AllowSideBarsProperty = DependencyProperty.Register(nameof(AllowSideBars), typeof(bool), typeof(ProgressLookEditor), new PropertyMetadata(false, (d, e) => ((ProgressLookEditor)d).UpdateBarPositions()));
+        public bool AllowSideBars { get => (bool)GetValue(AllowSideBarsProperty); set => SetValue(AllowSideBarsProperty, value); }
+        public static readonly ShelfAchievementBarPosition[] BarPositions = { ShelfAchievementBarPosition.BelowText, ShelfAchievementBarPosition.AboveText, ShelfAchievementBarPosition.BesideText };
+        public static readonly ShelfAchievementBarPosition[] CardBarPositions = { ShelfAchievementBarPosition.BelowText, ShelfAchievementBarPosition.AboveText, ShelfAchievementBarPosition.BesideText,
+            ShelfAchievementBarPosition.LeftSide, ShelfAchievementBarPosition.RightSide };
+        private void UpdateBarPositions()
+        {
+            if (BarPositionBox != null) BarPositionBox.ItemsSource = AllowSideBars ? CardBarPositions : BarPositions;
+            if (SideOptions != null) SideOptions.Visibility = AllowSideBars ? Visibility.Visible : Visibility.Collapsed;
+        }
         /// <summary>Creates the default look for Reset; null = a new object of the edited type.</summary>
         public Func<object> Defaults { get; set; }
 
@@ -25,8 +37,9 @@ namespace LandingPage.Views.Settings
         {
             InitializeComponent();
             if (Presets == null) Presets = AchievementPresets; else BuildPresets();
-            DataContextChanged += (s, e) => UpdateForTarget();
-            UpdateHint(); UpdateForTarget();
+            DataContextChanged += (s, e) => { Watch(e.OldValue, e.NewValue); UpdateForTarget(); };
+            Loaded += (s, e) => Watch(null, DataContext); Unloaded += (s, e) => Watch(DataContext, null);
+            UpdateHint(); UpdateForTarget(); UpdateSections(); ShowPage(LastPage);
         }
 
         private void UpdateForTarget()

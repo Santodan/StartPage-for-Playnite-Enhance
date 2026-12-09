@@ -397,12 +397,15 @@ namespace LandingPage.Views
             if (o.ShowProgressGraphic) {
                 var look = o.ProgressLook; int unlocked = data.Unlocked, total = data.Total;
                 var graphic = Controls.ProgressGraphic.BuildPanel(new Controls.ProgressGraphic.Request {
-                    Look = look, Value = unlocked, Total = total, Complete = reached, Units = total, UnitsDone = unlocked, Resources = this, IconSize = Math.Max(12,o.DetailSize),
+                    Look = look, Value = unlocked, Total = total, Complete = reached, Units = total, UnitsDone = unlocked, Resources = this, IconSize = Math.Max(12,o.DetailSize), SideLayout = Controls.ProgressGraphic.IsSide(look.AchievementBarPosition),
                     Text = Controls.ProgressGraphic.Text(look,reached,AchievementWidgetSettings.DefaultCardTemplate,t => Models.ShelveProperties.FormatAchievementText(t,unlocked,total)),
                     Tooltip = Models.ShelveProperties.FormatAchievementText(Models.ShelveProperties.DefaultAchievementTemplate,unlocked,total),
                     MakeLabel = t => Text(t,false,AchievementTextRole.Percentage) });
                 ((FrameworkElement)graphic).Margin = new Thickness(0,6,0,0);
-                if (Controls.ProgressGraphic.Shows(look,unlocked,total)) body.Children.Add(graphic);
+                if (Controls.ProgressGraphic.Shows(look,unlocked,total)) {
+                    if (Controls.ProgressGraphic.IsSide(look.AchievementBarPosition)) body = SideLayout(body,(Panel)graphic,look);
+                    else body.Children.Add(graphic);
+                }
             }
             var background = Brush(o.CardColor); background.Opacity = o.BackgroundOpacity;
             var card = new Border { Child = body, Padding = new Thickness(o.Padding), Margin = new Thickness(o.Spacing/2),
