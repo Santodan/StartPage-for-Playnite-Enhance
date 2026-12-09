@@ -235,6 +235,129 @@ if ($featuredClone.AchievementStyle -ne 'Gauge' -or $featuredClone.AchievementSe
 $hostControl = [LandingPage.Controls.ProgressGraphicHost]::new(); $hostControl.Total = 1; $hostControl.Value = 0.25; $hostControl.Look = $cloned.RecentProgressLook
 if ($hostControl.Content -isnot [Windows.Controls.StackPanel] -or !@($hostControl.Content.Children | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] }) -or !(@(Texts $hostControl.Content) -contains '25%')) { throw 'Recent achievements group progress did not use its look' }
 'PASS: achievement cards and Recent achievements use the shared progress look; old graphics convert; looks persist in profiles; shelves and game widgets share the option names.'
+# Step 25.5: rarity, hidden achievements, points, groups, timelines, game filters, card clicks, refresh and goal notifications.
+$old = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Limit":5,"TextStyles":{"Description":{"UseDefaults":false,"Size":20}}}',[LandingPage.Settings.AchievementWidgetSettings])
+if ($old.ShowRarity -or $old.ShowPoints -or $old.HideHiddenLocked -or $old.ShowListSummary -or $old.NotifyGoalReached -or $old.MaximumRarity -ne 100 -or $old.RefreshSeconds -ne 60 -or $old.MinimumTotal -ne 0 -or
+    $old.ListGrouping -ne 'None' -or $old.ClickAction -ne 'SelectGame' -or !$old.TextStyles.ContainsKey('Rarity') -or $old.TextStyles['Description'].Size -ne 20) { throw 'Old achievement settings did not load with neutral 25.5 defaults' }
+$new = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList')
+$new.ShowRarity = $true; $new.ShowPoints = $true; $new.ColorByRarity = $true; $new.RarityBorders = $true; $new.HideHiddenLocked = $true; $new.ShowListSummary = $true
+$new.MaximumRarity = 20; $new.RareThreshold = 12; $new.UltraRareColor = '#FF010203'; $new.ListGrouping = 'Rarity'; $new.ListOrder = 'RarestFirst'; $new.RarityFormat = 'Percent'
+$new.ClickAction = 'StartGame'; $new.RefreshSeconds = 2; $new.MinimumTotal = 15; $new.NotifyGoalReached = $true
+if ($new.RefreshSeconds -ne 5) { throw 'Refresh interval is not clamped to 5 seconds' }
+$copy = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($new))
+foreach ($name in @('ShowRarity','ShowPoints','ColorByRarity','RarityBorders','HideHiddenLocked','ShowListSummary','MaximumRarity','RareThreshold','UltraRareColor','ListGrouping','ListOrder','RarityFormat','ClickAction','RefreshSeconds','MinimumTotal','NotifyGoalReached')) {
+    if ("$($copy.$name)" -ne "$($new.$name)") { throw "Achievement option $name did not survive a profile copy" }
+}
+'PASS: 25.5 achievement options load neutral from old settings and persist in profiles.'
+# Rarity tiers and text.
+$tiers = [LandingPage.Settings.AchievementWidgetSettings]::new()
+if ($tiers.TierOf(3) -ne 'UltraRare' -or $tiers.TierOf(8) -ne 'Rare' -or $tiers.TierOf(30) -ne 'Uncommon' -or $tiers.TierOf(70) -ne 'Common' -or $tiers.TierOf($null) -ne 'Unknown') { throw 'Rarity tiers are wrong' }
+$tiers.ShowRarity = $true; $tiers.ShowPoints = $true
+if ($tiers.RarityText(7.5,30) -notmatch '^Rare, 7[.,]5%  .  30 pts$' -or $tiers.RarityText($null,$null) -ne '') { throw ('Rarity text is wrong: ' + $tiers.RarityText(7.5,30)) }
+$tiers.RarityFormat = 'Tier'; if ($tiers.RarityText(2,$null) -ne 'Ultra rare') { throw 'Rarity tier format is wrong' }
+# Providers: SuccessStory percent, hidden flag and points (100% means unknown), and the newer Playnite Achievements columns.
+$rarityRoot = Join-Path $env:TEMP ('StartPage-rarity-tests-' + [guid]::NewGuid())
+$ssFolder = Join-Path $rarityRoot 'cebe6d32-8c46-4459-b993-5a5189d60788\SuccessStory'; [void][IO.Directory]::CreateDirectory($ssFolder)
+$rarityGame = [guid]::NewGuid()
+[IO.File]::WriteAllText((Join-Path $ssFolder ($rarityGame.ToString() + '.json')),'{"Items":[{"Name":"Rare one","DateUnlocked":"2026-02-01T12:00:00Z","Percent":3.5,"GamerScore":50},{"Name":"Secret","Description":"Spoiler","DateUnlocked":null,"IsHidden":true,"Percent":40},{"Name":"Unknown","DateUnlocked":"2026-01-01T12:00:00Z","Percent":100}]}')
+try {
+    $listReader = $assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('Read',$static)
+    $ss = $listReader.Invoke($null,@([string]$rarityRoot,[LandingPage.Settings.AchievementsProvider]::SuccessStory,$rarityGame))
+    if ($ss[0].Rarity -ne 3.5 -or $ss[0].Points -ne 50 -or $ss[1].Hidden -ne 1 -or $ss[1].Rarity -ne 40 -or $ss[2].Rarity -ne $null) { throw 'SuccessStory rarity, hidden flag or points were not read' }
+    $databasePath = Join-Path $rarityRoot 'achievement_cache.db'
+    $db = [SqlNado.SQLiteDatabase]::new($databasePath)
+    try {
+        foreach ($sql in @(
+            'CREATE TABLE Games (Id INTEGER PRIMARY KEY, PlayniteGameId TEXT)',
+            'CREATE TABLE AchievementDefinitions (Id INTEGER PRIMARY KEY, GameId INTEGER, DisplayName TEXT, Description TEXT, UnlockedIconPath TEXT, LockedIconPath TEXT, GlobalPercentUnlocked REAL, Hidden INTEGER, Points INTEGER)',
+            'CREATE TABLE UserGameProgress (Id INTEGER PRIMARY KEY, GameId INTEGER, CacheKey TEXT)',
+            'CREATE TABLE UserAchievements (AchievementDefinitionId INTEGER, UserGameProgressId INTEGER, Unlocked INTEGER, UnlockTimeUtc TEXT)',
+            'INSERT INTO AchievementDefinitions VALUES (1,1,''Rare'',''d'',NULL,NULL,2.5,0,90)',
+            'INSERT INTO AchievementDefinitions VALUES (2,1,''Common'',''d'',NULL,NULL,80,1,10)',
+            'INSERT INTO UserGameProgress VALUES (1,1,NULL)',
+            'INSERT INTO UserAchievements VALUES (1,1,1,''2026-01-01T12:00:00Z'')',
+            'INSERT INTO UserAchievements VALUES (2,1,1,''2026-01-02T12:00:00Z'')'
+        )) { [void]$db.ExecuteNonQuery($sql,[object[]]@()) }
+        [void]$db.ExecuteNonQuery('INSERT INTO Games VALUES (1,?)',[object[]]@($rarityGame.ToString()))
+    } finally { $db.Dispose() }
+    $provider = @([Enum]::GetValues([LandingPage.Settings.AchievementsProvider]) | Where-Object { $_ -ne [LandingPage.Settings.AchievementsProvider]::SuccessStory })[0]
+    $pa = @($listReader.Invoke($null,@([string]$rarityRoot,[LandingPage.Settings.AchievementsProvider]$provider,$rarityGame)))
+    $rare = @($pa | Where-Object Name -eq 'Rare')[0]; $common = @($pa | Where-Object Name -eq 'Common')[0]
+    if ($rare.Rarity -ne 2.5 -or $rare.Points -ne 90 -or $common.Hidden -ne 1) { throw 'Playnite Achievements rarity, hidden flag or points were not read' }
+    $recentReader = $assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('ReadRecent',$static)
+    $rareFeed = @($recentReader.Invoke($null,@([string]$rarityRoot,[LandingPage.Settings.AchievementsProvider]$provider,[string[]]@($rarityGame.ToString()),0,0,0,10)))
+    if ($rareFeed.Count -ne 1 -or $rareFeed[0].Name -ne 'Rare') { throw 'Recent feed did not apply the rarity filter' }
+    'PASS: both providers read rarity, hidden flags and points; older databases fall back; the recent feed filters by rarity.'
+    # List filters, orders and groups.
+    $o = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList')
+    $filter = [LandingPage.Views.AchievementWidgetView].GetMethod('FilterEntries',$static)
+    $o.ListOrder = 'RarestFirst'; $names = @($filter.Invoke($null,@($ss,$o)) | ForEach-Object Name) -join ','
+    if ($names -ne 'Rare one,Secret,Unknown') { throw "Rarest first order is wrong: $names" }
+    $o.ListOrder = 'OldestUnlock'; $names = @($filter.Invoke($null,@($ss,$o)) | ForEach-Object Name) -join ','
+    if ($names -ne 'Unknown,Rare one,Secret') { throw "Timeline order is wrong: $names" }
+    $o.MaximumRarity = 10; $names = @($filter.Invoke($null,@($ss,$o)) | ForEach-Object Name) -join ','
+    if ($names -ne 'Rare one') { throw "Rarity filter is wrong: $names" }
+    $o.MaximumRarity = 100; $o.ListOrder = 'ProviderOrder'; $o.ListGrouping = 'Rarity'
+    $group = [LandingPage.Views.AchievementWidgetView].GetMethod('GroupEntries',$static)
+    $entryType = $assembly.GetType('LandingPage.Models.GameAchievementEntry'); $entryList = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($entryType))
+    foreach ($entry in $ss) { $entryList.Add($entry) }
+    $groups = @($group.Invoke($null,@($entryList,$o)) | ForEach-Object Key) -join ','
+    if ($groups -ne 'Ultra rare,Uncommon,Unknown rarity') { throw "Rarity groups are wrong: $groups" }
+    $o.ListGrouping = 'UnlockState'; $groups = @($group.Invoke($null,@($entryList,$o)) | ForEach-Object Key) -join ','
+    if ($groups -ne 'Unlocked,Locked') { throw "Unlock groups are wrong: $groups" }
+    # Rows: secret hidden achievements, rarity line colored by tier and rarity borders.
+    $rowView = [LandingPage.Views.AchievementWidgetView]::new('GameAchievementList')
+    try {
+        $rowView.Settings.ShowArtwork = $false; $rowView.Settings.HideHiddenLocked = $true; $rowView.Settings.ShowRarity = $true; $rowView.Settings.ColorByRarity = $true; $rowView.Settings.RarityBorders = $true
+        $rowMethod = $rowView.GetType().GetMethod('AchievementRow',$flags)
+        $secret = $rowMethod.Invoke($rowView,@('Game',$ss[1])); $text = (Texts $secret) -join '|'
+        if ($text -notmatch 'Hidden achievement' -or $text -match 'Secret|Spoiler') { throw 'Locked hidden achievement was not kept secret' }
+        $rareRow = $rowMethod.Invoke($rowView,@('Game',$ss[0])); $line = @($rareRow.Child.Children[0].Children | Where-Object { $_.Text -match '%' })[0]
+        $tierColor = [Windows.Media.ColorConverter]::ConvertFromString($rowView.Settings.UltraRareColor).ToString()
+        if (!$line -or $line.Foreground.Color.ToString() -ne $tierColor -or $rareRow.BorderBrush.Color.ToString() -ne $tierColor) { throw 'Rarity line or border is not colored by tier' }
+        $rowView.Settings.HideHiddenLocked = $false
+        if (((Texts ($rowMethod.Invoke($rowView,@('Game',$ss[1])))) -join '|') -notmatch 'Secret') { throw 'Hidden achievements stay secret with the option off' }
+    } finally { $rowView.OnViewClosed() }
+    'PASS: rarest first, timeline order, rarity filter, rarity and unlock groups, secret hidden achievements and rarity colors.'
+} finally { [IO.Directory]::Delete($rarityRoot,$true) }
+# Cards: minimum achievements, new orders, goal notifications.
+$cardView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
+try {
+    $cardView.Settings.ShowArtwork = $false; Field $cardView 'visible' $true; Field $cardView 'games' $games; Field $cardView 'progress' $data
+    $cardView.Settings.MinimumTotal = 15; $titles = @((Render $cardView).Children | ForEach-Object { (Texts $_)[0] })
+    if ($titles -join ',' -ne 'Gamma') { throw ('Minimum achievements filter is wrong: ' + ($titles -join ',')) }
+    $cardView.Settings.MinimumTotal = 0; $cardView.Settings.Order = 'ProgressAscending'
+    if ((Texts (Render $cardView).Children[0])[0] -ne 'Gamma') { throw 'Least progress first order is wrong' }
+    $cardView.Settings.Order = 'MostRemaining'
+    if ((Texts (Render $cardView).Children[0])[0] -ne 'Gamma') { throw 'Most remaining first order is wrong' }
+} finally { $cardView.OnViewClosed() }
+$goalView = [LandingPage.Views.AchievementWidgetView]::new('AchievementGoals')
+try {
+    $goal = [LandingPage.Settings.AchievementGoal]::new(); $goal.GameId = $games[0].Id; $goal.GameName = 'Alpha'; $goal.TargetPercent = 90
+    $goalView.Settings.Goals.Add($goal); $goalView.Settings.NotifyGoalReached = $true
+    Field $goalView 'visible' $true; Field $goalView 'games' $games; Field $goalView 'progress' $data
+    [void](Render $goalView)
+    if (!$goal.WasBelowTarget -or $goal.Notified) { throw 'Goal below its target was not armed' }
+    $data[$games[0].Id].Unlocked = 9; [void](Render $goalView)
+    if (!$goal.Notified) { throw 'Reached goal was not notified' }
+    $goal.TargetPercent = 85; if ($goal.Notified) { throw 'Changing the target did not re-arm the goal' }
+    $data[$games[0].Id].Unlocked = 8
+} finally { $goalView.OnViewClosed() }
+'PASS: minimum achievements, least progress and most remaining orders, goal notifications armed below target and re-armed by a new target.'
+# Editor: only the widget's tabs; Look opens Layout/Text/Colors; opening changes nothing.
+$expected = @{ AchievementProgress = 'Games,Content,Progress,Look'; AchievementGoals = 'Games,Content,Progress,Goals,Look'; GameAchievementList = 'Game,Achievements,Content,Progress,Pinned games,Look'; RecentAchivements = 'Achievements,Content,Progress,Look' }
+foreach ($id in $expected.Keys) {
+    $settings = [LandingPage.Settings.AchievementWidgetSettings]::Create($id); $before = [Newtonsoft.Json.JsonConvert]::SerializeObject($settings)
+    $editor = [LandingPage.Views.Settings.AchievementWidgetSettingsView]::new(); $editor.WidgetId = $id; $editor.DataContext = $settings
+    $tabs = @($editor.Content.Children[0].Child.Children | Where-Object Visibility -eq 'Visible' | ForEach-Object Content) -join ','
+    if ($tabs -ne $expected[$id]) { throw "$id editor shows tabs $tabs" }
+    $editor.ShowPage('LookPage')
+    if ($editor.CurrentPage -notin @('LayoutPage','TextPage','ColorsPage','LevelsPage') -or $editor.Content.Children[1].Visibility -ne 'Visible') { throw "$id Look tab did not open its sub-tabs" }
+    if ($id -eq 'RecentAchivements') { $editor.ShowPage('LayoutPage'); if ($editor.CurrentPage -eq 'LayoutPage') { throw 'Recent achievements shows the Layout page' } }
+    $editor.ShowPage('ContentPage'); if ($editor.CurrentPage -ne 'ContentPage') { throw "$id Content page did not open" }
+    if ([Newtonsoft.Json.JsonConvert]::SerializeObject($settings) -ne $before) { throw "Opening the $id editor changed its settings" }
+}
+'PASS: achievement editors show only their tabs, Look opens its sub-tabs, Recent has no Layout page and opening changes nothing.'
 # Step 25.5: Bar position Left side / Right side moves the whole graphic (ring, stars, text and bar) to that side of the card;
 # "Vertical bar" turns bars vertical, along the card height on the sides and with Bar width as length elsewhere.
 $sideView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
@@ -484,3 +607,53 @@ try {
     if ($legacy.ShowAchievementProgress -or $legacy.ShowTrophyType) { throw 'New list options must start off' }
     'PASS: progress inside locked achievements (read, drawn with the progress look, closest-to-unlock sort) and trophy types in the rarity line.'
 } finally { [IO.Directory]::Delete($progRoot,$true) }
+# Step 25.5: levels. Automatic colors by trophy type when there is one (bronze and silver differ even in the same rarity tier),
+# every level has its own name, color, badge and Show, and badges follow Playnite Achievements.
+$lv = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList')
+$bronze = $lv.LevelColor(30,'bronze'); $silver = $lv.LevelColor(30,'silver')
+if ($bronze -eq $silver -or $lv.LevelOf(30,'silver') -ne 'Silver' -or $lv.LevelOf(30,$null) -ne 'Uncommon') { throw 'Bronze and silver trophies in the same rarity tier share a color' }
+$lv.ColorSource = 'Rarity'; if ($lv.LevelColor(30,'bronze') -ne $lv.LevelColor(30,'silver')) { throw 'Rarity-only coloring should ignore trophy types' }
+$lv.ColorSource = 'Automatic'
+$lv.LevelStyle('Rare').Name = 'Shiny'; $lv.ShowRarity = $true; $lv.RarityFormat = 'Tier'
+if ($lv.RarityText(8,$null) -ne 'Shiny') { throw 'Custom level names are not used in the rarity line' }
+$lv.LevelStyle('Gold').Name = 'Golden'; $lv.ShowTrophyType = $true; if ($lv.RarityText(60,$null,'gold') -notmatch '^Golden') { throw 'Custom trophy level names are not used' }
+$lv.LevelStyle('Bronze').Show = $false
+if ($lv.IsLevelShown(60,'bronze') -or !$lv.IsLevelShown(60,'silver')) { throw 'Hidden levels are not left out' }
+$copy = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($lv))
+if ($copy.LevelStyle('Rare').Name -ne 'Shiny' -or $copy.LevelStyle('Bronze').Show -or $copy.LevelStyles.Count -ne 9) { throw 'Level settings did not survive a profile copy' }
+$oldLevels = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"LevelStyles":{"Rare":{"Name":"X"}}}',[LandingPage.Settings.AchievementWidgetSettings])
+if ($oldLevels.LevelStyles.Count -ne 9 -or $oldLevels.LevelStyle('Gold').Color -ne '#FFFFC83D') { throw 'Missing levels are not filled with defaults' }
+$badgeA = [LandingPage.Controls.AchievementBadges]::For('Common',$lv.LevelStyle('Common')); $badgeB = [LandingPage.Controls.AchievementBadges]::For('Silver',$lv.LevelStyle('Silver'))
+if ($badgeA -isnot [Windows.Media.DrawingImage] -or !$badgeA.IsFrozen -or [object]::ReferenceEquals($badgeA,$badgeB) -or ![object]::ReferenceEquals($badgeA,[LandingPage.Controls.AchievementBadges]::For('Common',$lv.LevelStyle('Common')))) { throw 'Badges are not built, frozen and cached per look' }
+$lv.LevelStyle('Common').BadgeFill = 'LevelColor'; if ([object]::ReferenceEquals($badgeA,[LandingPage.Controls.AchievementBadges]::For('Common',$lv.LevelStyle('Common')))) { throw 'Changing the badge fill did not change the badge' }
+$badgeView = [LandingPage.Views.AchievementWidgetView]::new('GameAchievementList')
+try {
+    $badgeView.Settings.ShowArtwork = $false; $badgeView.Settings.ShowRarityBadge = $true; $badgeView.Settings.ShowTrophyBadge = $true; $badgeView.Settings.ShowRarity = $true
+    $entryType = $assembly.GetType('LandingPage.Models.GameAchievementEntry'); $e = [Activator]::CreateInstance($entryType); $e.Name = 'Trophy'; $e.Rarity = 30; $e.TrophyType = 'silver'; $e.Unlocked = 1
+    $row = $badgeView.GetType().GetMethod('AchievementRow',$flags).Invoke($badgeView,@('Game',$e))
+    $levelRow = @($row.Child.Children[0].Children | Where-Object Name -eq 'LevelRow')[0]
+    $badges = @($levelRow.Children | Where-Object Name -eq 'LevelBadge')
+    if (!$levelRow -or $badges.Count -ne 2 -or $badges[0].ToolTip -ne 'Uncommon' -or $badges[1].ToolTip -ne 'Silver') { throw ('The rarity badge and the trophy badge are not both shown: ' + (($badges | ForEach-Object ToolTip) -join ',')) }
+    $badgeView.Settings.ShowTrophyBadge = $false
+    $row = $badgeView.GetType().GetMethod('AchievementRow',$flags).Invoke($badgeView,@('Game',$e)); $only = @(@($row.Child.Children[0].Children | Where-Object Name -eq 'LevelRow')[0].Children | Where-Object Name -eq 'LevelBadge')
+    if ($only.Count -ne 1 -or $only[0].ToolTip -ne 'Uncommon') { throw 'With the trophy icon off only the rarity icon should show' }
+    $badgeView.Settings.ShowRarityBadge = $false; $badgeView.Settings.ShowTrophyBadge = $true
+    $row = $badgeView.GetType().GetMethod('AchievementRow',$flags).Invoke($badgeView,@('Game',$e)); $only = @(@($row.Child.Children[0].Children | Where-Object Name -eq 'LevelRow')[0].Children | Where-Object Name -eq 'LevelBadge')
+    if ($only.Count -ne 1 -or $only[0].ToolTip -ne 'Silver') { throw 'With the rarity icon off only the trophy icon should show' }
+    $badgeView.Settings.ShowTrophyBadge = $false
+    $row = $badgeView.GetType().GetMethod('AchievementRow',$flags).Invoke($badgeView,@('Game',$e))
+    if (@($row.Child.Children[0].Children | Where-Object Name -eq 'LevelRow').Count) { throw 'No icon row should be drawn with both icons off' }
+    $legacyIcons = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}',[LandingPage.Settings.AchievementWidgetSettings])
+    if ($legacyIcons.ShowRarityBadge -or $legacyIcons.ShowTrophyBadge) { throw 'Icons must start off' }
+} finally { $badgeView.OnViewClosed() }
+$levelEditor = [LandingPage.Views.Settings.AchievementWidgetSettingsView]::new(); $levelEditor.WidgetId = 'RecentAchivements'; $levelEditor.DataContext = $lv
+$levelEditor.ShowPage('LevelsPage'); if ($levelEditor.CurrentPage -ne 'LevelsPage') { throw 'Recent achievements has no Levels page' }
+'PASS: levels: trophy types color separately from rarity, custom names, hidden levels, badges like Playnite Achievements, kept in profiles, Levels page.'
+# Step 25.5: without a trophy type (Steam), the trophy icon follows the rarity like Playnite Achievements.
+$tr = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList'); $tr.ShowTrophyBadge = $true
+if (!$tr.TrophyFromRarity) { throw 'Trophies from rarity must be on by default' }
+$expect = @{ '3' = 'Platinum'; '8' = 'Gold'; '30' = 'Silver'; '70' = 'Bronze' }
+foreach ($pair in $expect.GetEnumerator()) { $got = @($tr.BadgeLevels([double]$pair.Key,$null)); if ($got.Count -ne 1 -or "$($got[0])" -ne $pair.Value) { throw "Rarity $($pair.Key)% should give a $($pair.Value) trophy, got $($got -join ',')" } }
+if ("$(@($tr.BadgeLevels(3,'b'))[0])" -ne 'Bronze') { throw 'A real trophy type (short code b) must win over the rarity' }
+$tr.TrophyFromRarity = $false; if (@($tr.BadgeLevels(3,$null)).Count) { throw 'With trophies from rarity off, games without trophy types should show no trophy' }
+'PASS: trophy icons follow the rarity when a game has no trophy types (Steam), real trophy types (and short codes) win.'

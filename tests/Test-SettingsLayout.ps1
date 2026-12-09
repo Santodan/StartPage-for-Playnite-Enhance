@@ -241,6 +241,21 @@ $body = @'
     if(@(Get-Descendants $achievementEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsColumns] -and $_.IsVisible }).Count -lt 2) { throw 'Achievement filters and display options are not in columns' }
     'PASS: game detail and achievement editors keep their widget-specific sections and use columns and sliders.'
 
+    # Step 25.5: every achievement editor page fits at 280 and 520 px and opening it changes nothing.
+    [void]$view.Content.Children.Remove($achievementHost)
+    foreach($id in @('AchievementProgress','AchievementGoals','GameAchievementList','RecentAchivements')) {
+        $pageSettings = [LandingPage.Settings.AchievementWidgetSettings]::Create($id); $pageBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($pageSettings)
+        $pageEditor = [LandingPage.Views.Settings.AchievementWidgetSettingsView]::new(); $pageEditor.WidgetId = $id; $pageEditor.DataContext = $pageSettings
+        $pageHost = Host-Editor $pageEditor 520
+        foreach($page in @('GamesPage','AchievementsPage','ContentPage','ProgressPage','GoalsPage','LayoutPage','TextPage','ColorsPage','LevelsPage')) {
+            $pageEditor.ShowPage($page); if($pageEditor.CurrentPage -ne $page) { continue }; Expand-All $pageEditor
+            foreach($width in @(280,520)) { $pageHost.Width = $width; Flush-Layout; Assert-Fits $pageHost ("$id editor $page") }
+        }
+        if([Newtonsoft.Json.JsonConvert]::SerializeObject($pageSettings) -ne $pageBefore) { throw "Opening the $id editor modified its settings" }
+        [void]$view.Content.Children.Remove($pageHost)
+    }
+    'PASS: achievement editors show tabbed pages that fit at 280 and 520 px and opening them changes nothing.'
+
     # Step 25.3: every Game: widget editor page fits and opening it does not change the settings.
     foreach($id in @('GameDetailActivity','GameDetailLinks','GameDetailActions','GameDetailSimilar')) {
         $pageSettings = [LandingPage.Models.GameDetailWidgets]::CreateSettings($id); $pageBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($pageSettings)

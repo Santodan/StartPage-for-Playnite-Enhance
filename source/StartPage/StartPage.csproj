@@ -116,6 +116,9 @@
     <Page Include="Views\Settings\GameWidgetOptionsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Compile Include="Models\ProgressLook.cs" />
     <Compile Include="Models\AchievementStatistics.cs" />
+    <Compile Include="Models\AchievementDataWatcher.cs" />
+    <Compile Include="Settings\AchievementLevels.cs" />
+    <Compile Include="Controls\AchievementBadges.cs" />
     <Compile Include="Models\StatisticsPeriod.cs" />
     <Compile Include="Controls\ProgressGraphic.cs" />
     <Compile Include="Views\Settings\ProgressLookEditor.xaml.cs"><DependentUpon>ProgressLookEditor.xaml</DependentUpon></Compile>

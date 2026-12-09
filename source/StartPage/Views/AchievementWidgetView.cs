@@ -322,7 +322,8 @@ namespace LandingPage.Views
         }
         internal static IEnumerable<GameAchievementEntry> FilterEntries(IEnumerable<GameAchievementEntry> entries,AchievementWidgetSettings o)
         {
-            entries = entries.Where(entry => o.ListFilter == AchievementListFilter.All || (o.ListFilter == AchievementListFilter.Unlocked ? entry.Unlocked != 0 : entry.Unlocked == 0));
+            entries = entries.Where(entry => (o.ListFilter == AchievementListFilter.All || (o.ListFilter == AchievementListFilter.Unlocked ? entry.Unlocked != 0 : entry.Unlocked == 0))
+                && GameAchievementList.PassesRarity(entry,o.MaximumRarity) && o.IsLevelShown(entry.Rarity,entry.TrophyType));
             switch (o.ListOrder) {
                 case AchievementListOrder.RarestFirst: return entries.OrderBy(entry => entry.Rarity.HasValue && entry.Rarity > 0 ? entry.Rarity.Value : double.MaxValue).ThenBy(entry => entry.Name);
                 case AchievementListOrder.MostCommonFirst: return entries.OrderByDescending(entry => entry.Rarity ?? -1).ThenBy(entry => entry.Name);
@@ -359,8 +360,30 @@ namespace LandingPage.Views
                 if (image.Source != null) { DockPanel.SetDock(image,Dock.Left); row.Children.Add(image); }
             }
             var content = new StackPanel();
-            if (o.ShowTitle) content.Children.Add(Text(entry.Name ?? "Achievement",true));
-            if (o.ShowDescription && !string.IsNullOrEmpty(entry.Description)) content.Children.Add(Text(entry.Description,false,AchievementTextRole.Description));
+            // Step 25.5: locked hidden achievements can keep their name and description secret.
+            var secret = o.HideHiddenLocked && entry.Hidden != 0 && entry.Unlocked == 0;
+            if (o.ShowTitle) content.Children.Add(Text(secret ? "Hidden achievement" : entry.Name ?? "Achievement",true));
+            if (o.ShowDescription && !secret && !string.IsNullOrEmpty(entry.Description)) content.Children.Add(Text(entry.Description,false,AchievementTextRole.Description));
+            // Step 25.5: the level (trophy type when it has one, otherwise rarity tier, per Color by) gives the color and the badge.
+            var level = o.LevelOf(entry.Rarity,entry.TrophyType); var hasLevel = level != AchievementLevel.UnknownRarity;
+            var levelColor = o.LevelStyle(level).Color; var rarity = o.RarityText(entry.Rarity,entry.Points,entry.TrophyType);
+            TextBlock line = null;
+            if (rarity.Length > 0) {
+                line = Text(rarity,false,AchievementTextRole.Rarity);
+                var style = o.TextStyles[AchievementTextRole.Rarity.ToString()];
+                if (o.ColorByRarity && hasLevel && (style.UseDefaults || !style.UseCustomColor)) line.Foreground = Brush(levelColor);
+            }
+            if (o.ShowLevelBadge) {
+                var levelRow = new DockPanel { Name = "LevelRow", LastChildFill = true, Margin = new Thickness(0,2,0,0) };
+                // The rarity badge (every achievement) and the trophy badge (when it has a trophy type), like Playnite Achievements.
+                foreach (var badgeLevel in o.BadgeLevels(entry.Rarity,entry.TrophyType)) {
+                    var badge = new Image { Name = "LevelBadge", Source = Controls.AchievementBadges.For(badgeLevel,o.LevelStyle(badgeLevel)), Width = o.BadgeSize, Height = o.BadgeSize,
+                        Margin = new Thickness(0,0,5,0), VerticalAlignment = VerticalAlignment.Center, ToolTip = o.LevelName(badgeLevel) };
+                    DockPanel.SetDock(badge,Dock.Left); levelRow.Children.Add(badge);
+                }
+                if (line != null) { line.VerticalAlignment = VerticalAlignment.Center; levelRow.Children.Add(line); }
+                content.Children.Add(levelRow);
+            } else if (line != null) content.Children.Add(line);
             if (o.ShowCounts) content.Children.Add(Text(gameName,false,AchievementTextRole.GameName));
             if (o.ShowUnlockState) {
                 var state = Text(entry.Unlocked != 0 ? "Unlocked" : "Locked",false,AchievementTextRole.UnlockState);

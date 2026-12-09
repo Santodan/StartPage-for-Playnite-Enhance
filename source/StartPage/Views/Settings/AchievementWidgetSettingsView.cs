@@ -19,16 +19,32 @@ namespace LandingPage.Views.Settings
         public static readonly DependencyProperty WidgetIdProperty = DependencyProperty.Register(nameof(WidgetId),typeof(string),typeof(AchievementWidgetSettingsView),
             new PropertyMetadata(null,(sender,e) => ((AchievementWidgetSettingsView)sender).UpdateSourceVisibility()));
         public string WidgetId { get => (string)GetValue(WidgetIdProperty); set => SetValue(WidgetIdProperty,value); }
-        private Expander sourceSection, listSection, contentSection, goalsSection, layoutSection, colorsSection, progressSection;
-        private StackPanel listFields;
-        private StackPanel goalTarget, recentOptions;
-        private ComboBox listSortChoice;
-        private FrameworkElement listFilterLabel, listFilterChoice;
-        private TextBlock pinnedDescription;
-        private FrameworkElement progressLabel, progressChoice;
+        internal static readonly Dictionary<string,string> LastPages = new Dictionary<string,string>(), LastLookPages = new Dictionary<string,string>();
+        private static readonly string[] LookPages = { "LayoutPage","TextPage","ColorsPage","LevelsPage" };
+        public string CurrentPage { get; private set; }
+        private readonly StackPanel body = new StackPanel();
+        private readonly WrapPanel tabs = new WrapPanel(), lookTabs = new WrapPanel();
+        private readonly Border lookTabsBorder;
+        private readonly StackPanel pages = new StackPanel { Name = "Pages" };
+        private readonly Dictionary<string,StackPanel> pageByName = new Dictionary<string,StackPanel>();
+        private readonly Dictionary<FrameworkElement,string[]> onlyFor = new Dictionary<FrameworkElement,string[]>();
         private readonly Dictionary<AchievementTextRole,TextSettingsEntry> textStyleFields = new Dictionary<AchievementTextRole,TextSettingsEntry>();
         private readonly List<FrameworkElement> recentTypographyChecks = new List<FrameworkElement>();
-        private readonly List<FrameworkElement> graphSizingControls = new List<FrameworkElement>();
+        private RadioButton gamesTab, goalsTab;
+        private ComboBox listSortChoice;
+        private ProgressLookEditor cardLook;
+        private TextBlock pinnedDescription;
+        /// <summary>recent, list, goals (Achievement goals), cards (Progress cards and Finish next) or any (no widget yet).</summary>
+        private string Kind => WidgetId == "RecentAchivements" ? "recent" : WidgetId == "GameAchievementList" ? "list" : WidgetId == "AchievementGoals" ? "goals" : string.IsNullOrEmpty(WidgetId) ? "any" : "cards";
+        private bool Applies(string[] kinds) { var kind = Kind; return kind == "any" || kinds.Contains(kind) || (kind == "goals" && kinds.Contains("cards")); }
+        private string[] KindPages() {
+            switch (Kind) {
+                case "recent": return new[] { "AchievementsPage","ContentPage","ProgressPage","TextPage","LevelsPage" };
+                case "list": return new[] { "GamesPage","AchievementsPage","ContentPage","ProgressPage","GoalsPage","LayoutPage","TextPage","ColorsPage","LevelsPage" };
+                case "goals": return new[] { "GamesPage","ContentPage","ProgressPage","GoalsPage","LayoutPage","TextPage","ColorsPage" };
+                default: return new[] { "GamesPage","ContentPage","ProgressPage","LayoutPage","TextPage","ColorsPage" };
+            }
+        }
         private void UpdateSourceVisibility() {
             if (pageByName.Count == 0) return;
             var recent = WidgetId == "RecentAchivements";
@@ -101,7 +117,24 @@ namespace LandingPage.Views.Settings
         public AchievementWidgetSettingsView()
         {
             Content = body;
-            var source = Section("Game source"); sourceSection = (Expander)source.Parent; UpdateSourceVisibility();
+            var tabsBorder = new Border { Name = "PageTabs", BorderThickness = new Thickness(0,0,0,1), Margin = new Thickness(0,0,0,8), Child = tabs };
+            tabsBorder.SetResourceReference(Border.BorderBrushProperty,"NormalBorderBrush"); body.Children.Add(tabsBorder);
+            gamesTab = Tab(tabs,"GamesTab","Games","GamesPage","Which games to show, filters, sorting and how often to refresh");
+            Tab(tabs,"AchievementsTab","Achievements","AchievementsPage","Which achievements to show, sorting, groups and rarity");
+            Tab(tabs,"ContentTab","Content","ContentPage","What each card or row shows, rarity and points");
+            Tab(tabs,"ProgressTab","Progress","ProgressPage","The look of the progress graphic");
+            goalsTab = Tab(tabs,"GoalsTab","Goals","GoalsPage","Pinned games, their targets and goal notifications");
+            Tab(tabs,"LookTab","Look","LookPage","Layout, text and colors");
+            lookTabsBorder = new Border { Name = "LookTabs", Margin = new Thickness(0,0,0,8), Child = lookTabs, Visibility = Visibility.Collapsed }; body.Children.Add(lookTabsBorder);
+            Tab(lookTabs,"LayoutTab","Layout","LayoutPage","Rows or cards, sizes, spacing and the card background",true);
+            Tab(lookTabs,"TextTab","Text","TextPage","Sizes, styles and colors of every text",true);
+            Tab(lookTabs,"ColorsTab","Colors","ColorsPage","Card colors",true);
+            Tab(lookTabs,"LevelsTab","Levels","LevelsPage","Rarity tiers and trophy types: names, colors, badges, thresholds and which ones to show",true);
+            body.Children.Add(pages);
+
+            // Games: the game source (Goals and the list) and, for cards, which games to show.
+            var games = Page("GamesPage");
+            var source = Group(games,"goals","list"); Heading(source,"Game source",true);
             var sources = new ComboBox { SelectedValuePath = "Tag", Name = "GoalGameSource" };
             foreach (var option in new[] {
                 new { Name = "Selected library game", Value = AchievementGoalSource.SelectedGame },
@@ -214,34 +247,14 @@ namespace LandingPage.Views.Settings
                 var font = FontField(custom,"Size","Size","Bold","Italic"); font.Children.Add(InlineTextColor("Color","UseCustomColor")); field.Children.Add(custom);
                 textStyleFields[role] = textEditor.AddEntry(name,field);
             }
-            var colors = Section("Colors",false); colorsSection = (Expander)colors.Parent;
-            var palette = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 }; colors.Children.Add(palette);
-            foreach (var pair in new[] { new[] { "Card background","CardColor" },new[] { "Card border","BorderColor" } }) {
-                var picker = new PopupColorPicker { Label = pair[0], ShowCustomColorOption = false, Margin = new Thickness(0,4,8,4) };
-                picker.SetBinding(PopupColorPicker.SelectedColorProperty,Bind(pair[1])); palette.Children.Add(picker);
-            }
-            // Step 25.4: the cards' progress graphic: every option of the shelf's achievement progress (progress, track and completed colors moved here).
-            var progressOptions = Section("Progress look",false); progressSection = (Expander)progressOptions.Parent; progressSection.Name = "ProgressLookSection";
-            var cardLook = new ProgressLookEditor { Name = "ProgressLookEditor", Placeholders = ProgressLookEditor.AchievementPlaceholders + " Goals count as complete at their target.",
-                Defaults = () => new AchievementWidgetSettings().ProgressLook };
-            cardLook.SetBinding(DataContextProperty,new Binding("ProgressLook")); progressOptions.Children.Add(cardLook);
-            UpdateSourceVisibility();
-            var goals = Section("Goals",false); goalsSection = (Expander)goals.Parent;
-            pinnedDescription = Hint(goals,"Used by Achievement goals. Add a game, then set its target percentage.");
-            var add = new Button { Content = "Add pinned game", Margin = new Thickness(0,6,0,6) }; add.Click += AddGoal; goals.Children.Add(add);
-            var items = new ItemsControl(); items.SetBinding(ItemsControl.ItemsSourceProperty,new Binding("Goals"));
-            var template = new DataTemplate(typeof(AchievementGoal));
-            var row = new FrameworkElementFactory(typeof(StackPanel));
-            var title = new FrameworkElementFactory(typeof(TextBlock)); title.SetBinding(TextBlock.TextProperty,new Binding("GameName")); title.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush"); row.AppendChild(title);
-            var target = new FrameworkElementFactory(typeof(TextBox));
-            var targetStyle = new Style(typeof(TextBox));
-            var listTrigger = new DataTrigger { Binding = new Binding("WidgetId") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(AchievementWidgetSettingsView),1) }, Value = "GameAchievementList" };
-            listTrigger.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed)); targetStyle.Triggers.Add(listTrigger); target.SetValue(StyleProperty,targetStyle);
-            target.SetBinding(TextBox.TextProperty,Bind("TargetPercent")); target.SetValue(FrameworkElement.ToolTipProperty,"Target percentage (1 to 100)"); row.AppendChild(target);
-            var remove = new FrameworkElementFactory(typeof(Button)); remove.SetValue(ContentControl.ContentProperty,"Remove goal"); remove.SetValue(FrameworkElement.MarginProperty,new Thickness(0,3,0,10));
-            remove.AddHandler(Button.ClickEvent,new RoutedEventHandler((s,e) => { if (DataContext is AchievementWidgetSettings options && (s as FrameworkElement)?.DataContext is AchievementGoal goal) options.Goals.Remove(goal); })); row.AppendChild(remove);
-            template.VisualTree = row; items.ItemTemplate = template; goals.Children.Add(items);
-            var reset = new Button { Content = "Reset achievement widget settings", Margin = new Thickness(0,10,0,0) };
+
+            // Look > Colors.
+            var colors = Page("ColorsPage");
+            var cardColors = Group(colors,"cards","list"); Heading(cardColors,"Cards and rows",true);
+            Palette(cardColors,new[] { "Card background","CardColor" },new[] { "Card border","BorderColor" });
+            BuildLevelsPage();
+
+            var reset = new Button { Content = "Reset achievement widget settings", Margin = new Thickness(0,12,0,0), HorizontalAlignment = HorizontalAlignment.Left };
             reset.Click += (s,e) => {
                 DependencyObject parent = this;
                 while (parent != null) {

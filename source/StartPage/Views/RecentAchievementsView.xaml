@@ -174,6 +174,11 @@
                                 FontSize="{DynamicResource FontSizeSmall}" Opacity="0.6"/>
                                 <TextBlock x:Name="RecentGameName" Text="{Binding GameInfo.GameName}" FontSize="{DynamicResource FontSizeSmall}" Visibility="Collapsed"/>
                                 <TextBlock x:Name="RecentUnlockDate" Text="{Binding UnlockedOn, StringFormat=g}" FontSize="{DynamicResource FontSizeSmall}" Visibility="Collapsed"/>
+                                <StackPanel x:Name="RecentLevelRow" Orientation="Horizontal" Visibility="Collapsed">
+                                    <Image x:Name="RecentBadge" Source="{Binding Badge}" Width="{Binding BadgeSize}" Height="{Binding BadgeSize}" Margin="0,0,5,0" VerticalAlignment="Center" ToolTip="{Binding LevelName}" Visibility="Collapsed"/>
+                                    <Image x:Name="RecentTrophyBadge" Source="{Binding TrophyBadge}" Width="{Binding BadgeSize}" Height="{Binding BadgeSize}" Margin="0,0,5,0" VerticalAlignment="Center" ToolTip="{Binding TrophyName}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="RecentRarity" Text="{Binding RarityText}" FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </StackPanel>
                             </StackPanel>
                             <ToggleButton x:Name="Toggle" IsChecked="False" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                           Padding="0" Margin="0">
@@ -186,6 +191,11 @@
                         </Grid>
                     </Border>
                     <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasRarity}" Value="True"><Setter TargetName="RecentRarity" Property="Visibility" Value="Visible"/><Setter TargetName="RecentLevelRow" Property="Visibility" Value="Visible"/><Setter TargetName="AchievementTexts" Property="MaxHeight" Value="120"/></DataTrigger>
+                        <DataTrigger Binding="{Binding HasRarityBadge}" Value="True"><Setter TargetName="RecentBadge" Property="Visibility" Value="Visible"/></DataTrigger>
+                        <DataTrigger Binding="{Binding HasTrophyBadge}" Value="True"><Setter TargetName="RecentTrophyBadge" Property="Visibility" Value="Visible"/></DataTrigger>
+                        <DataTrigger Binding="{Binding HasBadge}" Value="True"><Setter TargetName="RecentLevelRow" Property="Visibility" Value="Visible"/><Setter TargetName="AchievementTexts" Property="MaxHeight" Value="120"/></DataTrigger>
+                        <DataTrigger Binding="{Binding ColorRarity}" Value="True"><Setter TargetName="RecentRarity" Property="Foreground" Value="{Binding RarityBrush}"/></DataTrigger>
                         <DataTrigger Binding="{Binding Settings.CustomizeRecentIconSize, RelativeSource={RelativeSource AncestorType=local:RecentAchievementsView}}" Value="True"><Setter TargetName="AchievementIcon" Property="Width" Value="{Binding Settings.ArtworkSize, RelativeSource={RelativeSource AncestorType=local:RecentAchievementsView}}"/><Setter TargetName="AchievementIcon" Property="Height" Value="{Binding Settings.ArtworkSize, RelativeSource={RelativeSource AncestorType=local:RecentAchievementsView}}"/></DataTrigger>
                         <DataTrigger Binding="{Binding Settings.ShowArtwork, RelativeSource={RelativeSource AncestorType=local:RecentAchievementsView}}" Value="False"><Setter TargetName="AchievementIcon" Property="Visibility" Value="Collapsed"/></DataTrigger>
                         <DataTrigger Binding="{Binding Settings.ShowTitle, RelativeSource={RelativeSource AncestorType=local:RecentAchievementsView}}" Value="False"><Setter TargetName="AchievementTitle" Property="Visibility" Value="Collapsed"/></DataTrigger>
