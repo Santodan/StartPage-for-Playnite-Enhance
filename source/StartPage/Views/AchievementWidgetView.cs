@@ -275,7 +275,7 @@ namespace LandingPage.Views
                 var readMs = watch.ElapsedMilliseconds;
                 if (!visible || closed || request != listRequest) return;
                 var signature = styleRevision + "|" + string.Join(";",selected.Select(game => game.Id + game.Name)) + "|" +
-                    string.Join(";",results.SelectMany(entries => entries).Select(row => row.Name + row.Description + row.Unlocked + row.UnlockedOn + row.UnlockedIconPath + row.LockedIconPath));
+                    string.Join(";",results.SelectMany(entries => entries).Select(row => row.Name + row.Description + row.Unlocked + row.UnlockedOn + row.UnlockedIconPath + row.LockedIconPath + row.Rarity + row.ProgressNum + "/" + row.ProgressDenom));
                 if (listSignature == signature) return;
                 if (IsRecent) {
                     var summary = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
@@ -324,6 +324,11 @@ namespace LandingPage.Views
         {
             entries = entries.Where(entry => o.ListFilter == AchievementListFilter.All || (o.ListFilter == AchievementListFilter.Unlocked ? entry.Unlocked != 0 : entry.Unlocked == 0));
             switch (o.ListOrder) {
+                case AchievementListOrder.RarestFirst: return entries.OrderBy(entry => entry.Rarity.HasValue && entry.Rarity > 0 ? entry.Rarity.Value : double.MaxValue).ThenBy(entry => entry.Name);
+                case AchievementListOrder.MostCommonFirst: return entries.OrderByDescending(entry => entry.Rarity ?? -1).ThenBy(entry => entry.Name);
+                case AchievementListOrder.OldestUnlock: return entries.OrderBy(entry => entry.UnlockedOn ?? DateTime.MaxValue).ThenBy(entry => entry.Name);
+                // Locked achievements with the most progress first, then the other locked ones, then the unlocked ones.
+                case AchievementListOrder.ClosestToUnlock: return entries.OrderBy(entry => entry.Unlocked != 0).ThenByDescending(entry => entry.ProgressShare ?? -1).ThenBy(entry => entry.Name);
                 case AchievementListOrder.Name: return entries.OrderBy(entry => entry.Name);
                 case AchievementListOrder.RecentUnlock: return entries.OrderByDescending(entry => entry.UnlockedOn).ThenBy(entry => entry.Name);
                 case AchievementListOrder.LockedFirst: return entries.OrderBy(entry => entry.Unlocked != 0).ThenBy(entry => entry.Name);
@@ -362,6 +367,15 @@ namespace LandingPage.Views
                 if (o.TextStyles[AchievementTextRole.UnlockState.ToString()].UseDefaults || !o.TextStyles[AchievementTextRole.UnlockState.ToString()].UseCustomColor) state.Foreground = Brush(entry.Unlocked != 0 ? o.CompleteColor : o.ProgressColor); content.Children.Add(state);
             }
             if (o.ShowUnlockDate && entry.Unlocked != 0 && entry.UnlockedOn.HasValue) content.Children.Add(Text(entry.UnlockedOn.Value.ToLocalTime().ToString("g"),false,AchievementTextRole.UnlockDate));
+            // Step 25.5: progress inside a locked achievement (for example 37/100), with the widget's progress look.
+            if (o.ShowAchievementProgress && entry.Unlocked == 0 && entry.ProgressShare.HasValue) {
+                int done = entry.ProgressNum ?? 0, goal = entry.ProgressDenom ?? 0; var look = o.ProgressLook;
+                var graphic = Controls.ProgressGraphic.BuildPanel(new Controls.ProgressGraphic.Request {
+                    Look = look, Value = done, Total = goal, Complete = false, Units = goal, UnitsDone = done, Resources = this, IconSize = Math.Max(12,o.DetailSize),
+                    Text = done + "/" + goal, Tooltip = done + " of " + goal, MakeLabel = t => Text(t,false,AchievementTextRole.Counts) });
+                ((FrameworkElement)graphic).Name = "AchievementProgressGraphic"; ((FrameworkElement)graphic).Margin = new Thickness(0,4,0,0);
+                content.Children.Add(graphic);
+            }
             row.Children.Add(content);
             var background = Brush(o.CardColor); background.Opacity = o.BackgroundOpacity;
             var border = new Border { Child = row, Background = background, Padding = new Thickness(o.Padding), Margin = new Thickness(o.Spacing/2),

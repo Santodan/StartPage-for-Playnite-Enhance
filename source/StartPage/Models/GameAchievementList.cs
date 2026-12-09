@@ -18,6 +18,15 @@ namespace LandingPage.Models
         public string LockedIconPath { get; set; }
         public int Unlocked { get; set; }
         public DateTime? UnlockedOn { get; set; }
+        // Step 25.5: the share of players who unlocked it (0-100, null when the provider has none), hidden flag and points.
+        public double? Rarity { get; set; }
+        public long Hidden { get; set; }
+        public int? Points { get; set; }
+        // Step 25.5: progress inside an achievement (for example 37 of 100 kills) and the trophy type (bronze, silver, gold, platinum).
+        public int? ProgressNum { get; set; }
+        public int? ProgressDenom { get; set; }
+        public string TrophyType { get; set; }
+        public double? ProgressShare => ProgressDenom.HasValue && ProgressDenom.Value > 0 && ProgressNum.HasValue ? Math.Max(0, Math.Min(1, (double)ProgressNum.Value / ProgressDenom.Value)) : (double?)null;
     }
     internal static class GameAchievementList
     {
@@ -73,7 +82,25 @@ GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC
                 return selected;
             }
         }
-        private static List<GameAchievementEntry> SelectRecent(IEnumerable<GameAchievementEntry> entries,HashSet<string> eligible,int limit,int perGame,int days)
+        // Step 25.5: rarity, hidden flag and points come from newer Playnite Achievements databases; older ones are read without them.
+        // Newest columns first; older databases fall back to fewer details instead of failing.
+        private static readonly string[] DetailColumnSets = {
+            ", ad.GlobalPercentUnlocked AS Rarity, ad.Hidden AS Hidden, ad.Points AS Points, ad.TrophyType AS TrophyType, MAX(ua.ProgressNum) AS ProgressNum, MAX(ua.ProgressDenom) AS ProgressDenom",
+            ", ad.GlobalPercentUnlocked AS Rarity, ad.Hidden AS Hidden, ad.Points AS Points",
+            "" };
+        // Step 25.5: {user} keeps only the current users' unlocks (the cache also holds friends' progress).
+        private static List<GameAchievementEntry> LoadWithDetails(SQLiteDatabase db,string sql,params object[] args)
+        {
+            sql = sql.Replace("{user}",PlayniteAchievementsProvider.CurrentUserFilter(db));
+            for (var index = 0; ; index++) {
+                try { return db.Load<GameAchievementEntry>(sql.Replace("{details}",DetailColumnSets[index]),args).ToList(); }
+                catch (Exception ex) when (index < DetailColumnSets.Length-1) {
+                    LandingPageExtension.logger?.Debug(ex,"Some achievement detail columns are not available; reading with fewer details.");
+                }
+            }
+        }
+        internal static bool PassesRarity(GameAchievementEntry entry,double maximumRarity) => maximumRarity >= 100 || (entry.Rarity.HasValue && entry.Rarity.Value > 0 && entry.Rarity.Value <= maximumRarity);
+        private static List<GameAchievementEntry> SelectRecent(IEnumerable<GameAchievementEntry> entries,HashSet<string> eligible,int limit,int perGame,int days,double maximumRarity = 100)
         {
             var result = new List<GameAchievementEntry>(); var counts = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             var cutoff = days > 0 ? DateTime.UtcNow.AddDays(-days) : DateTime.MinValue;

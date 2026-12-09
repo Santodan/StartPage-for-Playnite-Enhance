@@ -76,6 +76,7 @@ namespace LandingPage.Views
             if (observedModel != null) observedModel.PropertyChanged += ModelUpdated;
             if (observedGame != null) observedGame.PropertyChanged += Updated;
             if (globalSettings != null) globalSettings.PropertyChanged += ProviderUpdated;
+            if (observedSettings?.ShowAchievementProgress == true) { AchievementDataWatcher.Changed += AchievementDataChanged; watchingAchievements = true; }
             Refresh();
         }
 

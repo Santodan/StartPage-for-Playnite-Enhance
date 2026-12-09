@@ -427,3 +427,48 @@ try {
 $provider = Get-Content (Join-Path $root 'source\StartPage\PlayniteAchievementsProvider.cs') -Raw
 if ($provider -notmatch 'FileSystemWatcher\(watchDir, "achievement_cache\.db\*"\)') { throw 'The legacy watcher misses WAL writes' }
 'PASS: cheaper card fingerprint (only games with data), data changes clear caches and refresh widgets at once, WAL writes are watched.'
+# Step 25.5: progress inside locked achievements (37/100) and trophy types from Playnite Achievements.
+$progRoot = Join-Path $env:TEMP ('StartPage-pa-progress-' + [guid]::NewGuid()); [void][IO.Directory]::CreateDirectory($progRoot)
+$progDb = Join-Path $progRoot 'achievement_cache.db'; $progGame = [guid]::NewGuid()
+$db = [SqlNado.SQLiteDatabase]::new($progDb)
+try {
+    foreach ($sql in @(
+        'CREATE TABLE Users (Id INTEGER PRIMARY KEY, IsCurrentUser INTEGER)', 'INSERT INTO Users VALUES (1,1)',
+        'CREATE TABLE Games (Id INTEGER PRIMARY KEY, PlayniteGameId TEXT)',
+        'CREATE TABLE AchievementDefinitions (Id INTEGER PRIMARY KEY, GameId INTEGER, DisplayName TEXT, Description TEXT, UnlockedIconPath TEXT, LockedIconPath TEXT, GlobalPercentUnlocked REAL, Hidden INTEGER, Points INTEGER, TrophyType TEXT)',
+        'CREATE TABLE UserGameProgress (Id INTEGER PRIMARY KEY, UserId INTEGER, GameId INTEGER, CacheKey TEXT)',
+        'CREATE TABLE UserAchievements (AchievementDefinitionId INTEGER, UserGameProgressId INTEGER, Unlocked INTEGER, UnlockTimeUtc TEXT, ProgressNum INTEGER, ProgressDenom INTEGER)',
+        'INSERT INTO AchievementDefinitions VALUES (1,1,''Far'',NULL,NULL,NULL,40,0,10,''bronze'')',
+        'INSERT INTO AchievementDefinitions VALUES (2,1,''Close'',NULL,NULL,NULL,20,0,30,''gold'')',
+        'INSERT INTO AchievementDefinitions VALUES (3,1,''Done'',NULL,NULL,NULL,60,0,15,''platinum'')',
+        'INSERT INTO UserGameProgress VALUES (1,1,1,NULL)',
+        'INSERT INTO UserAchievements VALUES (1,1,0,NULL,10,100)', 'INSERT INTO UserAchievements VALUES (2,1,0,NULL,9,10)', 'INSERT INTO UserAchievements VALUES (3,1,1,''2026-01-01T00:00:00Z'',NULL,NULL)'
+    )) { [void]$db.ExecuteNonQuery($sql,[object[]]@()) }
+    [void]$db.ExecuteNonQuery('INSERT INTO Games VALUES (1,?)',[object[]]@($progGame.ToString()))
+} finally { $db.Dispose() }
+try {
+    $provider = @([Enum]::GetValues([LandingPage.Settings.AchievementsProvider]) | Where-Object { $_ -ne [LandingPage.Settings.AchievementsProvider]::SuccessStory })[0]
+    $plist = @($assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('Read',$static).Invoke($null,@([string]$progRoot,[LandingPage.Settings.AchievementsProvider]$provider,$progGame)))
+    $close = @($plist | Where-Object Name -eq 'Close')[0].psobject.BaseObject
+    if ($close.ProgressNum -ne 9 -or $close.ProgressDenom -ne 10 -or $close.TrophyType -ne 'gold' -or $close.Rarity -ne 20) { throw 'Achievement progress, trophy type or rarity were not read' }
+    $o = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList'); $o.ListOrder = 'ClosestToUnlock'
+    $entryList = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($assembly.GetType('LandingPage.Models.GameAchievementEntry'))); foreach ($e in $plist) { $entryList.Add($e) }
+    $order = @([LandingPage.Views.AchievementWidgetView].GetMethod('FilterEntries',$static).Invoke($null,@($entryList,$o)) | ForEach-Object Name) -join ','
+    if ($order -ne 'Close,Far,Done') { throw "Closest to unlocking order is wrong: $order" }
+    $o.ShowTrophyType = $true; $o.ShowRarity = $true; $o.RarityFormat = 'Tier'
+    if ($o.RarityText(20,$null,'gold') -notmatch '^Gold  .  Uncommon$') { throw ('Trophy type is not in the rarity line: ' + $o.RarityText(20,$null,'gold')) }
+    $progView = [LandingPage.Views.AchievementWidgetView]::new('GameAchievementList')
+    try {
+        $progView.Settings.ShowArtwork = $false; $rowMethod = $progView.GetType().GetMethod('AchievementRow',$flags)
+        $row = $rowMethod.Invoke($progView,@('Game',$close))
+        if (@($row.Child.Children[0].Children | Where-Object Name -eq 'AchievementProgressGraphic').Count) { throw 'Achievement progress shows while the option is off' }
+        $progView.Settings.ShowAchievementProgress = $true
+        $row = $rowMethod.Invoke($progView,@('Game',$close)); $graphic = @($row.Child.Children[0].Children | Where-Object Name -eq 'AchievementProgressGraphic')
+        if ($graphic.Count -ne 1 -or ((Texts $graphic[0]) -join '|') -notmatch '9/10') { throw 'Progress inside a locked achievement was not drawn' }
+        $done = @($plist | Where-Object Name -eq 'Done')[0].psobject.BaseObject
+        if (@(($rowMethod.Invoke($progView,@('Game',$done))).Child.Children[0].Children | Where-Object Name -eq 'AchievementProgressGraphic').Count) { throw 'Unlocked achievements should not show progress' }
+    } finally { $progView.OnViewClosed() }
+    $legacy = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}',[LandingPage.Settings.AchievementWidgetSettings])
+    if ($legacy.ShowAchievementProgress -or $legacy.ShowTrophyType) { throw 'New list options must start off' }
+    'PASS: progress inside locked achievements (read, drawn with the progress look, closest-to-unlock sort) and trophy types in the rarity line.'
+} finally { [IO.Directory]::Delete($progRoot,$true) }

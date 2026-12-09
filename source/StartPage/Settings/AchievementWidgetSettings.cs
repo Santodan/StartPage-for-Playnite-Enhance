@@ -10,7 +10,7 @@ namespace LandingPage.Settings
     public enum RecentAchievementGroupOrder { RecentUnlock, Name }
     public enum RecentAchievementGrouping { Game, UnlockDay, Source, Platform, None }
     public enum AchievementListFilter { All, Locked, Unlocked }
-    public enum AchievementListOrder { ProviderOrder, Name, RecentUnlock, LockedFirst, UnlockedFirst }
+    public enum AchievementListOrder { ProviderOrder, Name, RecentUnlock, LockedFirst, UnlockedFirst, RarestFirst, MostCommonFirst, OldestUnlock, ClosestToUnlock }
     public enum AchievementGoalSource { PinnedGames, SelectedGame, HoveredGame, HoveredOrSelectedGame }
     public enum AchievementCardLayout { Rows, Cards }
     public enum AchievementProgressStyle { Bar, Ring, Both, None }
@@ -193,7 +193,14 @@ namespace LandingPage.Settings
             foreach (var page in snapshot.Pages) MigrateLayout(page?.Layout,total,perGame);
         }
         public static bool IsWidget(string id) => id == "AchievementProgress" || id == "AchievementFinishNext" || id == "AchievementGoals" || id == "GameAchievementList" || id == "RecentAchivements";
-        public static AchievementWidgetSettings Create(string id) => new AchievementWidgetSettings {
+        public static AchievementWidgetSettings Create(string id)
+        {
+            var settings = CreateBase(id);
+            // Step 25.5: a new Game achievements list shows text with its bars (the summary and the progress inside achievements, 9/10).
+            if (id == "GameAchievementList") { settings.ProgressLook.AchievementStyle = Models.ShelfAchievementStyle.TextAndBar; settings.ProgressLook.AchievementHideText = false; }
+            return settings;
+        }
+        private static AchievementWidgetSettings CreateBase(string id) => new AchievementWidgetSettings {
             ArtworkSize = id == "RecentAchivements" ? 35 : 54,
             GameSource = id == "GameAchievementList" ? AchievementGoalSource.HoveredOrSelectedGame : AchievementGoalSource.PinnedGames,
             Limit = id == "GameAchievementList" ? 0 : id == "RecentAchivements" ? 20 : 12,

@@ -23,6 +23,27 @@ Provider data is read on a worker and shared in a ten-second cache. Hidden widge
 
 Settings and goals persist in StartPage layouts/profiles. Each instance has independent settings. Progress refers to unlocked / total achievements; it does not infer completion from a Playnite status or the presence of a capstone. The progress/finish-next/goals widgets show game-level summaries; the separate Game achievements list shows individual achievements. Deadlines and historical game-completion dates are not tracked.
 
+## Which widget for what (StartPage or Playnite Achievements)
+
+Playnite Achievements offers its own StartPage widgets (Add view > Playnite Achievements). StartPage does not duplicate them; use them for the things in the second column.
+
+| You want | StartPage widget | Playnite Achievements widget |
+| --- | --- | --- |
+| Achievements of the game you hover or select on the StartPage | Game achievements list | - |
+| A target percentage per game, with a notification when reached | Achievement goals | - |
+| Progress on shelves, the Featured game, Game: widgets and statistics goals | Progress look (every widget) | - |
+| Achievement counters mixed with playtime, with comparisons and goals | Library statistics | Statistics (achievements only) |
+| Data from SuccessStory | Every StartPage achievement widget | - |
+| Recently unlocked achievements | Recent achievements | Recent unlocks grid |
+| Games by progress, finish next | Progress cards, Finish next (kept for SuccessStory and the shared look; no new features) | Game summaries (Library, Favorites, Finish next; collections) |
+| What to unlock next | Game achievements list sorted by Closest to unlocking (progress such as 37/100) | Achievements grid / Icon mosaic with Unlock next (by rarity) |
+| Unlock history, calendar | - | Timeline, Activity calendar |
+| Rarity, trophy, provider or completion breakdowns | - | Rarity, Trophy, Provider and Completed pies; Icon mosaic with rarity |
+| Scores, profile, screenshots | - | Scores, Profile, Screenshot slideshow |
+| Friends | - | Friend unlocks, Friend leaderboard, Friend games |
+
+The **PlayniteAchievements dashboard** starter profile places the main Playnite Achievements widgets for you.
+
 ## Optional provider dashboard
 
 The following comparison is based on the local Santodan PlayniteAchievements fork; other releases may expose fewer widgets or different settings.
@@ -133,6 +154,7 @@ New options:
 - **Vertical bar** (every progress look, including shelves and game widgets): bars, segments, dots, lines and blocks fill from the bottom. On the card sides the bar runs along the full card height at the outer edge; in the other positions its length is Bar width (60 px when Bar width is 0). Off by default; on the sides a horizontal bar uses Bar width, or a 120 px column when it is 0. The progress dropdowns show readable names ("Bar only", "Below the text"). The checkbox is at the top of the **Bar and ring** section.
 - **Spacing** (every progress look: shelves, Featured game, Game: widgets, statistics goals, Recent achievements, the list summary and the cards): **Gap to the content** adds space between the progress and the game info or text around it (on the card sides, between the side area and the game info), and **Gap between the bar and the text** adds space between the bar and the trophy/ring/text line (also between a vertical side bar and the parts next to it). Both start at 0, so existing looks are unchanged.
 - **Graphic and Bar type** (every progress look): the old Style dropdown is split into **Graphic** (text and bar, bar only, text only, ring, ring and text, ring and bar, gauge, gauge and bar, stars, stars and bar) and **Bar type** (solid, segmented, dots, thin line with a marker, one block per achievement, or five stars sized at three times the bar height), so a ring, gauge or stars can be combined with any bar type. Looks saved with a combined style (for example Segmented bar) load as Text and bar with that bar type.
+- **Progress inside achievements** (Game achievements list, Content tab): locked achievements with a counter (for example 37 of 100 kills, from Playnite Achievements) show it with the widget's progress look; sort **Closest to unlocking first** puts the nearest ones on top. New lists start with Text and bar so the numbers show. **Show trophy type** adds Bronze/Silver/Gold/Platinum to the rarity line (list and Recent achievements). Older databases without these columns are read without them.
 - **Bar and Ring sections** (every progress look, shelves included): the editor shows a **Bar** section only when the graphic has a bar (segment options only for segments, dots and blocks) and a **Ring, gauge and stars** section only when it has one. The ring can use **the same colors, fill effect and animation as the bar** (the default, so existing looks are unchanged) or its own colors, track color, fill effect (gradient, stripes, glow; glossy draws as solid), second gradient color and animation. **Copy the bar look to the ring** and **Copy the ring look to the bar** copy those options either way (shown when both are drawn). The completed color stays shared.
 - **Progress look sub-tabs** (every progress look): the options are split into **Graphic** (graphic, bar type, bar position, spacing, card side area, and a line saying which tabs hold the drawn parts), **Text**, **Bar**, **Ring, gauge, stars** and **Trophy & more** (completed color, trophy, when to hide, Windows animations, reset). Bar and Ring, gauge, stars never disappear: they are greyed out, with a tooltip, when the graphic does not draw them. The editor reopens on the sub-tab used last.
 - **Achievement data from** (every widget that shows achievements: the achievement widgets, Library statistics and charts, shelves, the Featured game and Game: widgets): the provider chosen in the StartPage settings (the default) or a specific extension, SuccessStory or Playnite Achievements. Achievement widgets have it on the Games tab (Recent achievements: Achievements tab), statistics on the Achievements page and the chart Data page, shelves above the progress look and game widgets above their progress look.
