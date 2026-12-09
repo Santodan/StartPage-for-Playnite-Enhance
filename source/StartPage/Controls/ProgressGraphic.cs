@@ -90,6 +90,10 @@ namespace LandingPage.Controls
             var painter = new Painter(s, request.Resources);
             var highlight = complete && s.AchievementHighlightComplete ? Painter.BrushFrom(s.AchievementCompleteColor) : null;
             var fill = highlight ?? (s.AchievementCustomColors ? Painter.BrushFrom(s.AchievementBarColor) : null);
+            // Step 25.5: the ring, gauge and stars use the bar's look or their own colors, fill effect and animation.
+            var ownRing = !s.AchievementRingSameAsBar;
+            var ringPainter = ownRing ? new Painter(s, request.Resources, true) : painter;
+            var ringFill = !ownRing ? fill : highlight ?? (s.AchievementRingCustomColors ? Painter.BrushFrom(s.AchievementRingColor) : null);
 
             TextBlock label = null;
             if (showText)
@@ -210,7 +214,15 @@ namespace LandingPage.Controls
         {
             private readonly IProgressLook s;
             private readonly FrameworkElement resources;
-            public Painter(IProgressLook look, FrameworkElement resources) { s = look; this.resources = resources; }
+            private readonly bool ring;
+            /// <summary>ring = draw with the ring's own colors, fill effect and animation (Step 25.5).</summary>
+            public Painter(IProgressLook look, FrameworkElement resources, bool ring = false) { s = look; this.resources = resources; this.ring = ring; }
+            private ShelfAchievementFill FillKind => ring ? s.AchievementRingFill : s.AchievementFill;
+            private string GradientColor => ring ? s.AchievementRingGradientColor : s.AchievementGradientColor;
+            private bool CustomColors => ring ? s.AchievementRingCustomColors : s.AchievementCustomColors;
+            private string TrackColor => ring ? s.AchievementRingTrackColor : s.AchievementTrackColor;
+            private ShelfAchievementAnimation AnimationKind => ring ? s.AchievementRingAnimation : s.AchievementAnimation;
+            private int AnimationMs => ring ? s.AchievementRingAnimationMs : s.AchievementAnimationMs;
 
             private object Resource(string key) => resources?.TryFindResource(key) ?? Application.Current?.TryFindResource(key);
 
@@ -234,7 +246,7 @@ namespace LandingPage.Controls
             public FrameworkElement Bar(double percentage, Brush fill)
             {
                 var width = s.AchievementBarWidth > 0 ? s.AchievementBarWidth : double.NaN;
-                if (fill == null && !s.AchievementCustomColors && s.AchievementBarCornerRadius <= 0 && s.AchievementFill == ShelfAchievementFill.Solid
+                if (fill == null && !CustomColors && s.AchievementBarCornerRadius <= 0 && FillKind == ShelfAchievementFill.Solid
                     && !s.AchievementPercentInBar && !s.AchievementTrackBorder)
                     return new ProgressBar { Minimum = 0, Maximum = 100, Value = percentage, Height = s.AchievementBarHeight, Width = width,
                         HorizontalAlignment = double.IsNaN(width) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
@@ -271,7 +283,7 @@ namespace LandingPage.Controls
             private Brush EffectBrush(Brush fill)
             {
                 var baseBrush = BaseFill(fill);
-                switch (s.AchievementFill)
+                switch (FillKind)
                 {
                     case ShelfAchievementFill.Gradient:
                         var second = BrushFrom(GradientColor) as SolidColorBrush;
@@ -290,14 +302,14 @@ namespace LandingPage.Controls
             private Border FillPart(Brush fill, CornerRadius radius)
             {
                 var part = new Border { CornerRadius = radius, Background = EffectBrush(fill) };
-                if (s.AchievementFill == ShelfAchievementFill.Glossy)
+                if (FillKind == ShelfAchievementFill.Glossy)
                 {
                     var shine = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
                     shine.GradientStops.Add(new GradientStop(Color.FromArgb(120, 255, 255, 255), 0)); shine.GradientStops.Add(new GradientStop(Color.FromArgb(30, 255, 255, 255), 0.5));
                     shine.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.51)); shine.Freeze();
                     part.Child = new Border { CornerRadius = radius, Background = shine };
                 }
-                if (s.AchievementFill == ShelfAchievementFill.Glow)
+                if (FillKind == ShelfAchievementFill.Glow)
                     part.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Opacity = 0.9, Color = ColorOf(BaseFill(fill)) };
                 return part;
             }
@@ -362,7 +374,7 @@ namespace LandingPage.Controls
                 grid.Children.Add(line);
                 var dot = new Ellipse { Width = marker, Height = marker, Fill = EffectBrush(fill), HorizontalAlignment = HorizontalAlignment.Right,
                     Margin = new Thickness(0, 0, -marker / 2, 0), Stroke = Brushes.White, StrokeThickness = Math.Max(1, marker / 8) };
-                if (s.AchievementFill == ShelfAchievementFill.Glow) dot.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ColorOf(BaseFill(fill)) };
+                if (FillKind == ShelfAchievementFill.Glow) dot.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ColorOf(BaseFill(fill)) };
                 grid.Children.Add(dot);
                 return grid;
             }
@@ -397,7 +409,7 @@ namespace LandingPage.Controls
                     StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
                 var arc = new Path { Data = GaugeGeometry(size, thickness, percentage), Stroke = EffectBrush(fill), StrokeThickness = thickness,
                     StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-                if (s.AchievementFill == ShelfAchievementFill.Glow) arc.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ColorOf(BaseFill(fill)) };
+                if (FillKind == ShelfAchievementFill.Glow) arc.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ColorOf(BaseFill(fill)) };
                 host.Children.Add(arc);
                 if (s.AchievementRingPercent)
                 {
@@ -424,7 +436,7 @@ namespace LandingPage.Controls
                 host.Children.Add(Row(TrackBrush()));
                 var filled = Row(EffectBrush(fill));
                 filled.Clip = new RectangleGeometry(new Rect(0, 0, width * Math.Max(0, Math.Min(1, percentage / 100)), size));
-                if (s.AchievementFill == ShelfAchievementFill.Glow) filled.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 6, Color = ColorOf(BaseFill(fill)) };
+                if (FillKind == ShelfAchievementFill.Glow) filled.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 6, Color = ColorOf(BaseFill(fill)) };
                 host.Children.Add(filled);
                 return host;
             }
@@ -432,7 +444,7 @@ namespace LandingPage.Controls
             // Optional animations. Looping ones stop when the element leaves the screen; all follow the Windows animation preference when asked.
             public void Animate(FrameworkElement element, bool barLike, bool complete)
             {
-                var kind = s.AchievementAnimation;
+                var kind = AnimationKind;
                 if (kind == ShelfAchievementAnimation.None || (s.ProgressFollowsWindowsAnimations && !ShelfGameInfo.AnimationsEnabled())) return;
                 var duration = TimeSpan.FromMilliseconds(AnimationMs);
                 var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
@@ -473,7 +485,9 @@ namespace LandingPage.Controls
                 else { track.SetResourceReference(Shape.StrokeProperty, "TextBrush"); track.Opacity = 0.2; }
                 host.Children.Add(track);
                 var arc = new Path { StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-                if (fill != null) arc.Stroke = fill; else arc.SetResourceReference(Shape.StrokeProperty, "GlyphBrush");
+                if (ring && (FillKind == ShelfAchievementFill.Gradient || FillKind == ShelfAchievementFill.Stripes)) arc.Stroke = EffectBrush(fill);
+                else if (fill != null) arc.Stroke = fill; else arc.SetResourceReference(Shape.StrokeProperty, "GlyphBrush");
+                if (ring && FillKind == ShelfAchievementFill.Glow) arc.Effect = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = ColorOf(BaseFill(fill)) };
                 arc.Data = RingGeometry(size, thickness, percentage);
                 host.Children.Add(arc);
                 if (s.AchievementRingPercent)

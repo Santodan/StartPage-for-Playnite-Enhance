@@ -778,7 +778,9 @@ namespace LandingPage.Models
             AchievementGradientColor = "#B388FF"; AchievementAnimation = ShelfAchievementAnimation.None; AchievementAnimationMs = 700;
             AchievementPercentInBar = false; AchievementTrackBorder = false;
             AchievementStyle = ShelfAchievementStyle.TextAndBar; AchievementTextTemplate = DefaultAchievementTemplate; AchievementCompleteTemplate = string.Empty;
-            AchievementBarPosition = ShelfAchievementBarPosition.BelowText; AchievementBarHeight = 5; AchievementBarCornerRadius = 0; AchievementBarWidth = 0;
+            AchievementBarPosition = ShelfAchievementBarPosition.BelowText; AchievementBarHeight = 5; AchievementBarCornerRadius = 0; AchievementBarWidth = 0; AchievementBarVertical = false; AchievementBarType = ProgressBarType.Solid;
+            AchievementRingSameAsBar = true; AchievementRingCustomColors = false; AchievementRingColor = "#62B6FF"; AchievementRingTrackColor = "#40FFFFFF"; AchievementRingGradientColor = "#B388FF";
+            AchievementRingFill = ShelfAchievementFill.Solid; AchievementRingAnimation = ShelfAchievementAnimation.None; AchievementRingAnimationMs = 700; AchievementGap = 0; AchievementBarGap = 0;
             AchievementRingSize = 28; AchievementRingThickness = 4; AchievementRingPercent = true; AchievementCustomColors = false; AchievementBarColor = "#62B6FF";
             AchievementTrackColor = "#40FFFFFF"; AchievementHighlightComplete = false; AchievementCompleteColor = "#FFD54F"; AchievementCustomTextColor = false;
             AchievementTextColor = "#FFFFFF"; AchievementTextSize = 0; AchievementTextBold = false; AchievementTrophySize = 0; AchievementTrophyOnlyComplete = false;

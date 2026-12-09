@@ -316,3 +316,28 @@ $all = @(Build-Parts $combo | ForEach-Object { Tree $_ })
 if (@($all | Where-Object { $_ -is [Windows.Shapes.Path] }).Count -lt 5 -or !@($all | Where-Object { $_ -is [Windows.Shapes.Ellipse] }).Count) { throw 'Stars and bar did not draw stars with the thin line' }
 $combo.AchievementStyle = 'GaugeAndBar'; $combo.AchievementBarType = 'Blocks'
 $parts = @(Build-Parts $combo); if ($parts.Count -ne 2 -or @($parts[1].Children).Count -ne 10) { throw 'Gauge and bar did not draw a gauge with one block per achievement' }
+# Step 25.5: the ring, gauge and stars have their own colors, fill effect and animation (or the bar's); copy either way; editor sections.
+$old = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"AchievementStyle":11,"AchievementFill":1,"AchievementCustomColors":true,"AchievementBarColor":"#FF112233"}',[LandingPage.Models.ProgressLook])
+if (!$old.AchievementRingSameAsBar) { throw 'Old looks must keep the ring on the bar look' }
+$ringLook = [LandingPage.Models.ProgressLook]::new(); $ringLook.AchievementStyle = 'RingAndBar'; $ringLook.AchievementCustomColors = $true; $ringLook.AchievementBarColor = '#FF112233'
+$ringLook.AchievementRingSameAsBar = $false; $ringLook.AchievementRingCustomColors = $true; $ringLook.AchievementRingColor = '#FFAA0000'; $ringLook.AchievementRingFill = 'Gradient'; $ringLook.AchievementRingGradientColor = '#FF00AA00'
+$parts = @(Build-Parts $ringLook); $all = @($parts | ForEach-Object { Tree $_ })
+$viewbox = @($all | Where-Object { $_ -is [Windows.Controls.Viewbox] })[0]; $arc = @($viewbox.Child.Children | Where-Object { $_ -is [Windows.Shapes.Path] })[0]
+if ($arc.Stroke -isnot [Windows.Media.LinearGradientBrush] -or $arc.Stroke.GradientStops[0].Color.ToString() -ne '#FFAA0000' -or $arc.Stroke.GradientStops[1].Color.ToString() -ne '#FF00AA00') { throw 'Ring did not use its own gradient colors' }
+$barFill = @($all | Where-Object { $_ -is [Windows.Controls.ProgressBar] -or ($_ -is [Windows.Controls.Border] -and $_.Background -is [Windows.Media.SolidColorBrush] -and $_.Background.Color.ToString() -eq '#FF112233') })
+if (!$barFill.Count) { throw 'Bar lost its own color when the ring has its own look' }
+$ringLook.AchievementRingSameAsBar = $true
+$arc = @(@(@(Build-Parts $ringLook) | ForEach-Object { Tree $_ } | Where-Object { $_ -is [Windows.Controls.Viewbox] })[0].Child.Children | Where-Object { $_ -is [Windows.Shapes.Path] })[0]
+if ($arc.Stroke -isnot [Windows.Media.SolidColorBrush] -or $arc.Stroke.Color.ToString() -ne '#FF112233') { throw 'Ring with the bar look did not keep the old drawing' }
+$ringLook.AchievementFill = 'Stripes'; $ringLook.AchievementAnimation = 'GrowIn'; [LandingPage.Models.ProgressStyles]::CopyBarToRing($ringLook)
+if ($ringLook.AchievementRingSameAsBar -or $ringLook.AchievementRingFill -ne 'Stripes' -or $ringLook.AchievementRingColor -ne '#FF112233' -or $ringLook.AchievementRingAnimation -ne 'GrowIn') { throw 'Copy the bar look to the ring failed' }
+$ringLook.AchievementRingFill = 'Glow'; $ringLook.AchievementRingColor = '#FF445566'; [LandingPage.Models.ProgressStyles]::CopyRingToBar($ringLook)
+if ($ringLook.AchievementFill -ne 'Glow' -or $ringLook.AchievementBarColor -ne '#FF445566') { throw 'Copy the ring look to the bar failed' }
+$shelfRing = [LandingPage.Models.ShelveProperties]::new(); $shelfRing.AchievementRingFill = 'Gradient'; $shelfRing.AchievementRingSameAsBar = $false; $shelfRing.ResetAchievementLook()
+if (!$shelfRing.AchievementRingSameAsBar -or $shelfRing.AchievementRingFill -ne 'Solid') { throw 'Shelf reset did not reset the ring look' }
+$editor = [LandingPage.Views.Settings.ProgressLookEditor]::new(); $sectionLook = [LandingPage.Models.ProgressLook]::new(); $editor.DataContext = $sectionLook
+foreach ($case in @(@('TextOnly','Collapsed','Collapsed'),@('BarOnly','Visible','Collapsed'),@('Gauge','Collapsed','Visible'),@('StarsAndBar','Visible','Visible'))) {
+    $sectionLook.AchievementStyle = $case[0]
+    if ($editor.FindName('BarSection').Visibility -ne $case[1] -or $editor.FindName('RingSection').Visibility -ne $case[2]) { throw ('Editor sections are wrong for ' + $case[0]) }
+}
+if ($editor.FindName('CopyBarToRingButton').Visibility -ne 'Visible') { throw 'Copy buttons should show when both the bar and the ring are drawn' }

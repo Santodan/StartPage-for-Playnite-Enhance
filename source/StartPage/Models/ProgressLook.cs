@@ -11,9 +11,68 @@ namespace LandingPage.Models
     /// achievement progress options, so ShelveProperties and FeaturedGameSettings implement it with their existing properties
     /// and one editor (ProgressLookEditor) binds to any of them.
     /// </summary>
+    // Step 25.5: how the parts sit in the side area of an achievement card (Bar position Left side / Right side).
+    public enum ProgressSideArrangement { Automatic, Row, Stacked }
+    public enum ProgressSideAlignment { Center, Top, Bottom }
+    /// <summary>Step 25.5: the graphic (text, bar, ring, gauge, stars and their combinations) and the bar type are separate choices.</summary>
+    public static class ProgressStyles
+    {
+        /// <summary>The graphics offered in the editors (the older combined bar styles are not listed; they convert).</summary>
+        public static readonly ShelfAchievementStyle[] Graphics = { ShelfAchievementStyle.TextAndBar, ShelfAchievementStyle.BarOnly, ShelfAchievementStyle.TextOnly,
+            ShelfAchievementStyle.Ring, ShelfAchievementStyle.RingAndText, ShelfAchievementStyle.RingAndBar, ShelfAchievementStyle.Gauge, ShelfAchievementStyle.GaugeAndBar,
+            ShelfAchievementStyle.Stars, ShelfAchievementStyle.StarsAndBar };
+        /// <summary>Converts the older combined values (Segmented bar, Dots, Thin line, One block per achievement) into "Text and bar" + their bar type.</summary>
+        public static bool SplitLegacy(ref ShelfAchievementStyle style, out ProgressBarType bar)
+        {
+            switch (style)
+            {
+                case ShelfAchievementStyle.Segments: bar = ProgressBarType.Segments; break;
+                case ShelfAchievementStyle.Dots: bar = ProgressBarType.Dots; break;
+                case ShelfAchievementStyle.Line: bar = ProgressBarType.Line; break;
+                case ShelfAchievementStyle.PerAchievement: bar = ProgressBarType.Blocks; break;
+                default: bar = ProgressBarType.Solid; return false;
+            }
+            style = ShelfAchievementStyle.TextAndBar; return true;
+        }
+        public static bool HasRing(ShelfAchievementStyle style) => style == ShelfAchievementStyle.Ring || style == ShelfAchievementStyle.RingAndText || style == ShelfAchievementStyle.RingAndBar
+            || style == ShelfAchievementStyle.Gauge || style == ShelfAchievementStyle.GaugeAndBar || style == ShelfAchievementStyle.Stars || style == ShelfAchievementStyle.StarsAndBar;
+        // The options the bar and the ring each have, as (bar, ring) property names, for the copy buttons.
+        private static readonly string[][] Pairs = {
+            new[] { "AchievementCustomColors", "AchievementRingCustomColors" }, new[] { "AchievementBarColor", "AchievementRingColor" },
+            new[] { "AchievementTrackColor", "AchievementRingTrackColor" }, new[] { "AchievementFill", "AchievementRingFill" },
+            new[] { "AchievementGradientColor", "AchievementRingGradientColor" }, new[] { "AchievementAnimation", "AchievementRingAnimation" },
+            new[] { "AchievementAnimationMs", "AchievementRingAnimationMs" } };
+        /// <summary>Copies the bar's colors, fill effect and animation to the ring (which then uses its own look) or back.</summary>
+        public static void CopyBarToRing(object look) { Copy(look, 0, 1); SetProperty(look, "AchievementRingSameAsBar", false); }
+        public static void CopyRingToBar(object look) => Copy(look, 1, 0);
+        private static void Copy(object look, int from, int to)
+        {
+            if (look == null) return;
+            foreach (var pair in Pairs)
+            {
+                var source = look.GetType().GetProperty(pair[from]); var target = look.GetType().GetProperty(pair[to]);
+                if (source != null && target != null && target.CanWrite) target.SetValue(look, source.GetValue(look));
+            }
+        }
+        private static void SetProperty(object look, string name, object value) { var property = look?.GetType().GetProperty(name); if (property != null && property.CanWrite) property.SetValue(look, value); }
+        public static bool HasBar(ShelfAchievementStyle style) => style == ShelfAchievementStyle.TextAndBar || style == ShelfAchievementStyle.BarOnly || style == ShelfAchievementStyle.RingAndBar
+            || style == ShelfAchievementStyle.GaugeAndBar || style == ShelfAchievementStyle.StarsAndBar;
+    }
+
     public interface IProgressLook
     {
         ShelfAchievementStyle AchievementStyle { get; }
+        /// <summary>Step 25.5: the kind of bar for every graphic with a bar.</summary>
+        ProgressBarType AchievementBarType { get; }
+        /// <summary>Step 25.5: the ring, gauge and stars use the bar's colors, fill effect and animation (true) or their own.</summary>
+        bool AchievementRingSameAsBar { get; }
+        bool AchievementRingCustomColors { get; }
+        string AchievementRingColor { get; }
+        string AchievementRingTrackColor { get; }
+        string AchievementRingGradientColor { get; }
+        ShelfAchievementFill AchievementRingFill { get; }
+        ShelfAchievementAnimation AchievementRingAnimation { get; }
+        int AchievementRingAnimationMs { get; }
         string AchievementTextTemplate { get; }
         string AchievementCompleteTemplate { get; }
         ShelfAchievementBarPosition AchievementBarPosition { get; }
@@ -76,6 +135,30 @@ namespace LandingPage.Models
         public double AchievementBarHeight { get => barHeight; set => SetValue(ref barHeight, Clamp(value, 5, 1, 24)); }
         public double AchievementBarCornerRadius { get => barCornerRadius; set => SetValue(ref barCornerRadius, Clamp(value, 0, 0, 12)); }
         public double AchievementBarWidth { get => barWidth; set => SetValue(ref barWidth, Clamp(value, 0, 0, 400)); }
+        // Step 25.5: the ring, gauge and stars have their own colors, fill effect and animation unless they use the bar's look.
+        private bool achievementRingSameAsBar = true, achievementRingCustomColors;
+        public bool AchievementRingSameAsBar { get => achievementRingSameAsBar; set => SetValue(ref achievementRingSameAsBar, value); }
+        public bool AchievementRingCustomColors { get => achievementRingCustomColors; set => SetValue(ref achievementRingCustomColors, value); }
+        private string achievementRingColor = "#62B6FF", achievementRingTrackColor = "#40FFFFFF", achievementRingGradientColor = "#B388FF";
+        public string AchievementRingColor { get => achievementRingColor; set => SetValue(ref achievementRingColor, Color(value, "#62B6FF")); }
+        public string AchievementRingTrackColor { get => achievementRingTrackColor; set => SetValue(ref achievementRingTrackColor, Color(value, "#40FFFFFF")); }
+        public string AchievementRingGradientColor { get => achievementRingGradientColor; set => SetValue(ref achievementRingGradientColor, Color(value, "#B388FF")); }
+        private ShelfAchievementFill achievementRingFill = ShelfAchievementFill.Solid;
+        public ShelfAchievementFill AchievementRingFill { get => achievementRingFill; set => SetValue(ref achievementRingFill, value); }
+        private ShelfAchievementAnimation achievementRingAnimation = ShelfAchievementAnimation.None;
+        public ShelfAchievementAnimation AchievementRingAnimation { get => achievementRingAnimation; set => SetValue(ref achievementRingAnimation, value); }
+        private int achievementRingAnimationMs = 700;
+        public int AchievementRingAnimationMs { get => achievementRingAnimationMs; set => SetValue(ref achievementRingAnimationMs, Math.Max(100, Math.Min(5000, value))); }
+        private double sideWidth, gap, barGap;
+        public double AchievementGap { get => gap; set => SetValue(ref gap, Clamp(value, 0, 0, 200)); }
+        public double AchievementBarGap { get => barGap; set => SetValue(ref barGap, Clamp(value, 0, 0, 100)); }
+        /// <summary>Width of the side area (0 = automatic: what the parts need, 120 px for a horizontal bar).</summary>
+        public double SideWidth { get => sideWidth; set => SetValue(ref sideWidth, Clamp(value, 0, 0, 800)); }
+        private ProgressSideArrangement sideArrangement; private ProgressSideAlignment sideAlignment;
+        public ProgressSideArrangement SideArrangement { get => sideArrangement; set => SetValue(ref sideArrangement, value); }
+        public ProgressSideAlignment SideAlignment { get => sideAlignment; set => SetValue(ref sideAlignment, value); }
+        private bool barVertical;
+        public bool AchievementBarVertical { get => barVertical; set => SetValue(ref barVertical, value); }
         public double AchievementRingSize { get => ringSize; set => SetValue(ref ringSize, Clamp(value, 28, 12, 200)); }
         public double AchievementRingThickness { get => ringThickness; set => SetValue(ref ringThickness, Clamp(value, 4, 1, 16)); }
         private bool ringPercent = true, customColors, highlightComplete, customTextColor, textBold, showTrophy, trophyOnlyComplete, hideWhenNone, hideWhenComplete, hideText, percentInBar, trackBorder, respectWindowsAnimations = true;

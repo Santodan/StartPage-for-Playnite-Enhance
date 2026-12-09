@@ -327,6 +327,8 @@ $body = @'
     $shelfModel = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@($shelfProps,$shelfWidget,$api,[Collections.ObjectModel.ObservableCollection[LandingPage.ViewModels.ShelveViewModel]]::new(),$null))
     $shelfPropsBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($shelfProps)
     $shelfEditor = [LandingPage.Views.Settings.ShelfEditorView]::new(); $shelfEditor.DataContext = $shelfModel
+    # Step 25.5: the shelf's achievement progress uses the shared progress look editor (Bar and Ring sections, copy buttons).
+    if ($shelfEditor.FindName('AchievementLookEditor') -isnot [LandingPage.Views.Settings.ProgressLookEditor]) { throw 'The shelf editor does not use the shared progress look editor' }
     $shelfEditorHost = Host-Editor $shelfEditor 520
     foreach($page in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage') {
         $shelfEditor.ShowPage($page); Expand-All $shelfEditor
