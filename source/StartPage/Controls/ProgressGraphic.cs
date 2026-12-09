@@ -107,15 +107,17 @@ namespace LandingPage.Controls
             }
             var trophy = s.ShowAchievementTrophy && (!s.AchievementTrophyOnlyComplete || complete) ? painter.Trophy(label, highlight, s.AchievementTrophySize > 0 ? s.AchievementTrophySize : request.IconSize) : null;
 
-            FrameworkElement ring = showRing ? painter.Ring(percentage, fill, complete)
-                : style == ShelfAchievementStyle.Gauge ? painter.Gauge(percentage, fill, complete)
-                : style == ShelfAchievementStyle.Stars ? painter.Stars(percentage, fill) : null;
-            FrameworkElement bar = showBar ? painter.Bar(percentage, fill)
-                : style == ShelfAchievementStyle.Segments ? painter.Segments(percentage, fill, false)
-                : style == ShelfAchievementStyle.Dots ? painter.Segments(percentage, fill, true)
-                : style == ShelfAchievementStyle.Line ? painter.Line(percentage, fill)
-                : style == ShelfAchievementStyle.PerAchievement ? painter.Blocks(request.UnitsDone ?? (int)Math.Floor(value), request.Units ?? (int)Math.Ceiling(total), fill) : null;
-            if (ring != null) painter.Animate(ring, false, complete);
+            FrameworkElement ring = showRing ? ringPainter.Ring(percentage, ringFill, complete)
+                : style == ShelfAchievementStyle.Gauge || style == ShelfAchievementStyle.GaugeAndBar ? ringPainter.Gauge(percentage, ringFill, complete)
+                : style == ShelfAchievementStyle.Stars || style == ShelfAchievementStyle.StarsAndBar ? ringPainter.Stars(percentage, ringFill) : null;
+            FrameworkElement bar = !showBar ? null
+                : barType == ProgressBarType.Segments ? painter.Segments(percentage, fill, false)
+                : barType == ProgressBarType.Dots ? painter.Segments(percentage, fill, true)
+                : barType == ProgressBarType.Line ? painter.Line(percentage, fill)
+                : barType == ProgressBarType.Stars ? painter.Stars(percentage, fill, Math.Max(10, s.AchievementBarHeight * 3))
+                : barType == ProgressBarType.Blocks ? painter.Blocks(request.UnitsDone ?? (int)Math.Floor(value), request.Units ?? (int)Math.Ceiling(total), fill) : painter.Bar(percentage, fill);
+            if (bar != null && s.AchievementBarVertical && !request.SideLayout) MakeVertical(bar, s.AchievementBarWidth > 0 ? s.AchievementBarWidth : 60);
+            if (ring != null) ringPainter.Animate(ring, false, complete);
             if (bar != null) painter.Animate(bar, true, complete);
 
             // Rings, gauges and stars shrink (never grow) to fit a card narrower than they are.
@@ -421,9 +423,9 @@ namespace LandingPage.Controls
                 return host;
             }
 
-            public FrameworkElement Stars(double percentage, Brush fill)
+            public FrameworkElement Stars(double percentage, Brush fill, double starSize = 0)
             {
-                var size = Math.Max(10, s.AchievementRingSize * 0.6); var gap = 2.0;
+                var size = starSize > 0 ? starSize : Math.Max(10, s.AchievementRingSize * 0.6); var gap = 2.0;
                 var width = 5 * size + 4 * gap;
                 var star = Geometry.Parse("M10,0 L12.9,6.9 L20,7.6 L14.6,12.3 L16.2,19.3 L10,15.6 L3.8,19.3 L5.4,12.3 L0,7.6 L7.1,6.9 Z");
                 StackPanel Row(Brush brush)

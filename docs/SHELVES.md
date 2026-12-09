@@ -129,10 +129,16 @@ tag. **Clear filters** also resets every rule.
     flat color.
   - **Reset order, layout and formats**.
 - **Achievement progress** (Look tab, its own section; it needs SuccessStory or Playnite Achievements data):
-  - **Style**: text and bar (the default), text only, bar only, a ring, a ring with the text, a segmented bar (the
-    block that is partly reached is drawn partly filled), dots, a thin line with a marker, one block per achievement
-    (grouped when a game has more than 120), a half-circle gauge, or five stars. The last six show the text too unless
-    **Hide the text** is on. Segments/dots count and gap are adjustable; ring size also sizes the gauge and stars.
+  - **Graphic**: text and bar (the default), bar only, text only, a ring, a ring with the text, ring and bar, a half-circle
+    gauge, gauge and bar, five stars, or stars and bar. Graphics with a bar, a ring, a gauge or stars show the text too
+    unless **Hide the text** is on (bar only and ring never show it). Ring size also sizes the gauge and stars.
+  - **Bar type** (step 25.5; used by every graphic with a bar): a solid bar, a segmented bar (the block that is partly
+    reached is drawn partly filled), dots, a thin line with a marker, or one block per achievement (grouped when a game
+    has more than 120), or five stars (three times the bar height, so a ring can have stars). Segments/dots count and gap are adjustable. Looks saved with the older combined styles
+    (segmented bar, dots, thin line, one block per achievement) become text and bar with that bar type.
+  - The progress options use the same editor as every other widget: **Bar** and **Ring, gauge and stars** sections that
+    show only when the graphic uses them; the ring can have its own colors, fill effect and animation, with copy buttons
+    between the bar and the ring.
   - **Fill effect**: solid (the default), a gradient to a second color, stripes, glossy or glow; optional percentage
     inside the bar (8 px or taller) and an outline around the track.
   - **Animation**: none (the default), fill in or fade in when shown, a pulse when complete, or a shimmer, with its

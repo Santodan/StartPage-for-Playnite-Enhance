@@ -178,7 +178,24 @@ namespace LandingPage.Models
         [Description("Half-circle gauge")] Gauge,
         [Description("Stars (five)")] Stars,
         // Step 25.4: ring and bar together (the achievement widgets' "Both").
-        [Description("Ring and bar")] RingAndBar
+        [Description("Ring and bar")] RingAndBar,
+        // Step 25.5: the graphic and the bar type are separate choices (AchievementBarType); Segments, Dots, Line and PerAchievement
+        // above are older combined values, converted to "Text and bar" + their bar type when set.
+        [Description("Gauge and bar")] GaugeAndBar,
+        [Description("Stars and bar")] StarsAndBar
+    }
+
+    // Step 25.5: the kind of bar drawn by every graphic that has one (bar, ring and bar, gauge and bar, stars and bar).
+    [TypeConverter(typeof(EnumDescriptionTypeConverter))]
+    public enum ProgressBarType
+    {
+        [Description("Solid bar")] Solid,
+        [Description("Segmented bar")] Segments,
+        [Description("Dots")] Dots,
+        [Description("Thin line with a marker")] Line,
+        [Description("One block per achievement")] Blocks,
+        // Five stars as the bar (with a ring or gauge: Ring and bar + Stars). Sized by the bar height.
+        [Description("Stars (five)")] Stars
     }
 
     [TypeConverter(typeof(EnumDescriptionTypeConverter))]

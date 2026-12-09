@@ -31,10 +31,112 @@
   </Style>
  </UserControl.Resources>
  <StackPanel x:Name="Root">
-  <controls:SettingsColumns>
-   <controls:SettingsField Label="Style"><ComboBox x:Name="StyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementStyle}}}" SelectedItem="{Binding AchievementStyle}"/></controls:SettingsField>
-   <controls:SettingsField Label="Bar position"><ComboBox x:Name="BarPositionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementBarPosition}}}" SelectedItem="{Binding AchievementBarPosition}"/></controls:SettingsField>
-  </controls:SettingsColumns>
+  <!-- Step 25.5: one topic per sub-tab, so nothing appears or disappears in a long page. Bar and Ring stay visible and are greyed out
+       (with a tooltip) when the chosen graphic does not draw them. -->
+  <WrapPanel x:Name="SubTabs" Margin="0,0,0,6">
+   <RadioButton x:Name="GraphicTab" Content="Graphic" Tag="GraphicPage" GroupName="ProgressLookPages" Style="{StaticResource ProgressSubTab}" Checked="SubTab_Checked" ToolTip="What is drawn, where, spacing and the card side area"/>
+   <RadioButton x:Name="TextTab" Content="Text" Tag="TextPage" GroupName="ProgressLookPages" Style="{StaticResource ProgressSubTab}" Checked="SubTab_Checked" ToolTip="The progress text, its size and color"/>
+   <RadioButton x:Name="BarTab" Content="Bar" Tag="BarPage" GroupName="ProgressLookPages" Style="{StaticResource ProgressSubTab}" Checked="SubTab_Checked" ToolTip="Size, segments, colors, fill effect and animation of the bar"/>
+   <RadioButton x:Name="RingTab" Content="Ring, gauge, stars" Tag="RingPage" GroupName="ProgressLookPages" Style="{StaticResource ProgressSubTab}" Checked="SubTab_Checked" ToolTip="Size, colors, fill effect and animation of the ring, gauge or stars"/>
+   <RadioButton x:Name="MoreTab" Content="Trophy &amp; more" Tag="MorePage" GroupName="ProgressLookPages" Style="{StaticResource ProgressSubTab}" Checked="SubTab_Checked" ToolTip="Completed color, trophy, when to hide, animations and reset"/>
+  </WrapPanel>
+  <StackPanel x:Name="Pages">
+  <StackPanel x:Name="GraphicPage" Tag="GraphicPage">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Graphic"><ComboBox x:Name="StyleBox" SelectedItem="{Binding AchievementStyle}"/></controls:SettingsField>
+    <controls:SettingsField Label="Bar type"><ComboBox x:Name="BarTypeBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ProgressBarType}}}" SelectedItem="{Binding AchievementBarType}"/></controls:SettingsField>
+    <controls:SettingsField Label="Bar position"><ComboBox x:Name="BarPositionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementBarPosition}}}" SelectedItem="{Binding AchievementBarPosition}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint x:Name="UsesHint" Margin="0,2,0,0"/>
+   <!-- Step 25.5: gaps, for every progress look. -->
+   <TextBlock Text="Spacing" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider x:Name="GapSlider" Label="Gap to the content (px, added)" Value="{Binding AchievementGap}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+    <controls:SettingsSlider x:Name="BarGapSlider" Label="Gap between the bar and the text (px, added)" Value="{Binding AchievementBarGap}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Gap to the content separates the progress from the game info or text around it (on a card side, from the game info)."/>
+   <!-- Step 25.5: the side area of an achievement card (Bar position Left side / Right side). -->
+   <StackPanel x:Name="SideOptions" Visibility="Collapsed">
+    <TextBlock Text="Side area (Left side / Right side)" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsColumns>
+     <controls:SettingsSlider x:Name="SideWidthSlider" Label="Side area width (px, 0 = automatic)" Value="{Binding SideWidth}" Minimum="0" Maximum="800" Step="5" Precision="0"/>
+     <controls:SettingsField Label="Arrange the parts"><ComboBox x:Name="SideArrangementBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ProgressSideArrangement}}}" SelectedItem="{Binding SideArrangement}"/></controls:SettingsField>
+     <controls:SettingsField Label="Vertical position"><ComboBox x:Name="SideAlignmentBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ProgressSideAlignment}}}" SelectedItem="{Binding SideAlignment}"/></controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsHint Text="A vertical bar stays at the outer edge along the whole card; the trophy, ring, gauge, stars and text use the arrangement and position."/>
+   </StackPanel>
+  </StackPanel>
+  <StackPanel x:Name="TextPage" Tag="TextPage">
+   <controls:SettingsField Label="Text (empty = the default)"><TextBox x:Name="TemplateBox" Text="{Binding AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   <WrapPanel x:Name="PresetButtons" Margin="0,4,0,0"/>
+   <controls:SettingsField Label="Text when complete (empty = the same)"><TextBox x:Name="CompleteTemplateBox" Text="{Binding AchievementCompleteTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   <controls:SettingsHint x:Name="PlaceholderHint" Text="Use {value}, {total}, {percent} and {remaining} anywhere in the text."/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider x:Name="TextSizeSlider" Label="Text size (0 = surrounding text)" Value="{Binding AchievementTextSize}" Minimum="0" Maximum="72" Step="1" Precision="0"/>
+    <CheckBox Content="Bold" IsChecked="{Binding AchievementTextBold}" VerticalAlignment="Bottom"/>
+    <CheckBox Content="Own text color" IsChecked="{Binding AchievementCustomTextColor}"/>
+    <controls:PopupColorPicker Label="Text color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementTextColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomTextColor}"/>
+    <CheckBox x:Name="HideTextBox" Content="Hide the text (bars, ring and bar, gauge and stars)" IsChecked="{Binding AchievementHideText}"/>
+   </controls:SettingsColumns>
+  </StackPanel>
+  <!-- BarSection / RingSection keep their names (tests and copy buttons). -->
+  <StackPanel x:Name="BarPage" Tag="BarPage"><StackPanel x:Name="BarSection">
+   <TextBlock Text="Bar" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <CheckBox x:Name="VerticalBarBox" Content="Vertical bar (fills from the bottom; Bar width is its length)" IsChecked="{Binding AchievementBarVertical}" FontWeight="SemiBold" Margin="0,6,0,2"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider x:Name="BarHeightSlider" Label="Bar height (px)" Value="{Binding AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Bar corner radius" Value="{Binding AchievementBarCornerRadius}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
+    <controls:SettingsSlider Label="Bar width (px, 0 = full width)" Value="{Binding AchievementBarWidth}" Minimum="0" Maximum="400" Step="1" Precision="0"/>
+    <CheckBox Content="Percentage inside the bar (8 px or taller)" IsChecked="{Binding AchievementPercentInBar}"/>
+    <CheckBox Content="Outline around the track" IsChecked="{Binding AchievementTrackBorder}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns x:Name="SegmentOptions">
+    <controls:SettingsSlider x:Name="SegmentsSlider" Label="Segments or dots" Value="{Binding AchievementSegments}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Gap between segments (px)" Value="{Binding AchievementSegmentGap}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint x:Name="SizeHint" Text="Bar height sizes segments, dots, the line, the blocks (one block per unit, grouped when there are more than 120) and the stars (three times the bar height)."/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Own bar colors (instead of the theme's)" IsChecked="{Binding AchievementCustomColors}"/>
+    <controls:PopupColorPicker Label="Progress color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementBarColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomColors}"/>
+    <controls:PopupColorPicker Label="Track color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementTrackColor, Mode=TwoWay}" IsEnabled="{Binding AchievementCustomColors}"/>
+    <controls:SettingsField Label="Fill effect"><ComboBox x:Name="FillBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding AchievementFill}"/></controls:SettingsField>
+    <controls:PopupColorPicker Label="Second gradient color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementGradientColor, Mode=TwoWay}" IsEnabled="{Binding AchievementFill, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfAchievementFill.Gradient}}"/>
+    <controls:SettingsField Label="Animation"><ComboBox x:Name="AnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding AchievementAnimation}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Animation length (ms)" Value="{Binding AchievementAnimationMs}" Minimum="100" Maximum="5000" Step="50" Precision="0"/>
+   </controls:SettingsColumns>
+   <Button x:Name="CopyBarToRingButton" Content="Copy the bar look to the ring" Click="CopyBarToRing_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"
+           ToolTip="The ring, gauge and stars get the bar's colors, fill effect and animation (and use their own look from then on)."/>
+  </StackPanel></StackPanel>
+  <StackPanel x:Name="RingPage" Tag="RingPage"><StackPanel x:Name="RingSection">
+   <TextBlock Text="Ring, gauge and stars" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider x:Name="RingSizeSlider" Label="Ring, gauge and star size (px)" Value="{Binding AchievementRingSize}" Minimum="12" Maximum="96" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Ring thickness (px)" Value="{Binding AchievementRingThickness}" Minimum="1" Maximum="16" Step="0.5" Precision="1"/>
+    <CheckBox Content="Percentage inside the ring and gauge" IsChecked="{Binding AchievementRingPercent}" VerticalAlignment="Bottom"/>
+   </controls:SettingsColumns>
+   <CheckBox x:Name="RingSameAsBarBox" Content="Same colors, fill effect and animation as the bar" IsChecked="{Binding AchievementRingSameAsBar}" Margin="0,6,0,2"/>
+   <controls:SettingsColumns x:Name="RingLookOptions" IsEnabled="{Binding AchievementRingSameAsBar, Converter={x:Static controls:SettingsLayoutConverters.Not}}">
+    <CheckBox Content="Own ring colors (instead of the theme's)" IsChecked="{Binding AchievementRingCustomColors}"/>
+    <controls:PopupColorPicker Label="Ring color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementRingColor, Mode=TwoWay}" IsEnabled="{Binding AchievementRingCustomColors}"/>
+    <controls:PopupColorPicker Label="Ring track color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementRingTrackColor, Mode=TwoWay}" IsEnabled="{Binding AchievementRingCustomColors}"/>
+    <controls:SettingsField Label="Ring fill effect"><ComboBox x:Name="RingFillBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding AchievementRingFill}"/></controls:SettingsField>
+    <controls:PopupColorPicker Label="Ring second gradient color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementRingGradientColor, Mode=TwoWay}" IsEnabled="{Binding AchievementRingFill, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfAchievementFill.Gradient}}"/>
+    <controls:SettingsField Label="Ring animation"><ComboBox x:Name="RingAnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding AchievementRingAnimation}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Ring animation length (ms)" Value="{Binding AchievementRingAnimationMs}" Minimum="100" Maximum="5000" Step="50" Precision="0"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Ring size also sizes the gauge and the stars. Glossy draws as solid on the ring."/>
+   <Button x:Name="CopyRingToBarButton" Content="Copy the ring look to the bar" Click="CopyRingToBar_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"
+           ToolTip="The bar gets the ring's colors, fill effect and animation."/>
+  </StackPanel></StackPanel>
+  <StackPanel x:Name="MorePage" Tag="MorePage">
+   <TextBlock Text="Completed and animations" FontWeight="SemiBold" Margin="0,0,0,0"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Another color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
+    <controls:PopupColorPicker Label="Completed color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding AchievementHighlightComplete}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
+   <CheckBox x:Name="WindowsAnimationsBox" Content="Follow the Windows animation preference" IsChecked="{Binding RespectWindowsAnimations}"/>
+   <controls:SettingsHint x:Name="AnimationHint" Text="Pulse and shimmer keep redrawing while shown, which costs a little CPU."/>
 
    <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
    <controls:SettingsColumns>
