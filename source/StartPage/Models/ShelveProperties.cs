@@ -694,6 +694,11 @@ namespace LandingPage.Models
         private double achievementBarWidth = 0;
         // 0 = the full width of the info; otherwise a fixed width in pixels.
         public double AchievementBarWidth { get => achievementBarWidth; set => SetValue(ref achievementBarWidth, ClampLook(value, 0, 0, 400)); }
+        private double achievementGap, achievementBarGap;
+        public double AchievementGap { get => achievementGap; set => SetValue(ref achievementGap, ClampLook(value, 0, 0, 200)); }
+        public double AchievementBarGap { get => achievementBarGap; set => SetValue(ref achievementBarGap, ClampLook(value, 0, 0, 100)); }
+        private bool achievementBarVertical;
+        public bool AchievementBarVertical { get => achievementBarVertical; set => SetValue(ref achievementBarVertical, value); }
         private double achievementRingSize = 28;
         public double AchievementRingSize { get => achievementRingSize; set => SetValue(ref achievementRingSize, ClampLook(value, 28, 12, 96)); }
         private double achievementRingThickness = 4;

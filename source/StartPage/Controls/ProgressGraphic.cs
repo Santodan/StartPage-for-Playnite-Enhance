@@ -141,7 +141,22 @@ namespace LandingPage.Controls
             if (barAbove) result.Add(bar);
             if (hasLine) result.Add(line);
             if (bar != null && !barBeside && !barAbove) result.Add(bar);
+            // Step 25.5: the look's gaps. Between the bar and the text line, and between the whole graphic and the content above it
+            // (on the card sides the card applies the outer gap itself).
+            if (s.AchievementBarGap > 0 && bar != null && hasLine)
+            {
+                if (barBeside) AddMargin(label, 0, 0, s.AchievementBarGap, 0);
+                else if (barAbove) AddMargin(bar, 0, 0, 0, s.AchievementBarGap);
+                else AddMargin(bar, 0, s.AchievementBarGap, 0, 0);
+            }
+            if (s.AchievementGap > 0 && !request.SideLayout && result.Count > 0) AddMargin(result[0], 0, s.AchievementGap, 0, 0);
             return result;
+        }
+
+        private static void AddMargin(FrameworkElement element, double left, double top, double right, double bottom)
+        {
+            var margin = element.Margin;
+            element.Margin = new Thickness(margin.Left + left, margin.Top + top, margin.Right + right, margin.Bottom + bottom);
         }
 
         /// <summary>The parts of Build in one vertical panel.</summary>

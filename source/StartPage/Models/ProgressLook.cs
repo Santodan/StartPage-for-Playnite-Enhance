@@ -20,6 +20,12 @@ namespace LandingPage.Models
         double AchievementBarHeight { get; }
         double AchievementBarCornerRadius { get; }
         double AchievementBarWidth { get; }
+        /// <summary>Step 25.5: bars, segments, dots, lines and blocks drawn vertically (filling from the bottom).</summary>
+        bool AchievementBarVertical { get; }
+        /// <summary>Step 25.5: extra space (px) between the progress and the content around it (the game info, the text above it, or the card side).</summary>
+        double AchievementGap { get; }
+        /// <summary>Step 25.5: extra space (px) between the bar and the trophy/ring/text line.</summary>
+        double AchievementBarGap { get; }
         double AchievementRingSize { get; }
         double AchievementRingThickness { get; }
         bool AchievementRingPercent { get; }

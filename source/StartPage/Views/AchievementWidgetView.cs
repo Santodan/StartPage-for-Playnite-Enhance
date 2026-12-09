@@ -421,6 +421,61 @@ namespace LandingPage.Views
             };
             return card;
         }
+        // Step 25.5: Bar position "Left side" / "Right side" moves the whole progress graphic (bar, ring, gauge, stars, trophy and text)
+        // to that side of the card, next to the game info. With "Vertical bar" the bars run along the card's full height at the outer
+        // edge. The side area has its own gap to the game info, width (0 = automatic), arrangement (wrap, one row or stacked) and
+        // vertical position.
+        internal static StackPanel SideLayout(StackPanel info,Panel graphic,Models.IProgressLook look)
+        {
+            var side = look as Models.ProgressLook;
+            var gap = 10 + look.AchievementGap; var width = side?.SideWidth ?? 0;
+            var arrangement = side?.SideArrangement ?? Models.ProgressSideArrangement.Automatic;
+            var alignment = side?.SideAlignment == Models.ProgressSideAlignment.Top ? VerticalAlignment.Top : side?.SideAlignment == Models.ProgressSideAlignment.Bottom ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+            var left = look.AchievementBarPosition == Models.ShelfAchievementBarPosition.LeftSide;
+            var parts = graphic.Children.OfType<FrameworkElement>().ToList(); graphic.Children.Clear();
+            var line = parts.FirstOrDefault(part => part.Name == "ProgressLine") as Panel;
+            var bars = parts.Where(part => part != line).ToList();
+            var area = new DockPanel { Name = "ProgressSide", LastChildFill = false, Margin = left ? new Thickness(0,0,gap,0) : new Thickness(gap,0,0,0) };
+            if (width > 0) area.Width = width;
+            if (look.AchievementBarVertical) {
+                foreach (var bar in bars) {
+                    bar.LayoutTransform = new RotateTransform(-90); bar.Margin = new Thickness(2);
+                    var holder = new Border { Name = "VerticalProgressBar", Child = bar, MinHeight = 40, VerticalAlignment = VerticalAlignment.Stretch,
+                        Margin = left ? new Thickness(0,0,look.AchievementBarGap,0) : new Thickness(look.AchievementBarGap,0,0,0) };
+                    DockPanel.SetDock(holder,left ? Dock.Left : Dock.Right); area.Children.Add(holder);
+                }
+                bars.Clear();
+            }
+            var items = line?.Children.OfType<FrameworkElement>().ToList() ?? new List<FrameworkElement>();
+            Panel column;
+            if (arrangement == Models.ProgressSideArrangement.Row) {
+                // Trophy, ring and text side by side; a horizontal bar fills the rest of the row.
+                var row = new DockPanel { Name = "ProgressColumn", LastChildFill = bars.Count > 0, VerticalAlignment = alignment };
+                if (line != null) line.Children.Clear();
+                foreach (var item in items) { item.VerticalAlignment = VerticalAlignment.Center; item.Margin = new Thickness(0,0,6,0); DockPanel.SetDock(item,Dock.Left); row.Children.Add(item); }
+                foreach (var bar in bars) { bar.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(bar); }
+                if (bars.Count > 0 && width <= 0 && look.AchievementBarWidth <= 0) row.MinWidth = 200;
+                column = row;
+            } else {
+                var stack = new StackPanel { Name = "ProgressColumn", VerticalAlignment = alignment };
+                if (arrangement == Models.ProgressSideArrangement.Stacked) {
+                    // One part per line, centered.
+                    if (line != null) line.Children.Clear();
+                    foreach (var item in items) { item.HorizontalAlignment = HorizontalAlignment.Center; item.Margin = new Thickness(0,2,0,2); stack.Children.Add(item); }
+                } else if (line != null && line.Children.Count > 0) { line.Margin = new Thickness(2,0,2,0); stack.Children.Add(line); }
+                foreach (var bar in bars) stack.Children.Add(bar);
+                if (bars.Count > 0 && width <= 0 && look.AchievementBarWidth <= 0) stack.Width = 120;
+                column = stack;
+            }
+            if (column.Children.Count > 0) {
+                // A fixed-width area gives the parts the room beside the vertical bar; otherwise they take what they need.
+                if (width > 0) area.LastChildFill = true; else DockPanel.SetDock(column,left ? Dock.Left : Dock.Right);
+                area.Children.Add(column);
+            }
+            var body = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(area,left ? Dock.Left : Dock.Right); body.Children.Add(area); body.Children.Add(info);
+            var result = new StackPanel(); result.Children.Add(body); return result;
+        }
         private TextBlock Text(string value,bool title,AchievementTextRole? role = null)
         {
             var o = Settings;

@@ -286,6 +286,11 @@ namespace LandingPage.Settings
         private double achievementBarCornerRadius, achievementBarWidth, achievementRingThickness = 4, achievementTextSize, achievementTrophySize, achievementSegmentGap = 2;
         public double AchievementBarCornerRadius { get => achievementBarCornerRadius; set => SetValue(ref achievementBarCornerRadius, Clamp(value, 0, 12)); }
         public double AchievementBarWidth { get => achievementBarWidth; set => SetValue(ref achievementBarWidth, Clamp(value, 0, 400)); }
+        private double achievementGap, achievementBarGap;
+        public double AchievementGap { get => achievementGap; set => SetValue(ref achievementGap, Clamp(value, 0, 200)); }
+        public double AchievementBarGap { get => achievementBarGap; set => SetValue(ref achievementBarGap, Clamp(value, 0, 100)); }
+        private bool achievementBarVertical;
+        public bool AchievementBarVertical { get => achievementBarVertical; set => SetValue(ref achievementBarVertical, value); }
         public double AchievementRingThickness { get => achievementRingThickness; set => SetValue(ref achievementRingThickness, Clamp(value, 1, 16)); }
         public double AchievementTextSize { get => achievementTextSize; set => SetValue(ref achievementTextSize, Clamp(value, 0, 72)); }
         public double AchievementTrophySize { get => achievementTrophySize; set => SetValue(ref achievementTrophySize, Clamp(value, 0, 64)); }

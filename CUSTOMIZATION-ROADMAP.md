@@ -758,7 +758,9 @@ Tests: AchievementWidgets (old card and Recent graphics converted, the old choic
 - **Hidden achievements** (list): keep locked hidden achievements secret.
 - **List orders and groups**: rarest first, most common first, oldest unlock first; groups by unlocked/locked, rarity, unlock month or unlock day; an optional game summary with the shared progress look.
 - **Cards**: minimum achievements in the game; least progress, most achievements and most remaining first; click action (select, start, nothing).
+- **Spacing for every progress look** (owner request: the gap on the card sides should exist wherever the progress look is used): **Gap to the content** and **Gap between the bar and the text**, shared by shelves, the Featured game and Game: widgets, statistics goals, Recent achievements, the list summary and the achievement cards (where the first replaces the side-only gap). Both add to the existing spacing and start at 0.
 - **Refresh interval** (5 to 3600 seconds) for every achievement widget.
+- Spacing: set Gap to the content to 20 and Gap between the bar and the text to 8 on a shelf, a Featured game, a statistics goal, Recent achievements and a progress card (below, above, beside and on the sides); check the space appears and that 0 looks as before.
 ## Step 25.6 findings: toolbar window size button and shared toolbar (awaiting user testing)
 
 Added from the owner's requests during the review of the toolbar widget. Step 25.6 stays open for the rest of the utility widget review.

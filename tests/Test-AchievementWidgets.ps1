@@ -235,3 +235,43 @@ if ($featuredClone.AchievementStyle -ne 'Gauge' -or $featuredClone.AchievementSe
 $hostControl = [LandingPage.Controls.ProgressGraphicHost]::new(); $hostControl.Total = 1; $hostControl.Value = 0.25; $hostControl.Look = $cloned.RecentProgressLook
 if ($hostControl.Content -isnot [Windows.Controls.StackPanel] -or !@($hostControl.Content.Children | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] }) -or !(@(Texts $hostControl.Content) -contains '25%')) { throw 'Recent achievements group progress did not use its look' }
 'PASS: achievement cards and Recent achievements use the shared progress look; old graphics convert; looks persist in profiles; shelves and game widgets share the option names.'
+# Step 25.5: Bar position Left side / Right side moves the whole graphic (ring, stars, text and bar) to that side of the card;
+# "Vertical bar" turns bars vertical, along the card height on the sides and with Bar width as length elsewhere.
+$sideView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
+$sideWindow = [Windows.Window]::new(); $sideWindow.Width = 700; $sideWindow.Height = 500
+try {
+    $look = $sideView.Settings.ProgressLook
+    $look.AchievementStyle = 'RingAndBar'; $look.AchievementHideText = $false; $look.AchievementBarPosition = 'RightSide'; $sideView.Settings.ShowArtwork = $false
+    Field $sideView 'visible' $true; Field $sideView 'games' $games; Field $sideView 'progress' $data
+    $panel = Render $sideView; $sideWindow.Content = $panel; $sideWindow.Show(); $sideWindow.UpdateLayout()
+    $row = $panel.Children[0].Child.Children[0]; $side = $row.Children[0]; $info = $row.Children[1]
+    if ($side.Name -ne 'ProgressSide' -or [Windows.Controls.DockPanel]::GetDock($side) -ne 'Right') { throw 'Progress is not on the right side of the card' }
+    $column = @($side.Children | Where-Object Name -eq 'ProgressColumn')[0]
+    if (!$column -or @($column.Children | Where-Object Name -eq 'ProgressLine').Count -ne 1 -or @($info.Children | Where-Object Name -eq 'ProgressGraphic').Count) { throw 'Ring and text did not move to the side' }
+    if (@($side.Children | Where-Object Name -eq 'VerticalProgressBar').Count -or $column.Width -ne 120) { throw 'Bar should stay horizontal in the side column until Vertical bar is on' }
+    $look.AchievementBarVertical = $true; $look.AchievementBarPosition = 'LeftSide'
+    $panel = Render $sideView; $sideWindow.Content = $panel; $sideWindow.UpdateLayout()
+    $row = $panel.Children[0].Child.Children[0]; $side = $row.Children[0]
+    $holder = @($side.Children | Where-Object Name -eq 'VerticalProgressBar')[0]
+    if ([Windows.Controls.DockPanel]::GetDock($side) -ne 'Left' -or !$holder -or $holder.Child.LayoutTransform.Angle -ne -90 -or $holder.ActualHeight -lt $row.ActualHeight - 1) { throw 'Vertical side bar does not run along the card height' }
+    $look.AchievementStyle = 'Stars'; $look.AchievementBarPosition = 'RightSide'
+    $panel = Render $sideView; $side = $panel.Children[0].Child.Children[0].Children[0]
+    if ($side.Name -ne 'ProgressSide' -or !@($side.Children | Where-Object Name -eq 'ProgressColumn').Count) { throw 'Stars did not move to the side' }
+    # Side area: gap, width, one row and stacked arrangements, vertical position.
+    $look.AchievementStyle = 'RingAndBar'; $look.AchievementBarVertical = $false; $look.ShowAchievementTrophy = $true
+    $look.AchievementGap = 20; $look.SideWidth = 260; $look.SideArrangement = 'Row'; $look.SideAlignment = 'Top'
+    $panel = Render $sideView; $sideWindow.Content = $panel; $sideWindow.UpdateLayout()
+    $side = $panel.Children[0].Child.Children[0].Children[0]; $column = @($side.Children | Where-Object Name -eq 'ProgressColumn')[0]
+    if ($side.Margin.Left -ne 30 -or $side.Width -ne 260 -or $column -isnot [Windows.Controls.DockPanel] -or $column.VerticalAlignment -ne 'Top') { throw 'Side area gap, width, row arrangement or position were not applied' }
+    $tops = @($column.Children | ForEach-Object { [Math]::Round($_.TransformToAncestor($column).Transform([Windows.Point]::new(0,$_.ActualHeight/2)).Y) } | Sort-Object -Unique)
+    if ($tops.Count -ne 1) { throw 'Row arrangement put the trophy, ring and bar on different lines' }
+    $look.SideArrangement = 'Stacked'; $look.SideWidth = 0
+    $column = @((Render $sideView).Children[0].Child.Children[0].Children[0].Children | Where-Object Name -eq 'ProgressColumn')[0]
+    if ($column -isnot [Windows.Controls.StackPanel] -or $column.Children.Count -lt 3) { throw 'Stacked arrangement did not put each part on its own line' }
+    $look.SideArrangement = 'Automatic'; $look.AchievementGap = 0; $look.SideAlignment = 'Center'; $look.ShowAchievementTrophy = $false; $look.AchievementBarVertical = $true
+    if ([LandingPage.Models.ProgressLook]::new().AchievementGap -ne 0 -or [LandingPage.Models.ProgressLook]::new().SideArrangement -ne 'Automatic') { throw 'Side area defaults changed' }
+    # Vertical bars below the text use Bar width (or 60 px) as their length.
+    $look.AchievementStyle = 'BarOnly'; $look.AchievementBarPosition = 'BelowText'; $look.AchievementBarWidth = 80
+    $graphic = @((Render $sideView).Children[0].Child.Children | Where-Object Name -eq 'ProgressGraphic')[0]
+    $bar = $graphic.Children[$graphic.Children.Count-1]
+    if ($bar.LayoutTransform.Angle -ne -90 -or $bar.Width -ne 80) { throw 'Vertical bar below the text is not vertical with its length' }
