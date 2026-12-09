@@ -56,6 +56,60 @@ namespace LandingPage.Views.Settings
             RingSizeSlider.Maximum = DataContext is ShelveProperties ? 96 : DataContext is ProgressLook ? 200 : 120;
         }
 
+        // Step 25.5: the Bar and Ring sections (and the segment options) show only when the chosen graphic and bar type use them.
+        private void Watch(object oldLook, object newLook)
+        {
+            if (oldLook is System.ComponentModel.INotifyPropertyChanged oldNotify) oldNotify.PropertyChanged -= LookChanged;
+            if (newLook is System.ComponentModel.INotifyPropertyChanged newNotify) { newNotify.PropertyChanged -= LookChanged; newNotify.PropertyChanged += LookChanged; }
+            UpdateSections();
+            if (CurrentPage != LastPage) ShowPage(LastPage);
+        }
+        private void LookChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IProgressLook.AchievementStyle) || e.PropertyName == nameof(IProgressLook.AchievementBarType) || string.IsNullOrEmpty(e.PropertyName))
+            { if (Dispatcher.CheckAccess()) UpdateSections(); else Dispatcher.BeginInvoke(new Action(UpdateSections)); }
+        }
+        internal void UpdateSections()
+        {
+            if (BarSection == null) return;
+            var look = DataContext as IProgressLook;
+            var style = look?.AchievementStyle ?? ShelfAchievementStyle.TextAndBar; var barType = look?.AchievementBarType ?? ProgressBarType.Solid;
+            if (ProgressStyles.SplitLegacy(ref style, out var legacy)) barType = legacy;
+            var bar = ProgressStyles.HasBar(style); var ring = ProgressStyles.HasRing(style);
+            // The Bar and Ring sub-tabs stay in place and are greyed out (never hidden) when the graphic does not draw them.
+            BarSection.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
+            RingSection.Visibility = ring ? Visibility.Visible : Visibility.Collapsed;
+            BarTab.IsEnabled = bar; RingTab.IsEnabled = ring;
+            ToolTipService.SetShowOnDisabled(BarTab, true); ToolTipService.SetShowOnDisabled(RingTab, true);
+            BarTab.ToolTip = bar ? "Size, segments, colors, fill effect and animation of the bar" : "The chosen graphic has no bar. Pick Text and bar, Bar only, Ring and bar, Gauge and bar or Stars and bar on the Graphic tab.";
+            RingTab.ToolTip = ring ? "Size, colors, fill effect and animation of the ring, gauge or stars" : "The chosen graphic has no ring, gauge or stars. Pick one on the Graphic tab.";
+            UsesHint.Text = bar && ring ? "This graphic draws a bar and a ring, gauge or stars: their options are on the Bar and Ring, gauge, stars tabs."
+                : bar ? "This graphic draws a bar: its options are on the Bar tab." : ring ? "This graphic draws a ring, gauge or stars: their options are on the Ring, gauge, stars tab."
+                : "This graphic draws only the text: its options are on the Text tab.";
+            if ((CurrentPage == "BarPage" && !bar) || (CurrentPage == "RingPage" && !ring)) ShowPage("GraphicPage");
+            SegmentOptions.Visibility = barType == ProgressBarType.Segments || barType == ProgressBarType.Dots || barType == ProgressBarType.Blocks ? Visibility.Visible : Visibility.Collapsed;
+            CopyBarToRingButton.Visibility = CopyRingToBarButton.Visibility = bar && ring ? Visibility.Visible : Visibility.Collapsed;
+        }
+        // Step 25.5: sub-tabs; the editor reopens on the sub-tab used last.
+        internal static string LastPage = "GraphicPage";
+        public string CurrentPage { get; private set; }
+        public void ShowPage(string page)
+        {
+            if (Pages == null) return;
+            var tab = SubTabs.Children.OfType<RadioButton>().FirstOrDefault(item => (string)item.Tag == page);
+            var fallback = tab == null || !tab.IsEnabled;
+            if (fallback) { page = "GraphicPage"; tab = GraphicTab; }
+            CurrentPage = page; if (!fallback) LastPage = page;
+            foreach (FrameworkElement item in Pages.Children) item.Visibility = (item.Tag as string) == page ? Visibility.Visible : Visibility.Collapsed;
+            if (tab.IsChecked != true) tab.IsChecked = true;
+        }
+        private void SubTab_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is RadioButton tab && tab.Tag is string page && page != CurrentPage && Pages != null) ShowPage(page);
+        }
+        private void CopyBarToRing_Click(object sender, RoutedEventArgs e) => ProgressStyles.CopyBarToRing(DataContext);
+        private void CopyRingToBar_Click(object sender, RoutedEventArgs e) => ProgressStyles.CopyRingToBar(DataContext);
+
         private void UpdateHint() { if (PlaceholderHint != null) PlaceholderHint.Text = Placeholders ?? AchievementPlaceholders; }
 
         private void BuildPresets()

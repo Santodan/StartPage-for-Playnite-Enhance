@@ -434,7 +434,8 @@ namespace LandingPage.Controls
                     for (var i = 0; i < 5; ++i) row.Children.Add(new Path { Data = star, Fill = brush, Width = size, Height = size, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, i < 4 ? gap : 0, 0) });
                     return row;
                 }
-                var host = new Grid { Width = width, Height = size, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                // Left-aligned like every other bar (a fixed-width element is centered in a wider slot otherwise).
+                var host = new Grid { Width = width, Height = size, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
                 host.Children.Add(Row(TrackBrush()));
                 var filled = Row(EffectBrush(fill));
                 filled.Clip = new RectangleGeometry(new Rect(0, 0, width * Math.Max(0, Math.Min(1, percentage / 100)), size));

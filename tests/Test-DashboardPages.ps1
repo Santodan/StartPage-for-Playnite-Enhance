@@ -794,7 +794,10 @@ try {
     $mostView = [Windows.Controls.Border]::new(); $mostView.DataContext = $mostPlayed
     [LandingPage.Models.Layout.ViewProperties].GetField('view',$flags).SetValue($mostProperties,$mostView)
     $mostPlayedPage.Layout.ViewProperties = $mostProperties
-    Set-Field $plugin 'mostPlayedViewModel' $mostPlayed
+    # Step 25.5: Most played has one view model per instance.
+    if ($mostProperties.InstanceId -eq [guid]::Empty) { $mostProperties.InstanceId = [guid]::NewGuid() }
+    if ($null -eq $plugin.GetType().GetField('mostPlayedViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'mostPlayedViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.GameActivity.MostPlayedViewModel]]::new()) }
+    $plugin.GetType().GetField('mostPlayedViewModels',$flags).GetValue($plugin)[$mostProperties.InstanceId] = $mostPlayed
     Wait-Task ($vm.SwitchPageAsync($mostPlayedPage))
     $pendingMostPlayedUpdate = $mostPlayed.UpdateMostPlayedAsync()
     # Profiles already exported by older builds may explicitly contain null options.
@@ -1789,6 +1792,10 @@ try {
     'PASS: nine standalone detail widgets, Add catalog, actual ancestor settings binding, isolated sections/artwork, contextual editors, synchronized selected/hovered sources, no library scans and removal cleanup.'
     $statsCatalog = @($plugin.GetAvailableStartPageViews().Views | Where-Object ViewId -eq 'LibraryStatistics')
     if($statsCatalog.Count -ne 1 -or !$statsCatalog[0].AllowMultipleInstances) { throw 'Library statistics not registered correctly' }
+    # Step 25.5: Recent achievements, Most played and Weekly activity can be on several pages (they were greyed out once on any page).
+    $catalogViews = @($plugin.GetAvailableStartPageViews().Views)
+    foreach($multiId in @('RecentAchivements','MostPlayed')) { $entry = @($catalogViews | Where-Object ViewId -eq $multiId); if($entry.Count -ne 1 -or !$entry[0].AllowMultipleInstances) { throw "$multiId must allow several instances" } }
+    $weekly = @($catalogViews | Where-Object ViewId -eq 'WeeklyActivity'); if($weekly.Count -and !$weekly[0].AllowMultipleInstances) { throw 'WeeklyActivity must allow several instances' }
     # The test plugin is allocated without its constructor; initialize its instance registry.
     Set-Field $plugin 'libraryStatisticsViews' ([Collections.Generic.Dictionary[guid,LandingPage.Views.LibraryStatisticsView]]::new())
     $statsQueryStart = [DashboardTestProxy]::LibraryEnumerations
@@ -2424,7 +2431,15 @@ try {
         $recentEntry = @($providerMenu.Children[1].Children | Where-Object { $_.View.ViewArgs.ViewId -eq 'RecentAchivements' })[0]
         $recentMenu = [Windows.Controls.MenuItem]::new(); $recentMenu.Style = $leafStyle; $recentMenu.DataContext = $recentEntry
         [void]$pickerHost.Content.Children.Add($recentMenu); $window.UpdateLayout()
-        if (!$recentMenu.Command -or $recentMenu.IsEnabled -or $recentMenu.CommandParameter.ViewArgs.ViewId -ne 'RecentAchivements') { throw 'Nested picker lost the recent-achievement single-instance restriction' }
+        # Step 25.5: Recent achievements can be on several pages; a single-instance widget that already exists stays disabled and says where it is.
+        if (!$recentMenu.Command -or !$recentMenu.IsEnabled -or $recentMenu.CommandParameter.ViewArgs.ViewId -ne 'RecentAchivements') { throw 'Recent achievements should stay available in the picker' }
+        $recentEntry.View.ViewArgs.AllowMultipleInstances = $false
+        try {
+            $singleMenu = [Windows.Controls.MenuItem]::new(); $singleMenu.Style = $leafStyle; $singleMenu.DataContext = $recentEntry
+            [void]$pickerHost.Content.Children.Add($singleMenu); $window.UpdateLayout()
+            if ($singleMenu.IsEnabled -or $recentEntry.Description -notmatch 'already on the page' -or ![Windows.Controls.ToolTipService]::GetShowOnDisabled($singleMenu)) { throw 'A disabled single-instance widget does not say which page it is on' }
+            [void]$pickerHost.Content.Children.Remove($singleMenu)
+        } finally { $recentEntry.View.ViewArgs.AllowMultipleInstances = $true }
         $chartEntry = @($providerMenu.Children[2].Children | Where-Object { $_.View.ViewArgs.ViewId -eq 'LibraryChart' })[0]
         $chartMenu = [Windows.Controls.MenuItem]::new(); $chartMenu.Style = $leafStyle; $chartMenu.DataContext = $chartEntry
         [void]$pickerHost.Content.Children.Add($chartMenu); $window.UpdateLayout()

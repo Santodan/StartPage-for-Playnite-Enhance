@@ -215,7 +215,19 @@ namespace LandingPage.ViewModels.Layout
             public List<WidgetMenuEntry> Children { get; set; } = new List<WidgetMenuEntry>();
             public AvailableView View { get; set; }
             public ICommand Command => View == null ? null : AvailableView.AddCommand;
-            public string Description => View?.ViewArgs.Description;
+            // Step 25.5: a disabled entry says why (a widget that can be added once and where it already is).
+            public string Description
+            {
+                get {
+                    var args = View?.ViewArgs; if (args == null) return null;
+                    if (args.AllowMultipleInstances) return args.Description;
+                    var owner = LandingPageExtension.Instance;
+                    var page = owner?.Settings?.DashboardPages?.FirstOrDefault(item => item?.Layout?.Enumerate().Any(node => node.ViewProperties?.PluginId == args.PluginId && node.ViewProperties?.ViewId == args.ViewId) == true);
+                    if (page == null) return args.Description;
+                    var note = "This widget can be added only once. It is already on the page \"" + page.Name + "\"; remove it there to add it here.";
+                    return string.IsNullOrWhiteSpace(args.Description) ? note : args.Description + "\n\n" + note;
+                }
+            }
         }
         public IEnumerable<WidgetMenuEntry> WidgetMenuEntries
         {

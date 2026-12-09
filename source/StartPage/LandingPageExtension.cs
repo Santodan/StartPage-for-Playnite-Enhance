@@ -168,7 +168,8 @@ namespace LandingPage
 
         internal StartPageView startPageView;
         internal StartPageViewModel startPageViewModel;
-        private MostPlayedViewModel mostPlayedViewModel;
+        // Step 25.5: one view model per Most played instance (the widget can be on several pages; its timeframes and look are shared settings).
+        private readonly Dictionary<Guid, MostPlayedViewModel> mostPlayedViewModels = new Dictionary<Guid, MostPlayedViewModel>();
 
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
         {
@@ -807,6 +808,8 @@ namespace LandingPage
                 Name = ResourceProvider.GetString("LOC_SPG_RecentAchievementsView"),
                 Description = ResourceProvider.GetString("LOC_SPG_RecentAchievementsDescription"),
                 HasSettings = false,
+                // Step 25.5: every instance has its own settings, so it can be on several pages.
+                AllowMultipleInstances = true,
             });
 
             string gameActivityPath = null;
@@ -821,7 +824,8 @@ namespace LandingPage
                 {
                     ViewId = "WeeklyActivity",
                     Name = ResourceProvider.GetString("LOC_SPG_WeeklyActivityView"),
-                    Description = ResourceProvider.GetString("LOC_SPG_WeeklyActivityDescription")
+                    Description = ResourceProvider.GetString("LOC_SPG_WeeklyActivityDescription"),
+                    AllowMultipleInstances = true
                 });
             }
 
@@ -838,7 +842,8 @@ namespace LandingPage
                 ViewId = "MostPlayed",
                 Name = ResourceProvider.GetString("LOC_SPG_MostPlayedView"),
                 Description = ResourceProvider.GetString("LOC_SPG_MostPlayedDescription"),
-                HasSettings = true
+                HasSettings = true,
+                AllowMultipleInstances = true
             });
             views.Add(new StartPageViewArgsBase
             {
@@ -917,7 +922,8 @@ namespace LandingPage
 
                 if (!string.IsNullOrEmpty(gameActivityPath))
                 {
-                    mostPlayedViewModel = new MostPlayedViewModel(PlayniteApi, SettingsViewModel, gameActivityViewModel.Value);
+                    if (mostPlayedViewModels.TryGetValue(instanceId, out var stalePlayed)) stalePlayed.OnViewClosed();
+                    var mostPlayedViewModel = mostPlayedViewModels[instanceId] = new MostPlayedViewModel(PlayniteApi, SettingsViewModel, gameActivityViewModel.Value);
                     var view = new MostPlayedView() { DataContext = mostPlayedViewModel };
 
                     return view;
@@ -988,8 +994,8 @@ namespace LandingPage
             }
             if (viewId == "MostPlayed")
             {
-                mostPlayedViewModel?.OnViewClosed();
-                mostPlayedViewModel = null;
+                if (mostPlayedViewModels.TryGetValue(instanceId, out var played)) played.OnViewClosed();
+                mostPlayedViewModels.Remove(instanceId);
             }
             if (viewId == "WeeklyActivity")
             {

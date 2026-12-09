@@ -24,6 +24,7 @@
             <Setter Property="CommandParameter" Value="{Binding View}"/>
             <Setter Property="Command" Value="{Binding Command}"/>
             <Setter Property="ToolTip" Value="{Binding Description}"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
             <Setter Property="ItemContainerStyle" Value="{DynamicResource WidgetMenuItemStyle}"/>
         </Style>
         <Style x:Key="GlyphTextBoxStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" x:Shared="True">

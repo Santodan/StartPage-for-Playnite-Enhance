@@ -316,6 +316,18 @@ $all = @(Build-Parts $combo | ForEach-Object { Tree $_ })
 if (@($all | Where-Object { $_ -is [Windows.Shapes.Path] }).Count -lt 5 -or !@($all | Where-Object { $_ -is [Windows.Shapes.Ellipse] }).Count) { throw 'Stars and bar did not draw stars with the thin line' }
 $combo.AchievementStyle = 'GaugeAndBar'; $combo.AchievementBarType = 'Blocks'
 $parts = @(Build-Parts $combo); if ($parts.Count -ne 2 -or @($parts[1].Children).Count -ne 10) { throw 'Gauge and bar did not draw a gauge with one block per achievement' }
+# Stars as the bar type: a ring with stars (sized by the bar height, three times it).
+$combo.AchievementStyle = 'RingAndBar'; $combo.AchievementBarType = 'Stars'; $combo.AchievementBarHeight = 6
+$all = @(Build-Parts $combo | ForEach-Object { Tree $_ })
+$starPaths = @($all | Where-Object { $_ -is [Windows.Shapes.Path] -and $_.Width -eq 18 })
+$starHost = @(Build-Parts $combo)[-1]
+if ($starHost.HorizontalAlignment -ne 'Left') { throw 'Stars as the bar are centered instead of starting where the other bars start' }
+if (!@($all | Where-Object { $_ -is [Windows.Controls.Viewbox] }).Count -or $starPaths.Count -ne 10) { throw ('Ring and bar with the Stars bar type did not draw a ring and stars sized by the bar height: ' + $starPaths.Count) }
+$combo.AchievementStyle = 'BarOnly'; $combo.AchievementBarType = 'Dots'
+$parts = @(Build-Parts $combo); if ($parts.Count -ne 1 -or $parts[0] -isnot [Windows.Controls.Primitives.UniformGrid]) { throw 'Bar only with dots should draw only the dots' }
+$editor = [LandingPage.Views.Settings.ProgressLookEditor]::new()
+if (@($editor.FindName('StyleBox').ItemsSource).Count -ne 10 -or !$editor.FindName('BarTypeBox')) { throw 'The progress editor does not have separate Graphic and Bar type dropdowns' }
+'PASS: graphic and bar type are separate (ring, gauge and stars with any bar type), old combined styles convert, editors show both dropdowns.'
 # Step 25.5: the ring, gauge and stars have their own colors, fill effect and animation (or the bar's); copy either way; editor sections.
 $old = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"AchievementStyle":11,"AchievementFill":1,"AchievementCustomColors":true,"AchievementBarColor":"#FF112233"}',[LandingPage.Models.ProgressLook])
 if (!$old.AchievementRingSameAsBar) { throw 'Old looks must keep the ring on the bar look' }
