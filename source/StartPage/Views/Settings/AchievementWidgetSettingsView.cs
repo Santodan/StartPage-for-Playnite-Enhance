@@ -10,6 +10,10 @@ using Playnite.SDK;
 
 namespace LandingPage.Views.Settings
 {
+    // Step 25.5: tabbed pages in the style of the shelf, Featured game and Library statistics editors. Each widget shows only its tabs:
+    // cards (Progress cards, Finish next, Goals): Games, Content, Progress, Goals (Goals only), Look; Game achievements list: Game,
+    // Achievements, Content, Progress, Pinned games, Look; Recent achievements: Achievements, Content, Progress, Look. Look holds the
+    // Layout, Text and Colors sub-tabs. The editor reopens on the page used last for that kind of widget.
     public sealed class AchievementWidgetSettingsView : UserControl
     {
         public static readonly DependencyProperty WidgetIdProperty = DependencyProperty.Register(nameof(WidgetId),typeof(string),typeof(AchievementWidgetSettingsView),

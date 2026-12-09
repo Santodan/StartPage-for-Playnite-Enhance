@@ -110,6 +110,21 @@ Progress, Finish next and Goals cards draw their progress with the same **progre
 Settings saved before 0.25.4 are converted: the old Bar/Ring/Both graphic becomes Bar only, Ring or Ring and bar, Ring size, Bar / ring thickness and the Progress, Completed and Track colors move into the look, and the card's own text lines stay as they were (the look's text is hidden). These options left the Layout and Colors sections.
 
 Recent achievements has a **Game-group progress look** for the bar under each game group, starting as the earlier 2 px bar that grows in (its old custom Progress color is kept). The group progress is a share, so its text uses `{percent}`.
+## Tabbed editor, rarity, timelines and goal notifications (step 25.5)
+
+Every achievement widget's settings now use tabbed pages like the shelf, Featured game and Library statistics editors, and show only the tabs that apply. The editor reopens on the page used last for that kind of widget.
+
+| Widget | Tabs |
+| --- | --- |
+| Progress cards, Finish next | Games, Content, Progress, Look |
+| Achievement goals | Games, Content, Progress, Goals, Look |
+| Game achievements list | Game, Achievements, Content, Progress, Pinned games, Look |
+| Recent achievements | Achievements, Content, Progress, Look |
+
+**Look** holds the **Layout**, **Text** and **Colors** sub-tabs (Recent achievements keeps its original template, so it has no Layout page). **Show a progress graphic** moved from Layout to **Content**.
+
+New options:
+
 - **Rarity** (Game achievements list and Recent achievements): the share of players who unlocked an achievement, read from SuccessStory (`Percent`; 100% means unknown) or Playnite Achievements (`GlobalPercentUnlocked`). Content > **Show rarity** adds a line such as "Rare, 7.5%" (or the percent or the tier only); **Show points** adds the provider's points. Tiers are Ultra rare, Rare, Uncommon and Common, with editable thresholds (5%, 10% and 50% by default) and colors (Look > Colors). **Color the rarity by tier** colors the line; on the list **Color row borders by rarity** colors the row border. The line has its own **Rarity and points** text style.
 - **Rarity filter** (Achievements tab): only achievements unlocked by at most a given share of players (100 = any). Below 100, achievements without a rarity are left out. On Recent achievements the filter is applied before the per-game and total limits.
 - **Orders and groups** (list): Rarest first, Most common first and Oldest unlock first (an unlock timeline). Group achievements by unlocked/locked, rarity tier, unlock month or unlock day; groups keep the sort order (rarity groups go rarest first).
@@ -118,6 +133,7 @@ Recent achievements has a **Game-group progress look** for the bar under each ga
 - **Vertical bar** (every progress look, including shelves and game widgets): bars, segments, dots, lines and blocks fill from the bottom. On the card sides the bar runs along the full card height at the outer edge; in the other positions its length is Bar width (60 px when Bar width is 0). Off by default; on the sides a horizontal bar uses Bar width, or a 120 px column when it is 0. The progress dropdowns show readable names ("Bar only", "Below the text"). The checkbox is at the top of the **Bar and ring** section.
 - **Spacing** (every progress look: shelves, Featured game, Game: widgets, statistics goals, Recent achievements, the list summary and the cards): **Gap to the content** adds space between the progress and the game info or text around it (on the card sides, between the side area and the game info), and **Gap between the bar and the text** adds space between the bar and the trophy/ring/text line (also between a vertical side bar and the parts next to it). Both start at 0, so existing looks are unchanged.
 - **Bar and Ring sections** (every progress look, shelves included): the editor shows a **Bar** section only when the graphic has a bar (segment options only for segments, dots and blocks) and a **Ring, gauge and stars** section only when it has one. The ring can use **the same colors, fill effect and animation as the bar** (the default, so existing looks are unchanged) or its own colors, track color, fill effect (gradient, stripes, glow; glossy draws as solid), second gradient color and animation. **Copy the bar look to the ring** and **Copy the ring look to the bar** copy those options either way (shown when both are drawn). The completed color stays shared.
+- **Progress look sub-tabs** (every progress look): the options are split into **Graphic** (graphic, bar type, bar position, spacing, card side area, and a line saying which tabs hold the drawn parts), **Text**, **Bar**, **Ring, gauge, stars** and **Trophy & more** (completed color, trophy, when to hide, Windows animations, reset). Bar and Ring, gauge, stars never disappear: they are greyed out, with a tooltip, when the graphic does not draw them. The editor reopens on the sub-tab used last.
 - **Goal notifications** (Achievement goals, Goals tab): a Playnite notification when a pinned game goes from below its target to its target. It fires once per target; changing a target re-arms it. Clicking the notification selects the game.
 
 Older Playnite Achievements databases without the rarity columns are read without rarity. Settings saved before 0.25.5 load unchanged: every new option is off or neutral.

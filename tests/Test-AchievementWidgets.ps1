@@ -341,3 +341,19 @@ foreach ($case in @(@('TextOnly','Collapsed','Collapsed'),@('BarOnly','Visible',
     if ($editor.FindName('BarSection').Visibility -ne $case[1] -or $editor.FindName('RingSection').Visibility -ne $case[2]) { throw ('Editor sections are wrong for ' + $case[0]) }
 }
 if ($editor.FindName('CopyBarToRingButton').Visibility -ne 'Visible') { throw 'Copy buttons should show when both the bar and the ring are drawn' }
+# Sub-tabs: Bar and Ring stay visible and are greyed out when the graphic does not draw them; one page shows at a time.
+$sectionLook.AchievementStyle = 'Gauge'
+if ($editor.FindName('BarTab').Visibility -ne 'Visible' -or $editor.FindName('BarTab').IsEnabled -or !$editor.FindName('RingTab').IsEnabled) { throw 'Bar tab should be greyed out (not hidden) for a gauge' }
+if ($editor.FindName('UsesHint').Text -notmatch 'Ring, gauge, stars tab') { throw 'The Graphic tab does not say where the gauge options are' }
+$editor.ShowPage('BarPage'); if ($editor.CurrentPage -ne 'GraphicPage') { throw 'A greyed-out sub-tab could be opened' }
+$editor.ShowPage('RingPage')
+$visiblePages = @($editor.FindName('Pages').Children | Where-Object Visibility -eq 'Visible' | ForEach-Object Name)
+if ($editor.CurrentPage -ne 'RingPage' -or ($visiblePages -join ',') -ne 'RingPage') { throw ('Sub-tab pages are wrong: ' + ($visiblePages -join ',')) }
+$sectionLook.AchievementStyle = 'BarOnly'; if ($editor.CurrentPage -ne 'GraphicPage') { throw 'The ring page stayed open after the graphic lost its ring' }
+$sectionLook.AchievementStyle = 'StarsAndBar'; $editor.ShowPage('TextPage')
+$reopened = [LandingPage.Views.Settings.ProgressLookEditor]::new(); $reopened.DataContext = $sectionLook
+if ($reopened.CurrentPage -ne 'TextPage') { throw 'The progress look editor does not reopen on the last sub-tab' }
+$editor.ShowPage('GraphicPage')
+$sectionLook.AchievementBarType = 'Solid'; if ($editor.FindName('SegmentOptions').Visibility -ne 'Collapsed') { throw 'Segment options show for a solid bar' }
+$sectionLook.AchievementBarType = 'Dots'; if ($editor.FindName('SegmentOptions').Visibility -ne 'Visible') { throw 'Segment options are hidden for dots' }
+'PASS: the ring has its own colors, fill effect and animation (old looks keep the bar look), copies either way, sections follow the graphic and bar type; sub-tabs grey out (never hide) Bar and Ring and reopen on the last one.'

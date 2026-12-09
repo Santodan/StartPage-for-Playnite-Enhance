@@ -7,6 +7,28 @@
  <UserControl.Resources>
   <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,4,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+  <!-- Step 25.5: the sub-tabs of the progress look (the same pills as Look > Layout / Text / Colors). -->
+  <Style x:Key="ProgressSubTab" TargetType="RadioButton">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Margin" Value="0,0,4,4"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Grid x:Name="Root" Background="Transparent">
+       <Border x:Name="Fill" CornerRadius="10" Background="{DynamicResource TextBrush}" Opacity="0.06"/>
+       <Border x:Name="Outline" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource GlyphBrush}" Visibility="Collapsed"/>
+       <ContentPresenter x:Name="Label" Margin="10,3" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value=".12"/></Trigger>
+       <Trigger Property="IsChecked" Value="True"><Setter TargetName="Fill" Property="Opacity" Value=".16"/><Setter TargetName="Outline" Property="Visibility" Value="Visible"/><Setter TargetName="Label" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.4"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </UserControl.Resources>
  <StackPanel x:Name="Root">
   <controls:SettingsColumns>
