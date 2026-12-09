@@ -235,6 +235,7 @@ if ($featuredClone.AchievementStyle -ne 'Gauge' -or $featuredClone.AchievementSe
 $hostControl = [LandingPage.Controls.ProgressGraphicHost]::new(); $hostControl.Total = 1; $hostControl.Value = 0.25; $hostControl.Look = $cloned.RecentProgressLook
 if ($hostControl.Content -isnot [Windows.Controls.StackPanel] -or !@($hostControl.Content.Children | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] }) -or !(@(Texts $hostControl.Content) -contains '25%')) { throw 'Recent achievements group progress did not use its look' }
 'PASS: achievement cards and Recent achievements use the shared progress look; old graphics convert; looks persist in profiles; shelves and game widgets share the option names.'
+
 # Step 25.5: rarity, hidden achievements, points, groups, timelines, game filters, card clicks, refresh and goal notifications.
 $old = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Limit":5,"TextStyles":{"Description":{"UseDefaults":false,"Size":20}}}',[LandingPage.Settings.AchievementWidgetSettings])
 if ($old.ShowRarity -or $old.ShowPoints -or $old.HideHiddenLocked -or $old.ShowListSummary -or $old.NotifyGoalReached -or $old.MaximumRarity -ne 100 -or $old.RefreshSeconds -ne 60 -or $old.MinimumTotal -ne 0 -or
