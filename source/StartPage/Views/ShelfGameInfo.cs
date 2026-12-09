@@ -61,6 +61,10 @@ namespace LandingPage.Views
             if (view.IsLoaded) view.Rebind();
         }
 
+        // Step 25.5: progress refreshes as soon as the achievement extension writes; the timer is only a slow safety net then.
+        private bool watchingAchievements;
+        private void AchievementDataChanged(object sender, EventArgs args) => Dispatcher.BeginInvoke(new Action(() => { if (IsLoaded) Refresh(true); }));
+
         private void Rebind()
         {
             Unsubscribe();
@@ -96,6 +100,7 @@ namespace LandingPage.Views
             if (observedModel != null) observedModel.PropertyChanged -= ModelUpdated;
             if (observedGame != null) observedGame.PropertyChanged -= Updated;
             if (globalSettings != null) globalSettings.PropertyChanged -= ProviderUpdated;
+            if (watchingAchievements) { AchievementDataWatcher.Changed -= AchievementDataChanged; watchingAchievements = false; }
             observedSettings = null; observedModel = null; observedGame = null; globalSettings = null;
         }
 

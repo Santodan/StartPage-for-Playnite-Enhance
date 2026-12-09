@@ -44,6 +44,9 @@ namespace LandingPage.Models
             return progress.TryGetValue(gameId, out var result) ? result : null;
         }
 
+        /// <summary>Step 25.5: drop the cached snapshots (AchievementDataWatcher saw the extension write).</summary>
+        internal static void Invalidate() { lock (gate) { cacheExpires = DateTime.MinValue; bulkExpires = DateTime.MinValue; } }
+
         private static string bulkKey;
         private static DateTime bulkExpires;
         private static Task<Dictionary<Guid, ShelfAchievementProgress>> bulkSnapshot;

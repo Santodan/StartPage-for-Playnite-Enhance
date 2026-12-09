@@ -76,6 +76,8 @@ namespace LandingPage.Views
             observedCollection = observed.Goals; observedCollection.CollectionChanged += GoalsChanged;
             foreach (var goal in observed.Goals) { goal.PropertyChanged += Changed; observedGoals.Add(goal); }
             observedLook = observed.ProgressLook; observedLook.PropertyChanged += Changed;
+            AchievementDataWatcher.Changed += AchievementDataChanged;
+            ApplyRefreshInterval();
         }
         private Models.ProgressLook observedLook;
         private void Unobserve()
@@ -86,6 +88,7 @@ namespace LandingPage.Views
             foreach (var style in observedTextStyles) style.PropertyChanged -= Changed; observedTextStyles.Clear();
             foreach (var goal in observedGoals) goal.PropertyChanged -= Changed;
             if (observedLook != null) observedLook.PropertyChanged -= Changed; observedLook = null;
+            AchievementDataWatcher.Changed -= AchievementDataChanged;
             observedGoals.Clear(); observed = null;
         }
         private Guid? ResolveContextGame(LandingPageExtension plugin)
@@ -124,15 +127,32 @@ namespace LandingPage.Views
                 var data = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                 if (!visible || closed) return;
                 var library = plugin.PlayniteApi.Database.Games.ToList();
-                var key = plugin.Settings.SelectedAchievementsProvider + "|" + string.Join(";",library.Select(game =>
-                    game.Id + ":" + game.Name + ":" + game.Hidden + ":" + game.IsInstalled + ":" + game.Favorite + ":" + game.LastActivity + ":" + game.CoverImage))
-                    + "|" + string.Join(";",data.OrderBy(pair => pair.Key).Select(pair => pair.Key + ":" + pair.Value.Unlocked + "/" + pair.Value.Total));
+                var key = Fingerprint(AchievementSources.Resolve(Settings.DataSource),library,data);
                 progress = data; games = library;
                 if (fingerprint != key) { fingerprint = key; Render(); }
             } catch (Exception ex) {
                 LandingPageExtension.logger?.Warn(ex,"Unable to update achievement widget.");
                 fingerprint = null;
                 if (visible && !closed) viewport.Content = Text("Achievement data could not be read. Check the selected provider in StartPage settings.",false);
+            }
+        }
+        // Step 25.5: what decides whether the cards must be redrawn. Only games with achievement data can be shown, so only they
+        // count, and the result is an integer hash (the old key joined every library game into one string on each refresh).
+        internal static string Fingerprint(AchievementsProvider provider,IEnumerable<Playnite.SDK.Models.Game> library,IDictionary<Guid,ShelfAchievementProgress> data)
+        {
+            unchecked {
+                long hash = 17; var count = 0;
+                foreach (var game in library) {
+                    if (game == null || !data.TryGetValue(game.Id,out var progress)) continue;
+                    long h = game.Id.GetHashCode();
+                    h = h*31 + (game.Name?.GetHashCode() ?? 0);
+                    h = h*31 + (game.Hidden ? 1 : 0) + (game.IsInstalled ? 2 : 0) + (game.Favorite ? 4 : 0);
+                    h = h*31 + (game.LastActivity?.Ticks ?? 0).GetHashCode();
+                    h = h*31 + (game.CoverImage?.GetHashCode() ?? 0);
+                    h = h*31 + progress.Unlocked*65599 + progress.Total;
+                    hash += h*(count+7); hash ^= hash >> 17; count++;
+                }
+                return provider + "|" + count + "|" + hash;
             }
         }
         private void Render()

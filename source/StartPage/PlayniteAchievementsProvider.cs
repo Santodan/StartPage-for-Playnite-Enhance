@@ -30,7 +30,8 @@ namespace LandingPage
             var watchDir = Path.GetDirectoryName(_libraryPath);
             if (!string.IsNullOrWhiteSpace(watchDir) && Directory.Exists(watchDir))
             {
-                _fileWatcher = new FileSystemWatcher(watchDir, "achievement_cache.db");
+                // Step 25.5: the cache runs in WAL mode, so most writes only touch achievement_cache.db-wal.
+                _fileWatcher = new FileSystemWatcher(watchDir, "achievement_cache.db*");
                 _fileWatcher.Changed += _fileWatcher_Changed;
                 _fileWatcher.EnableRaisingEvents = true;
             }

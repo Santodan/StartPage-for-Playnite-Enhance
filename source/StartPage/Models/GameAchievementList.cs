@@ -23,6 +23,8 @@ namespace LandingPage.Models
     {
         private sealed class Cached { public DateTime Expires; public Task<List<GameAchievementEntry>> Data; }
         private static readonly Dictionary<string,Cached> cache = new Dictionary<string,Cached>();
+        /// <summary>Step 25.5: drop the cached lists (AchievementDataWatcher saw the extension write).</summary>
+        internal static void Invalidate() { lock (cache) cache.Clear(); }
         internal static Task<List<GameAchievementEntry>> GetAsync(string root,AchievementsProvider provider,Guid gameId)
         {
             var key = root + "|" + provider + "|" + gameId;

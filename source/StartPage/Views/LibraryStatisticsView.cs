@@ -280,9 +280,15 @@ namespace LandingPage.Views
         {
             if(closed) return;
             if(source == null) { source = LandingPageExtension.Instance.LibraryStatistics; source.Changed += DataChanged; }
-            visible = true; Queue();
+            visible = true;
+            if(!watchingAchievements) { AchievementDataWatcher.Changed += AchievementDataChanged; watchingAchievements = true; }
+            Queue();
         }
-        private void Hide() { optionsTimer.Stop(); layoutLogTimer.Stop(); if(activeManipulation is Thumb thumb) thumb.CancelDrag(); else activeManipulation?.ReleaseMouseCapture(); manipulating = false; if(chartOnly && allowExtraCharts) Settings.EditCharts = false; foreach(var child in extraViews.Values) child.Hide(); StopHistoryWatching(); visible = false; if(source != null) { source.Changed -= DataChanged; source = null; } }
+        // Step 25.5: the achievement counters and charts reload when the achievement extension writes.
+        private bool watchingAchievements;
+        private void AchievementDataChanged(object sender,EventArgs args) => Dispatcher.BeginInvoke(new Action(() => { if(!visible || closed) return; achievementsDirty = true; Queue(); }));
+        private void StopWatchingAchievements() { if(watchingAchievements) { AchievementDataWatcher.Changed -= AchievementDataChanged; watchingAchievements = false; } }
+        private void Hide() { StopWatchingAchievements(); optionsTimer.Stop(); layoutLogTimer.Stop(); if(activeManipulation is Thumb thumb) thumb.CancelDrag(); else activeManipulation?.ReleaseMouseCapture(); manipulating = false; if(chartOnly && allowExtraCharts) Settings.EditCharts = false; foreach(var child in extraViews.Values) child.Hide(); StopHistoryWatching(); visible = false; if(source != null) { source.Changed -= DataChanged; source = null; } }
         private void ObserveHistory()
         {
             if(history == null) return;

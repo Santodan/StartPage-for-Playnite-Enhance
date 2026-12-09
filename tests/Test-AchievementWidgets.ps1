@@ -398,3 +398,32 @@ if ($copy.DataSource -ne 'SuccessStory' -or [LandingPage.Settings.AchievementSou
 $statSource = [LandingPage.Settings.LibraryStatisticsSettings]::new(); $shelfSource = [LandingPage.Models.ShelveProperties]::new(); $featSource = [LandingPage.Settings.FeaturedGameSettings]::new()
 if ($statSource.AchievementDataSource -ne 'StartPageSetting' -or $shelfSource.AchievementDataSource -ne 'StartPageSetting' -or $featSource.AchievementDataSource -ne 'StartPageSetting') { throw 'Statistics, shelves and game widgets must follow the StartPage setting by default' }
 'PASS: every achievement widget, statistics, shelves and game widgets can choose their achievement data source (default: the StartPage setting), kept in profiles.'
+# Step 25.5 performance: the card fingerprint is an integer hash over the games with achievement data (not a string of the whole
+# library), and achievement data changes clear the caches and notify the widgets at once.
+$fp = [LandingPage.Views.AchievementWidgetView].GetMethod('Fingerprint',$static)
+$lib = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); foreach ($g in $games) { $lib.Add($g) }
+$noData = [Playnite.SDK.Models.Game]::new(); $noData.Id = [guid]::NewGuid(); $noData.Name = 'No achievements'; $lib.Add($noData)
+$before = $fp.Invoke($null,@([LandingPage.Settings.AchievementsProvider]::SuccessStory,$lib,$data))
+$noData.Name = 'Renamed'; $noData.Favorite = $true
+if ($fp.Invoke($null,@([LandingPage.Settings.AchievementsProvider]::SuccessStory,$lib,$data)) -ne $before) { throw 'Games without achievement data changed the card fingerprint' }
+$data[$games[1].Id].Unlocked = 9
+$afterProgress = $fp.Invoke($null,@([LandingPage.Settings.AchievementsProvider]::SuccessStory,$lib,$data)); $data[$games[1].Id].Unlocked = 10
+if ($afterProgress -eq $before) { throw 'Progress changes did not change the card fingerprint' }
+$games[0].Favorite = $true; $afterFlag = $fp.Invoke($null,@([LandingPage.Settings.AchievementsProvider]::SuccessStory,$lib,$data)); $games[0].Favorite = $false
+if ($afterFlag -eq $before -or $fp.Invoke($null,@([LandingPage.Settings.AchievementsProvider]::PlayniteAchievements,$lib,$data)) -eq $before) { throw 'Favorite or provider changes did not change the card fingerprint' }
+$watcherType = $assembly.GetType('LandingPage.Models.AchievementDataWatcher')
+$cacheField = $assembly.GetType('LandingPage.Models.GameAchievementList').GetField('cache',$static)
+$cacheType = $cacheField.FieldType; $cacheInstance = $cacheField.GetValue($null)
+$cachedType = $assembly.GetType('LandingPage.Models.GameAchievementList+Cached'); $cached = [Activator]::CreateInstance($cachedType,$true)
+$cacheInstance['probe'] = $cached
+$bulkExpires = $assembly.GetType('LandingPage.Models.ShelfAchievements').GetField('bulkExpires',$static); $bulkExpires.SetValue($null,[DateTime]::UtcNow.AddMinutes(5))
+$script:notified = 0; $handler = [EventHandler]{ param($s,$e) $script:notified++ }
+$add = $watcherType.GetEvent('Changed',$static).GetAddMethod($true); $remove = $watcherType.GetEvent('Changed',$static).GetRemoveMethod($true)
+[void]$add.Invoke($null,@($handler))
+try {
+    [void]$watcherType.GetMethod('RaiseNow',$static).Invoke($null,@())
+    if ($cacheInstance.Count -ne 0 -or $bulkExpires.GetValue($null) -gt [DateTime]::UtcNow -or $script:notified -ne 1) { throw 'An achievement data change did not clear the caches and notify the widgets' }
+} finally { [void]$remove.Invoke($null,@($handler)) }
+$provider = Get-Content (Join-Path $root 'source\StartPage\PlayniteAchievementsProvider.cs') -Raw
+if ($provider -notmatch 'FileSystemWatcher\(watchDir, "achievement_cache\.db\*"\)') { throw 'The legacy watcher misses WAL writes' }
+'PASS: cheaper card fingerprint (only games with data), data changes clear caches and refresh widgets at once, WAL writes are watched.'
