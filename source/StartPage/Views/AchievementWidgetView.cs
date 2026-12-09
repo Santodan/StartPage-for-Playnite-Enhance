@@ -187,7 +187,9 @@ namespace LandingPage.Views
                 default: candidates = candidates.OrderByDescending(game => (double)progress[game.Id].Unlocked/progress[game.Id].Total).ThenBy(game => game.Name); break;
             }
             if (options.Limit > 0) candidates = candidates.Take(options.Limit);
-            Panel panel = options.Layout == AchievementCardLayout.Cards ? (Panel)new WrapPanel() : new StackPanel();
+            // Step 25.5: a fixed number of cards or rows per row (they stretch), otherwise cards wrap by width and rows stack.
+            Panel panel = options.ColumnsPerRow > 0 ? new System.Windows.Controls.Primitives.UniformGrid { Name = "AchievementGrid", Columns = options.ColumnsPerRow }
+                : options.Layout == AchievementCardLayout.Cards ? (Panel)new WrapPanel() : new StackPanel();
             var count = 0;
             foreach (var game in candidates) { panel.Children.Add(Card(game,progress[game.Id])); count++; }
             if (count == 0) panel.Children.Add(Text(widgetId == "AchievementGoals" && options.GameSource == AchievementGoalSource.PinnedGames && options.Goals.Count == 0
@@ -219,6 +221,52 @@ namespace LandingPage.Views
             public Guid GameId;
             public string GameName;
             public GameAchievementEntry Entry;
+            public bool Header;
+            public int Unlocked, Total;
+        }
+        private FrameworkElement RowView(AchievementListRow row)
+        {
+            if (row.Entry != null) return AchievementRow(row.GameName,row.Entry);
+            if (row.Header) { var header = Text(row.GameName,false,AchievementTextRole.GroupTitle); header.FontWeight = FontWeights.SemiBold; header.Margin = new Thickness(Settings.Spacing/2,8,Settings.Spacing/2,2);
+                if (Settings.Layout == AchievementCardLayout.Cards && Settings.ColumnsPerRow <= 0) header.Width = Math.Max(10,ActualWidth-24); return header; }
+            return ListSummary(row);
+        }
+        private FrameworkElement ListSummary(AchievementListRow row)
+        {
+            var o = Settings; var panel = new StackPanel { Margin = new Thickness(o.Spacing/2,4,o.Spacing/2,6) };
+            if (o.Layout == AchievementCardLayout.Cards && o.ColumnsPerRow <= 0) panel.Width = Math.Max(10,ActualWidth-24);
+            panel.Children.Add(Text(row.GameName,true));
+            var complete = row.Total > 0 && row.Unlocked >= row.Total; int unlocked = row.Unlocked, total = row.Total;
+            var line = Text(Models.ShelveProperties.FormatAchievementText(Models.ShelveProperties.DefaultAchievementTemplate,unlocked,total),false,AchievementTextRole.Counts); panel.Children.Add(line);
+            if (o.ShowProgressGraphic && total > 0) {
+                var look = o.ProgressLook;
+                var graphic = Controls.ProgressGraphic.BuildPanel(new Controls.ProgressGraphic.Request {
+                    Look = look, Value = unlocked, Total = total, Complete = complete, Units = total, UnitsDone = unlocked, Resources = this, IconSize = Math.Max(12,o.DetailSize),
+                    Text = Controls.ProgressGraphic.Text(look,complete,AchievementWidgetSettings.DefaultCardTemplate,t => Models.ShelveProperties.FormatAchievementText(t,unlocked,total)),
+                    Tooltip = Models.ShelveProperties.FormatAchievementText(Models.ShelveProperties.DefaultAchievementTemplate,unlocked,total),
+                    MakeLabel = t => Text(t,false,AchievementTextRole.Percentage) });
+                ((FrameworkElement)graphic).Margin = new Thickness(0,4,0,0);
+                if (Controls.ProgressGraphic.Shows(look,unlocked,total)) panel.Children.Add(graphic);
+            }
+            return panel;
+        }
+        internal static IEnumerable<KeyValuePair<string,List<GameAchievementEntry>>> GroupEntries(List<GameAchievementEntry> entries,AchievementWidgetSettings o)
+        {
+            if (o.ListGrouping == AchievementListGrouping.None) { yield return new KeyValuePair<string,List<GameAchievementEntry>>(null,entries); yield break; }
+            Func<GameAchievementEntry,string> key; Func<string,int> rank = name => 0;
+            switch (o.ListGrouping) {
+                case AchievementListGrouping.UnlockState: key = entry => entry.Unlocked != 0 ? "Unlocked" : "Locked"; break;
+                case AchievementListGrouping.Rarity:
+                    key = entry => o.LevelName(AchievementLevels.FromTier(o.TierOf(entry.Rarity)));
+                    var order = AchievementLevels.RarityLevels.Select(o.LevelName).ToList();
+                    rank = name => order.IndexOf(name); break;
+                case AchievementListGrouping.UnlockDay: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("D") : "Locked"; break;
+                default: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("MMMM yyyy") : "Locked"; break;
+            }
+            // Groups keep the first-seen order of the sorted list (so a timeline sorted by unlock date stays in date order); rarity groups go rarest first.
+            var groups = entries.GroupBy(key).ToList();
+            foreach (var group in o.ListGrouping == AchievementListGrouping.Rarity ? groups.OrderBy(item => rank(item.Key)).ToList() : groups)
+                yield return new KeyValuePair<string,List<GameAchievementEntry>>(group.Key,group.ToList());
         }
         private sealed class RowConverter : IValueConverter
         {
@@ -301,10 +349,17 @@ namespace LandingPage.Views
                         }
                     }
                 }
-                if (total > 0 && o.Layout == AchievementCardLayout.Rows) Content = CreateVirtualList(rows);
+                if (total > 0 && o.Layout == AchievementCardLayout.Rows && o.ColumnsPerRow <= 1) Content = CreateVirtualList(rows);
                 else {
-                    Panel panel = new WrapPanel();
-                    foreach (var row in rows) panel.Children.Add(AchievementRow(row.GameName,row.Entry));
+                    // With columns per row, each group gets its own grid; group headers and the game summary keep a full line.
+                    Panel panel = o.ColumnsPerRow > 0 ? new StackPanel() : (Panel)new WrapPanel();
+                    System.Windows.Controls.Primitives.UniformGrid grid = null;
+                    foreach (var row in rows) {
+                        if (o.ColumnsPerRow <= 0) { panel.Children.Add(RowView(row)); continue; }
+                        if (row.Entry == null) { grid = null; panel.Children.Add(RowView(row)); continue; }
+                        if (grid == null) { grid = new System.Windows.Controls.Primitives.UniformGrid { Name = "AchievementGrid", Columns = o.ColumnsPerRow }; panel.Children.Add(grid); }
+                        grid.Children.Add(RowView(row));
+                    }
                     if (total == 0) panel.Children.Add(Text(!IsRecent && o.GameSource == AchievementGoalSource.PinnedGames && ids.Count == 0
                         ? "Choose pinned games in Appearance > Achievement widget settings > Pinned games."
                         : IsRecent ? "No recent achievements match this widget's filters." : "No matching achievements available for this game and filter.",false));
@@ -402,8 +457,8 @@ namespace LandingPage.Views
             row.Children.Add(content);
             var background = Brush(o.CardColor); background.Opacity = o.BackgroundOpacity;
             var border = new Border { Child = row, Background = background, Padding = new Thickness(o.Padding), Margin = new Thickness(o.Spacing/2),
-                BorderBrush = Brush(o.BorderColor), BorderThickness = new Thickness(o.BorderWidth), CornerRadius = new CornerRadius(o.CornerRadius) };
-            if (o.Layout == AchievementCardLayout.Cards) border.Width = o.CardWidth;
+                BorderBrush = Brush(o.RarityBorders && hasLevel ? levelColor : o.BorderColor), BorderThickness = new Thickness(o.RarityBorders && hasLevel ? Math.Max(1,o.BorderWidth) : o.BorderWidth), CornerRadius = new CornerRadius(o.CornerRadius) };
+            if (o.Layout == AchievementCardLayout.Cards && o.ColumnsPerRow <= 0) border.Width = o.CardWidth;
             return border;
         }
         private Border Card(Playnite.SDK.Models.Game game,ShelfAchievementProgress data)
@@ -468,7 +523,8 @@ namespace LandingPage.Views
             var card = new Border { Child = body, Padding = new Thickness(o.Padding), Margin = new Thickness(o.Spacing/2),
                 CornerRadius = new CornerRadius(o.CornerRadius), BorderThickness = new Thickness(o.BorderWidth),
                 BorderBrush = Brush(o.BorderColor), Background = background, ToolTip = game.Name };
-            if (o.Layout == AchievementCardLayout.Cards) card.Width = o.CardWidth;
+            if (o.Layout == AchievementCardLayout.Cards && o.ColumnsPerRow <= 0) card.Width = o.CardWidth;
+            if (o.ClickAction != AchievementClickAction.None) card.Cursor = System.Windows.Input.Cursors.Hand;
             card.MouseLeftButtonUp += (s,e) => {
                 var ancestor = (DependencyObject)this;
                 while (ancestor != null) { if ((ancestor as FrameworkElement)?.DataContext is ViewModels.Layout.GridNodeViewModel node && node.EditModeEnabled) return; ancestor = VisualTreeHelper.GetParent(ancestor); }

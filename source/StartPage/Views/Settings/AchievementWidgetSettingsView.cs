@@ -197,21 +197,65 @@ namespace LandingPage.Views.Settings
             Check(listChecks,"Show achievement icons","ShowArtwork"); Check(listChecks,"Show achievement names","ShowTitle");
             Check(listChecks,"Show descriptions","ShowDescription"); Check(listChecks,"Show game name","ShowCounts");
             Check(listChecks,"Show locked / unlocked state","ShowUnlockState"); Check(listChecks,"Show unlock date","ShowUnlockDate");
-            Check(listChecks,"Include hidden games","IncludeHidden"); Check(listChecks,"Installed games only","InstalledOnly"); Check(listChecks,"Favorite games only","FavoritesOnly");
-            var content = Section("Content and filters"); contentSection = (Expander)content.Parent;
-            Number(content,"Maximum games (0 = all)","Limit");
-            var contentLimits = Columns(content);
-            NumberField(contentLimits,"Minimum achievement progress (%)","MinimumPercent"); NumberField(contentLimits,"Maximum remaining achievements (0 = any)","MaximumRemaining");
-            Choice(content,"Sort games",typeof(AchievementGameOrder),"Order");
-            var contentChecks = Columns(content);
-            Check(contentChecks,"Include hidden games","IncludeHidden"); Check(contentChecks,"Installed only","InstalledOnly");
-            Check(contentChecks,"Favorites only","FavoritesOnly"); Check(contentChecks,"Include fully unlocked games (progress/goals)","IncludeCompleted");
-            Check(contentChecks,"Show artwork","ShowArtwork"); Check(contentChecks,"Show game title","ShowTitle");
-            Check(contentChecks,"Show earned / total","ShowCounts"); Check(contentChecks,"Show percentage","ShowPercent"); Check(contentChecks,"Show remaining count","ShowRemaining");
-            var layout = Section("Layout"); layoutSection = (Expander)layout.Parent;
-            Choice(layout,"Layout",typeof(AchievementCardLayout),"Layout"); Check(layout,"Show a progress graphic (its look is under Progress look)","ShowProgressGraphic");
-            progressLabel = progressChoice = (FrameworkElement)layout.Children[2];
-            Choice(layout,"Text alignment",typeof(TextAlignment),"Alignment");
+            Check(listChecks,"Show a game summary with its progress above the list","ShowListSummary");
+            Check(listChecks,"Show progress inside locked achievements (for example 37/100)","ShowAchievementProgress");
+            var recentShow = Only(Columns(content),"recent");
+            Check(recentShow,"Show game-group progress bar","ShowGroupProgress"); Check(recentShow,"Show achievement icons","ShowArtwork");
+            Check(recentShow,"Show achievement names","ShowTitle"); Check(recentShow,"Show descriptions","ShowDescription");
+            Check(recentShow,"Show game name inside each achievement row","ShowRecentGameName"); Check(recentShow,"Show unlock date inside each achievement row","ShowRecentExtraDetails");
+            var recentIcon = Only(Columns(content),"recent");
+            Check(recentIcon,"Customize icon size","CustomizeRecentIconSize"); NumberField(recentIcon,"Icon size","ArtworkSize");
+            var rarity = Group(content,"list","recent"); Heading(rarity,"Rarity and points");
+            var rarityChecks = Columns(rarity);
+            // Each text toggle has its icon toggle beside it (two columns: text on the left, icon on the right).
+            Check(rarityChecks,"Show rarity","ShowRarity"); Check(rarityChecks,"Show rarity icon","ShowRarityBadge");
+            Check(rarityChecks,"Show trophy type (bronze to platinum)","ShowTrophyType"); Check(rarityChecks,"Show trophy icon","ShowTrophyBadge");
+            Check(rarityChecks,"Show points","ShowPoints"); Check(rarityChecks,"Color the rarity line by level","ColorByRarity");
+            Only((FrameworkElement)Check(rarityChecks,"Color row borders by level","RarityBorders"),"list");
+            var tiers = Columns(rarity);
+            ChoiceField(tiers,"Rarity format",typeof(AchievementRarityFormat),"RarityFormat");
+            Hint(rarity,"Names, colors, badges and thresholds of every rarity tier and trophy type are on Look > Levels. The rarity line uses the Rarity and points text style.");
+
+            // Progress: the shared progress look (Step 25.4).
+            var progress = Page("ProgressPage");
+            var cardProgress = Group(progress,"cards","list");
+            Only(Hint(cardProgress,"Drawn in the game summary and in the progress inside locked achievements (Content tab)."),"list");
+            var cardLook = new ProgressLookEditor { Name = "ProgressLookEditor", Placeholders = ProgressLookEditor.AchievementPlaceholders + " Goals count as complete at their target.",
+                Defaults = () => new AchievementWidgetSettings().ProgressLook };
+            cardLook.SetBinding(DataContextProperty,new Binding("ProgressLook")); cardProgress.Children.Add(cardLook); this.cardLook = cardLook;
+            var recentProgress = Group(progress,"recent");
+            var recentLook = new ProgressLookEditor { Name = "RecentProgressLookEditor", Presets = new[] { "80%|{percent}%", "8/10|{value}/{total}" },
+                Placeholders = "Use {percent} anywhere in the text (the group progress is a share, so {value} is between 0 and 1).",
+                Defaults = () => new AchievementWidgetSettings().RecentProgressLook };
+            recentLook.SetBinding(DataContextProperty,new Binding("RecentProgressLook")); recentProgress.Children.Add(recentLook);
+
+            // Goals / Pinned games.
+            var goals = Page("GoalsPage");
+            pinnedDescription = Hint(goals,"");
+            var notify = Group(goals,"goals");
+            Check(notify,"Notify me when a goal is reached","NotifyGoalReached");
+            Hint(notify,"A Playnite notification appears once when a pinned game goes from below its target to the target. Changing a target notifies again.");
+            var add = new Button { Content = "Add pinned game", Margin = new Thickness(0,6,0,6), HorizontalAlignment = HorizontalAlignment.Left }; add.Click += AddGoal; goals.Children.Add(add);
+            var items = new ItemsControl(); items.SetBinding(ItemsControl.ItemsSourceProperty,new Binding("Goals"));
+            var template = new DataTemplate(typeof(AchievementGoal));
+            var row = new FrameworkElementFactory(typeof(DockPanel)); row.SetValue(FrameworkElement.MarginProperty,new Thickness(0,0,0,6));
+            var remove = new FrameworkElementFactory(typeof(Button)); remove.SetValue(ContentControl.ContentProperty,"Remove"); remove.SetValue(FrameworkElement.MarginProperty,new Thickness(6,0,0,0)); remove.SetValue(DockPanel.DockProperty,Dock.Right);
+            remove.AddHandler(Button.ClickEvent,new RoutedEventHandler((s,e) => { if (DataContext is AchievementWidgetSettings options && (s as FrameworkElement)?.DataContext is AchievementGoal goal) options.Goals.Remove(goal); })); row.AppendChild(remove);
+            var target = new FrameworkElementFactory(typeof(TextBox)); target.SetValue(FrameworkElement.WidthProperty,56.0); target.SetValue(TextBox.TextAlignmentProperty,TextAlignment.Center); target.SetValue(DockPanel.DockProperty,Dock.Right);
+            var targetStyle = new Style(typeof(TextBox));
+            var listTrigger = new DataTrigger { Binding = new Binding("WidgetId") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(AchievementWidgetSettingsView),1) }, Value = "GameAchievementList" };
+            listTrigger.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed)); targetStyle.Triggers.Add(listTrigger); target.SetValue(StyleProperty,targetStyle);
+            target.SetBinding(TextBox.TextProperty,Bind("TargetPercent")); target.SetValue(FrameworkElement.ToolTipProperty,"Target percentage (1 to 100)"); row.AppendChild(target);
+            var title = new FrameworkElementFactory(typeof(TextBlock)); title.SetBinding(TextBlock.TextProperty,new Binding("GameName")); title.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
+            title.SetValue(TextBlock.VerticalAlignmentProperty,VerticalAlignment.Center); title.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis); row.AppendChild(title);
+            template.VisualTree = row; items.ItemTemplate = template; goals.Children.Add(items);
+
+            // Look > Layout.
+            var layout = Page("LayoutPage");
+            var layoutChoices = Columns(layout);
+            ChoiceField(layoutChoices,"Layout",typeof(AchievementCardLayout),"Layout"); ChoiceField(layoutChoices,"Text alignment",typeof(TextAlignment),"Alignment");
+            NumberField(layoutChoices,"Columns per row (0 = automatic)","ColumnsPerRow");
+            Hint(layout,"0: cards wrap by Card width and rows stack. A number puts that many cards or rows side by side; they stretch to fill the width (Card width is then not used).");
             var dimensions = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Name = "AppearanceDimensions" }; layout.Children.Add(dimensions);
             foreach (var pair in new[] { new[] { "Card width","CardWidth" },new[] { "Artwork size","ArtworkSize" }, new[] { "Space between cards","Spacing" },
                 new[] { "Card padding","Padding" },new[] { "Corner radius","CornerRadius" },new[] { "Border width","BorderWidth" } }) {

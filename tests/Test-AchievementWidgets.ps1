@@ -649,6 +649,21 @@ try {
 $levelEditor = [LandingPage.Views.Settings.AchievementWidgetSettingsView]::new(); $levelEditor.WidgetId = 'RecentAchivements'; $levelEditor.DataContext = $lv
 $levelEditor.ShowPage('LevelsPage'); if ($levelEditor.CurrentPage -ne 'LevelsPage') { throw 'Recent achievements has no Levels page' }
 'PASS: levels: trophy types color separately from rarity, custom names, hidden levels, badges like Playnite Achievements, kept in profiles, Levels page.'
+# Step 25.5: columns per row for cards and rows (0 = automatic).
+$colView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
+try {
+    $colView.Settings.ShowArtwork = $false; Field $colView 'visible' $true; Field $colView 'games' $games; Field $colView 'progress' $data
+    $auto = Render $colView
+    if ($auto -isnot [Windows.Controls.WrapPanel] -or $auto.Children[0].Width -ne $colView.Settings.CardWidth) { throw 'Automatic cards should wrap at the card width' }
+    $colView.Settings.ColumnsPerRow = 2; $grid = Render $colView
+    if ($grid -isnot [Windows.Controls.Primitives.UniformGrid] -or $grid.Columns -ne 2 -or ![double]::IsNaN($grid.Children[0].Width)) { throw 'Two columns per row did not give a stretching two-column grid' }
+    $colView.Settings.Layout = 'Rows'; $colView.Settings.ColumnsPerRow = 3; $grid = Render $colView
+    if ($grid -isnot [Windows.Controls.Primitives.UniformGrid] -or $grid.Columns -ne 3) { throw 'Rows did not get three columns per row' }
+    $colView.Settings.ColumnsPerRow = 0; if ((Render $colView) -isnot [Windows.Controls.StackPanel]) { throw 'Automatic rows should stack' }
+    $colView.Settings.ColumnsPerRow = 40; if ($colView.Settings.ColumnsPerRow -ne 12) { throw 'Columns per row is not limited to 12' }
+} finally { $colView.OnViewClosed() }
+if ([Newtonsoft.Json.JsonConvert]::DeserializeObject('{}',[LandingPage.Settings.AchievementWidgetSettings]).ColumnsPerRow -ne 0) { throw 'Columns per row must start automatic' }
+'PASS: columns per row: automatic wrapping or stacking, or a fixed number of stretching cards or rows per row.'
 # Step 25.5: without a trophy type (Steam), the trophy icon follows the rarity like Playnite Achievements.
 $tr = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList'); $tr.ShowTrophyBadge = $true
 if (!$tr.TrophyFromRarity) { throw 'Trophies from rarity must be on by default' }
