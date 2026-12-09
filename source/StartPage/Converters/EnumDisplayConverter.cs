@@ -40,6 +40,9 @@ namespace LandingPage.Converters
             if (!(value is Enum)) return value.ToString();
             if (names.TryGetValue(value.GetType().Name + "." + value, out var name)) return name;
             var text = value.ToString();
+            // Enums with [Description] (shelf progress styles and positions) show their description.
+            var description = value.GetType().GetField(text)?.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false);
+            if (description != null && description.Length > 0) return ((System.ComponentModel.DescriptionAttribute)description[0]).Description;
             var builder = new StringBuilder();
             for (var i = 0; i < text.Length; i++)
             {

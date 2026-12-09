@@ -221,7 +221,7 @@ $body = @'
     $starWidth = $clipped[0].Parent.Width
     if ($clipped.Count -ne 1 -or [Math]::Abs($clipped[0].Clip.Rect.Width - $starWidth * 0.3) -gt 0.5 -or @(Get-Tree $achPanel | Where-Object { $_ -is [Windows.Shapes.Path] }).Count -ne 10) { throw 'Stars filled to 30%' }
     Remove-Progress
-    $achShelf.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::TextAndBar; $achShelf.AchievementBarHeight = 12; $achShelf.AchievementPercentInBar = $true; $achShelf.AchievementTrackBorder = $true
+    $achShelf.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::TextAndBar; $achShelf.AchievementBarType = [LandingPage.Models.ProgressBarType]::Solid; $achShelf.AchievementBarHeight = 12; $achShelf.AchievementPercentInBar = $true; $achShelf.AchievementTrackBorder = $true
     foreach ($effect in 'Gradient','Stripes','Glossy','Glow') {
         $achShelf.AchievementFill = [Enum]::Parse([LandingPage.Models.ShelfAchievementFill],$effect)
         $info = Show-Progress 12 40

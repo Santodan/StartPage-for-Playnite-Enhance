@@ -680,7 +680,9 @@ namespace LandingPage.Models
         // Achievement progress look (step 25.2 follow-up). Defaults reproduce the earlier text line and 5 px theme bar.
         public const string DefaultAchievementTemplate = "Achievements: {unlocked}/{total} ({percent}%)";
         private ShelfAchievementStyle achievementStyle = ShelfAchievementStyle.TextAndBar;
-        public ShelfAchievementStyle AchievementStyle { get => achievementStyle; set => SetValue(ref achievementStyle, value); }
+        public ShelfAchievementStyle AchievementStyle { get => achievementStyle; set { if (ProgressStyles.SplitLegacy(ref value, out var bar)) AchievementBarType = bar; SetValue(ref achievementStyle, value); } }
+        private ProgressBarType achievementBarType;
+        public ProgressBarType AchievementBarType { get => achievementBarType; set => SetValue(ref achievementBarType, value); }
         private string achievementTextTemplate = DefaultAchievementTemplate;
         public string AchievementTextTemplate { get => achievementTextTemplate; set => SetValue(ref achievementTextTemplate, value ?? string.Empty); }
         private string achievementCompleteTemplate = string.Empty;

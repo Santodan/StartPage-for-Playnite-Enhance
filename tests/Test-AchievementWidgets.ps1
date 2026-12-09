@@ -210,10 +210,10 @@ if ($recentLook.AchievementStyle -ne 'BarOnly' -or $recentLook.AchievementBarHei
 $legacy.ProgressStyle = [LandingPage.Settings.AchievementProgressStyle]::Ring
 if ($legacy.ProgressLook.AchievementStyle -ne 'Ring') { throw 'The old graphic choice no longer updates the look' }
 $legacy.ProgressLook.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Segments; $legacy.ShowProgressGraphic = $false; $legacy.ShowProgressGraphic = $true
-if ($legacy.ProgressLook.AchievementStyle -ne 'Segments') { throw 'Hiding and showing the graphic reset its style' }
+if ($legacy.ProgressLook.AchievementStyle -ne 'TextAndBar' -or $legacy.ProgressLook.AchievementBarType -ne 'Segments') { throw 'Hiding and showing the graphic reset its style' }
 $legacy.ProgressLook.AchievementFill = [LandingPage.Models.ShelfAchievementFill]::Stripes; $legacy.RecentProgressLook.AchievementStyle = [LandingPage.Models.ShelfAchievementStyle]::Dots
 $cloned = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($legacy))
-if ($cloned.ProgressLook.AchievementStyle -ne 'Segments' -or $cloned.ProgressLook.AchievementFill -ne 'Stripes' -or $cloned.RecentProgressLook.AchievementStyle -ne 'Dots' -or [object]::ReferenceEquals($cloned.ProgressLook,$legacy.ProgressLook)) { throw 'Progress looks did not persist in profiles' }
+if ($cloned.ProgressLook.AchievementBarType -ne 'Segments' -or $cloned.ProgressLook.AchievementFill -ne 'Stripes' -or $cloned.RecentProgressLook.AchievementBarType -ne 'Dots' -or [object]::ReferenceEquals($cloned.ProgressLook,$legacy.ProgressLook)) { throw 'Progress looks did not persist in profiles' }
 # The card draws the chosen style: segments with the custom color.
 $segmentView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
 try {
@@ -275,3 +275,44 @@ try {
     $graphic = @((Render $sideView).Children[0].Child.Children | Where-Object Name -eq 'ProgressGraphic')[0]
     $bar = $graphic.Children[$graphic.Children.Count-1]
     if ($bar.LayoutTransform.Angle -ne -90 -or $bar.Width -ne 80) { throw 'Vertical bar below the text is not vertical with its length' }
+    # Gaps work for every progress look through the shared renderer (a shelf look here), and copy between looks.
+    $shelf = [LandingPage.Models.ShelveProperties]::new(); $shelf.AchievementStyle = 'TextAndBar'; $shelf.AchievementGap = 12; $shelf.AchievementBarGap = 7
+    $request = [LandingPage.Controls.ProgressGraphic+Request]::new(); $request.Look = $shelf; $request.Value = 3; $request.Total = 10; $request.Text = '3/10'
+    $parts = [LandingPage.Controls.ProgressGraphic]::Build($request)
+    $plain = [LandingPage.Models.ShelveProperties]::new(); $plain.AchievementStyle = 'TextAndBar'; $request.Look = $plain; $base = [LandingPage.Controls.ProgressGraphic]::Build($request)
+    if ($parts[0].Margin.Top - $base[0].Margin.Top -ne 12 -or $parts[1].Margin.Top - $base[1].Margin.Top -ne 7) { throw 'Gap to the content or gap between the bar and the text was not applied' }
+    $shelf.AchievementBarPosition = 'BesideText'; $request.Look = $shelf; $beside = [LandingPage.Controls.ProgressGraphic]::Build($request)
+    $besideLabel = @($beside[0].Children | Where-Object { $_ -is [Windows.Controls.TextBlock] })[0]
+    if ($besideLabel.Margin.Right -ne 13) { throw 'Bar gap beside the text was not applied' }
+    $lookCopy = [LandingPage.Models.ProgressLook]::new(); $lookCopy.CopyFrom($shelf)
+    if ($lookCopy.AchievementGap -ne 12 -or $lookCopy.AchievementBarGap -ne 7 -or [LandingPage.Models.ShelveProperties]::new().AchievementGap -ne 0) { throw 'Gaps do not copy between looks or do not start at 0' }
+    $copy = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($sideView.Settings))
+    if (!$copy.ProgressLook.AchievementBarVertical) { throw 'Vertical bar did not persist' }
+    $shelfLook = [LandingPage.Models.ShelveProperties]::new(); $shelfLook.AchievementBarVertical = $true; $shelfCopy = [LandingPage.Models.ProgressLook]::new(); $shelfCopy.CopyFrom($shelfLook)
+    if (!$shelfCopy.AchievementBarVertical -or [LandingPage.Models.ProgressLook]::new().AchievementBarVertical) { throw 'Vertical bar is not a shared look option that starts off' }
+    # Only the achievement cards offer the side positions; the dropdowns show readable names.
+    $editor = [LandingPage.Views.Settings.ProgressLookEditor]::new()
+    if (@($editor.FindName('BarPositionBox').ItemsSource).Count -ne 3) { throw 'Side bar positions are offered outside achievement cards' }
+    $cardEditor = [LandingPage.Views.Settings.AchievementWidgetSettingsView]::new(); $cardEditor.WidgetId = 'AchievementProgress'
+    $look = $cardEditor.GetType().GetField('cardLook',$flags).GetValue($cardEditor)
+    if (@($look.FindName('BarPositionBox').ItemsSource) -notcontains [LandingPage.Models.ShelfAchievementBarPosition]::LeftSide) { throw 'Achievement cards do not offer the side bar positions' }
+    $cardEditor.WidgetId = 'GameAchievementList'; if (@($look.FindName('BarPositionBox').ItemsSource).Count -ne 3) { throw 'The list summary offers side bar positions' }
+    if ([LandingPage.Converters.EnumDisplayConverter]::Display([LandingPage.Models.ShelfAchievementBarPosition]::BelowText) -ne 'Below the text' -or [LandingPage.Converters.EnumDisplayConverter]::Display([LandingPage.Models.ShelfAchievementStyle]::BarOnly) -eq 'BarOnly') { throw 'Progress dropdowns do not show readable names' }
+} finally { $sideWindow.Close(); $sideView.OnViewClosed() }
+'PASS: side positions move the whole graphic (rings and stars too), Vertical bar works on the sides and below the text, persists and is shared; sides only on achievement cards; readable dropdown names.'
+# Step 25.5: the graphic and the bar type are separate: every graphic with a bar draws any bar type; old combined styles convert.
+$old = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"AchievementStyle":8,"AchievementHideText":true}',[LandingPage.Models.ProgressLook])
+if ($old.AchievementStyle -ne 'TextAndBar' -or $old.AchievementBarType -ne 'Blocks') { throw 'Old "one block per achievement" style did not convert to Text and bar + Blocks' }
+$shelfOld = [LandingPage.Models.ShelveProperties]::new(); $shelfOld.AchievementStyle = 'Dots'
+if ($shelfOld.AchievementStyle -ne 'TextAndBar' -or $shelfOld.AchievementBarType -ne 'Dots') { throw 'Shelf look did not convert the old Dots style' }
+if ([LandingPage.Models.ProgressStyles]::Graphics -contains [LandingPage.Models.ShelfAchievementStyle]::Segments -or [LandingPage.Models.ProgressStyles]::Graphics -notcontains [LandingPage.Models.ShelfAchievementStyle]::StarsAndBar) { throw 'Graphic dropdown lists the wrong choices' }
+function Build-Parts($look) { $r = [LandingPage.Controls.ProgressGraphic+Request]::new(); $r.Look = $look; $r.Value = 3; $r.Total = 10; $r.Text = '3/10'; $r.Units = 10; $r.UnitsDone = 3; [LandingPage.Controls.ProgressGraphic]::Build($r) }
+function Tree($n) { $n; if ($n -is [Windows.Controls.Panel]) { foreach ($c in $n.Children) { Tree $c } } elseif ($n -is [Windows.Controls.Decorator]) { Tree $n.Child } elseif ($n -is [Windows.Controls.ContentControl] -and $n.Content -is [Windows.DependencyObject]) { Tree $n.Content } }
+$combo = [LandingPage.Models.ProgressLook]::new(); $combo.AchievementStyle = 'RingAndBar'; $combo.AchievementBarType = 'Segments'; $combo.AchievementSegments = 8
+$all = @(Build-Parts $combo | ForEach-Object { Tree $_ })
+if (!@($all | Where-Object { $_ -is [Windows.Controls.Viewbox] }).Count -or !@($all | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] -and $_.Columns -eq 8 }).Count) { throw 'Ring and bar did not draw a ring with a segmented bar' }
+$combo.AchievementStyle = 'StarsAndBar'; $combo.AchievementBarType = 'Line'
+$all = @(Build-Parts $combo | ForEach-Object { Tree $_ })
+if (@($all | Where-Object { $_ -is [Windows.Shapes.Path] }).Count -lt 5 -or !@($all | Where-Object { $_ -is [Windows.Shapes.Ellipse] }).Count) { throw 'Stars and bar did not draw stars with the thin line' }
+$combo.AchievementStyle = 'GaugeAndBar'; $combo.AchievementBarType = 'Blocks'
+$parts = @(Build-Parts $combo); if ($parts.Count -ne 2 -or @($parts[1].Children).Count -ne 10) { throw 'Gauge and bar did not draw a gauge with one block per achievement' }

@@ -36,6 +36,11 @@ namespace LandingPage.Views.Settings
         public ProgressLookEditor()
         {
             InitializeComponent();
+            // Readable names ("Bar only", "Below the text") instead of the enum names.
+            foreach (var box in new[] { StyleBox, BarTypeBox, BarPositionBox, FillBox, AnimationBox, RingFillBox, RingAnimationBox, SideArrangementBox, SideAlignmentBox }) box.ItemTemplate = Converters.EnumDisplayConverter.Template;
+            // Step 25.5: the graphic (bar, ring, gauge, stars and their combinations) and the bar type are separate dropdowns.
+            StyleBox.ItemsSource = ProgressStyles.Graphics;
+            UpdateBarPositions();
             if (Presets == null) Presets = AchievementPresets; else BuildPresets();
             DataContextChanged += (s, e) => { Watch(e.OldValue, e.NewValue); UpdateForTarget(); };
             Loaded += (s, e) => Watch(null, DataContext); Unloaded += (s, e) => Watch(DataContext, null);

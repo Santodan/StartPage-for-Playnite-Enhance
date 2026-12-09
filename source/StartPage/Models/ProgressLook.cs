@@ -63,7 +63,9 @@ namespace LandingPage.Models
         private static string Color(string value, string fallback) { try { return ((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value ?? string.Empty)).ToString(); } catch { return fallback; } }
 
         private ShelfAchievementStyle style = ShelfAchievementStyle.TextAndBar;
-        public ShelfAchievementStyle AchievementStyle { get => style; set => SetValue(ref style, value); }
+        public ShelfAchievementStyle AchievementStyle { get => style; set { if (ProgressStyles.SplitLegacy(ref value, out var bar)) AchievementBarType = bar; SetValue(ref style, value); } }
+        private ProgressBarType barType;
+        public ProgressBarType AchievementBarType { get => barType; set => SetValue(ref barType, value); }
         private string textTemplate = string.Empty, completeTemplate = string.Empty;
         /// <summary>Empty = the default text of the place it is shown.</summary>
         public string AchievementTextTemplate { get => textTemplate; set => SetValue(ref textTemplate, value ?? string.Empty); }

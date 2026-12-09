@@ -79,11 +79,13 @@ namespace LandingPage.Controls
             var total = request.Total; var value = Math.Max(0, request.Value);
             var complete = request.Complete ?? (total > 0 && value >= total);
             var percentage = total > 0 ? Math.Min(100, 100d * value / total) : 0;
-            var style = s.AchievementStyle;
-            // The newer types (segments, dots, line, blocks, gauge, stars, ring and bar) show the text too unless "Hide the text" is on.
-            var newType = style >= ShelfAchievementStyle.Segments;
-            var showText = !string.IsNullOrEmpty(request.Text) && (newType ? !s.AchievementHideText : style != ShelfAchievementStyle.BarOnly && style != ShelfAchievementStyle.Ring);
-            var showBar = style == ShelfAchievementStyle.TextAndBar || style == ShelfAchievementStyle.BarOnly || style == ShelfAchievementStyle.RingAndBar;
+            // Step 25.5: the graphic and the bar type are separate; an older combined value becomes "Text and bar" + its bar type.
+            var style = s.AchievementStyle; var barType = s.AchievementBarType;
+            if (ProgressStyles.SplitLegacy(ref style, out var legacyBar)) barType = legacyBar;
+            // Text only and Ring and text always show the text; Bar only and Ring never; the others unless "Hide the text" is on.
+            var showText = !string.IsNullOrEmpty(request.Text) && (style == ShelfAchievementStyle.TextOnly || style == ShelfAchievementStyle.RingAndText
+                || (style != ShelfAchievementStyle.BarOnly && style != ShelfAchievementStyle.Ring && !s.AchievementHideText));
+            var showBar = ProgressStyles.HasBar(style);
             var showRing = style == ShelfAchievementStyle.Ring || style == ShelfAchievementStyle.RingAndText || style == ShelfAchievementStyle.RingAndBar;
             var painter = new Painter(s, request.Resources);
             var highlight = complete && s.AchievementHighlightComplete ? Painter.BrushFrom(s.AchievementCompleteColor) : null;
