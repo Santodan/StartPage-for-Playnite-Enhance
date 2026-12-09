@@ -310,10 +310,63 @@ namespace LandingPage.Views.Settings
             };
             body.Children.Add(reset); UpdateSourceVisibility();
         }
-        private StackPanel Section(string title,bool expanded = true) {
-            var panel = new StackPanel { Margin = new Thickness(8,6,0,10) };
-            var expander = new Expander { Header = title, IsExpanded = expanded, Content = panel, Margin = new Thickness(0,0,0,8) };
-            expander.SetResourceReference(Control.ForegroundProperty,"TextBrush"); body.Children.Add(expander); return panel;
+        // Step 25.5: Look > Levels. Color by (trophy type or rarity), badges, rarity thresholds, and one level at a time: its name,
+        // color, badge shape and fill (with a preview) and whether its achievements are shown.
+        private void BuildLevelsPage()
+        {
+            var levels = Page("LevelsPage"); Heading(levels,"Colors and badges",true);
+            var general = Columns(levels);
+            ChoiceField(general,"Color by",typeof(AchievementColorSource),"ColorSource");
+            NumberField(general,"Icon size (px)","BadgeSize");
+            Check(levels,"Trophy icon from rarity when there is no trophy type (like Playnite Achievements)","TrophyFromRarity");
+            Hint(levels,"Only a few providers have trophy types (PlayStation-style games). Without one, Ultra rare shows platinum, Rare gold, Uncommon silver and the rest bronze.");
+            Hint(levels,"Automatic uses the trophy type when an achievement has one (bronze, silver, gold and platinum each get their own color and badge) and its rarity otherwise.");
+            Heading(levels,"Rarity thresholds");
+            var tiers = Columns(levels);
+            NumberField(tiers,"Ultra rare at or below (%)","UltraRareThreshold"); NumberField(tiers,"Rare at or below (%)","RareThreshold"); NumberField(tiers,"Uncommon at or below (%)","UncommonThreshold");
+            Heading(levels,"Level");
+            var picker = new ComboBox { Name = "LevelPicker", ItemTemplate = Converters.EnumDisplayConverter.Template, ItemsSource = AchievementLevels.All, Margin = new Thickness(0,0,0,6) };
+            levels.Children.Add(picker);
+            var editors = new Dictionary<AchievementLevel,FrameworkElement>();
+            foreach (var level in AchievementLevels.All) {
+                var panel = new StackPanel { Name = "Level" + level, Visibility = Visibility.Collapsed };
+                panel.SetBinding(DataContextProperty,new Binding("LevelStyles[" + level + "]"));
+                var top = new DockPanel { Margin = new Thickness(0,0,0,4) };
+                var preview = new Image { Name = "LevelPreview" + level, Width = 32, Height = 32, Margin = new Thickness(0,0,8,0) }; DockPanel.SetDock(preview,Dock.Left); top.Children.Add(preview);
+                var caption = new TextBlock { Text = AchievementLevels.DefaultName(level), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
+                caption.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush"); top.Children.Add(caption); panel.Children.Add(top);
+                var fields = Columns(panel);
+                TextField(fields,"Name (empty = " + AchievementLevels.DefaultName(level) + ")","Name");
+                var color = new PopupColorPicker { Label = "Color", ShowCustomColorOption = false, Margin = new Thickness(0,4,8,4) };
+                color.SetBinding(PopupColorPicker.SelectedColorProperty,Bind("Color")); fields.Children.Add(color);
+                ChoiceField(fields,"Badge shape",typeof(AchievementBadgeShape),"Badge"); ChoiceField(fields,"Badge fill",typeof(AchievementBadgeFill),"BadgeFill");
+                Check(panel,"Show achievements of this level","Show");
+                // The preview follows the level's shape, fill and color.
+                System.ComponentModel.INotifyPropertyChanged watched = null; var current = level;
+                void UpdatePreview() => preview.Source = Controls.AchievementBadges.For(current,panel.DataContext as AchievementLevelStyle);
+                System.ComponentModel.PropertyChangedEventHandler changed = (s,e) => UpdatePreview();
+                panel.DataContextChanged += (s,e) => { if (watched != null) watched.PropertyChanged -= changed; watched = e.NewValue as System.ComponentModel.INotifyPropertyChanged; if (watched != null) watched.PropertyChanged += changed; UpdatePreview(); };
+                levels.Children.Add(panel); editors[level] = panel;
+            }
+            Hint(levels,"Automatic shape and fill follow Playnite Achievements: Common bronze triangle, Uncommon silver diamond, Rare gold pentagon, Ultra rare platinum hexagon, trophies for Bronze to Platinum. Hidden levels are left out of the list and Recent achievements.");
+            picker.SelectionChanged += (s,e) => { foreach (var pair in editors) pair.Value.Visibility = picker.SelectedItem is AchievementLevel chosen && chosen == pair.Key ? Visibility.Visible : Visibility.Collapsed; };
+            picker.SelectedIndex = 0;
+        }
+        private void RefreshField(Panel panel)
+        {
+            Check(panel,"Check for new achievements when a game closes","RefreshOnGameClosed");
+            var columns = Columns(panel);
+            Check(columns,"Also check every N seconds","PeriodicRefresh");
+            var seconds = NumberField(columns,"Seconds (5 to 3600)","RefreshSeconds"); seconds.SetBinding(IsEnabledProperty,new Binding("PeriodicRefresh"));
+            Hint(panel,"The widget checks when it appears, as soon as Playnite Achievements or SuccessStory saves new achievements and (if on) when a game closes. Checking every N seconds is only needed when an extension saves somewhere StartPage cannot watch.");
+        }
+        private static void Palette(Panel panel,params string[][] pairs)
+        {
+            var palette = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 }; panel.Children.Add(palette);
+            foreach (var pair in pairs) {
+                var picker = new PopupColorPicker { Label = pair[0], ShowCustomColorOption = false, Margin = new Thickness(0,4,8,4) };
+                picker.SetBinding(PopupColorPicker.SelectedColorProperty,Bind(pair[1])); palette.Children.Add(picker);
+            }
         }
         private sealed class InverseBoolConverter : IValueConverter
         {

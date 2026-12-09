@@ -664,6 +664,38 @@ try {
 } finally { $colView.OnViewClosed() }
 if ([Newtonsoft.Json.JsonConvert]::DeserializeObject('{}',[LandingPage.Settings.AchievementWidgetSettings]).ColumnsPerRow -ne 0) { throw 'Columns per row must start automatic' }
 'PASS: columns per row: automatic wrapping or stacking, or a fixed number of stretching cards or rows per row.'
+# Step 25.5: no timer unless "Also check every" is on; refresh when a game closes (optional per widget).
+$legacyRefresh = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}',[LandingPage.Settings.AchievementWidgetSettings])
+if ($legacyRefresh.PeriodicRefresh -or !$legacyRefresh.RefreshOnGameClosed) { throw 'Periodic checks must start off and game-closed checks on' }
+$timerView = [LandingPage.Views.AchievementWidgetView]::new('AchievementProgress')
+try {
+    Field $timerView 'visible' $true; Field $timerView 'games' $games; Field $timerView 'progress' $data
+    $timer = $timerView.GetType().GetField('timer',$flags).GetValue($timerView)
+    [void]$timerView.GetType().GetMethod('StartTimer',$flags).Invoke($timerView,@())
+    if ($timer.IsEnabled) { throw 'The refresh timer runs although periodic checks are off' }
+    $timerView.Settings.PeriodicRefresh = $true; [void]$timerView.GetType().GetMethod('StartTimer',$flags).Invoke($timerView,@())
+    if (!$timer.IsEnabled) { throw 'The refresh timer does not run with periodic checks on' }
+    $timerView.Settings.PeriodicRefresh = $false; [void]$timerView.GetType().GetMethod('StartTimer',$flags).Invoke($timerView,@())
+    if ($timer.IsEnabled) { throw 'Turning periodic checks off did not stop the timer' }
+} finally { $timerView.OnViewClosed() }
+$watcherType = $assembly.GetType('LandingPage.Models.AchievementDataWatcher')
+$delays = $watcherType.GetField('GameClosedDelaysMs',$static); $oldDelays = $delays.GetValue($null); $delays.SetValue($null,[int[]]@(10,40))
+# Script handlers cannot run on the timer thread: count the raises, and check the game-closed flag with a direct call.
+$raised = $watcherType.GetField('RaisedCount',$static); $before = [int]$raised.GetValue($null)
+try {
+    [void]$watcherType.GetMethod('NotifyGameStopped',$static).Invoke($null,@())
+    $deadline = [DateTime]::UtcNow.AddSeconds(5); while (([int]$raised.GetValue($null)) - $before -lt 2 -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 20 }
+    if ((([int]$raised.GetValue($null)) - $before) -ne 2) { throw 'Closing a game did not refresh the widgets twice' }
+} finally { $delays.SetValue($null,$oldDelays) }
+$script:closedFlag = $null; $closedHandler = [EventHandler]{ param($s,$e) $script:closedFlag = $e.GameClosed }
+$evt = $watcherType.GetEvent('Changed',$static); [void]$evt.GetAddMethod($true).Invoke($null,@($closedHandler))
+try {
+    $raiseClosed = $watcherType.GetMethods($static) | Where-Object { $_.Name -eq 'Raise' -and $_.GetParameters().Count -eq 1 }
+    [void]$raiseClosed.Invoke($null,@($true))
+    if ($script:closedFlag -ne $true) { throw 'A game-closed refresh is not marked as such' }
+} finally { [void]$evt.GetRemoveMethod($true).Invoke($null,@($closedHandler)) }
+if ((Get-Content (Join-Path $root 'source/StartPage/LandingPageExtension.cs') -Raw) -notmatch 'AchievementDataWatcher\.NotifyGameStopped\(\)') { throw 'OnGameStopped does not notify the achievement widgets' }
+'PASS: no refresh timer unless periodic checks are on; closing a game refreshes the achievement widgets (twice, as a game-closed change).'
 # Step 25.5: without a trophy type (Steam), the trophy icon follows the rarity like Playnite Achievements.
 $tr = [LandingPage.Settings.AchievementWidgetSettings]::Create('GameAchievementList'); $tr.ShowTrophyBadge = $true
 if (!$tr.TrophyFromRarity) { throw 'Trophies from rarity must be on by default' }

@@ -361,7 +361,8 @@ namespace LandingPage.Views
             var version = ++generation;
             var game = Model?.Game;
             var settings = Settings;
-            if (IsLoaded && settings?.ShowAchievementProgress == true) achievementTimer.Start();
+            // Step 25.5: while the watcher runs, progress refreshes when the extension saves or a game closes; no timer then.
+            if (IsLoaded && settings?.ShowAchievementProgress == true && !AchievementDataWatcher.IsWatching) achievementTimer.Start();
             else achievementTimer.Stop();
             if (game == null || settings == null || string.IsNullOrEmpty(game.Name))
             { panel.Children.Clear(); Visibility = Visibility.Collapsed; return; }

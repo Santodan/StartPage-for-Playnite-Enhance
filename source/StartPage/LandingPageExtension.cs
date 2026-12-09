@@ -417,6 +417,8 @@ namespace LandingPage
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameStopped");
+            // Step 25.5: achievement widgets, shelves and statistics refresh after a game closes (new unlocks), not on a timer.
+            Models.AchievementDataWatcher.NotifyGameStopped();
             RunningGames.Remove(args.Game);
             if (startPageViewModel == null)
             {

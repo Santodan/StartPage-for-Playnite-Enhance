@@ -163,6 +163,116 @@ namespace LandingPage.Settings
         public string TrackColor { get => trackColor; set => SetValue(ref trackColor,Color(value)); }
         public string CardColor { get => cardColor; set => SetValue(ref cardColor,Color(value)); }
         public string BorderColor { get => borderColor; set => SetValue(ref borderColor,Color(value)); }
+        // Step 25.5: rarity, hidden achievements, points, list groups and the game summary, games filters, card clicks, refresh and goal notifications.
+        private bool showRarity, colorByRarity, rarityBorders, showPoints, hideHiddenLocked, showListSummary, notifyGoalReached, showAchievementProgress, showTrophyType;
+        /// <summary>Progress inside locked achievements (for example 37/100), drawn with the widget's progress look.</summary>
+        public bool ShowAchievementProgress { get => showAchievementProgress; set => SetValue(ref showAchievementProgress,value); }
+        /// <summary>The trophy type (bronze, silver, gold, platinum) in the rarity line.</summary>
+        public bool ShowTrophyType { get => showTrophyType; set => SetValue(ref showTrophyType,value); }
+        public bool ShowRarity { get => showRarity; set => SetValue(ref showRarity,value); }
+        public bool ColorByRarity { get => colorByRarity; set => SetValue(ref colorByRarity,value); }
+        public bool RarityBorders { get => rarityBorders; set => SetValue(ref rarityBorders,value); }
+        public bool ShowPoints { get => showPoints; set => SetValue(ref showPoints,value); }
+        public bool HideHiddenLocked { get => hideHiddenLocked; set => SetValue(ref hideHiddenLocked,value); }
+        public bool ShowListSummary { get => showListSummary; set => SetValue(ref showListSummary,value); }
+        public bool NotifyGoalReached { get => notifyGoalReached; set => SetValue(ref notifyGoalReached,value); }
+        private AchievementRarityFormat rarityFormat;
+        public AchievementRarityFormat RarityFormat { get => rarityFormat; set => SetValue(ref rarityFormat,value); }
+        private AchievementListGrouping listGrouping;
+        public AchievementListGrouping ListGrouping { get => listGrouping; set => SetValue(ref listGrouping,value); }
+        private AchievementClickAction clickAction;
+        public AchievementClickAction ClickAction { get => clickAction; set => SetValue(ref clickAction,value); }
+        private double maximumRarity = 100, ultraRareThreshold = 5, rareThreshold = 10, uncommonThreshold = 50;
+        /// <summary>Only achievements unlocked by at most this share of players (100 = any; achievements without rarity are hidden below 100).</summary>
+        public double MaximumRarity { get => maximumRarity; set => SetValue(ref maximumRarity,Clamp(value,0.1,100)); }
+        public double UltraRareThreshold { get => ultraRareThreshold; set => SetValue(ref ultraRareThreshold,Clamp(value,0.1,100)); }
+        public double RareThreshold { get => rareThreshold; set => SetValue(ref rareThreshold,Clamp(value,0.1,100)); }
+        public double UncommonThreshold { get => uncommonThreshold; set => SetValue(ref uncommonThreshold,Clamp(value,0.1,100)); }
+        // Step 25.5: per-level settings (rarity tiers and trophy types): name, color, badge and whether the level is shown.
+        private Dictionary<string,AchievementLevelStyle> levelStyles = AchievementLevels.CreateDefaults();
+        public Dictionary<string,AchievementLevelStyle> LevelStyles { get => levelStyles; set {
+            var styles = value ?? new Dictionary<string,AchievementLevelStyle>();
+            foreach (var level in AchievementLevels.All) if (!styles.TryGetValue(level.ToString(),out var style) || style == null) styles[level.ToString()] = AchievementLevels.CreateDefault(level);
+            SetValue(ref levelStyles,styles);
+        } }
+        public AchievementLevelStyle LevelStyle(AchievementLevel level) => LevelStyles.TryGetValue(level.ToString(),out var style) && style != null ? style : (LevelStyles[level.ToString()] = AchievementLevels.CreateDefault(level));
+        private AchievementColorSource colorSource;
+        /// <summary>Automatic: the trophy type when the achievement has one (bronze and silver differ), otherwise its rarity.</summary>
+        public AchievementColorSource ColorSource { get => colorSource; set => SetValue(ref colorSource,value); }
+        // The rarity icon and the trophy icon are separate options, like the rarity and trophy type texts.
+        private bool showRarityBadge, showTrophyBadge, trophyFromRarity = true;
+        /// <summary>Achievements without a trophy type get the trophy matching their rarity (Ultra rare platinum ... Common bronze).</summary>
+        public bool TrophyFromRarity { get => trophyFromRarity; set => SetValue(ref trophyFromRarity,value); }
+        public bool ShowRarityBadge { get => showRarityBadge; set => SetValue(ref showRarityBadge,value,nameof(ShowRarityBadge),nameof(ShowLevelBadge)); }
+        public bool ShowTrophyBadge { get => showTrophyBadge; set => SetValue(ref showTrophyBadge,value,nameof(ShowTrophyBadge),nameof(ShowLevelBadge)); }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public bool ShowLevelBadge => ShowRarityBadge || ShowTrophyBadge;
+        /// <summary>The levels whose icons an achievement shows, in order: rarity first, then the trophy type when it has one.</summary>
+        public List<AchievementLevel> BadgeLevels(double? rarity,string trophyType)
+        {
+            var levels = new List<AchievementLevel>();
+            if (ShowRarityBadge) levels.Add(AchievementLevels.FromTier(TierOf(rarity)));
+            var trophy = AchievementLevels.FromTrophy(trophyType);
+            // Steam and most stores have no trophy types: like Playnite Achievements, the trophy then follows the rarity.
+            if (!trophy.HasValue && TrophyFromRarity) trophy = AchievementLevels.TrophyForTier(TierOf(rarity));
+            if (ShowTrophyBadge && trophy.HasValue) levels.Add(trophy.Value);
+            return levels;
+        }
+        private double badgeSize = 16;
+        public double BadgeSize { get => badgeSize; set => SetValue(ref badgeSize,Clamp(value,8,64)); }
+        /// <summary>The level that colors an achievement and picks its badge.</summary>
+        public AchievementLevel LevelOf(double? rarity,string trophyType)
+        {
+            var trophy = AchievementLevels.FromTrophy(trophyType);
+            if (ColorSource != AchievementColorSource.Rarity && trophy.HasValue) return trophy.Value;
+            return AchievementLevels.FromTier(TierOf(rarity));
+        }
+        /// <summary>False when the achievement's rarity tier or trophy type is hidden.</summary>
+        public bool IsLevelShown(double? rarity,string trophyType)
+        {
+            var trophy = AchievementLevels.FromTrophy(trophyType);
+            return LevelStyle(AchievementLevels.FromTier(TierOf(rarity))).Show && (!trophy.HasValue || LevelStyle(trophy.Value).Show);
+        }
+        public string LevelName(AchievementLevel level) { var name = LevelStyle(level).Name; return string.IsNullOrWhiteSpace(name) ? AchievementLevels.DefaultName(level) : name.Trim(); }
+        // The earlier tier colors, kept for code that uses them; they are the level styles' colors (not saved separately).
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string UltraRareColor { get => LevelStyle(AchievementLevel.UltraRare).Color; set => LevelStyle(AchievementLevel.UltraRare).Color = value; }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string RareColor { get => LevelStyle(AchievementLevel.Rare).Color; set => LevelStyle(AchievementLevel.Rare).Color = value; }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string UncommonColor { get => LevelStyle(AchievementLevel.Uncommon).Color; set => LevelStyle(AchievementLevel.Uncommon).Color = value; }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore] public string CommonColor { get => LevelStyle(AchievementLevel.Common).Color; set => LevelStyle(AchievementLevel.Common).Color = value; }
+        private AchievementDataSource dataSource;
+        /// <summary>Step 25.5: where this widget reads its achievements.</summary>
+        public AchievementDataSource DataSource { get => dataSource; set => SetValue(ref dataSource,value); }
+        private int columnsPerRow;
+        /// <summary>Cards or rows side by side (0 = automatic: cards wrap by Card width, rows stack); they stretch to fill the width.</summary>
+        public int ColumnsPerRow { get => columnsPerRow; set => SetValue(ref columnsPerRow,Math.Max(0,Math.Min(12,value))); }
+        // Step 25.5: the widget refreshes when it appears, when the achievement extension saves and when a game closes; checking
+        // every N seconds is optional (off by default).
+        private bool periodicRefresh, refreshOnGameClosed = true;
+        public bool PeriodicRefresh { get => periodicRefresh; set => SetValue(ref periodicRefresh,value); }
+        public bool RefreshOnGameClosed { get => refreshOnGameClosed; set => SetValue(ref refreshOnGameClosed,value); }
+        private int minimumTotal, refreshSeconds = 60;
+        /// <summary>Games with fewer achievements are left out (0 = any).</summary>
+        public int MinimumTotal { get => minimumTotal; set => SetValue(ref minimumTotal,Math.Max(0,value)); }
+        public int RefreshSeconds { get => refreshSeconds; set => SetValue(ref refreshSeconds,Math.Max(5,Math.Min(3600,value))); }
+        public AchievementRarityTier TierOf(double? percent) => !percent.HasValue || percent.Value <= 0 ? AchievementRarityTier.Unknown
+            : percent.Value <= UltraRareThreshold ? AchievementRarityTier.UltraRare : percent.Value <= RareThreshold ? AchievementRarityTier.Rare
+            : percent.Value <= UncommonThreshold ? AchievementRarityTier.Uncommon : AchievementRarityTier.Common;
+        public string TierColor(AchievementRarityTier tier) => LevelStyle(AchievementLevels.FromTier(tier)).Color;
+        public string LevelColor(double? rarity,string trophyType) => LevelStyle(LevelOf(rarity,trophyType)).Color;
+        public static string TierName(AchievementRarityTier tier) => tier == AchievementRarityTier.UltraRare ? "Ultra rare" : tier == AchievementRarityTier.Unknown ? "Unknown rarity" : tier.ToString();
+        /// <summary>The rarity and points line of an achievement, or an empty string when there is nothing to show.</summary>
+        public string RarityText(double? percent,int? points,string trophyType = null)
+        {
+            var parts = new List<string>();
+            if (ShowTrophyType && !string.IsNullOrWhiteSpace(trophyType)) { var trophy = AchievementLevels.FromTrophy(trophyType);
+                parts.Add(trophy.HasValue ? LevelName(trophy.Value) : System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(trophyType.Trim().ToLowerInvariant())); }
+            if (ShowRarity && percent.HasValue && percent.Value > 0) {
+                var value = percent.Value.ToString(percent.Value < 1 ? "0.##" : "0.#",System.Globalization.CultureInfo.CurrentCulture) + "%";
+                var tier = LevelName(AchievementLevels.FromTier(TierOf(percent)));
+                parts.Add(RarityFormat == AchievementRarityFormat.Percent ? value : RarityFormat == AchievementRarityFormat.Tier ? tier : tier + ", " + value);
+            }
+            if (ShowPoints && points.HasValue && points.Value > 0) parts.Add(points.Value + " pts");
+            return string.Join("  ·  ",parts);
+        }
         private ObservableCollection<AchievementGoal> goals = new ObservableCollection<AchievementGoal>();
         public ObservableCollection<AchievementGoal> Goals { get => goals; set => SetValue(ref goals,value ?? new ObservableCollection<AchievementGoal>()); }
         private static double Clamp(double n,double min,double max) => double.IsNaN(n) || double.IsInfinity(n) ? min : Math.Max(min,Math.Min(max,n));

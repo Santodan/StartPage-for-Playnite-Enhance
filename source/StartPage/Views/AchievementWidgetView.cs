@@ -53,7 +53,7 @@ namespace LandingPage.Views
             Settings = AchievementWidgetSettings.Create(id);
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.AchievementSettings") {
                 RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += async (s,e) => { if (!closed) { visible = true; Observe(); timer.Start(); await Refresh(); } };
+            Loaded += async (s,e) => { if (!closed) { visible = true; Observe(); StartTimer(); await Refresh(); } };
             Unloaded += (s,e) => { visible = false; listRequest++; timer.Stop(); editTimer.Stop(); Unobserve(); };
         }
         private static void SettingsChanged(DependencyObject sender,DependencyPropertyChangedEventArgs e)
@@ -79,7 +79,17 @@ namespace LandingPage.Views
             AchievementDataWatcher.Changed += AchievementDataChanged;
             ApplyRefreshInterval();
         }
+        // Step 25.5: how often the widget checks the provider for new achievements.
+        private void ApplyRefreshInterval() { var interval = TimeSpan.FromSeconds(Settings?.RefreshSeconds ?? 60); if (timer.Interval != interval) timer.Interval = interval; StartTimer(); }
+        // Step 25.5: the timer only runs when "Also check every" is on.
+        private void StartTimer() { if (visible && !closed && Settings?.PeriodicRefresh == true) timer.Start(); else timer.Stop(); }
         private Models.ProgressLook observedLook;
+        // Step 25.5: refresh as soon as the achievement extension writes (the timer is a slower safety net).
+        private void AchievementDataChanged(object sender,EventArgs e)
+        {
+            if (e is AchievementDataChangedEventArgs change && change.GameClosed && Settings?.RefreshOnGameClosed == false) return;
+            Dispatcher.BeginInvoke(new Action(() => { if (visible && !closed) _ = Refresh(); }));
+        }
         private void Unobserve()
         {
             if (context != null) { context.FeaturedSelectionChanged -= GameContextChanged; context.FeaturedHoverChanged -= GameContextChanged; context.FeaturedFallbackChanged -= GameContextChanged; context = null; }
@@ -110,6 +120,8 @@ namespace LandingPage.Views
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => Changed(sender,e))); return; }
             styleRevision++;
             if (e.PropertyName == nameof(AchievementWidgetSettings.Goals) || e.PropertyName == nameof(AchievementWidgetSettings.TextStyles) || e.PropertyName == nameof(AchievementWidgetSettings.ProgressLook)) Observe();
+            if (e.PropertyName == nameof(AchievementWidgetSettings.RefreshSeconds) || e.PropertyName == nameof(AchievementWidgetSettings.PeriodicRefresh)) { ApplyRefreshInterval(); return; }
+            if (e.PropertyName == nameof(AchievementWidgetSettings.RefreshOnGameClosed)) return;
             ScheduleRender();
         }
         private void ScheduleRender() { if (visible && !closed) { editTimer.Stop(); editTimer.Start(); } }
@@ -604,7 +616,7 @@ namespace LandingPage.Views
         }
         private static SolidColorBrush Brush(string value) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(value));
         public Task InitializeAsync() => Task.CompletedTask;
-        public Task OnViewShownAsync() { if (closed) return Task.CompletedTask; visible = true; Observe(); timer.Start(); Render(); return Refresh(); }
+        public Task OnViewShownAsync() { if (closed) return Task.CompletedTask; visible = true; Observe(); StartTimer(); Render(); return Refresh(); }
         public Task OnViewHiddenAsync() { visible = false; listRequest++; timer.Stop(); editTimer.Stop(); Unobserve(); return Task.CompletedTask; }
         public Task OnDayChangedAsync(DateTime time) => Refresh();
         public void OnViewClosed() { closed = true; visible = false; listRequest++; timer.Stop(); editTimer.Stop(); Unobserve(); images.Clear(); }
