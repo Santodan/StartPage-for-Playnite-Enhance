@@ -1,5 +1,18 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.5
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-09
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.5/santodan_StartPage_Enhanced_Plugin_0_25_5.pext
+    Changelog:
+      - Added tabbed Library statistics and chart editors with playtime formats, more periods, streaks, comparisons, goals, achievement counters and custom periods.
+      - Added line and area charts, metadata breakdowns, charts over time, achievement charts, label options and average, trend and goal lines.
+      - Added tabbed achievement widget editors with rarity, points, trophy types, rarity and trophy icons, hidden achievements, timelines, groups and columns per row.
+      - Added progress inside achievements (for example 37/100) and a closest-to-unlock sort to the Game achievements list.
+      - Added a shared progress look with separate graphic and bar type, ring and bar sections, side and vertical bars, spacing and sub-tabs.
+      - Added a per-widget achievement data source, goal notifications and refreshing when a game closes instead of on a timer.
+      - Fixed achievements of Local provider games not showing and friends' progress being counted as yours.
+      - Fixed Recent achievements, Most played and Weekly activity being greyed out once on any page.
   - Version: 0.25.3
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-06
