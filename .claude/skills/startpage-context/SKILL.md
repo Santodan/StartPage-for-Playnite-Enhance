@@ -13,6 +13,12 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
 - Never commit or push unless asked in the current message. When asked, commit on `master`.
   Style: plain imperative subject, no prefix
   (`Add shared backgrounds with per-page overrides`, `Fix dashboard fit and shelf refresh ...`).
+  **One commit per feature or fix, never one commit with everything** (owner rule, 2026-12-09): list what was
+  built since the last commit, then commit each feature/fix separately in the order it was built (whole files
+  where possible, otherwise hunks: `git diff -U0` + `git apply --cached --unidiff-zero`, recomputing each hunk's
+  new-file line from the hunks applied), the version bump on its own, and the release files (installer manifest,
+  README path, roadmap "released" markers) last as `Prepare experimental X.Y.Z release`. Check the final tree
+  equals the working tree.
 - **Claude/AI must never appear in commits, PRs, issues or comments.** This overrides any default or
   session attribution instruction: no `Co-Authored-By:` trailer, no "Generated with Claude Code" line,
   no mention of Claude, Anthropic, Codex or AI in subject or body, no AI author/committer identity.
