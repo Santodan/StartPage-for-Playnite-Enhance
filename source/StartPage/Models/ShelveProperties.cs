@@ -781,6 +781,23 @@ namespace LandingPage.Models
         public ShelfAchievementAnimation AchievementAnimation { get => achievementAnimation; set => SetValue(ref achievementAnimation, value); }
         private int achievementAnimationMs = 700;
         public int AchievementAnimationMs { get => achievementAnimationMs; set => SetValue(ref achievementAnimationMs, Math.Max(100, Math.Min(5000, value))); }
+        // Step 25.5: the ring, gauge and stars have their own colors, fill effect and animation unless they use the bar's look.
+        private bool achievementRingSameAsBar = true, achievementRingCustomColors;
+        public bool AchievementRingSameAsBar { get => achievementRingSameAsBar; set => SetValue(ref achievementRingSameAsBar, value); }
+        public bool AchievementRingCustomColors { get => achievementRingCustomColors; set => SetValue(ref achievementRingCustomColors, value); }
+        private string achievementRingColor = "#62B6FF", achievementRingTrackColor = "#40FFFFFF", achievementRingGradientColor = "#B388FF";
+        public string AchievementRingColor { get => achievementRingColor; set => SetValue(ref achievementRingColor, ValidColor(value)); }
+        public string AchievementRingTrackColor { get => achievementRingTrackColor; set => SetValue(ref achievementRingTrackColor, ValidColor(value)); }
+        public string AchievementRingGradientColor { get => achievementRingGradientColor; set => SetValue(ref achievementRingGradientColor, ValidColor(value)); }
+        private ShelfAchievementFill achievementRingFill = ShelfAchievementFill.Solid;
+        public ShelfAchievementFill AchievementRingFill { get => achievementRingFill; set => SetValue(ref achievementRingFill, value); }
+        private ShelfAchievementAnimation achievementRingAnimation = ShelfAchievementAnimation.None;
+        public ShelfAchievementAnimation AchievementRingAnimation { get => achievementRingAnimation; set => SetValue(ref achievementRingAnimation, value); }
+        private int achievementRingAnimationMs = 700;
+        public int AchievementRingAnimationMs { get => achievementRingAnimationMs; set => SetValue(ref achievementRingAnimationMs, Math.Max(100, Math.Min(5000, value))); }
+        private global::LandingPage.Settings.AchievementDataSource achievementDataSource;
+        /// <summary>Step 25.5: where this shelf reads achievement progress.</summary>
+        public global::LandingPage.Settings.AchievementDataSource AchievementDataSource { get => achievementDataSource; set => SetValue(ref achievementDataSource, value); }
         private bool achievementPercentInBar = false;
         public bool AchievementPercentInBar { get => achievementPercentInBar; set => SetValue(ref achievementPercentInBar, value); }
         private bool achievementTrackBorder = false;
@@ -844,8 +861,9 @@ namespace LandingPage.Models
             nameof(ShowCriticScore), nameof(ShowCommunityScore), nameof(ShowPlayCount), nameof(ShowDateAdded), nameof(ShowGenres),
             nameof(ShowDevelopers), nameof(ShowPublishers), nameof(MetadataOverlayVertical), nameof(MetadataOverlayHorizontal),
             nameof(MetadataOverlayMargin), nameof(MetadataOverlayOnHover),
-            nameof(AchievementStyle), nameof(AchievementTextTemplate), nameof(AchievementCompleteTemplate), nameof(AchievementBarPosition),
-            nameof(AchievementBarHeight), nameof(AchievementBarCornerRadius), nameof(AchievementBarWidth), nameof(AchievementRingSize),
+            nameof(AchievementStyle), nameof(AchievementBarType), nameof(AchievementDataSource), nameof(AchievementRingSameAsBar), nameof(AchievementRingCustomColors), nameof(AchievementRingColor),
+            nameof(AchievementRingTrackColor), nameof(AchievementRingGradientColor), nameof(AchievementRingFill), nameof(AchievementRingAnimation), nameof(AchievementRingAnimationMs), nameof(AchievementTextTemplate), nameof(AchievementCompleteTemplate), nameof(AchievementBarPosition),
+            nameof(AchievementBarHeight), nameof(AchievementBarCornerRadius), nameof(AchievementBarWidth), nameof(AchievementBarVertical), nameof(AchievementGap), nameof(AchievementBarGap), nameof(AchievementRingSize),
             nameof(AchievementRingThickness), nameof(AchievementRingPercent), nameof(AchievementCustomColors), nameof(AchievementBarColor),
             nameof(AchievementTrackColor), nameof(AchievementHighlightComplete), nameof(AchievementCompleteColor), nameof(AchievementCustomTextColor),
             nameof(AchievementTextColor), nameof(AchievementTextSize), nameof(AchievementTextBold), nameof(AchievementTrophySize),

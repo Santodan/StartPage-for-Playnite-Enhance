@@ -59,12 +59,12 @@ namespace LandingPage.Models
             var database = FindDatabase(root);
             if (string.IsNullOrEmpty(database) || !File.Exists(database)) return new List<GameAchievementEntry>();
             using (var db = new SQLiteDatabase(database,SQLiteOpenOptions.SQLITE_OPEN_READONLY)) {
-                entries = db.Load<GameAchievementEntry>(@"SELECT COALESCE(g.PlayniteGameId,ugp.CacheKey) AS GameId,
+                entries = LoadWithDetails(db,@"SELECT COALESCE(g.PlayniteGameId,ugp.CacheKey) AS GameId,
 ad.DisplayName AS Name, ad.Description, ad.UnlockedIconPath, ad.LockedIconPath,
 1 AS Unlocked, MAX(ua.UnlockTimeUtc) AS UnlockedOn{details}
 FROM UserAchievements ua JOIN UserGameProgress ugp ON ugp.Id = ua.UserGameProgressId
 JOIN AchievementDefinitions ad ON ad.Id = ua.AchievementDefinitionId AND ad.GameId = ugp.GameId
-JOIN Games g ON g.Id = ad.GameId WHERE ua.Unlocked = 1
+JOIN Games g ON g.Id = ad.GameId WHERE ua.Unlocked = 1{user}
 GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC");
                 var selected = SelectRecent(entries,eligible,limit,perGame,days,maximumRarity);
                 foreach (var entry in selected) entry.UnlockedIconPath = ResolveIcon(entry.UnlockedIconPath,Path.GetDirectoryName(database));
@@ -117,10 +117,10 @@ GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC
             var database = FindDatabase(root);
             if (string.IsNullOrEmpty(database) || !File.Exists(database)) return new List<GameAchievementEntry>();
             using (var db = new SQLiteDatabase(database,SQLiteOpenOptions.SQLITE_OPEN_READONLY)) {
-                var entries = db.Load<GameAchievementEntry>(@"SELECT ad.DisplayName AS Name, ad.Description, ad.UnlockedIconPath, ad.LockedIconPath,
-COALESCE(MAX(ua.Unlocked),0) AS Unlocked, MAX(CASE WHEN ua.Unlocked = 1 THEN ua.UnlockTimeUtc END) AS UnlockedOn
+                var entries = LoadWithDetails(db,@"SELECT ad.DisplayName AS Name, ad.Description, ad.UnlockedIconPath, ad.LockedIconPath,
+COALESCE(MAX(ua.Unlocked),0) AS Unlocked, MAX(CASE WHEN ua.Unlocked = 1 THEN ua.UnlockTimeUtc END) AS UnlockedOn{details}
 FROM AchievementDefinitions ad
-LEFT JOIN UserGameProgress ugp ON ugp.GameId = ad.GameId
+LEFT JOIN UserGameProgress ugp ON ugp.GameId = ad.GameId{user}
 LEFT JOIN UserAchievements ua ON ua.AchievementDefinitionId = ad.Id AND ua.UserGameProgressId = ugp.Id
 WHERE ad.GameId IN (SELECT Id FROM Games WHERE PlayniteGameId = ?
                        UNION SELECT GameId FROM UserGameProgress WHERE CacheKey = ?)

@@ -239,6 +239,8 @@
   <StackPanel x:Name="AchievementsSection" Tag="AchievementsPage">
    <StackPanel x:Name="AchievementCounterOptions">
     <TextBlock Text="Achievements" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <!-- Step 25.5: the extension the achievement counters read. -->
+    <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static settings:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static settings:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static settings:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
     <ItemsControl x:Name="AchievementCounterList" ItemsSource="{Binding Source={StaticResource AchievementCounterGroups}}" ItemTemplate="{StaticResource CounterOptionTemplate}">
      <ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><TextBlock Text="{Binding Name}" Opacity="0.8" Margin="0,8,0,2"/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ItemsControl.GroupStyle>
     </ItemsControl>
@@ -318,6 +320,8 @@
   <!-- Data (selected chart only) -->
   <StackPanel x:Name="DataSection" Tag="DataPage">
    <StackPanel x:Name="ChartDataOptions">
+    <!-- Step 25.5: the extension achievement charts read. -->
+    <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static settings:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static settings:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static settings:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
     <controls:SettingsField Label="Statistic"><ComboBox SelectedValue="{Binding Metric}" SelectedValuePath="Tag"><ComboBoxItem Content="Number of games" Tag="{x:Static settings:StatisticsMetric.GameCount}"/><ComboBoxItem Content="Recorded playtime (hours)" Tag="{x:Static settings:StatisticsMetric.Playtime}"/></ComboBox></controls:SettingsField>
     <controls:SettingsField Label="Breakdown"><ComboBox x:Name="BreakdownBox" SelectedValue="{Binding Breakdown}" SelectedValuePath="Tag">
      <ComboBoxItem Content="LIBRARY" IsEnabled="False" FontWeight="SemiBold" Opacity="0.7"/>

@@ -108,10 +108,12 @@ namespace LandingPage.Models
                 if (string.IsNullOrEmpty(path) || !File.Exists(path)) return result;
                 using (var db = new SQLiteDatabase(path, SQLiteOpenOptions.SQLITE_OPEN_READONLY))
                 {
+                    // Step 25.5: only the current users' progress (not friends'), with the unlocked rows counted (see PlayniteAchievementsProvider).
                     foreach (var data in db.Load<ShelfAchievementProgress>(@"
 SELECT COALESCE(g.PlayniteGameId, ugp.CacheKey) AS GameId,
-       MAX(ugp.TotalAchievements) AS Total, MAX(ugp.AchievementsUnlocked) AS Unlocked
+       MAX(ugp.TotalAchievements) AS Total, MAX(" + PlayniteAchievementsProvider.UnlockedCountSql + @") AS Unlocked
 FROM UserGameProgress ugp JOIN Games g ON g.Id = ugp.GameId
+WHERE 1 = 1" + PlayniteAchievementsProvider.CurrentUserFilter(db) + @"
 GROUP BY COALESCE(g.PlayniteGameId, ugp.CacheKey)"))
                     {
                         if (data.Total <= 0 || !Guid.TryParse(data.GameId, out var id)) continue;

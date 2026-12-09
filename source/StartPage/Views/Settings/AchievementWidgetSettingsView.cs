@@ -113,14 +113,29 @@ namespace LandingPage.Views.Settings
             Check(source,"Keep last hovered game when leaving the shelf","KeepLastHoveredGame");
             var goalTarget = Group(source,"goals");
             Number(goalTarget,"Default target percentage (selected / hovered game)","TargetPercent");
-            Hint(goalTarget,"For Achievement goals. Saved per-game targets take priority over the default target.");
-            var listOptions = Section("Achievement list"); listSection = (Expander)listOptions.Parent;
-            Choice(listOptions,"Show achievements",typeof(AchievementListFilter),"ListFilter");
-            listFilterLabel = (FrameworkElement)listOptions.Children[0]; listFilterChoice = (FrameworkElement)listOptions.Children[1];
-            Choice(listOptions,"Sort achievements",typeof(AchievementListOrder),"ListOrder");
-            listSortChoice = (ComboBox)listOptions.Children[3];
-            Number(listOptions,"Maximum achievements (0 = all)","Limit");
-            recentOptions = new StackPanel(); listOptions.Children.Add(recentOptions);
+            Hint(goalTarget,"Saved per-game targets (Goals tab) take priority over the default target.");
+            // Step 25.5: the extension this widget reads (Recent achievements has it on the Achievements page).
+            Heading(games,"Achievement data"); ChoiceField(games,"Achievement data from",typeof(AchievementDataSource),"DataSource");
+            var cardGames = Group(games,"cards"); Heading(cardGames,"Games to show");
+            var cardLimits = Columns(cardGames);
+            NumberField(cardLimits,"Maximum games (0 = all)","Limit"); ChoiceField(cardLimits,"Sort games",typeof(AchievementGameOrder),"Order");
+            NumberField(cardLimits,"Minimum achievement progress (%)","MinimumPercent"); NumberField(cardLimits,"Maximum remaining achievements (0 = any)","MaximumRemaining");
+            NumberField(cardLimits,"Minimum achievements in the game (0 = any)","MinimumTotal");
+            Heading(games,"Library filters");
+            var gameChecks = Columns(games);
+            Check(gameChecks,"Include hidden games","IncludeHidden"); Check(gameChecks,"Installed games only","InstalledOnly"); Check(gameChecks,"Favorite games only","FavoritesOnly");
+            Only((FrameworkElement)Check(gameChecks,"Include fully unlocked games","IncludeCompleted"),"cards");
+            Heading(games,"Refresh"); RefreshField(games);
+
+            // Achievements: the list and Recent achievements.
+            var achievements = Page("AchievementsPage"); Heading(achievements,"Achievements",true);
+            var listColumns = Columns(achievements);
+            Only(ChoiceField(listColumns,"Show achievements",typeof(AchievementListFilter),"ListFilter"),"list");
+            listSortChoice = (ComboBox)ChoiceField(listColumns,"Sort achievements",typeof(AchievementListOrder),"ListOrder").Children.OfType<ComboBox>().First();
+            NumberField(listColumns,"Maximum achievements (0 = all)","Limit");
+            Only(ChoiceField(listColumns,"Group achievements by",typeof(AchievementListGrouping),"ListGrouping"),"list");
+            var recentSource = Group(achievements,"recent"); ChoiceField(recentSource,"Achievement data from",typeof(AchievementDataSource),"DataSource");
+            var recentOptions = Group(achievements,"recent");
             var recentLimits = Columns(recentOptions);
             NumberField(recentLimits,"Maximum achievements per game (0 = all)","PerGameLimit");
             NumberField(recentLimits,"Unlocked within last N days (0 = any date)","RecentDays");

@@ -72,6 +72,9 @@ namespace LandingPage.Settings
 
     public partial class LibraryStatisticsSettings
     {
+        private AchievementDataSource achievementDataSource;
+        /// <summary>Step 25.5: where the achievement counters and charts read their data.</summary>
+        public AchievementDataSource AchievementDataSource { get => achievementDataSource; set => SetValue(ref achievementDataSource,value); }
         internal static readonly StatisticsCounter[] PeriodCounterIds =
         {
             StatisticsCounter.Yesterday, StatisticsCounter.LastWeek, StatisticsCounter.LastMonth, StatisticsCounter.LastYear,

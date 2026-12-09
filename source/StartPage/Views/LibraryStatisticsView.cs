@@ -265,6 +265,7 @@ namespace LandingPage.Views
             if(Mouse.Captured is Thumb) { optionsTimer.Stop(); optionsTimer.Start(); return; }
             if(args.PropertyName == nameof(Settings.AdditionalCounters) || args.PropertyName == nameof(Settings.PeriodCounters) || args.PropertyName == nameof(Settings.AchievementCounters) || args.PropertyName == nameof(Settings.CustomCounters) || args.PropertyName == nameof(Settings.GoalLook) || args.PropertyName == nameof(Settings.StatisticGroups) || args.PropertyName == nameof(Settings.ExtraCharts) || args.PropertyName == nameof(Settings.CounterPlacements) || args.PropertyName == nameof(Settings.LabelOffsets)) WatchCollections();
             if(args.PropertyName == nameof(Settings.IncludeHidden) || args.PropertyName == nameof(Settings.InstalledOnly) || args.PropertyName == nameof(Settings.WeekStartsOn)) { periodsDirty = true; achievementsDirty = true; }
+            if(args.PropertyName == nameof(Settings.AchievementDataSource)) achievementsDirty = true;
             Queue();
         }
         private void DataChanged(object sender,EventArgs args) { periodsDirty = true; Queue(); }

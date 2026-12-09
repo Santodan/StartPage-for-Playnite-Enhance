@@ -357,3 +357,44 @@ $editor.ShowPage('GraphicPage')
 $sectionLook.AchievementBarType = 'Solid'; if ($editor.FindName('SegmentOptions').Visibility -ne 'Collapsed') { throw 'Segment options show for a solid bar' }
 $sectionLook.AchievementBarType = 'Dots'; if ($editor.FindName('SegmentOptions').Visibility -ne 'Visible') { throw 'Segment options are hidden for dots' }
 'PASS: the ring has its own colors, fill effect and animation (old looks keep the bar look), copies either way, sections follow the graphic and bar type; sub-tabs grey out (never hide) Bar and Ring and reopen on the last one.'
+# Step 25.5: Playnite Achievements data: only the current user's progress (friends' rows are ignored), unlocked rows counted when the
+# saved count is 0 (the fork's Local provider), and a per-widget achievement data source.
+$paRoot = Join-Path $env:TEMP ('StartPage-pa-users-' + [guid]::NewGuid()); [void][IO.Directory]::CreateDirectory($paRoot)
+$paDb = Join-Path $paRoot 'achievement_cache.db'; $mine = [guid]::NewGuid(); $localGame = [guid]::NewGuid()
+$db = [SqlNado.SQLiteDatabase]::new($paDb)
+try {
+    foreach ($sql in @(
+        'CREATE TABLE Users (Id INTEGER PRIMARY KEY, IsCurrentUser INTEGER)',
+        'CREATE TABLE Games (Id INTEGER PRIMARY KEY, PlayniteGameId TEXT)',
+        'CREATE TABLE AchievementDefinitions (Id INTEGER PRIMARY KEY, GameId INTEGER, DisplayName TEXT, Description TEXT, UnlockedIconPath TEXT, LockedIconPath TEXT)',
+        'CREATE TABLE UserGameProgress (Id INTEGER PRIMARY KEY, UserId INTEGER, GameId INTEGER, CacheKey TEXT, TotalAchievements INTEGER, AchievementsUnlocked INTEGER, LastUpdatedUtc TEXT)',
+        'CREATE TABLE UserAchievements (AchievementDefinitionId INTEGER, UserGameProgressId INTEGER, Unlocked INTEGER, UnlockTimeUtc TEXT)',
+        'INSERT INTO Users VALUES (1,1)', 'INSERT INTO Users VALUES (2,0)',
+        'INSERT INTO AchievementDefinitions VALUES (1,1,''A'',NULL,NULL,NULL)', 'INSERT INTO AchievementDefinitions VALUES (2,1,''B'',NULL,NULL,NULL)', 'INSERT INTO AchievementDefinitions VALUES (3,1,''C'',NULL,NULL,NULL)',
+        'INSERT INTO AchievementDefinitions VALUES (4,2,''L1'',NULL,NULL,NULL)', 'INSERT INTO AchievementDefinitions VALUES (5,2,''L2'',NULL,NULL,NULL)',
+        'INSERT INTO UserGameProgress VALUES (1,1,1,NULL,3,1,NULL)', 'INSERT INTO UserGameProgress VALUES (2,2,1,''friend:x'',3,3,NULL)',
+        'INSERT INTO UserGameProgress VALUES (3,1,2,NULL,2,0,NULL)',
+        'INSERT INTO UserAchievements VALUES (1,1,1,''2026-01-01T10:00:00Z'')',
+        'INSERT INTO UserAchievements VALUES (1,2,1,''2026-01-01T10:00:00Z'')', 'INSERT INTO UserAchievements VALUES (2,2,1,''2026-01-02T10:00:00Z'')', 'INSERT INTO UserAchievements VALUES (3,2,1,''2026-01-03T10:00:00Z'')',
+        'INSERT INTO UserAchievements VALUES (4,3,1,''2026-01-04T10:00:00Z'')', 'INSERT INTO UserAchievements VALUES (5,3,0,NULL)'
+    )) { [void]$db.ExecuteNonQuery($sql,[object[]]@()) }
+    [void]$db.ExecuteNonQuery('INSERT INTO Games VALUES (1,?)',[object[]]@($mine.ToString())); [void]$db.ExecuteNonQuery('INSERT INTO Games VALUES (2,?)',[object[]]@($localGame.ToString()))
+} finally { $db.Dispose() }
+try {
+    $snap = $assembly.GetType('LandingPage.Models.ShelfAchievements').GetMethod('ReadDatabase',$static).Invoke($null,@([string]$paDb))
+    if ($snap[$mine].Unlocked -ne 1 -or $snap[$mine].Total -ne 3) { throw ('A friend''s progress was counted as the user''s: ' + $snap[$mine].Unlocked) }
+    if ($snap[$localGame].Unlocked -ne 1) { throw 'Unlocked rows were not counted when the saved count is 0 (Local provider)' }
+    $provider = @([Enum]::GetValues([LandingPage.Settings.AchievementsProvider]) | Where-Object { $_ -ne [LandingPage.Settings.AchievementsProvider]::SuccessStory })[0]
+    $list = @($assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('Read',$static).Invoke($null,@([string]$paRoot,[LandingPage.Settings.AchievementsProvider]$provider,$mine)))
+    if ($list.Count -ne 3 -or @($list | Where-Object Unlocked -eq 1).Count -ne 1) { throw 'Achievement list shows friends'' unlocks' }
+    $feed = @($assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('ReadRecent',$static).Invoke($null,@([string]$paRoot,[LandingPage.Settings.AchievementsProvider]$provider,[string[]]@($mine.ToString(),$localGame.ToString()),0,0,0,100)))
+    if ($feed.Count -ne 2 -or @($feed | Where-Object Name -in @('B','C')).Count) { throw 'Recent feed shows friends'' unlocks' }
+    'PASS: Playnite Achievements reads only the current user (no friends), counts unlocked rows for providers that save 0, in progress, lists and the recent feed.'
+} finally { [IO.Directory]::Delete($paRoot,$true) }
+$src = [LandingPage.Settings.AchievementWidgetSettings]::Create('AchievementProgress')
+if ($src.DataSource -ne 'StartPageSetting') { throw 'Widgets must follow the StartPage setting by default' }
+$src.DataSource = 'SuccessStory'; $copy = [LandingPage.Models.DashboardProfiles].GetMethod('Clone').MakeGenericMethod([LandingPage.Settings.AchievementWidgetSettings]).Invoke($null,@($src))
+if ($copy.DataSource -ne 'SuccessStory' -or [LandingPage.Settings.AchievementSources]::Resolve('PlayniteAchievements') -ne 'PlayniteAchievements' -or [LandingPage.Settings.AchievementSources]::Resolve('SuccessStory') -ne 'SuccessStory') { throw 'Achievement data source did not persist or resolve' }
+$statSource = [LandingPage.Settings.LibraryStatisticsSettings]::new(); $shelfSource = [LandingPage.Models.ShelveProperties]::new(); $featSource = [LandingPage.Settings.FeaturedGameSettings]::new()
+if ($statSource.AchievementDataSource -ne 'StartPageSetting' -or $shelfSource.AchievementDataSource -ne 'StartPageSetting' -or $featSource.AchievementDataSource -ne 'StartPageSetting') { throw 'Statistics, shelves and game widgets must follow the StartPage setting by default' }
+'PASS: every achievement widget, statistics, shelves and game widgets can choose their achievement data source (default: the StartPage setting), kept in profiles.'

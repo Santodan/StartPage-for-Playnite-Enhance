@@ -295,73 +295,9 @@
    <Expander x:Name="AchievementSection" Header="Achievement progress"><StackPanel Margin="8,4,0,4">
     <CheckBox x:Name="ShowAchievementBox" Content="Show achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}" Margin="0"/>
     <StackPanel x:Name="AchievementOptions" IsEnabled="{Binding ShelveProperties.ShowAchievementProgress}">
-     <controls:SettingsColumns Margin="0,4,0,0">
-      <controls:SettingsField Label="Style"><ComboBox x:Name="AchievementStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementStyle}}}" SelectedItem="{Binding ShelveProperties.AchievementStyle}"/></controls:SettingsField>
-      <controls:SettingsField Label="Bar position"><ComboBox x:Name="AchievementBarPositionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementBarPosition}}}" SelectedItem="{Binding ShelveProperties.AchievementBarPosition}"/></controls:SettingsField>
-     </controls:SettingsColumns>
-     <TextBlock Text="Text" FontWeight="SemiBold" Margin="0,8,0,0"/>
-     <controls:SettingsField Label="Text"><TextBox x:Name="AchievementTemplateBox" Text="{Binding ShelveProperties.AchievementTextTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-     <WrapPanel x:Name="AchievementPresets" Margin="0,4,0,0">
-      <WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,4,4"/><Setter Property="Padding" Value="6,2"/><EventSetter Event="Click" Handler="AchievementPreset_Click"/></Style></WrapPanel.Resources>
-      <Button Content="Achievements: 12/40 (30%)" Tag="Achievements: {unlocked}/{total} ({percent}%)"/>
-      <Button Content="12/40" Tag="{}{unlocked}/{total}"/>
-      <Button Content="30%" Tag="{}{percent}%"/>
-      <Button Content="12/40 · 30%" Tag="{}{unlocked}/{total} · {percent}%"/>
-      <Button Content="28 left" Tag="{}{remaining} left"/>
-      <Button Content="12 of 40 unlocked" Tag="{}{unlocked} of {total} unlocked"/>
-     </WrapPanel>
-     <controls:SettingsField Label="Text when every achievement is unlocked (empty = the same)"><TextBox x:Name="AchievementCompleteTemplateBox" Text="{Binding ShelveProperties.AchievementCompleteTemplate, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-     <controls:SettingsHint Text="Use {unlocked}, {total}, {percent} and {remaining} anywhere in the text, for example &quot;Completed! ({total})&quot;."/>
-     <controls:SettingsColumns>
-      <controls:SettingsSlider x:Name="AchievementTextSizeSlider" Label="Text size (0 = info size)" Value="{Binding ShelveProperties.AchievementTextSize}" Minimum="0" Maximum="72" Step="1" Precision="0"/>
-      <CheckBox Content="Bold" IsChecked="{Binding ShelveProperties.AchievementTextBold}" VerticalAlignment="Bottom"/>
-      <CheckBox x:Name="AchievementTextColorBox" Content="Own text color" IsChecked="{Binding ShelveProperties.AchievementCustomTextColor}"/>
-      <controls:PopupColorPicker Label="Text color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementTextColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomTextColor}"/>
-     </controls:SettingsColumns>
-     <TextBlock Text="Bar and ring" FontWeight="SemiBold" Margin="0,8,0,0"/>
-     <controls:SettingsColumns>
-      <controls:SettingsSlider x:Name="AchievementBarHeightSlider" Label="Bar height (px)" Value="{Binding ShelveProperties.AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
-      <controls:SettingsSlider x:Name="AchievementBarCornerSlider" Label="Bar corner radius" Value="{Binding ShelveProperties.AchievementBarCornerRadius}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
-      <controls:SettingsSlider x:Name="AchievementBarWidthSlider" Label="Bar width (px, 0 = full width)" Value="{Binding ShelveProperties.AchievementBarWidth}" Minimum="0" Maximum="400" Step="1" Precision="0"/>
-      <controls:SettingsSlider x:Name="AchievementRingSizeSlider" Label="Ring, gauge and star size (px)" Value="{Binding ShelveProperties.AchievementRingSize}" Minimum="12" Maximum="96" Step="1" Precision="0"/>
-      <controls:SettingsSlider Label="Ring thickness (px)" Value="{Binding ShelveProperties.AchievementRingThickness}" Minimum="1" Maximum="16" Step="0.5" Precision="1"/>
-      <CheckBox Content="Percentage inside the ring" IsChecked="{Binding ShelveProperties.AchievementRingPercent}" VerticalAlignment="Bottom"/>
-     </controls:SettingsColumns>
-     <controls:SettingsColumns>
-      <controls:SettingsSlider x:Name="AchievementSegmentsSlider" Label="Segments or dots" Value="{Binding ShelveProperties.AchievementSegments}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
-      <controls:SettingsSlider Label="Gap between segments (px)" Value="{Binding ShelveProperties.AchievementSegmentGap}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
-      <CheckBox x:Name="AchievementPercentInBarBox" Content="Percentage inside the bar (8 px or taller)" IsChecked="{Binding ShelveProperties.AchievementPercentInBar}"/>
-      <CheckBox x:Name="AchievementTrackBorderBox" Content="Outline around the track" IsChecked="{Binding ShelveProperties.AchievementTrackBorder}"/>
-      <CheckBox x:Name="AchievementHideTextBox" Content="Hide the text (segments, dots, line, blocks, gauge, stars)" IsChecked="{Binding ShelveProperties.AchievementHideText}"/>
-     </controls:SettingsColumns>
-     <controls:SettingsHint Text="Ring size also sizes the gauge and the stars. Bar height sizes segments, dots, the line and the blocks (one block per achievement, grouped when a game has more than 120)."/>
-     <TextBlock Text="Fill effect and animation" FontWeight="SemiBold" Margin="0,8,0,0"/>
-     <controls:SettingsColumns>
-      <controls:SettingsField Label="Fill effect"><ComboBox x:Name="AchievementFillBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementFill}}}" SelectedItem="{Binding ShelveProperties.AchievementFill}"/></controls:SettingsField>
-      <controls:PopupColorPicker Label="Second gradient color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementGradientColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementFill, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfAchievementFill.Gradient}}"/>
-      <controls:SettingsField Label="Animation"><ComboBox x:Name="AchievementAnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfAchievementAnimation}}}" SelectedItem="{Binding ShelveProperties.AchievementAnimation}"/></controls:SettingsField>
-      <controls:SettingsSlider x:Name="AchievementAnimationSlider" Label="Animation length (ms)" Value="{Binding ShelveProperties.AchievementAnimationMs}" Minimum="100" Maximum="5000" Step="50" Precision="0"/>
-     </controls:SettingsColumns>
-     <controls:SettingsHint Text="Pulse and shimmer keep redrawing while the shelf is shown, which costs a little CPU on large shelves. Animations follow the shelf's Windows animation preference (Hover tab)."/>
-     <TextBlock Text="Colors" FontWeight="SemiBold" Margin="0,8,0,0"/>
-     <controls:SettingsColumns>
-      <CheckBox x:Name="AchievementCustomColorsBox" Content="Own bar and ring colors (instead of the theme's)" IsChecked="{Binding ShelveProperties.AchievementCustomColors}"/>
-      <controls:PopupColorPicker Label="Progress color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementBarColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomColors}"/>
-      <controls:PopupColorPicker Label="Track color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementTrackColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementCustomColors}"/>
-      <CheckBox x:Name="AchievementHighlightBox" Content="Another color when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementHighlightComplete}"/>
-      <controls:PopupColorPicker Label="Completed color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.AchievementHighlightComplete}"/>
-     </controls:SettingsColumns>
-     <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
-     <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
-     <controls:SettingsColumns>
-      <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShelveProperties.ShowAchievementTrophy}"/>
-      <CheckBox x:Name="AchievementTrophyCompleteBox" Content="Trophy only when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementTrophyOnlyComplete}" IsEnabled="{Binding ShelveProperties.ShowAchievementTrophy}"/>
-      <controls:SettingsSlider Label="Trophy size (0 = icon size)" Value="{Binding ShelveProperties.AchievementTrophySize}" Minimum="0" Maximum="64" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.ShowAchievementTrophy}"/>
-      <CheckBox x:Name="AchievementHideNoneBox" Content="Hide when nothing is unlocked yet" IsChecked="{Binding ShelveProperties.AchievementHideWhenNone}"/>
-      <CheckBox x:Name="AchievementHideCompleteBox" Content="Hide when every achievement is unlocked" IsChecked="{Binding ShelveProperties.AchievementHideWhenComplete}"/>
-     </controls:SettingsColumns>
-     <Button x:Name="ResetAchievementButton" Content="Reset achievement progress" Click="ResetAchievement_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"
-             ToolTip="Put every option in this section back to its default look (the text line and the theme's 5 px bar)."/>
+     <!-- Step 25.5: the shared progress look editor (the same sections as every other widget: graphic, bar type, bar, ring, spacing). -->
+     <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding ShelveProperties.AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static lps:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static lps:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static lps:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
+     <local:ProgressLookEditor x:Name="AchievementLookEditor" DataContext="{Binding ShelveProperties}" Margin="0,4,0,0"/>
     </StackPanel>
     <controls:SettingsHint Text="Progress comes from the achievement provider chosen in the extension settings (SuccessStory or Playnite Achievements). Games without achievement data show nothing."/>
    </StackPanel></Expander>

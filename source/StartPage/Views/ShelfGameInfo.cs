@@ -360,7 +360,7 @@ namespace LandingPage.Views
             if (game == null || settings == null || string.IsNullOrEmpty(game.Name))
             { panel.Children.Clear(); Visibility = Visibility.Collapsed; return; }
             var plugin = LandingPageExtension.Instance;
-            var provider = plugin.Settings.SelectedAchievementsProvider;
+            var provider = LandingPage.Settings.AchievementSources.Resolve(settings.AchievementDataSource);
             ShelfAchievementProgress progress = null;
             if (settings.ShowAchievementProgress)
             {

@@ -83,6 +83,8 @@
     <CheckBox Content="Date added" IsChecked="{Binding ShowActivityAdded}"/></controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ActivityHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
    <!-- Step 25.4: every option of the shelf's achievement progress, through the shared progress editor. -->
+   <!-- Step 25.5: the extension the achievement progress is read from. -->
+   <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static settings:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static settings:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static settings:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
    <Expander x:Name="AchievementLookSection" Header="Achievement progress look">
     <local:ProgressLookEditor x:Name="AchievementLookEditor" Margin="8,4,0,4"/>
    </Expander>

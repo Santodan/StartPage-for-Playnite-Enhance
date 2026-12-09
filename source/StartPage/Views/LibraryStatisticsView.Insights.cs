@@ -404,7 +404,7 @@ namespace LandingPage.Views
             try
             {
                 var plugin = LandingPageExtension.Instance; var root = plugin?.PlayniteApi?.Paths?.ExtensionsDataPath;
-                var provider = plugin?.Settings?.SelectedAchievementsProvider ?? AchievementsProvider.SuccessStory;
+                var provider = AchievementSources.Resolve(Settings.AchievementDataSource);
                 var included = source?.IncludedGameIds(Settings);
                 var snapshot = await ShelfAchievements.GetSnapshotAsync(provider,root);
                 List<GameAchievementEntry> unlocks = null;

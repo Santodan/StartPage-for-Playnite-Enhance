@@ -259,7 +259,26 @@ namespace LandingPage.Settings
         public bool ShowActivityInstallation { get => showActivityInstallation; set => SetValue(ref showActivityInstallation, value); }
         public bool ShowActivityAdded { get => showActivityAdded; set => SetValue(ref showActivityAdded, value); }
         private ShelfAchievementStyle achievementStyle = ShelfAchievementStyle.TextAndBar;
-        public ShelfAchievementStyle AchievementStyle { get => achievementStyle; set => SetValue(ref achievementStyle, value); }
+        public ShelfAchievementStyle AchievementStyle { get => achievementStyle; set { if (ProgressStyles.SplitLegacy(ref value, out var bar)) AchievementBarType = bar; SetValue(ref achievementStyle, value); } }
+        private ProgressBarType achievementBarType;
+        public ProgressBarType AchievementBarType { get => achievementBarType; set => SetValue(ref achievementBarType, value); }
+        // Step 25.5: the ring, gauge and stars have their own colors, fill effect and animation unless they use the bar's look.
+        private bool achievementRingSameAsBar = true, achievementRingCustomColors;
+        public bool AchievementRingSameAsBar { get => achievementRingSameAsBar; set => SetValue(ref achievementRingSameAsBar, value); }
+        public bool AchievementRingCustomColors { get => achievementRingCustomColors; set => SetValue(ref achievementRingCustomColors, value); }
+        private string achievementRingColor = "#62B6FF", achievementRingTrackColor = "#40FFFFFF", achievementRingGradientColor = "#B388FF";
+        public string AchievementRingColor { get => achievementRingColor; set => SetValue(ref achievementRingColor, ValidColor(value, "#62B6FF")); }
+        public string AchievementRingTrackColor { get => achievementRingTrackColor; set => SetValue(ref achievementRingTrackColor, ValidColor(value, "#40FFFFFF")); }
+        public string AchievementRingGradientColor { get => achievementRingGradientColor; set => SetValue(ref achievementRingGradientColor, ValidColor(value, "#B388FF")); }
+        private ShelfAchievementFill achievementRingFill = ShelfAchievementFill.Solid;
+        public ShelfAchievementFill AchievementRingFill { get => achievementRingFill; set => SetValue(ref achievementRingFill, value); }
+        private ShelfAchievementAnimation achievementRingAnimation = ShelfAchievementAnimation.None;
+        public ShelfAchievementAnimation AchievementRingAnimation { get => achievementRingAnimation; set => SetValue(ref achievementRingAnimation, value); }
+        private int achievementRingAnimationMs = 700;
+        public int AchievementRingAnimationMs { get => achievementRingAnimationMs; set => SetValue(ref achievementRingAnimationMs, Math.Max(100, Math.Min(5000, value))); }
+        private LandingPage.Settings.AchievementDataSource achievementDataSource;
+        /// <summary>Step 25.5: where the achievement progress is read.</summary>
+        public LandingPage.Settings.AchievementDataSource AchievementDataSource { get => achievementDataSource; set => SetValue(ref achievementDataSource, value); }
         private ShelfAchievementFill achievementFill = ShelfAchievementFill.Solid;
         public ShelfAchievementFill AchievementFill { get => achievementFill; set => SetValue(ref achievementFill, value); }
         private ShelfAchievementAnimation achievementAnimation = ShelfAchievementAnimation.None;

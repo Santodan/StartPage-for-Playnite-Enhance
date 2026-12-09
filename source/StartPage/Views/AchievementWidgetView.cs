@@ -121,7 +121,7 @@ namespace LandingPage.Views
             try {
                 var plugin = LandingPageExtension.Instance;
                 if (IsList) { await RefreshList(); return; }
-                var data = await ShelfAchievements.GetSnapshotAsync(plugin.Settings.SelectedAchievementsProvider,plugin.PlayniteApi.Paths.ExtensionsDataPath);
+                var data = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                 if (!visible || closed) return;
                 var library = plugin.PlayniteApi.Database.Games.ToList();
                 var key = plugin.Settings.SelectedAchievementsProvider + "|" + string.Join(";",library.Select(game =>
@@ -244,12 +244,12 @@ namespace LandingPage.Views
                         && MatchesText(string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>()),o.PlatformNameFilter)))).ToList();
                 List<GameAchievementEntry>[] results;
                 if (IsRecent) {
-                    var recent = await GameAchievementList.GetRecentAsync(plugin.PlayniteApi.Paths.ExtensionsDataPath,plugin.Settings.SelectedAchievementsProvider,
-                        selected.Select(game => game.Id.ToString()).ToArray(),o.Limit,o.PerGameLimit,o.RecentDays);
+                    var recent = await GameAchievementList.GetRecentAsync(plugin.PlayniteApi.Paths.ExtensionsDataPath,AchievementSources.Resolve(Settings.DataSource),
+                        selected.Select(game => game.Id.ToString()).ToArray(),o.Limit,o.PerGameLimit,o.RecentDays,o.MaximumRarity);
                     var byGame = recent.ToLookup(entry => entry.GameId,StringComparer.OrdinalIgnoreCase);
                     results = selected.Select(game => byGame[game.Id.ToString()].ToList()).ToArray();
                 } else {
-                    var tasks = selected.Select(game => GameAchievementList.GetAsync(plugin.PlayniteApi.Paths.ExtensionsDataPath,plugin.Settings.SelectedAchievementsProvider,game.Id)).ToList();
+                    var tasks = selected.Select(game => GameAchievementList.GetAsync(plugin.PlayniteApi.Paths.ExtensionsDataPath,AchievementSources.Resolve(Settings.DataSource),game.Id)).ToList();
                     results = await Task.WhenAll(tasks);
                 }
                 var readMs = watch.ElapsedMilliseconds;
@@ -258,7 +258,7 @@ namespace LandingPage.Views
                     string.Join(";",results.SelectMany(entries => entries).Select(row => row.Name + row.Description + row.Unlocked + row.UnlockedOn + row.UnlockedIconPath + row.LockedIconPath));
                 if (listSignature == signature) return;
                 if (IsRecent) {
-                    var summary = await ShelfAchievements.GetSnapshotAsync(plugin.Settings.SelectedAchievementsProvider,plugin.PlayniteApi.Paths.ExtensionsDataPath);
+                    var summary = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                     if (!visible || closed || request != listRequest) return;
                     listSignature = signature;
                     recentView.SetFeed(selected,results,summary,o); Content = recentView;

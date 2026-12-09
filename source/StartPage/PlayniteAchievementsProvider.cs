@@ -160,7 +160,7 @@ LIMIT @limit OFFSET @offset
                 try
                 {
                     var latestAchievements = db.Load<AchievementDto>(
-                        LATEST_ACHIEVEMENTS,
+                        LATEST_ACHIEVEMENTS.Replace("WHERE ua.Unlocked = 1", "WHERE ua.Unlocked = 1" + CurrentUserFilter(db)).Replace("    ugp.AchievementsUnlocked,", "    " + UnlockedCountSql + " AS AchievementsUnlocked,"),
                         maxAchievemnets * Math.Max(1, maxAchievementsPerGame),
                         0);
 
@@ -246,6 +246,17 @@ LIMIT @limit OFFSET @offset
             _fileWatcher.Changed -= _fileWatcher_Changed;
             ((IDisposable)_fileWatcher)?.Dispose();
             _timer?.Dispose();
+        }
+
+        // Step 25.5: the cache also stores friends' progress (UserGameProgress rows of users that are not the current user), and some
+        // providers (the fork's Local provider) leave UserGameProgress.AchievementsUnlocked at 0 while UserAchievements has the unlocks.
+        // StartPage reads only the current users' rows and counts the unlocked rows itself.
+        internal const string UnlockedCountSql = "MAX(COALESCE(ugp.AchievementsUnlocked, 0), (SELECT COUNT(*) FROM UserAchievements uc WHERE uc.UserGameProgressId = ugp.Id AND uc.Unlocked = 1))";
+        /// <summary>" AND ugp.UserId IN (current users)", or empty for databases without the Users.IsCurrentUser flag.</summary>
+        internal static string CurrentUserFilter(SQLiteDatabase db)
+        {
+            try { return db.ExecuteScalar<long>("SELECT COUNT(1) FROM Users WHERE IsCurrentUser = 1;") > 0 ? " AND ugp.UserId IN (SELECT Id FROM Users WHERE IsCurrentUser = 1)" : string.Empty; }
+            catch { return string.Empty; }
         }
 
         internal static string FindAchievementCachePath(string extensionsDataPath)

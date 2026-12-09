@@ -533,7 +533,7 @@ namespace LandingPage.Views
                 ShowInstallationStatus = Settings.ShowActivityInstallation, ShowDateAdded = Settings.ShowActivityAdded,
                 ShowInfoLabels = Settings.NameEachField, InfoLayout = Settings.FieldLayout, InfoSeparator = Settings.FieldSeparator, InfoChipColor = Settings.ChipColor,
                 InfoChipCornerRadius = Settings.ChipCornerRadius, InfoDateFormat = Settings.DateFormat, PlaytimeFormat = Settings.PlaytimeFormat,
-                AchievementStyle = Settings.AchievementStyle, AchievementFill = Settings.AchievementFill, AchievementAnimation = Settings.AchievementAnimation,
+                AchievementDataSource = Settings.AchievementDataSource, AchievementStyle = Settings.AchievementStyle, AchievementFill = Settings.AchievementFill, AchievementAnimation = Settings.AchievementAnimation,
                 AchievementTextTemplate = Settings.AchievementTextTemplate, AchievementBarHeight = Settings.AchievementBarHeight, AchievementRingSize = Settings.AchievementRingSize,
                 AchievementCustomColors = Settings.AchievementCustomColors, AchievementBarColor = Settings.AchievementBarColor, AchievementTrackColor = Settings.AchievementTrackColor,
                 AchievementHighlightComplete = Settings.AchievementHighlightComplete, AchievementCompleteColor = Settings.AchievementCompleteColor,
