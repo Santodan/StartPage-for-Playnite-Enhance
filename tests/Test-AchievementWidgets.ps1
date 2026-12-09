@@ -179,13 +179,13 @@ try {
             } finally { $db.Dispose() }
             $recentReader = $assembly.GetType('LandingPage.Models.GameAchievementList').GetMethod('ReadRecent',$static)
             $eligible = [string[]]@($games[0].Id.ToString(),$secondGame.ToString())
-            $feed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,2,1,0))
+            $feed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,2,1,0,100))
             if ($feed.Count -ne 2 -or $feed[0].Name -ne 'Locked' -or $feed[1].Name -ne 'Other game') { throw 'Recent feed did not apply per-game limits before filling total' }
-            $allFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,0,0,0))
+            $allFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,0,0,0,100))
             if ($allFeed.Count -ne 3) { throw 'Zero limits must allow all recent achievements' }
-            $dayFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,0,0,1))
+            $dayFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]$provider,$eligible,0,0,1,100))
             if ($dayFeed.Count -ne 0) { throw 'Recent day range did not filter old unlocks' }
-            $ssFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]::SuccessStory,[string[]]@($games[0].Id.ToString()),0,0,0))
+            $ssFeed = $recentReader.Invoke($null,@([string]$tempRoot,[LandingPage.Settings.AchievementsProvider]::SuccessStory,[string[]]@($games[0].Id.ToString()),0,0,0,100))
             if ($ssFeed.Count -ne 1 -or $ssFeed[0].Name -ne 'Earned') { throw 'SuccessStory recent feed must show only unlocked achievements' }
             'PASS: recent feeds from both providers, per-game refill, unlimited counts and date range.'
 

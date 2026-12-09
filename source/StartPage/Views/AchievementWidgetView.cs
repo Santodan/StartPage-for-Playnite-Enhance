@@ -152,7 +152,8 @@ namespace LandingPage.Views
                     candidates = candidates.Where(game => game.Id == selected);
                 }
             }
-            candidates = candidates.Where(game => progress.TryGetValue(game.Id,out var data) && data.Total > 0
+            if (widgetId == "AchievementGoals") NotifyReachedGoals(options);
+            candidates = candidates.Where(game => progress.TryGetValue(game.Id,out var data) && data.Total > 0 && data.Total >= options.MinimumTotal
                 && ((widgetId != "AchievementFinishNext" && options.IncludeCompleted) || data.Unlocked < data.Total)
                 && 100.0*data.Unlocked/data.Total >= options.MinimumPercent
                 && (options.MaximumRemaining == 0 || data.Total-data.Unlocked <= options.MaximumRemaining));
@@ -160,6 +161,9 @@ namespace LandingPage.Views
                 case AchievementGameOrder.RemainingAscending: candidates = candidates.OrderBy(game => progress[game.Id].Total-progress[game.Id].Unlocked).ThenBy(game => game.Name); break;
                 case AchievementGameOrder.Name: candidates = candidates.OrderBy(game => game.Name); break;
                 case AchievementGameOrder.LastPlayed: candidates = candidates.OrderByDescending(game => game.LastActivity).ThenBy(game => game.Name); break;
+                case AchievementGameOrder.ProgressAscending: candidates = candidates.OrderBy(game => (double)progress[game.Id].Unlocked/progress[game.Id].Total).ThenBy(game => game.Name); break;
+                case AchievementGameOrder.MostAchievements: candidates = candidates.OrderByDescending(game => progress[game.Id].Total).ThenBy(game => game.Name); break;
+                case AchievementGameOrder.MostRemaining: candidates = candidates.OrderByDescending(game => progress[game.Id].Total-progress[game.Id].Unlocked).ThenBy(game => game.Name); break;
                 default: candidates = candidates.OrderByDescending(game => (double)progress[game.Id].Unlocked/progress[game.Id].Total).ThenBy(game => game.Name); break;
             }
             if (options.Limit > 0) candidates = candidates.Take(options.Limit);
@@ -170,6 +174,24 @@ namespace LandingPage.Views
                 ? "Add games and their targets in Appearance > Achievement widget settings > Goals."
                 : "No matching achievement data. Check the provider in StartPage settings and this widget's filters.",false));
             var offset = viewport.VerticalOffset; viewport.Content = panel; viewport.ScrollToVerticalOffset(offset);
+        }
+        // Step 25.5: a Playnite notification when a pinned goal goes from below its target to reached (once per target).
+        private void NotifyReachedGoals(AchievementWidgetSettings options)
+        {
+            if (progress.Count == 0) return;
+            foreach (var goal in options.Goals.ToList()) {
+                if (!progress.TryGetValue(goal.GameId,out var data) || data.Total <= 0) continue;
+                var reached = 100.0*data.Unlocked/data.Total >= goal.TargetPercent;
+                if (!reached) { goal.WasBelowTarget = true; goal.Notified = false; continue; }
+                if (!options.NotifyGoalReached || !goal.WasBelowTarget || goal.Notified) continue;
+                goal.Notified = true;
+                try {
+                    var api = LandingPageExtension.Instance?.PlayniteApi; var id = goal.GameId;
+                    api?.Notifications.Add(new Playnite.SDK.NotificationMessage("StartPage-achievement-goal-" + id,
+                        "Achievement goal reached: " + (goal.GameName ?? "game") + " is at " + (100.0*data.Unlocked/data.Total).ToString("0.#",CultureInfo.CurrentCulture) + "% (target " + goal.TargetPercent.ToString("0.#",CultureInfo.CurrentCulture) + "%).",
+                        Playnite.SDK.NotificationType.Info,() => { try { api.MainView.SwitchToLibraryView(); api.MainView.SelectGame(id); } catch { } }));
+                } catch (Exception ex) { LandingPageExtension.logger?.Warn(ex,"Unable to show the achievement goal notification."); }
+            }
         }
         private static bool MatchesText(string text,string filter) => string.IsNullOrWhiteSpace(filter) || (text ?? "").IndexOf(filter.Trim(),StringComparison.CurrentCultureIgnoreCase) >= 0;
         private sealed class AchievementListRow
@@ -182,7 +204,7 @@ namespace LandingPage.Views
         {
             private readonly AchievementWidgetView owner;
             internal RowConverter(AchievementWidgetView owner) { this.owner = owner; }
-            public object Convert(object value,Type targetType,object parameter,CultureInfo culture) => value is AchievementListRow row ? (row.Entry == null ? (object)owner.Text(row.GameName,true) : owner.AchievementRow(row.GameName,row.Entry)) : null;
+            public object Convert(object value,Type targetType,object parameter,CultureInfo culture) => value is AchievementListRow row ? owner.RowView(row) : null;
             public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture) => throw new NotSupportedException();
         }
         private ListBox CreateVirtualList(List<AchievementListRow> rows)
@@ -247,10 +269,16 @@ namespace LandingPage.Views
                 var rows = new List<AchievementListRow>();
                 var total = 0;
                 for (var index = 0; index < selected.Count; index++) {
-                    var entries = FilterEntries(results[index],o);
-                    foreach (var entry in entries) {
+                    // Step 25.5: an optional game summary (name and progress look) and groups (unlocked/locked, rarity, unlock month or day).
+                    if (o.ShowListSummary && results[index].Count > 0)
+                        rows.Add(new AchievementListRow { GameId = selected[index].Id, GameName = selected[index].Name, Unlocked = results[index].Count(entry => entry.Unlocked != 0), Total = results[index].Count });
+                    foreach (var group in GroupEntries(FilterEntries(results[index],o).ToList(),o)) {
                         if (o.Limit > 0 && total >= o.Limit) break;
-                        rows.Add(new AchievementListRow { GameId = selected[index].Id, GameName = selected[index].Name, Entry = entry }); total++;
+                        if (group.Key != null) rows.Add(new AchievementListRow { GameId = selected[index].Id, GameName = group.Key, Header = true });
+                        foreach (var entry in group.Value) {
+                            if (o.Limit > 0 && total >= o.Limit) break;
+                            rows.Add(new AchievementListRow { GameId = selected[index].Id, GameName = selected[index].Name, Entry = entry }); total++;
+                        }
                     }
                 }
                 if (total > 0 && o.Layout == AchievementCardLayout.Rows) Content = CreateVirtualList(rows);
@@ -384,7 +412,9 @@ namespace LandingPage.Views
             card.MouseLeftButtonUp += (s,e) => {
                 var ancestor = (DependencyObject)this;
                 while (ancestor != null) { if ((ancestor as FrameworkElement)?.DataContext is ViewModels.Layout.GridNodeViewModel node && node.EditModeEnabled) return; ancestor = VisualTreeHelper.GetParent(ancestor); }
-                LandingPageExtension.Instance.PlayniteApi.MainView.SelectGame(game.Id);
+                var api = LandingPageExtension.Instance.PlayniteApi;
+                if (Settings.ClickAction == AchievementClickAction.SelectGame) api.MainView.SelectGame(game.Id);
+                else if (Settings.ClickAction == AchievementClickAction.StartGame) api.StartGame(game.Id);
             };
             return card;
         }

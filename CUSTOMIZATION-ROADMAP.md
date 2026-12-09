@@ -754,6 +754,11 @@ Testing in Playnite:
 
 Tests: AchievementWidgets (old card and Recent graphics converted, the old choice still updates the style, hiding keeps the style, looks in profiles, segmented card, Recent group bar from its look, matching option names on shelves/Featured/ProgressLook), ShelfLook and AdvancedShelfRules (shelves unchanged on the shared renderer), PeriodPlaytime (goal ring with own color, template and trophy; goal look in profiles), Tests: PeriodPlaytime (previous periods, same point in the previous week, rolling 7/30 days, games/sessions/days played, streaks, monthly and weekly buckets, playtime formats, comparison and goal decorations, profile round-trip, old settings with neutral defaults), LibraryChartPlot (line and area series, average/trend/goal values), SettingsLayout (every statistics and chart page fits at 280 and 520 px, only the mode's tabs, reopening on the last page, opening changes nothing) and DashboardPages (doughnut total, average line over bars, games added over time on the real widget).
 
+- **Rarity and points** (list and Recent): rarity line (tier and percent, percent or tier), points, tier thresholds and colors, colored rarity line and row borders, own text style; a rarity filter (also before the Recent limits).
+- **Hidden achievements** (list): keep locked hidden achievements secret.
+- **List orders and groups**: rarest first, most common first, oldest unlock first; groups by unlocked/locked, rarity, unlock month or unlock day; an optional game summary with the shared progress look.
+- **Cards**: minimum achievements in the game; least progress, most achievements and most remaining first; click action (select, start, nothing).
+- **Refresh interval** (5 to 3600 seconds) for every achievement widget.
 ## Step 25.6 findings: toolbar window size button and shared toolbar (awaiting user testing)
 
 Added from the owner's requests during the review of the toolbar widget. Step 25.6 stays open for the rest of the utility widget review.

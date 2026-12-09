@@ -2336,6 +2336,7 @@ try {
         if ($editorControl -is [LandingPage.Views.Settings.FeaturedGameSettingsView]) { $editorControl.ShowPage('TextPage') }
         if ($editorControl -is [LandingPage.Views.Settings.GameDetailSettingsView]) { $editorControl.ShowPage('LookPage') }
         if ($editorControl -is [LandingPage.Views.Settings.LibraryStatisticsSettingsView]) { $editorControl.ShowPage('TextPage') }
+        if ($editorControl -is [LandingPage.Views.Settings.AchievementWidgetSettingsView]) { $editorControl.ShowPage('TextPage') }
         $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
         $beforeTextSwitch = [Newtonsoft.Json.JsonConvert]::SerializeObject($editorSettings)
         $selectors = @(Find-TextEditors $editorControl)
@@ -2357,8 +2358,10 @@ try {
         }
         if ([Newtonsoft.Json.JsonConvert]::SerializeObject($editorSettings) -ne $beforeTextSwitch) { throw ('Switching text elements modified '+$editorControl.GetType().Name+' settings') }
         if ($editorControl -is [LandingPage.Views.Settings.AchievementWidgetSettingsView]) {
+            $editorControl.ShowPage('LayoutPage'); $window.UpdateLayout()
             $opacityField = [ToolbarTestVisuals]::Named($editorControl,'CardOpacityField'); $dimensions = [ToolbarTestVisuals]::Named($editorControl,'AppearanceDimensions')
             if ($opacityField.Parent -is [Windows.Controls.Primitives.UniformGrid] -or $opacityField.ActualWidth -lt $dimensions.ActualWidth*.9) { throw 'Card opacity does not span both settings columns' }
+            $editorControl.ShowPage('TextPage'); $window.UpdateLayout()
             $selector = $selectors[0]; $selector.ElementSelector.SelectedIndex = 0
             $color = @([Windows.LogicalTreeHelper]::GetChildren($selector.Entries[0].Content) | Where-Object { $_ -is [Windows.Controls.WrapPanel] })[0].Children | Where-Object { $_ -is [LandingPage.Controls.PopupColorPicker] }
             if (!$color) { throw 'Text color picker is not inline beside the size/style controls' }

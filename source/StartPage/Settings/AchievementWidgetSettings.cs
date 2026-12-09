@@ -14,8 +14,13 @@ namespace LandingPage.Settings
     public enum AchievementGoalSource { PinnedGames, SelectedGame, HoveredGame, HoveredOrSelectedGame }
     public enum AchievementCardLayout { Rows, Cards }
     public enum AchievementProgressStyle { Bar, Ring, Both, None }
-    public enum AchievementGameOrder { ProgressDescending, RemainingAscending, Name, LastPlayed }
-    public enum AchievementTextRole { Description, GameName, Counts, Percentage, Remaining, UnlockState, UnlockDate, Goal, GroupTitle }
+    public enum AchievementGameOrder { ProgressDescending, RemainingAscending, Name, LastPlayed, ProgressAscending, MostAchievements, MostRemaining }
+    public enum AchievementTextRole { Description, GameName, Counts, Percentage, Remaining, UnlockState, UnlockDate, Goal, GroupTitle, Rarity }
+    // Step 25.5: rarity (the share of players who unlocked an achievement), unlock timelines and card actions.
+    public enum AchievementListGrouping { None, UnlockState, Rarity, UnlockMonth, UnlockDay }
+    public enum AchievementRarityFormat { TierAndPercent, Percent, Tier }
+    public enum AchievementRarityTier { Unknown, Common, Uncommon, Rare, UltraRare }
+    public enum AchievementClickAction { SelectGame, StartGame, None }
     public sealed class AchievementTextStyle : ObservableObjectExt
     {
         private bool useDefaults = true, bold, italic, useCustomColor;
@@ -35,7 +40,11 @@ namespace LandingPage.Settings
         public Guid GameId { get; set; }
         public string GameName { get; set; }
         private double targetPercent = 100;
-        public double TargetPercent { get => targetPercent; set => SetValue(ref targetPercent, double.IsNaN(value) || double.IsInfinity(value) ? 100 : Math.Max(1, Math.Min(100, value))); }
+        public double TargetPercent { get => targetPercent; set { var old = targetPercent; SetValue(ref targetPercent, double.IsNaN(value) || double.IsInfinity(value) ? 100 : Math.Max(1, Math.Min(100, value))); if (old != targetPercent) Notified = false; } }
+        // Step 25.5: goal notifications. Plain properties (no change events) so recording them never re-renders the widget.
+        // A goal notifies once when it is seen below its target and later at or above it; changing the target re-arms it.
+        public bool WasBelowTarget { get; set; }
+        public bool Notified { get; set; }
     }
     public sealed class AchievementWidgetSettings : ObservableObjectExt
     {

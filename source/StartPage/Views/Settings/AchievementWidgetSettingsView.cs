@@ -26,16 +26,17 @@ namespace LandingPage.Views.Settings
         private readonly List<FrameworkElement> recentTypographyChecks = new List<FrameworkElement>();
         private readonly List<FrameworkElement> graphSizingControls = new List<FrameworkElement>();
         private void UpdateSourceVisibility() {
+            if (pageByName.Count == 0) return;
             var recent = WidgetId == "RecentAchivements";
             foreach (var field in textStyleFields) {
                 var role = field.Key;
                 var relevant = string.IsNullOrEmpty(WidgetId) || (recent ? role == AchievementTextRole.Description || role == AchievementTextRole.GameName || role == AchievementTextRole.UnlockDate || role == AchievementTextRole.GroupTitle
                     : WidgetId == "GameAchievementList" ? role == AchievementTextRole.Description || role == AchievementTextRole.GameName || role == AchievementTextRole.UnlockState || role == AchievementTextRole.UnlockDate
+                        || role == AchievementTextRole.Rarity || role == AchievementTextRole.GroupTitle || role == AchievementTextRole.Counts || role == AchievementTextRole.Percentage
                     : role == AchievementTextRole.Counts || role == AchievementTextRole.Percentage || role == AchievementTextRole.Remaining || (WidgetId == "AchievementGoals" && role == AchievementTextRole.Goal));
                 field.Value.IsAvailable = relevant;
             }
             foreach (var check in recentTypographyChecks) check.Visibility = recent ? Visibility.Visible : Visibility.Collapsed;
-            var list = WidgetId == "GameAchievementList" || recent;
             if (listSortChoice != null) listSortChoice.ItemsSource = recent ? new[] { AchievementListOrder.RecentUnlock, AchievementListOrder.Name } : Enum.GetValues(typeof(AchievementListOrder));
             if (layoutSection != null) layoutSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
             if (colorsSection != null) colorsSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible;
@@ -54,7 +55,54 @@ namespace LandingPage.Views.Settings
             if (goalsSection != null) { goalsSection.Header = list ? "Pinned games" : "Goals"; goalsSection.Visibility = recent ? Visibility.Collapsed : Visibility.Visible; }
             if (pinnedDescription != null) pinnedDescription.Text = list ? "Add games for the pinned game source. Percentage targets are only used by Achievement goals." : "Used by Achievement goals. Add a game, then set its target percentage.";
         }
-        private readonly StackPanel body = new StackPanel();
+        public void ShowPage(string page)
+        {
+            if (pageByName.Count == 0) return;
+            var kind = Kind; var available = KindPages();
+            if (page == "LookPage") page = LastLookPages.TryGetValue(kind,out var look) && available.Contains(look) ? look : available.First(LookPages.Contains);
+            if (page == null || !available.Contains(page)) page = available[0];
+            CurrentPage = page; LastPages[kind] = page;
+            var inLook = LookPages.Contains(page);
+            if (inLook) LastLookPages[kind] = page;
+            foreach (var pair in pageByName) pair.Value.Visibility = pair.Key == page ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var tab in tabs.Children.OfType<RadioButton>()) {
+                var tag = (string)tab.Tag; var isLook = tag == "LookPage";
+                tab.Visibility = isLook || available.Contains(tag) ? Visibility.Visible : Visibility.Collapsed;
+                if ((isLook ? inLook : tag == page) && tab.IsChecked != true) tab.IsChecked = true;
+            }
+            lookTabsBorder.Visibility = inLook ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var tab in lookTabs.Children.OfType<RadioButton>()) {
+                tab.Visibility = available.Contains((string)tab.Tag) ? Visibility.Visible : Visibility.Collapsed;
+                if ((string)tab.Tag == page && tab.IsChecked != true) tab.IsChecked = true;
+            }
+        }
+        private static readonly Lazy<Style> tabStyle = new Lazy<Style>(() => TabStyle(false)), subTabStyle = new Lazy<Style>(() => TabStyle(true));
+        private static Style TabStyle(bool sub) => (Style)System.Windows.Markup.XamlReader.Parse(
+            "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='RadioButton'>" +
+            "<Setter Property='Foreground' Value='{DynamicResource TextBrush}'/><Setter Property='Cursor' Value='Hand'/><Setter Property='Margin' Value='" + (sub ? "0,0,4,0" : "0,0,2,0") + "'/>" +
+            "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='RadioButton'><Grid Background='Transparent'>" +
+            (sub ? "<Border x:Name='Fill' CornerRadius='10' Background='{DynamicResource TextBrush}' Opacity='0.06'/><Border x:Name='Outline' CornerRadius='10' BorderThickness='1' BorderBrush='{DynamicResource GlyphBrush}' Visibility='Collapsed'/>" +
+                   "<ContentPresenter x:Name='Label' Margin='10,3' HorizontalAlignment='Center' TextElement.Foreground='{TemplateBinding Foreground}'/>"
+                 : "<Border x:Name='Fill' CornerRadius='6,6,0,0' Background='{DynamicResource TextBrush}' Opacity='0'/><ContentPresenter x:Name='Label' Margin='9,6' HorizontalAlignment='Center' TextElement.Foreground='{TemplateBinding Foreground}'/>" +
+                   "<Border x:Name='Underline' Height='3' VerticalAlignment='Bottom' CornerRadius='1.5' Background='{DynamicResource GlyphBrush}' Visibility='Collapsed'/>") +
+            "</Grid><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Fill' Property='Opacity' Value='" + (sub ? ".12" : ".07") + "'/></Trigger>" +
+            "<Trigger Property='IsChecked' Value='True'><Setter TargetName='Fill' Property='Opacity' Value='" + (sub ? ".16" : ".12") + "'/>" +
+            (sub ? "<Setter TargetName='Outline' Property='Visibility' Value='Visible'/>" : "<Setter TargetName='Underline' Property='Visibility' Value='Visible'/>") +
+            "<Setter TargetName='Label' Property='TextElement.FontWeight' Value='SemiBold'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>");
+        private RadioButton Tab(Panel panel,string name,string title,string page,string tooltip,bool sub = false)
+        {
+            var tab = new RadioButton { Name = name, Content = title, Tag = page, ToolTip = tooltip, GroupName = sub ? "AchievementLookPages" : "AchievementEditorPages", Style = sub ? subTabStyle.Value : tabStyle.Value };
+            tab.Checked += (s,e) => { if (page != CurrentPage && !(page == "LookPage" && LookPages.Contains(CurrentPage))) ShowPage(page); };
+            panel.Children.Add(tab); return tab;
+        }
+        private StackPanel Page(string name) { var page = new StackPanel { Name = name, Tag = name }; pages.Children.Add(page); pageByName[name] = page; return page; }
+        private T Only<T>(T element,params string[] kinds) where T : FrameworkElement { onlyFor[element] = kinds; return element; }
+        private static TextBlock Heading(Panel panel,string text,bool first = false)
+        {
+            var heading = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,first ? 0 : 10,0,4), TextWrapping = TextWrapping.Wrap };
+            heading.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush"); panel.Children.Add(heading); return heading;
+        }
+        private StackPanel Group(Panel panel,params string[] kinds) { var group = Only(new StackPanel(),kinds); panel.Children.Add(group); return group; }
         public AchievementWidgetSettingsView()
         {
             Content = body;
@@ -68,7 +116,7 @@ namespace LandingPage.Views.Settings
                 sources.Items.Add(new ComboBoxItem { Content = option.Name, Tag = option.Value });
             sources.SetBinding(ComboBox.SelectedValueProperty,Bind("GameSource")); source.Children.Add(sources);
             Check(source,"Keep last hovered game when leaving the shelf","KeepLastHoveredGame");
-            goalTarget = new StackPanel(); source.Children.Add(goalTarget);
+            var goalTarget = Group(source,"goals");
             Number(goalTarget,"Default target percentage (selected / hovered game)","TargetPercent");
             Hint(goalTarget,"For Achievement goals. Saved per-game targets take priority over the default target.");
             var listOptions = Section("Achievement list"); listSection = (Expander)listOptions.Parent;
@@ -83,24 +131,26 @@ namespace LandingPage.Views.Settings
             NumberField(recentLimits,"Unlocked within last N days (0 = any date)","RecentDays");
             ChoiceField(recentLimits,"Group achievements by",typeof(RecentAchievementGrouping),"RecentGrouping");
             ChoiceField(recentLimits,"Group order",typeof(RecentAchievementGroupOrder),"RecentGroupOrder");
+            Heading(recentOptions,"Games");
             var recentFilters = Columns(recentOptions);
             TextField(recentFilters,"Game name contains","GameNameFilter"); TextField(recentFilters,"Source name contains","SourceNameFilter"); TextField(recentFilters,"Platform name contains","PlatformNameFilter");
             var recentChecks = Columns(recentOptions);
             Check(recentChecks,"Include hidden games","IncludeHidden"); Check(recentChecks,"Installed games only","InstalledOnly"); Check(recentChecks,"Favorite games only","FavoritesOnly");
-            Check(recentChecks,"Show game-group progress bar","ShowGroupProgress"); Check(recentChecks,"Show achievement icons","ShowArtwork");
-            Check(recentChecks,"Show achievement names","ShowTitle"); Check(recentChecks,"Show descriptions","ShowDescription");
-            Check(recentChecks,"Show game name inside each achievement row","ShowRecentGameName"); Check(recentChecks,"Show unlock date inside each achievement row","ShowRecentExtraDetails");
-            var recentIcon = Columns(recentOptions);
-            Check(recentIcon,"Customize icon size","CustomizeRecentIconSize"); NumberField(recentIcon,"Icon size","ArtworkSize");
-            // Step 25.4: the game-group bar has the full progress look (styles, fills, animations, colors, text and trophy).
-            var recentLook = new ProgressLookEditor { Name = "RecentProgressLookEditor", Presets = new[] { "80%|{percent}%", "8/10|{value}/{total}" },
-                Placeholders = "Use {percent} anywhere in the text (the group progress is a share, so {value} is between 0 and 1).",
-                Defaults = () => new AchievementWidgetSettings().RecentProgressLook, Margin = new Thickness(8,4,0,4) };
-            recentLook.SetBinding(DataContextProperty,new Binding("RecentProgressLook"));
-            var recentLookSection = new Expander { Name = "RecentProgressLookSection", Header = "Game-group progress look", Content = recentLook, Margin = new Thickness(0,6,0,6) };
-            recentLookSection.SetResourceReference(Control.ForegroundProperty,"TextBrush"); recentOptions.Children.Add(recentLookSection);
-            listFields = new StackPanel(); listOptions.Children.Add(listFields);
-            var listChecks = Columns(listFields);
+            Heading(achievements,"Rarity");
+            var rarityFilter = Columns(achievements);
+            NumberField(rarityFilter,"Only achievements unlocked by at most this % of players (100 = any)","MaximumRarity");
+            Only((FrameworkElement)Check(rarityFilter,"Keep locked hidden achievements secret (no name or description)","HideHiddenLocked"),"list");
+            Hint(achievements,"Rarity is the share of players who unlocked an achievement, as reported by the provider. Below 100, achievements without a rarity are left out.");
+            var recentRefresh = Group(achievements,"recent"); Heading(recentRefresh,"Refresh"); RefreshField(recentRefresh);
+
+            // Content: what each card or row shows.
+            var content = Page("ContentPage"); Heading(content,"Show",true);
+            var cardChecks = Only(Columns(content),"cards");
+            Check(cardChecks,"Show artwork","ShowArtwork"); Check(cardChecks,"Show game title","ShowTitle");
+            Check(cardChecks,"Show earned / total","ShowCounts"); Check(cardChecks,"Show percentage","ShowPercent"); Check(cardChecks,"Show remaining count","ShowRemaining");
+            Check(cardChecks,"Show a progress graphic (its look is on the Progress tab)","ShowProgressGraphic");
+            var click = Group(content,"cards"); ChoiceField(click,"When a card is clicked",typeof(AchievementClickAction),"ClickAction");
+            var listChecks = Only(Columns(content),"list");
             Check(listChecks,"Show achievement icons","ShowArtwork"); Check(listChecks,"Show achievement names","ShowTitle");
             Check(listChecks,"Show descriptions","ShowDescription"); Check(listChecks,"Show game name","ShowCounts");
             Check(listChecks,"Show locked / unlocked state","ShowUnlockState"); Check(listChecks,"Show unlock date","ShowUnlockDate");
@@ -121,28 +171,25 @@ namespace LandingPage.Views.Settings
             Choice(layout,"Text alignment",typeof(TextAlignment),"Alignment");
             var dimensions = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Name = "AppearanceDimensions" }; layout.Children.Add(dimensions);
             foreach (var pair in new[] { new[] { "Card width","CardWidth" },new[] { "Artwork size","ArtworkSize" }, new[] { "Space between cards","Spacing" },
-                new[] { "Card padding","Padding" },new[] { "Corner radius","CornerRadius" },new[] { "Border width","BorderWidth" },new[] { "Card background opacity","BackgroundOpacity" } }) {
-                var field = new StackPanel { Margin = new Thickness(0,0,8,4) };
-                if (pair[1] == "BackgroundOpacity") {
-                    field.Name = "CardOpacityField";
-                    Label(field,pair[0]);
-                    var opacity = new Grid(); opacity.ColumnDefinitions.Add(new ColumnDefinition()); opacity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
-                    var slider = new Slider { Name = "CardOpacitySlider", Minimum = 0, Maximum = 1, TickFrequency = .01, SmallChange = .01, LargeChange = .1,
-                        IsSnapToTickEnabled = true, AutoToolTipPlacement = System.Windows.Controls.Primitives.AutoToolTipPlacement.TopLeft, AutoToolTipPrecision = 2, Margin = new Thickness(0,0,6,0) };
-                    slider.SetBinding(Slider.ValueProperty,Bind("BackgroundOpacity")); opacity.Children.Add(slider);
-                    var number = new TextBox { TextAlignment = TextAlignment.Center }; Grid.SetColumn(number,1);
-                    var binding = Bind("BackgroundOpacity"); binding.StringFormat = "0.00"; number.SetBinding(TextBox.TextProperty,binding); opacity.Children.Add(number); field.Children.Add(opacity);
-                } else if (pair[1] == "TitleSize") FontField(field,pair[0],"TitleSize","Bold","Italic");
-                else if (pair[1] == "DetailSize") FontField(field,"Other text size","DetailSize","DetailBold","DetailItalic");
-                else Number(field,pair[0],pair[1]);
-                if (pair[1] == "BackgroundOpacity") layout.Children.Add(field); else dimensions.Children.Add(field);
-                if (pair[1] == "RingSize" || pair[1] == "BarHeight") graphSizingControls.Add(field);
+                new[] { "Card padding","Padding" },new[] { "Corner radius","CornerRadius" },new[] { "Border width","BorderWidth" } }) {
+                var field = new StackPanel { Margin = new Thickness(0,0,8,4) }; Number(field,pair[0],pair[1]); dimensions.Children.Add(field);
             }
-            var perText = Section("Text formatting",false);
+            var opacityField = new StackPanel { Name = "CardOpacityField", Margin = new Thickness(0,0,8,4) };
+            Label(opacityField,"Card background opacity");
+            var opacity = new Grid(); opacity.ColumnDefinitions.Add(new ColumnDefinition()); opacity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+            var slider = new Slider { Name = "CardOpacitySlider", Minimum = 0, Maximum = 1, TickFrequency = .01, SmallChange = .01, LargeChange = .1,
+                IsSnapToTickEnabled = true, AutoToolTipPlacement = System.Windows.Controls.Primitives.AutoToolTipPlacement.TopLeft, AutoToolTipPrecision = 2, Margin = new Thickness(0,0,6,0) };
+            slider.SetBinding(Slider.ValueProperty,Bind("BackgroundOpacity")); opacity.Children.Add(slider);
+            var number = new TextBox { TextAlignment = TextAlignment.Center }; Grid.SetColumn(number,1);
+            var binding = Bind("BackgroundOpacity"); binding.StringFormat = "0.00"; number.SetBinding(TextBox.TextProperty,binding); opacity.Children.Add(number); opacityField.Children.Add(opacity);
+            layout.Children.Add(opacityField);
+
+            // Look > Text.
+            var perText = Page("TextPage");
             var textEditor = new TextSettingsSelector(); perText.Children.Add(textEditor);
             foreach (var entry in new[] { new[] { "Title","TitleSize","Bold","Italic","TitleColor" }, new[] { "Shared detail style","DetailSize","DetailBold","DetailItalic","DetailColor" } }) {
                 var field = new StackPanel();
-                Check(field,"Customize text size and style","CustomizeRecentTypography"); recentTypographyChecks.Add((FrameworkElement)field.Children[0]);
+                recentTypographyChecks.Add(Check(field,"Customize text size and style","CustomizeRecentTypography"));
                 var font = FontField(field,"Size",entry[1],entry[2],entry[3]);
                 font.Children.Add(InlineTextColor(entry[4],"CustomTextColors"));
                 textEditor.AddEntry(entry[0],field);
@@ -150,7 +197,8 @@ namespace LandingPage.Views.Settings
             foreach (AchievementTextRole role in Enum.GetValues(typeof(AchievementTextRole))) {
                 var field = new StackPanel { Margin = new Thickness(0,0,8,10) };
                 field.SetBinding(DataContextProperty,new Binding("TextStyles["+role+"]"));
-                var name = role == AchievementTextRole.GameName ? "Game name" : role == AchievementTextRole.UnlockState ? "Locked / unlocked" : role == AchievementTextRole.UnlockDate ? "Unlock date" : role == AchievementTextRole.GroupTitle ? "Group headers" : role.ToString();
+                var name = role == AchievementTextRole.GameName ? "Game name" : role == AchievementTextRole.UnlockState ? "Locked / unlocked" : role == AchievementTextRole.UnlockDate ? "Unlock date"
+                    : role == AchievementTextRole.GroupTitle ? "Group headers" : role == AchievementTextRole.Rarity ? "Rarity and points" : role.ToString();
                 Check(field,"Use shared style","UseDefaults");
                 var custom = new StackPanel(); custom.SetBinding(IsEnabledProperty,new Binding("UseDefaults") { Converter = new InverseBoolConverter() });
                 var font = FontField(custom,"Size","Size","Bold","Italic"); font.Children.Add(InlineTextColor("Color","UseCustomColor")); field.Children.Add(custom);
@@ -236,7 +284,7 @@ namespace LandingPage.Views.Settings
         private static void Check(Panel panel,string title,string property) { var box = new CheckBox { Content = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0,4,0,0) }; box.SetResourceReference(Control.ForegroundProperty,"TextBrush"); box.SetBinding(CheckBox.IsCheckedProperty,Bind(property)); panel.Children.Add(box); }
         // Shared layout kit (Controls/SettingsLayout.cs): related fields in responsive columns, labeled fields and hints.
         private static SettingsColumns Columns(Panel panel) { var columns = new SettingsColumns(); panel.Children.Add(columns); return columns; }
-        private static void NumberField(Panel panel,string title,string property) { var field = new SettingsField { Label = title }; var box = new TextBox(); box.SetBinding(TextBox.TextProperty,Bind(property)); field.Children.Add(box); panel.Children.Add(field); }
+        private static SettingsField NumberField(Panel panel,string title,string property) { var field = new SettingsField { Label = title }; var box = new TextBox(); box.SetBinding(TextBox.TextProperty,Bind(property)); field.Children.Add(box); panel.Children.Add(field); return field; }
         private static void TextField(Panel panel,string title,string property) => NumberField(panel,title,property);
         private static void ChoiceField(Panel panel,string title,Type type,string property) { var field = new SettingsField { Label = title }; var box = new ComboBox { ItemsSource = Enum.GetValues(type), ItemTemplate = Converters.EnumDisplayConverter.Template }; box.SetBinding(ComboBox.SelectedItemProperty,Bind(property)); field.Children.Add(box); panel.Children.Add(field); }
         private static SettingsHint Hint(Panel panel,string text) { var hint = new SettingsHint { Text = text, Margin = new Thickness(0,3,0,4) }; panel.Children.Add(hint); return hint; }
@@ -247,7 +295,7 @@ namespace LandingPage.Views.Settings
             Func<string,List<GenericItemOption>> search = text => api.Database.Games.Where(game => !options.Goals.Any(goal => goal.GameId == game.Id)
                 && (string.IsNullOrWhiteSpace(text) || (game.Name ?? "").IndexOf(text,StringComparison.CurrentCultureIgnoreCase) >= 0))
                 .OrderBy(game => game.Name).Take(100).Select(game => (GenericItemOption)new GameChoice { GameId = game.Id, Name = game.Name }).ToList();
-            var choice = api.Dialogs.ChooseItemWithSearch(search(""),search,"Add achievement goal","Search your library") as GameChoice;
+            var choice = api.Dialogs.ChooseItemWithSearch(search(""),search,"Add pinned game","Search your library") as GameChoice;
             if (choice != null) options.Goals.Add(new AchievementGoal { GameId = choice.GameId, GameName = choice.Name });
         }
     }

@@ -34,17 +34,17 @@ namespace LandingPage.Models
             }
         }
         internal static Task<List<GameAchievementEntry>> GetRecentAsync(string root,AchievementsProvider provider,
-            string[] eligibleGames,int limit,int perGame,int days)
+            string[] eligibleGames,int limit,int perGame,int days,double maximumRarity = 100)
         {
-            var key = root + "|recent|" + provider + "|" + limit + "|" + perGame + "|" + days + "|" + string.Join(",",eligibleGames.OrderBy(id => id));
+            var key = root + "|recent|" + provider + "|" + limit + "|" + perGame + "|" + days + "|" + maximumRarity + "|" + string.Join(",",eligibleGames.OrderBy(id => id));
             lock (cache) {
                 if (cache.TryGetValue(key,out var cached) && DateTime.UtcNow < cached.Expires && !cached.Data.IsFaulted) return cached.Data;
                 if (cache.Count >= 64) cache.Clear();
-                var task = Task.Run(() => ReadRecent(root,provider,eligibleGames,limit,perGame,days));
+                var task = Task.Run(() => ReadRecent(root,provider,eligibleGames,limit,perGame,days,maximumRarity));
                 cache[key] = new Cached { Expires = DateTime.UtcNow.AddSeconds(10), Data = task }; return task;
             }
         }
-        internal static List<GameAchievementEntry> ReadRecent(string root,AchievementsProvider provider,string[] eligibleGames,int limit,int perGame,int days)
+        internal static List<GameAchievementEntry> ReadRecent(string root,AchievementsProvider provider,string[] eligibleGames,int limit,int perGame,int days,double maximumRarity = 100)
         {
             var eligible = new HashSet<string>(eligibleGames,StringComparer.OrdinalIgnoreCase);
             IEnumerable<GameAchievementEntry> entries;
@@ -54,19 +54,19 @@ namespace LandingPage.Models
                     foreach (var entry in Read(root,provider,game).Where(item => item.Unlocked != 0)) { entry.GameId = id; all.Add(entry); }
                 }
                 entries = all.OrderByDescending(entry => entry.UnlockedOn);
-                return SelectRecent(entries,eligible,limit,perGame,days);
+                return SelectRecent(entries,eligible,limit,perGame,days,maximumRarity);
             }
             var database = FindDatabase(root);
             if (string.IsNullOrEmpty(database) || !File.Exists(database)) return new List<GameAchievementEntry>();
             using (var db = new SQLiteDatabase(database,SQLiteOpenOptions.SQLITE_OPEN_READONLY)) {
                 entries = db.Load<GameAchievementEntry>(@"SELECT COALESCE(g.PlayniteGameId,ugp.CacheKey) AS GameId,
 ad.DisplayName AS Name, ad.Description, ad.UnlockedIconPath, ad.LockedIconPath,
-1 AS Unlocked, MAX(ua.UnlockTimeUtc) AS UnlockedOn
+1 AS Unlocked, MAX(ua.UnlockTimeUtc) AS UnlockedOn{details}
 FROM UserAchievements ua JOIN UserGameProgress ugp ON ugp.Id = ua.UserGameProgressId
 JOIN AchievementDefinitions ad ON ad.Id = ua.AchievementDefinitionId AND ad.GameId = ugp.GameId
 JOIN Games g ON g.Id = ad.GameId WHERE ua.Unlocked = 1
 GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC");
-                var selected = SelectRecent(entries,eligible,limit,perGame,days);
+                var selected = SelectRecent(entries,eligible,limit,perGame,days,maximumRarity);
                 foreach (var entry in selected) entry.UnlockedIconPath = ResolveIcon(entry.UnlockedIconPath,Path.GetDirectoryName(database));
                 return selected;
             }
@@ -76,7 +76,7 @@ GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC
             var result = new List<GameAchievementEntry>(); var counts = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             var cutoff = days > 0 ? DateTime.UtcNow.AddDays(-days) : DateTime.MinValue;
             foreach (var entry in entries) {
-                if (!eligible.Contains(entry.GameId) || !entry.UnlockedOn.HasValue || entry.UnlockedOn.Value.ToUniversalTime() < cutoff) continue;
+                if (!eligible.Contains(entry.GameId) || !entry.UnlockedOn.HasValue || entry.UnlockedOn.Value.ToUniversalTime() < cutoff || !PassesRarity(entry,maximumRarity)) continue;
                 counts.TryGetValue(entry.GameId,out var count);
                 if (perGame > 0 && count >= perGame) continue;
                 counts[entry.GameId] = count + 1; result.Add(entry);
@@ -105,8 +105,12 @@ GROUP BY COALESCE(g.PlayniteGameId,ugp.CacheKey), ad.Id ORDER BY UnlockedOn DESC
                 return (data["Items"] as JArray ?? new JArray()).OfType<JObject>().Select(item => {
                     var unlocked = item["DateUnlocked"]?.Type == JTokenType.Null ? null : item["DateUnlocked"]?.Value<DateTime?>();
                     if (unlocked == default(DateTime)) unlocked = null;
+                    var percent = item["Percent"]?.Type == JTokenType.Float || item["Percent"]?.Type == JTokenType.Integer ? item["Percent"].Value<double>() : 0;
+                    var score = item["GamerScore"]?.Type == JTokenType.Float || item["GamerScore"]?.Type == JTokenType.Integer ? (int)Math.Round(item["GamerScore"].Value<double>()) : 0;
                     return new GameAchievementEntry { Name = (string)item["Name"], Description = (string)item["Description"],
                         Unlocked = unlocked.HasValue ? 1 : 0, UnlockedOn = unlocked,
+                        Rarity = percent > 0 && percent < 100 ? percent : (double?)null, Hidden = item["IsHidden"]?.Type == JTokenType.Boolean && item["IsHidden"].Value<bool>() ? 1 : 0,
+                        Points = score > 0 ? score : (int?)null,
                         UnlockedIconPath = (string)(item["UrlUnlocked"] ?? item["UriUnlocked"]), LockedIconPath = (string)(item["UrlLocked"] ?? item["UriLocked"]) };
                 }).ToList();
             }
@@ -120,7 +124,7 @@ LEFT JOIN UserGameProgress ugp ON ugp.GameId = ad.GameId
 LEFT JOIN UserAchievements ua ON ua.AchievementDefinitionId = ad.Id AND ua.UserGameProgressId = ugp.Id
 WHERE ad.GameId IN (SELECT Id FROM Games WHERE PlayniteGameId = ?
                        UNION SELECT GameId FROM UserGameProgress WHERE CacheKey = ?)
-GROUP BY ad.Id",gameId.ToString(),gameId.ToString()).ToList();
+GROUP BY ad.Id",gameId.ToString(),gameId.ToString());
                 foreach (var entry in entries) {
                     entry.UnlockedIconPath = ResolveIcon(entry.UnlockedIconPath,Path.GetDirectoryName(database));
                     entry.LockedIconPath = ResolveIcon(entry.LockedIconPath,Path.GetDirectoryName(database));
