@@ -1,5 +1,24 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.6
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-10
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.6/santodan_StartPage_Enhanced_Plugin_0_25_6.pext
+    Changelog:
+      - Added tabbed editors to the Text, Clock, Image, Divider and Shortcut widgets.
+      - Added fonts, letter case, shrink to fit, shadows, links and live values (greeting, date, library counts, countdowns) to the Text widget.
+      - Added an analog clock face, time zones, a greeting and per-part text options to the Clock.
+      - Added images, GIFs and videos to the Divider / Spacer (on the line, behind it or repeated), labels, and media that runs along the line.
+      - Added folder slideshows, framing, blur, captions and click actions to the Image widget.
+      - Added a launcher grid, file and link shortcuts, game art, tooltips and hover effects to Shortcuts.
+      - Added the Notes / checklist and Random game picker widgets.
+      - Added hover video controls (play, seek, mute, volume) to trailer artwork.
+      - Added a random file from a folder for every image, GIF and video setting, including the startup intro and page transitions.
+      - Added the StartPage logo intro that keeps pulsing until Playnite has loaded.
+      - Added Update my pages for starter dashboards, also as a toolbar button, and a test starter for this step.
+      - Added a new random background on every page switch and separate sidebar and top bar options for backgrounds, intros and transitions.
+      - Fixed the shared toolbar losing its link after applying or updating a dashboard.
+      - Fixed the launch intro appearing out of place and revealed transition media not covering the whole window.
   - Version: 0.25.5
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-09
