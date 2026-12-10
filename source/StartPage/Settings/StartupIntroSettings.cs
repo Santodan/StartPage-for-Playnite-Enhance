@@ -95,8 +95,8 @@ namespace LandingPage.Settings
             {
                 if (source == IntroMediaSource.File) return !string.IsNullOrEmpty(mediaPath) && File.Exists(mediaPath) && Utils.BackgroundMediaFiles.IsSupportedFile(mediaPath) ? mediaPath : null;
                 if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath)) return null;
-                var files = Directory.EnumerateFiles(folderPath).Where(Utils.BackgroundMediaFiles.IsSupportedFile).OrderBy(file => file,StringComparer.OrdinalIgnoreCase).ToList();
-                return files.Count == 0 ? null : files[(random ?? new Random()).Next(files.Count)];
+                // Step 25.6: shared picker, which also avoids the same file twice in a row.
+                return Utils.MediaFolder.PickRandom(folderPath,false,random);
             }
             catch (Exception) { return null; }
         }

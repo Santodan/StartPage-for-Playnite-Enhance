@@ -54,6 +54,7 @@
     <Compile Include="Controls\PopupColorPicker.cs" />
     <Compile Include="Controls\SettingsLayout.cs" />
     <Compile Include="Controls\SettingsTabs.cs" />
+    <Compile Include="Utils\MediaFolder.cs" />
     <Compile Include="Controls\AnalogClockFace.cs" />
     <Compile Include="Models\TextPlaceholders.cs" />
     <Compile Include="Settings\ShortcutWidgetSettings.cs" />
