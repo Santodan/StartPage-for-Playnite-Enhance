@@ -1,33 +1,80 @@
 <UserControl x:Class="LandingPage.Views.Settings.TextWidgetSettingsView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
- <StackPanel Margin="0,8">
-  <controls:SettingsField Label="Heading or note">
-   <TextBox x:Name="NoteText" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
-            MinHeight="100" MaxHeight="240" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
-  </controls:SettingsField>
-  <controls:SettingsField Label="Font size and formatting">
-   <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="200" Bold="{Binding Bold}" Italic="{Binding Italic}"
-                           Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>
-  </controls:SettingsField>
-  <controls:SettingsColumns x:Name="AlignmentColumns">
-   <controls:SettingsField Label="Text alignment">
-    <ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/>
-     <ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/>
-     <ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
-     <ComboBoxItem Content="Justify" Tag="{x:Static TextAlignment.Justify}"/>
-    </ComboBox>
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.6: tabbed like the other widget editors (Text, Look, Effects). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="TextWidget" Margin="0,8">
+  <controls:SettingsPage Header="Text" Tip="What the widget says, live values and a link">
+   <controls:SettingsField Label="Heading or note">
+    <TextBox x:Name="NoteText" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+             MinHeight="100" MaxHeight="240" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
    </controls:SettingsField>
-   <controls:SettingsField Label="Vertical alignment">
-    <ComboBox SelectedValue="{Binding VerticalAlignment}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
-     <ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/>
-     <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
-    </ComboBox>
+   <CheckBox x:Name="PlaceholdersBox" Content="Replace live values in braces" IsChecked="{Binding UsePlaceholders}"/>
+   <controls:SettingsHint x:Name="PlaceholderHelp"/>
+   <controls:SettingsHeading Text="Link"/>
+   <controls:SettingsField Label="Open a website when clicked (optional)">
+    <TextBox Text="{Binding Link, ValidatesOnExceptions=True}"/>
+    <controls:SettingsHint Text="Use https:// or http://. Clicks are ignored in Edit Mode."/>
    </controls:SettingsField>
-  </controls:SettingsColumns>
-  <CheckBox Content="Wrap text" IsChecked="{Binding Wrap}" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}"/>
- </StackPanel>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Look" Tip="Font, size, case, alignment and spacing">
+   <controls:SettingsField Label="Font (blank = theme font)">
+    <ComboBox x:Name="FontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Font size and formatting">
+    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="200" Bold="{Binding Bold}" Italic="{Binding Italic}"
+                            Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>
+   </controls:SettingsField>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Letter case">
+     <ComboBox SelectedValue="{Binding TextCase}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="As typed" Tag="{x:Static models:TextCase.AsTyped}"/>
+      <ComboBoxItem Content="UPPERCASE" Tag="{x:Static models:TextCase.Uppercase}"/>
+      <ComboBoxItem Content="lowercase" Tag="{x:Static models:TextCase.Lowercase}"/>
+      <ComboBoxItem Content="Title Case" Tag="{x:Static models:TextCase.TitleCase}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <CheckBox Content="Underline" IsChecked="{Binding Underline}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns x:Name="AlignmentColumns">
+    <controls:SettingsField Label="Text alignment">
+     <ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/>
+      <ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/>
+      <ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
+      <ComboBoxItem Content="Justify" Tag="{x:Static TextAlignment.Justify}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Vertical alignment">
+     <ComboBox SelectedValue="{Binding VerticalAlignment}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
+      <ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/>
+      <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <CheckBox Content="Wrap text" IsChecked="{Binding Wrap}"/>
+    <CheckBox Content="Shrink long text to fit the panel" IsChecked="{Binding ShrinkToFit}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHeading Text="Spacing"/>
+   <controls:SettingsSlider Label="Line height (0 = automatic)" Value="{Binding LineHeight}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Padding" Value="{Binding Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Effects" Tip="Opacity and a shadow or glow behind the text">
+   <controls:SettingsSlider Label="Text opacity" Value="{Binding TextOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   <controls:SettingsHeading Text="Shadow or glow"/>
+   <CheckBox Content="Draw a shadow behind the text" IsChecked="{Binding ShadowEnabled}"/>
+   <StackPanel IsEnabled="{Binding ShadowEnabled}">
+    <controls:PopupColorPicker Label="Shadow color" Margin="0,6,0,0" HorizontalAlignment="Left" ShowCustomColorOption="False" SelectedColor="{Binding ShadowColor,Mode=TwoWay}"/>
+    <controls:SettingsSlider Label="Softness" Value="{Binding ShadowBlur}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Distance (0 = glow)" Value="{Binding ShadowDepth}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Shadow opacity" Value="{Binding ShadowOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   </StackPanel>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
 </UserControl>
