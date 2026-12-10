@@ -34,7 +34,7 @@ namespace LandingPage.Models
             dispatcherTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher);
             dispatcherTimer.Tick += (sender, args) =>
             {
-                UpdateTime(DateTime.Now, true);
+                UpdateTime(settings.ConvertTime(DateTime.Now), true);
                 ScheduleTick();
             };
             TimeString = GetTimeString();
@@ -44,7 +44,7 @@ namespace LandingPage.Models
         public void Start()
         {
             if (!subscribed) { settings.PropertyChanged += SettingsChanged; subscribed = true; }
-            UpdateTime(DateTime.Now, false);
+            UpdateTime(settings.ConvertTime(DateTime.Now), false);
             ScheduleTick();
             dispatcherTimer.Start();
         }
@@ -59,7 +59,7 @@ namespace LandingPage.Models
 
         private void ScheduleTick()
         {
-            var period = settings.ShowSeconds ? 1 : 60;
+            var period = settings.NeedsSeconds ? 1 : 60;
             dispatcherTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.01, period - DateTime.Now.TimeOfDay.TotalSeconds % period));
         }
 
@@ -73,7 +73,7 @@ namespace LandingPage.Models
         private void SettingsChanged(object sender, PropertyChangedEventArgs args)
         {
             StopAnimation();
-            UpdateTime(DateTime.Now, false);
+            UpdateTime(settings.ConvertTime(DateTime.Now), false);
             ScheduleTick();
         }
 
@@ -98,6 +98,8 @@ namespace LandingPage.Models
             OnPropertyChanged(nameof(DateString));
             OnPropertyChanged(nameof(Separator));
             OnPropertyChanged(nameof(T));
+            OnPropertyChanged(nameof(GreetingString));
+            TimeChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void LeetTimer_Tick(object sender, EventArgs e)
@@ -153,6 +155,10 @@ namespace LandingPage.Models
 
         public bool LeetTime { get; private set; }
         public event EventHandler DayChanged;
+        // Raised after every tick (the analog face redraws its hands).
+        public event EventHandler TimeChanged;
+        // Step 25.6: optional greeting line, with the Text widget's live values ({greeting}, {user}, ...).
+        public string GreetingString => TextPlaceholders.Expand(settings.GreetingText, Time);
         public DateTime Time { get; set; } = DateTime.Now;
         private string timeString;
         public string TimeString { get => timeString; set { timeString = value; OnPropertyChanged(nameof(TimeString)); } }
@@ -161,7 +167,7 @@ namespace LandingPage.Models
         {
             get
             {
-                if (settings.TimeFormat == ClockTimeFormat.TwentyFourHour) return string.Empty;
+                if (!settings.ShowDesignator || settings.TimeFormat == ClockTimeFormat.TwentyFourHour) return string.Empty;
                 if (settings.TimeFormat == ClockTimeFormat.TwelveHour) return Time.ToString("tt");
                 var match = Regex.Match(DateTimeFormatInfo.CurrentInfo.ShortTimePattern, "t+");
                 return match.Success ? Time.ToString(match.Value.Length == 1 ? "%t" : match.Value) : string.Empty;
@@ -173,6 +179,7 @@ namespace LandingPage.Models
             if (settings.TimeFormat == ClockTimeFormat.TwelveHour) format = settings.ShowSeconds ? "h:mm:ss" : "h:mm";
             else if (settings.TimeFormat == ClockTimeFormat.TwentyFourHour) format = settings.ShowSeconds ? "HH:mm:ss" : "HH:mm";
             else format = (settings.ShowSeconds ? DateTimeFormatInfo.CurrentInfo.LongTimePattern : DateTimeFormatInfo.CurrentInfo.ShortTimePattern).Replace("t", string.Empty).Trim();
+            if (settings.LeadingZero) format = Regex.Replace(Regex.Replace(format, "(?<!h)h(?!h)", "hh"), "(?<!H)H(?!H)", "HH");
             return Time.ToString(format);
         }
         public string DateString

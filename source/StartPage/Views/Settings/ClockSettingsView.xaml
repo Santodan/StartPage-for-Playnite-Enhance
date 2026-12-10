@@ -2,82 +2,180 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
- <StackPanel Margin="0,8">
-  <controls:TextSettingsSelector x:Name="TextEditor">
-   <controls:TextSettingsEntry Header="Time">
-    <StackPanel>
-     <controls:SettingsField Label="Time size and color">
-      <controls:TextFormatBar x:Name="TimeFormatBar" ShowStyle="False" TextSize="{Binding TimeSize}" MinSize="20" MaxSize="300"
-                              Color="{Binding TimeColor}" UseCustomColor="{Binding UseCustomColors}"/>
-     </controls:SettingsField>
-     <controls:SettingsColumns>
-      <controls:SettingsField Label="Time format">
-       <ComboBox SelectedValue="{Binding TimeFormat}" SelectedValuePath="Tag">
-        <ComboBoxItem Content="System default" Tag="{x:Static settings:ClockTimeFormat.System}"/>
-        <ComboBoxItem Content="12-hour" Tag="{x:Static settings:ClockTimeFormat.TwelveHour}"/>
-        <ComboBoxItem Content="24-hour" Tag="{x:Static settings:ClockTimeFormat.TwentyFourHour}"/>
-       </ComboBox>
-      </controls:SettingsField>
-      <CheckBox Content="Show seconds" IsChecked="{Binding ShowSeconds}" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="{DynamicResource TextBrush}"/>
-     </controls:SettingsColumns>
-    </StackPanel>
-   </controls:TextSettingsEntry>
-   <controls:TextSettingsEntry Header="Date">
-    <StackPanel>
-     <CheckBox Content="Show date" IsChecked="{Binding ShowDate}" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
-     <controls:SettingsField Label="Date size and color">
-      <controls:TextFormatBar x:Name="DateFormatBar" ShowStyle="False" TextSize="{Binding DateSize}" MinSize="8" MaxSize="72"
-                              Color="{Binding DateColor}" UseCustomColor="{Binding UseCustomColors}"/>
-     </controls:SettingsField>
-     <controls:SettingsColumns>
-      <controls:SettingsField Label="Date format">
-       <ComboBox SelectedValue="{Binding DateFormat}" SelectedValuePath="Tag">
-        <ComboBoxItem Content="Long date (system)" Tag="{x:Static settings:ClockDateFormat.Long}"/>
-        <ComboBoxItem Content="Short date (system)" Tag="{x:Static settings:ClockDateFormat.Short}"/>
-        <ComboBoxItem Content="ISO (yyyy-MM-dd)" Tag="{x:Static settings:ClockDateFormat.ISO}"/>
-        <ComboBoxItem Content="Custom" Tag="{x:Static settings:ClockDateFormat.Custom}"/>
-       </ComboBox>
-      </controls:SettingsField>
-      <controls:SettingsField Label="Date capitalization">
-       <ComboBox SelectedValue="{Binding DateCapitalization}" SelectedValuePath="Tag">
-        <ComboBoxItem Content="System default" Tag="{x:Static settings:ClockDateCapitalization.Default}"/>
-        <ComboBoxItem Content="Capitalize month's first letter" Tag="{x:Static settings:ClockDateCapitalization.CapitalizeMonth}"/>
-        <ComboBoxItem Content="Uppercase month" Tag="{x:Static settings:ClockDateCapitalization.UppercaseMonth}"/>
-        <ComboBoxItem Content="Uppercase entire date" Tag="{x:Static settings:ClockDateCapitalization.UppercaseDate}"/>
-       </ComboBox>
-      </controls:SettingsField>
-     </controls:SettingsColumns>
-     <controls:SettingsField x:Name="CustomDateFormatField" Label="Custom date format">
-      <controls:SettingsField.Style>
-       <Style TargetType="controls:SettingsField">
-        <Setter Property="Visibility" Value="Collapsed"/>
-        <Style.Triggers><DataTrigger Binding="{Binding DateFormat}" Value="{x:Static settings:ClockDateFormat.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-       </Style>
-      </controls:SettingsField.Style>
-      <TextBox Text="{Binding CustomDateFormat, ValidatesOnExceptions=True}"/>
-      <controls:SettingsHint Text="Example: dddd, d MMMM yyyy"/>
-     </controls:SettingsField>
-    </StackPanel>
-   </controls:TextSettingsEntry>
-  </controls:TextSettingsSelector>
-
-  <controls:SettingsColumns>
-   <controls:SettingsField Label="Horizontal alignment">
-    <ComboBox SelectedValue="{Binding HorizontalAlignment}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/>
-     <ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/>
-     <ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/>
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.6: tabbed like the other widget editors (Clock, Text, Layout, Effects). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="DigitalClock" Margin="0,8">
+  <controls:SettingsPage Header="Clock" Tip="What to show, digital or analog, and the time zone">
+   <controls:SettingsColumns>
+    <CheckBox Content="Show the time" IsChecked="{Binding ShowTime}"/>
+    <CheckBox Content="Show date" IsChecked="{Binding ShowDate}"/>
+    <CheckBox Content="Show a greeting" IsChecked="{Binding ShowGreeting}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Turn the time off for a date-only widget."/>
+   <controls:SettingsField Label="Clock style">
+    <ComboBox x:Name="StyleSelector" SelectedValue="{Binding Style}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Digital" Tag="{x:Static settings:ClockStyle.Digital}"/>
+     <ComboBoxItem Content="Analog" Tag="{x:Static settings:ClockStyle.Analog}"/>
+     <ComboBoxItem Content="Analog and digital" Tag="{x:Static settings:ClockStyle.AnalogAndDigital}"/>
     </ComboBox>
    </controls:SettingsField>
-   <controls:SettingsField Label="Vertical alignment">
-    <ComboBox SelectedValue="{Binding VerticalAlignment}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
-     <ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/>
-     <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
-    </ComboBox>
+   <controls:SettingsHeading Text="Time zone"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Time zone">
+     <ComboBox x:Name="ZoneSelector" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding TimeZoneId}"/>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Label under the time (optional)">
+     <TextBox Text="{Binding ZoneLabel, UpdateSourceTrigger=PropertyChanged}"/>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Add more clocks with other time zones for a world clock, for example Tokyo or New York."/>
+   <StackPanel x:Name="AnalogSection" Visibility="{Binding HasAnalog, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
+    <controls:SettingsHeading Text="Analog face"/>
+    <controls:SettingsSlider Label="Face size" Value="{Binding AnalogSize}" Minimum="40" Maximum="800" Step="10" Precision="0"/>
+    <controls:SettingsSlider Label="Hand thickness" Value="{Binding AnalogHandWidth}" Minimum="0.25" Maximum="4" Step="0.05" Precision="2"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Tick marks">
+      <ComboBox SelectedValue="{Binding AnalogTicks}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Hours and minutes" Tag="{x:Static settings:ClockTicks.HoursAndMinutes}"/>
+       <ComboBoxItem Content="Hours only" Tag="{x:Static settings:ClockTicks.Hours}"/>
+       <ComboBoxItem Content="None" Tag="{x:Static settings:ClockTicks.None}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <StackPanel>
+      <CheckBox Content="Show numbers" IsChecked="{Binding AnalogNumbers}"/>
+      <CheckBox Content="Show the second hand" IsChecked="{Binding AnalogSecondHand}"/>
+     </StackPanel>
+    </controls:SettingsColumns>
+    <CheckBox Content="Use custom analog colors" IsChecked="{Binding AnalogCustomColors}"/>
+    <UniformGrid Columns="2" IsEnabled="{Binding AnalogCustomColors}" Margin="0,4,0,0">
+     <controls:PopupColorPicker Label="Face" Margin="0,4,8,4" ShowCustomColorOption="False" SelectedColor="{Binding FaceColor,Mode=TwoWay}"/>
+     <controls:PopupColorPicker Label="Rim and ticks" Margin="0,4,8,4" ShowCustomColorOption="False" SelectedColor="{Binding RimColor,Mode=TwoWay}"/>
+     <controls:PopupColorPicker Label="Hands" Margin="0,4,8,4" ShowCustomColorOption="False" SelectedColor="{Binding HandColor,Mode=TwoWay}"/>
+     <controls:PopupColorPicker Label="Second hand" Margin="0,4,8,4" ShowCustomColorOption="False" SelectedColor="{Binding SecondHandColor,Mode=TwoWay}"/>
+    </UniformGrid>
+   </StackPanel>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Text" Tip="Font, sizes, colors and formats of the time, date and greeting">
+   <controls:SettingsField Label="Font (blank = theme font)">
+    <ComboBox x:Name="FontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
    </controls:SettingsField>
-  </controls:SettingsColumns>
-  <CheckBox Content="Animate at 13:37" IsChecked="{Binding EnableAnimation}" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}"/>
- </StackPanel>
+    <controls:TextSettingsSelector x:Name="TextEditor">
+     <controls:TextSettingsEntry Header="Time">
+      <StackPanel>
+       <controls:SettingsField Label="Time size, style and color">
+        <controls:TextFormatBar x:Name="TimeFormatBar" TextSize="{Binding TimeSize}" Bold="{Binding TimeBold}" Italic="{Binding TimeItalic}" MinSize="20" MaxSize="300"
+                                Color="{Binding TimeColor}" UseCustomColor="{Binding UseCustomColors}"/>
+       </controls:SettingsField>
+       <controls:SettingsColumns>
+        <controls:SettingsField Label="Time format">
+         <ComboBox SelectedValue="{Binding TimeFormat}" SelectedValuePath="Tag">
+          <ComboBoxItem Content="System default" Tag="{x:Static settings:ClockTimeFormat.System}"/>
+          <ComboBoxItem Content="12-hour" Tag="{x:Static settings:ClockTimeFormat.TwelveHour}"/>
+          <ComboBoxItem Content="24-hour" Tag="{x:Static settings:ClockTimeFormat.TwentyFourHour}"/>
+         </ComboBox>
+        </controls:SettingsField>
+        <CheckBox Content="Show seconds" IsChecked="{Binding ShowSeconds}" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="{DynamicResource TextBrush}"/>
+        <CheckBox Content="Show AM/PM" IsChecked="{Binding ShowDesignator}"/>
+        <CheckBox Content="Leading zero for hours (09:05)" IsChecked="{Binding LeadingZero}"/>
+       </controls:SettingsColumns>
+      </StackPanel>
+     </controls:TextSettingsEntry>
+     <controls:TextSettingsEntry Header="Date">
+      <StackPanel>
+       <controls:SettingsField Label="Date size, style and color">
+        <controls:TextFormatBar x:Name="DateFormatBar" TextSize="{Binding DateSize}" Bold="{Binding DateBold}" Italic="{Binding DateItalic}" MinSize="8" MaxSize="72"
+                                Color="{Binding DateColor}" UseCustomColor="{Binding UseCustomColors}"/>
+       </controls:SettingsField>
+       <controls:SettingsColumns>
+        <controls:SettingsField Label="Date format">
+         <ComboBox SelectedValue="{Binding DateFormat}" SelectedValuePath="Tag">
+          <ComboBoxItem Content="Long date (system)" Tag="{x:Static settings:ClockDateFormat.Long}"/>
+          <ComboBoxItem Content="Short date (system)" Tag="{x:Static settings:ClockDateFormat.Short}"/>
+          <ComboBoxItem Content="ISO (yyyy-MM-dd)" Tag="{x:Static settings:ClockDateFormat.ISO}"/>
+          <ComboBoxItem Content="Custom" Tag="{x:Static settings:ClockDateFormat.Custom}"/>
+         </ComboBox>
+        </controls:SettingsField>
+        <controls:SettingsField Label="Date capitalization">
+         <ComboBox SelectedValue="{Binding DateCapitalization}" SelectedValuePath="Tag">
+          <ComboBoxItem Content="System default" Tag="{x:Static settings:ClockDateCapitalization.Default}"/>
+          <ComboBoxItem Content="Capitalize month's first letter" Tag="{x:Static settings:ClockDateCapitalization.CapitalizeMonth}"/>
+          <ComboBoxItem Content="Uppercase month" Tag="{x:Static settings:ClockDateCapitalization.UppercaseMonth}"/>
+          <ComboBoxItem Content="Uppercase entire date" Tag="{x:Static settings:ClockDateCapitalization.UppercaseDate}"/>
+         </ComboBox>
+        </controls:SettingsField>
+       </controls:SettingsColumns>
+       <controls:SettingsField x:Name="CustomDateFormatField" Label="Custom date format">
+        <controls:SettingsField.Style>
+         <Style TargetType="controls:SettingsField">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding DateFormat}" Value="{x:Static settings:ClockDateFormat.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style>
+        </controls:SettingsField.Style>
+        <TextBox Text="{Binding CustomDateFormat, ValidatesOnExceptions=True}"/>
+        <controls:SettingsHint Text="Example: dddd, d MMMM yyyy"/>
+       </controls:SettingsField>
+      </StackPanel>
+     </controls:TextSettingsEntry>
+     <controls:TextSettingsEntry Header="Greeting">
+      <StackPanel>
+       <controls:SettingsField Label="Greeting text">
+        <TextBox Text="{Binding GreetingText, UpdateSourceTrigger=PropertyChanged}"/>
+        <controls:SettingsHint x:Name="GreetingHelp"/>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Greeting size, style and color">
+        <controls:TextFormatBar x:Name="GreetingFormatBar" TextSize="{Binding GreetingSize}" MinSize="8" MaxSize="120" Bold="{Binding GreetingBold}" Italic="{Binding GreetingItalic}"
+                                Color="{Binding GreetingColor}" UseCustomColor="{Binding UseCustomColors}"/>
+       </controls:SettingsField>
+      </StackPanel>
+     </controls:TextSettingsEntry>
+    </controls:TextSettingsSelector>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Layout" Tip="Alignment, where the date and greeting go and the spacing">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Horizontal alignment">
+     <ComboBox SelectedValue="{Binding HorizontalAlignment}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/>
+      <ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/>
+      <ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Vertical alignment">
+     <ComboBox SelectedValue="{Binding VerticalAlignment}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
+      <ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/>
+      <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Date position">
+     <ComboBox SelectedValue="{Binding DatePosition}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Below the time" Tag="{x:Static settings:ClockDatePosition.Below}"/>
+      <ComboBoxItem Content="Above the time" Tag="{x:Static settings:ClockDatePosition.Above}"/>
+      <ComboBoxItem Content="Left of the time" Tag="{x:Static settings:ClockDatePosition.Left}"/>
+      <ComboBoxItem Content="Right of the time" Tag="{x:Static settings:ClockDatePosition.Right}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Greeting position">
+     <ComboBox SelectedValue="{Binding GreetingPosition}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Above" Tag="{x:Static settings:ClockGreetingPosition.Above}"/>
+      <ComboBoxItem Content="Below" Tag="{x:Static settings:ClockGreetingPosition.Below}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Space between the parts" Value="{Binding TextSpacing}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+   <CheckBox Content="Animate at 13:37" IsChecked="{Binding EnableAnimation}" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Effects" Tip="A shadow or glow behind the clock">
+   <CheckBox Content="Draw a shadow behind the clock" IsChecked="{Binding ShadowEnabled}"/>
+   <StackPanel IsEnabled="{Binding ShadowEnabled}">
+    <controls:PopupColorPicker Label="Shadow color" Margin="0,6,0,0" HorizontalAlignment="Left" ShowCustomColorOption="False" SelectedColor="{Binding ShadowColor,Mode=TwoWay}"/>
+    <controls:SettingsSlider Label="Softness" Value="{Binding ShadowBlur}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Distance (0 = glow)" Value="{Binding ShadowDepth}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Shadow opacity" Value="{Binding ShadowOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   </StackPanel>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
 </UserControl>
