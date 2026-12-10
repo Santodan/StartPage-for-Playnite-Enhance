@@ -7,8 +7,10 @@ using Playnite.SDK.Data;
 
 namespace LandingPage.Settings
 {
-    public enum ShortcutKind { Game, Application, Folder, Website }
-    public enum ShortcutLayout { Wrap, Horizontal, Vertical }
+    public enum ShortcutKind { Game, Application, Folder, Website, File, Command }
+    public enum ShortcutLayout { Wrap, Horizontal, Vertical, Grid }
+    public enum ShortcutHover { Theme, Grow, Lift, Glow }
+    public enum ShortcutGameArt { Icon, Cover, Background }
     public sealed class ShortcutEntry : ObservableObjectExt
     {
         private Guid id = Guid.NewGuid();
@@ -29,6 +31,11 @@ namespace LandingPage.Settings
         public string IconPath { get => iconPath; set => SetValue(ref iconPath,value ?? ""); }
         private bool enabled = true;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
+        // Step 25.6: own tooltip and button color per shortcut (blank = the widget's).
+        private string tooltip = "";
+        public string Tooltip { get => tooltip; set => SetValue(ref tooltip,value ?? ""); }
+        private string backgroundColor = "";
+        public string BackgroundColor { get => backgroundColor; set { var text = (value ?? "").Trim(); if(text.Length > 0 && !(ColorConverter.ConvertFromString(text) is System.Windows.Media.Color)) throw new ArgumentException("Enter a valid color or leave it blank."); SetValue(ref backgroundColor,text); } }
         [DontSerialize,JsonIgnore] public string DisplayName => string.IsNullOrWhiteSpace(Label) ? (string.IsNullOrWhiteSpace(Target) ? Kind.ToString() : Target) : Label;
     }
     public sealed class ShortcutWidgetSettings : ObservableObjectExt
@@ -63,5 +70,20 @@ namespace LandingPage.Settings
         public string TextColor { get => textColor; set => SetValue(ref textColor,Color(value)); }
         public string Background { get => background; set => SetValue(ref background,Color(value)); }
         public string BorderColor { get => borderColor; set => SetValue(ref borderColor,Color(value)); }
+        // Step 25.6: launcher grid, hover effects, game covers, rounded icons, label options and tooltips.
+        private int columns = 4;
+        public int Columns { get => columns; set => SetValue(ref columns,Math.Max(1,Math.Min(20,value))); }
+        private ShortcutHover hoverEffect;
+        public ShortcutHover HoverEffect { get => hoverEffect; set => SetValue(ref hoverEffect,value); }
+        private ShortcutGameArt gameArt;
+        public ShortcutGameArt GameArt { get => gameArt; set => SetValue(ref gameArt,value); }
+        private bool showTooltips = true, singleLineLabels;
+        public bool ShowTooltips { get => showTooltips; set => SetValue(ref showTooltips,value); }
+        public bool SingleLineLabels { get => singleLineLabels; set => SetValue(ref singleLineLabels,value); }
+        private double iconCornerRadius, buttonHeight;
+        public double IconCornerRadius { get => iconCornerRadius; set => SetValue(ref iconCornerRadius,Limit(value,0,0,200)); }
+        public double ButtonHeight { get => buttonHeight; set => SetValue(ref buttonHeight,Limit(value,0,0,1000)); }
+        private string labelFont = "";
+        public string LabelFont { get => labelFont; set => SetValue(ref labelFont,(value ?? "").Trim()); }
     }
 }

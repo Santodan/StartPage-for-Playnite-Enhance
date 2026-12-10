@@ -19,6 +19,7 @@ namespace LandingPage.Views.Settings
         public ShortcutWidgetSettingsView()
         {
             InitializeComponent(); KindSelector.ItemsSource = Enum.GetValues(typeof(ShortcutKind)); LayoutSelector.ItemsSource = Enum.GetValues(typeof(ShortcutLayout)); KindSelector.ItemTemplate = Converters.EnumDisplayConverter.Template; LayoutSelector.ItemTemplate = Converters.EnumDisplayConverter.Template;
+            HoverSelector.ItemsSource = Enum.GetValues(typeof(ShortcutHover)); HoverSelector.ItemTemplate = Converters.EnumDisplayConverter.Template; GameArtSelector.ItemsSource = Enum.GetValues(typeof(ShortcutGameArt)); GameArtSelector.ItemTemplate = Converters.EnumDisplayConverter.Template;
             DataContextChanged += (s,e) => Observe(); Loaded += (s,e) => Observe(); Unloaded += (s,e) => Detach(); UpdateFields();
         }
         private void Detach()
@@ -51,7 +52,8 @@ namespace LandingPage.Views.Settings
             GameFields.Visibility = entry?.Kind == ShortcutKind.Game ? Visibility.Visible : Visibility.Collapsed;
             TargetFields.Visibility = entry != null && entry.Kind != ShortcutKind.Game ? Visibility.Visible : Visibility.Collapsed;
             ApplicationFields.Visibility = entry?.Kind == ShortcutKind.Application ? Visibility.Visible : Visibility.Collapsed;
-            BrowseTargetButton.Visibility = entry?.Kind == ShortcutKind.Website ? Visibility.Collapsed : Visibility.Visible;
+            BrowseTargetButton.Visibility = entry?.Kind == ShortcutKind.Website || entry?.Kind == ShortcutKind.Command ? Visibility.Collapsed : Visibility.Visible;
+            if(TargetFields != null) TargetFields.Label = entry?.Kind == ShortcutKind.Website ? "Website (https://...)" : entry?.Kind == ShortcutKind.Command ? "Link (steam://..., ms-settings:..., discord://...)" : entry?.Kind == ShortcutKind.Folder ? "Folder (absolute path)" : entry?.Kind == ShortcutKind.File ? "File (absolute path, opens with its app)" : "Application (absolute path)";
         }
         private void Add_Click(object sender,RoutedEventArgs e)
         {
@@ -86,7 +88,7 @@ namespace LandingPage.Views.Settings
         {
             var entry = Entry; if(entry == null) return;
             var dialogs = LandingPageExtension.Instance.PlayniteApi.Dialogs;
-            var path = entry.Kind == ShortcutKind.Folder ? dialogs.SelectFolder() : dialogs.SelectFile("Applications|*.exe;*.com;*.bat;*.cmd;*.lnk");
+            var path = entry.Kind == ShortcutKind.Folder ? dialogs.SelectFolder() : entry.Kind == ShortcutKind.File ? dialogs.SelectFile("All files|*.*") : dialogs.SelectFile("Applications|*.exe;*.com;*.bat;*.cmd;*.lnk");
             if(!string.IsNullOrWhiteSpace(path)) entry.Target = path;
         }
         private void WorkingDirectory_Click(object sender,RoutedEventArgs e) { if(Entry == null) return; var path = LandingPageExtension.Instance.PlayniteApi.Dialogs.SelectFolder(); if(!string.IsNullOrWhiteSpace(path)) Entry.WorkingDirectory = path; }

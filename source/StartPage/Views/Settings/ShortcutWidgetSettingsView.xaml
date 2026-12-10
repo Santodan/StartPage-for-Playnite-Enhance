@@ -1,13 +1,14 @@
 <UserControl x:Class="LandingPage.Views.Settings.ShortcutWidgetSettingsView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Foreground="{DynamicResource TextBrush}"
- xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:numeric="http://gu.se/NumericInput">
- <StackPanel Margin="0,8">
-  <StackPanel.Resources>
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:numeric="http://gu.se/NumericInput" xmlns:models="clr-namespace:LandingPage.Models">
+ <UserControl.Resources>
    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
-  </StackPanel.Resources>
-  <Expander Header="Shortcuts" IsExpanded="True" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6">
+ </UserControl.Resources>
+ <!-- Step 25.6: tabbed like the other widget editors (Shortcuts, Layout, Look). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="ShortcutWidget" Margin="0,8">
+  <controls:SettingsPage Header="Shortcuts" Tip="Add, order and edit the shortcuts">
    <controls:SettingsField Label="Select a shortcut to edit">
     <ComboBox x:Name="EntrySelector" ItemsSource="{Binding Items}" DisplayMemberPath="DisplayName" SelectionChanged="Selection_Changed"/>
    </controls:SettingsField>
@@ -45,40 +46,63 @@
       <Button Grid.Column="1" Content="Browse..." ToolTip="Choose icon" Click="Icon_Click" Style="{StaticResource RowButton}"/>
       <Button Grid.Column="2" Content="Default" ToolTip="Use default icon" Click="ClearIcon_Click" Style="{StaticResource RowButton}"/>
      </Grid>
-     <controls:SettingsHint Text="Blank uses the automatic game, application, Windows folder or website icon."/>
+     <controls:SettingsHint Text="Blank uses the automatic game, application, file, Windows folder or website icon."/>
     </controls:SettingsField>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Tooltip (blank = name)"><TextBox Text="{Binding Tooltip,UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+     <controls:SettingsField Label="Button color (blank = widget's)"><TextBox Text="{Binding BackgroundColor,ValidatesOnExceptions=True}" ToolTip="For example #80336699"/></controls:SettingsField>
+    </controls:SettingsColumns>
    </StackPanel>
-  </StackPanel></Expander>
-  <Expander Header="Layout" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6">
+   <controls:SettingsHint Margin="0,8,0,0" Text="Open shortcuts outside dashboard Edit Mode. Missing targets are disabled and show the reason in a tooltip. Local files and game IDs are referenced in place when exporting profiles."/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Layout" Tip="Arrangement, launcher grid columns, sizes and spacing">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Layout"><ComboBox x:Name="LayoutSelector" SelectedItem="{Binding Layout,Mode=TwoWay}"/></controls:SettingsField>
     <controls:SettingsField Label="Alignment"><ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/></ComboBox></controls:SettingsField>
    </controls:SettingsColumns>
+   <controls:SettingsSlider x:Name="ColumnsSlider" Label="Columns (launcher grid)" Value="{Binding Columns}" Minimum="1" Maximum="20" Step="1" Precision="0"/>
    <controls:SettingsColumns>
     <CheckBox Content="Show icons" IsChecked="{Binding ShowIcons}"/>
     <CheckBox Content="Show labels" IsChecked="{Binding ShowLabels}"/>
     <CheckBox Content="Place icons above labels" IsChecked="{Binding IconAbove}"/>
+    <CheckBox Content="Labels on one line" IsChecked="{Binding SingleLineLabels}"/>
+    <CheckBox Content="Show tooltips" IsChecked="{Binding ShowTooltips}"/>
    </controls:SettingsColumns>
    <controls:SettingsColumns x:Name="DimensionColumns">
     <controls:SettingsField Label="Icon size"><numeric:DoubleBox Value="{Binding IconSize}" MinValue="12" MaxValue="256" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Button width (0 = automatic)"><numeric:DoubleBox Value="{Binding ButtonWidth}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsField Label="Button height (0 = automatic)"><numeric:DoubleBox Value="{Binding ButtonHeight}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Spacing"><numeric:DoubleBox Value="{Binding Spacing}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Corner radius"><numeric:DoubleBox Value="{Binding CornerRadius}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Border width"><numeric:DoubleBox Value="{Binding BorderWidth}" MinValue="0" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
    </controls:SettingsColumns>
-   <controls:SettingsHint Text="Corner radius and border width apply when a custom button background or border is enabled."/>
-  </StackPanel></Expander>
-  <Expander Header="Text formatting" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6">
+   <controls:SettingsHint Text="The launcher grid shares the width equally between its columns (Button width is not used)."/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Look" Tip="Label text, game artwork, icon corners, hover effect and button colors">
+   <controls:SettingsHeading Text="Labels"/>
+   <controls:SettingsField Label="Font (blank = theme font)">
+    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding LabelFont, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
+   </controls:SettingsField>
    <controls:SettingsField Label="Label size and style">
     <controls:TextFormatBar x:Name="LabelFormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="100" Bold="{Binding Bold}" Italic="{Binding Italic}"
                             Color="{Binding TextColor}" UseCustomColor="{Binding CustomTextColor}"/>
    </controls:SettingsField>
-  </StackPanel></Expander>
-  <Expander Header="Colors" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><UniformGrid Columns="3" Margin="8,6">
-   <controls:PopupColorPicker Label="Button background" Margin="0,4,8,4" SelectedColor="{Binding Background,Mode=TwoWay}" UseCustomColor="{Binding CustomBackground,Mode=TwoWay}"/>
-   <controls:PopupColorPicker Label="Button border" Margin="0,4,8,4" SelectedColor="{Binding BorderColor,Mode=TwoWay}" UseCustomColor="{Binding CustomBorder,Mode=TwoWay}"/>
-  </UniformGrid></Expander>
-  <controls:SettingsHint Margin="0,8,0,0" Text="Open shortcuts outside dashboard Edit Mode. Missing targets are disabled and show the reason in a tooltip. Local files and game IDs are referenced in place when exporting profiles."/>
- </StackPanel>
+   <controls:SettingsHeading Text="Icons"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Games show"><ComboBox x:Name="GameArtSelector" SelectedItem="{Binding GameArt,Mode=TwoWay}"/></controls:SettingsField>
+    <controls:SettingsField Label="Icon corner radius"><numeric:DoubleBox Value="{Binding IconCornerRadius}" MinValue="0" MaxValue="200" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Covers are 1.5 times as tall as the icon size; backgrounds are 16:9. A custom icon is always used when set."/>
+   <controls:SettingsHeading Text="Buttons"/>
+   <controls:SettingsField Label="Hover effect"><ComboBox x:Name="HoverSelector" SelectedItem="{Binding HoverEffect,Mode=TwoWay}"/></controls:SettingsField>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Corner radius"><numeric:DoubleBox Value="{Binding CornerRadius}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsField Label="Border width"><numeric:DoubleBox Value="{Binding BorderWidth}" MinValue="0" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <UniformGrid Columns="2" Margin="0,4,0,0">
+    <controls:PopupColorPicker Label="Button background" Margin="0,4,8,4" SelectedColor="{Binding Background,Mode=TwoWay}" UseCustomColor="{Binding CustomBackground,Mode=TwoWay}"/>
+    <controls:PopupColorPicker Label="Button border" Margin="0,4,8,4" SelectedColor="{Binding BorderColor,Mode=TwoWay}" UseCustomColor="{Binding CustomBorder,Mode=TwoWay}"/>
+   </UniformGrid>
+   <controls:SettingsHint Text="Corner radius and border width apply when a custom button background or border (or a shortcut's own color) is used."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
 </UserControl>

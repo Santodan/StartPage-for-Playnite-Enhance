@@ -18,7 +18,16 @@ namespace LandingPage.Utils
                     if(!Uri.TryCreate(target,UriKind.Absolute,out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)) { error = "Enter a website starting with https:// or http://."; return false; }
                     info = new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }; return true;
                 }
+                // Step 25.6: protocol links such as steam://, ms-settings: or discord:// open with their registered app.
+                if(entry.Kind == ShortcutKind.Command) {
+                    if(target.Length == 0 || !Uri.TryCreate(target,UriKind.Absolute,out var command) || command.IsFile || command.Scheme.Length < 2) { error = "Enter a link such as steam://open/games or ms-settings:display."; return false; }
+                    info = new ProcessStartInfo(target) { UseShellExecute = true }; return true;
+                }
                 if(!Path.IsPathRooted(target)) { error = "Choose an absolute local path."; return false; }
+                if(entry.Kind == ShortcutKind.File) {
+                    if(!File.Exists(target)) { error = "File not found."; return false; }
+                    info = new ProcessStartInfo(target) { UseShellExecute = true }; return true;
+                }
                 if(entry.Kind == ShortcutKind.Folder) {
                     if(!Directory.Exists(target)) { error = "Folder not found."; return false; }
                     info = new ProcessStartInfo(target) { UseShellExecute = true }; return true;
