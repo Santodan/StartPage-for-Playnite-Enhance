@@ -22,7 +22,7 @@ namespace LandingPage.Models
     {
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId)
             => new[] { Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
-                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId) };
+                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId), Build("test-utility", context, builtinPluginId) };
 
         // Use only views advertised by one enabled provider; no dependency on its assemblies or private settings.
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId,
@@ -176,12 +176,102 @@ namespace LandingPage.Models
                 AddPage(settings, "Library insights", Stack(Orientation.Vertical, Toolbar(pluginId),
                     Split(Orientation.Horizontal, 1, Weight(counters, 1.2), Weight(chart, 2))));
             }
+            else if (key == "test-utility")
+            {
+                // Step 25.6 test dashboard: every utility widget with its new options switched on, and the testing checklist in a Notes widget.
+                result.Name = "Test: step 25.6 utility widgets";
+                result.Description = "Text, clocks, image slideshow, three image dividers (GIF, PNG and a running horse), launcher grid and a Notes checklist, set up to try the step 25.6 options.";
+                result.Notes = "A test dashboard: tick the checklist as you go. Choose your own image folder and shortcuts in each widget's Appearance. Already added it? Use Update my pages to refresh it in place.";
+                var text = widget("TextWidget"); Decorate(text, "Text: live values");
+                var textOptions = text.ViewProperties.TextSettings;
+                textOptions.Text = "{greeting}, {user}!\n{installed} of {games} games installed, {hours} hours played.\n{days-until:" + (DateTime.Today.Year + 1) + "-01-01} days until New Year.";
+                textOptions.UsePlaceholders = true; textOptions.FontSize = 20; textOptions.ShadowEnabled = true; textOptions.ShrinkToFit = true; textOptions.VerticalAlignment = VerticalAlignment.Center;
+                var digital = widget("DigitalClock"); Decorate(digital, "Clock: greeting and date left");
+                var digitalOptions = digital.ViewProperties.ClockSettings;
+                digitalOptions.TimeSize = 72; digitalOptions.ShowGreeting = true; digitalOptions.GreetingPosition = ClockGreetingPosition.Below; digitalOptions.DatePosition = ClockDatePosition.Left; digitalOptions.TextSpacing = 12; digitalOptions.TimeBold = true; digitalOptions.ShadowEnabled = true;
+                var analog = widget("DigitalClock"); Decorate(analog, "Clock: analog");
+                var analogOptions = analog.ViewProperties.ClockSettings;
+                analogOptions.Style = ClockStyle.AnalogAndDigital; analogOptions.AnalogNumbers = true; analogOptions.TimeSize = 28; analogOptions.ShowDate = false; analogOptions.TextSpacing = 6;
+                var world = widget("DigitalClock"); Decorate(world, "Clock: another time zone");
+                var worldOptions = world.ViewProperties.ClockSettings;
+                worldOptions.TimeZoneId = "Tokyo Standard Time"; worldOptions.ZoneLabel = "Tokyo"; worldOptions.TimeSize = 56; worldOptions.TimeFormat = ClockTimeFormat.TwentyFourHour;
+                var image = widget("ImageWidget"); Decorate(image, "Image: folder slideshow");
+                var imageOptions = image.ViewProperties.ImageSettings;
+                imageOptions.Source = ImageWidgetSource.Folder; imageOptions.Stretch = System.Windows.Media.Stretch.UniformToFill; imageOptions.SlideSeconds = 5; imageOptions.Shuffle = true;
+                imageOptions.CornerRadius = 12; imageOptions.ShowCaption = true; imageOptions.CaptionText = "{file} ({index}/{count})"; imageOptions.ClickAction = ImageClickAction.NextImage;
+                // Dividers with the bundled test media (Resources/TestMedia, made by make_test_media.py): an animated GIF and a still PNG on the line.
+                var gifDivider = widget("DividerWidget"); gifDivider.Size = new GridLength(56);
+                var gifOptions = gifDivider.ViewProperties.DividerSettings;
+                gifOptions.LabelText = "Text and clocks"; gifOptions.LabelCase = TextCase.Uppercase; gifOptions.LabelBold = true; gifOptions.OrnamentGap = 12;
+                gifOptions.MediaPath = TestMedia("divider-pulse.gif"); gifOptions.MediaSize = 40; gifOptions.Decoration = DividerDecoration.Line; gifOptions.LineThickness = 2;
+                var divider = widget("DividerWidget"); divider.Size = new GridLength(56);
+                var dividerOptions = divider.ViewProperties.DividerSettings;
+                dividerOptions.LabelText = "Shortcuts and notes"; dividerOptions.LabelCase = TextCase.Uppercase; dividerOptions.LabelBold = true; dividerOptions.Decoration = DividerDecoration.DoubleLine; dividerOptions.OrnamentGap = 12;
+                dividerOptions.MediaPath = TestMedia("divider-ornament.png"); dividerOptions.MediaSize = 40; dividerOptions.MediaAfterLabel = true;
+                // A galloping horse GIF running back and forth along the bottom line.
+                var horseDivider = widget("DividerWidget"); horseDivider.Size = new GridLength(76);
+                var horseOptions = horseDivider.ViewProperties.DividerSettings;
+                horseOptions.MediaPath = TestMedia("divider-horse.gif"); horseOptions.MediaSize = 64; horseOptions.MediaMotion = DividerMediaMotion.BackAndForth; horseOptions.MediaRunSeconds = 10;
+                horseOptions.Position = DividerPlacement.End; horseOptions.Inset = 8; horseOptions.LineThickness = 2; horseOptions.CutLine = false;
+                var shortcuts = widget("ShortcutWidget"); Decorate(shortcuts, "Shortcuts: launcher grid");
+                var shortcutOptions = shortcuts.ViewProperties.ShortcutSettings;
+                shortcutOptions.Layout = ShortcutLayout.Grid; shortcutOptions.Columns = 3; shortcutOptions.HoverEffect = ShortcutHover.Grow; shortcutOptions.IconAbove = true; shortcutOptions.SingleLineLabels = true; shortcutOptions.IconCornerRadius = 8;
+                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Command, Label = "Display settings", Target = "ms-settings:display", Tooltip = "A link shortcut (ms-settings:)" });
+                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Folder, Label = "Downloads", Target = "%USERPROFILE%\\Downloads" });
+                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Website, Label = "Playnite", Target = "https://playnite.link", BackgroundColor = "#803A6EA5" });
+                var notes = widget("NotesWidget"); Decorate(notes, "Step 25.6 checklist");
+                var checklist = notes.ViewProperties.NotesSettings;
+                checklist.DoneHandling = NotesDoneHandling.MoveToBottom;
+                foreach (var step in new[] {
+                    "Open each widget's Appearance and click through every tab (it reopens on the last tab)",
+                    "Text: change the case, font and shadow; make the panel small to see Shrink to fit",
+                    "Clocks: try Digital / Analog, the face colors, date-only and another time zone",
+                    "Image: choose a folder of images, GIFs or videos; click the image for the next one",
+                    "Dividers: the top one plays a GIF, the middle one shows a PNG, the bottom horse runs back and forth; try Start/End, Behind, Repeated and Movement",
+                    "Shortcuts: add a game (show its cover), a File and a steam://open/games link",
+                    "Notes: add with Enter, double-click to rename, hover to remove, restart Playnite",
+                    "Save and apply this dashboard as a profile; everything stays" })
+                    checklist.Items.Add(new NoteItem { Text = step });
+                AddPage(settings, "Step 25.6 widgets", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    gifDivider,
+                    Split(Orientation.Horizontal, 1.3, Weight(text, 1.4), Weight(digital, 1.3), Weight(analog, 1), Weight(world, 1)),
+                    divider,
+                    Split(Orientation.Horizontal, 2, Weight(image, 1.3), Weight(shortcuts, 1), Weight(notes, 1.5)),
+                    horseDivider));
+                // Second page: widgets added during the step 25.6 review (Random game picker).
+                var anyGame = widget("RandomGame"); Decorate(anyGame, "What should I play?");
+                var unplayed = widget("RandomGame"); Decorate(unplayed, "Something new (never played)");
+                var unplayedOptions = unplayed.ViewProperties.RandomGameSettings; unplayedOptions.NeverPlayedOnly = true; unplayedOptions.Artwork = RandomGameArtwork.Background; unplayedOptions.RollText = "Another one"; unplayedOptions.RollSeconds = 2;
+                var quick = widget("RandomGame"); Decorate(quick, "Installed favorites");
+                var quickOptions = quick.ViewProperties.RandomGameSettings; quickOptions.InstalledOnly = true; quickOptions.FavoritesOnly = true; quickOptions.RollSeconds = 0; quickOptions.ShowDetails = false;
+                var newNotes = widget("NotesWidget"); Decorate(newNotes, "New widgets checklist");
+                foreach (var step in new[] {
+                    "Random game picker: it rolls through game art on load and lands on a game",
+                    "Press Roll again a few times: recent picks do not repeat",
+                    "Press Play (or Install) and click the artwork (selects the game in the library)",
+                    "Change the filters (installed, never played, favorites, hours played) in Appearance",
+                    "Try Background and Icon artwork, the name size, corners and button texts",
+                    "Turn off New pick each time the dashboard loads: the same game stays after a restart" })
+                    newNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                AddPage(settings, "Step 25.6 new widgets", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(anyGame, 1), Weight(unplayed, 1.4), Weight(quick, 1), Weight(newNotes, 1.2))));
+            }
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;
             settings.GridLayout = settings.DashboardPages[0].Layout;
             result.Profile = DashboardProfiles.Capture(settings, result.Name);
             return result;
         }
 
+        // Media shipped with the extension for test dashboards (blank when the file is missing).
+        internal static string TestMedia(string file)
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(DashboardStarterTemplates).Assembly.Location) ?? string.Empty, "Resources", "TestMedia", file);
+                return System.IO.File.Exists(path) ? path : string.Empty;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is System.IO.PathTooLongException) { return string.Empty; }
+        }
         private static GridNode Statistics(Guid pluginId, bool periods)
         {
             var node = Widget("LibraryStatistics", pluginId); Decorate(node, "Library overview");
