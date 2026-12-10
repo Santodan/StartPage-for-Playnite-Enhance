@@ -39,6 +39,9 @@ namespace LandingPage.Models.Layout
         private Settings.ShortcutWidgetSettings shortcutSettings;
         public Settings.ShortcutWidgetSettings ShortcutSettings { get => shortcutSettings ?? (shortcutSettings = new Settings.ShortcutWidgetSettings()); set => SetValue(ref shortcutSettings,value ?? new Settings.ShortcutWidgetSettings()); }
         public bool ShouldSerializeShortcutSettings() => ViewId == "ShortcutWidget";
+        private Settings.NotesWidgetSettings notesSettings;
+        public Settings.NotesWidgetSettings NotesSettings { get => notesSettings ?? (notesSettings = new Settings.NotesWidgetSettings()); set => SetValue(ref notesSettings,value ?? new Settings.NotesWidgetSettings()); }
+        public bool ShouldSerializeNotesSettings() => ViewId == "NotesWidget";
         private Settings.ImageWidgetSettings imageSettings = new Settings.ImageWidgetSettings();
         public Settings.ImageWidgetSettings ImageSettings { get => imageSettings; set => SetValue(ref imageSettings, value ?? new Settings.ImageWidgetSettings()); }
         private Settings.FeaturedGameSettings gameDetailSettings;

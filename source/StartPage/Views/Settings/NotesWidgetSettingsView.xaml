@@ -1,0 +1,76 @@
+<UserControl x:Class="LandingPage.Views.Settings.NotesWidgetSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:models="clr-namespace:LandingPage.Models"
+ xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,4"/><Setter Property="Padding" Value="10,4"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.6: new Notes / checklist widget, tabbed like the other widget editors (Items, Behaviour, Look). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="NotesWidget" Margin="0,8">
+  <controls:SettingsPage Header="Items" Tip="Checklist or free notes, and the items themselves">
+   <controls:SettingsField Label="Widget shows">
+    <ComboBox x:Name="ModeSelector" SelectedValue="{Binding Mode}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="A checklist" Tag="{x:Static settings:NotesMode.Checklist}"/>
+     <ComboBoxItem Content="Free notes" Tag="{x:Static settings:NotesMode.Notes}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <StackPanel x:Name="ChecklistItems">
+    <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="{x:Static settings:NotesMode.Notes}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+    <controls:SettingsField Label="Items (one per line, [x] at the start = done)">
+     <TextBox x:Name="ItemsText" AcceptsReturn="True" MinHeight="100" MaxHeight="260" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" LostKeyboardFocus="ItemsText_LostFocus"/>
+     <controls:SettingsHint Text="Changes apply when you leave the box. You can also tick, add (Enter), rename (double-click) and remove items on the dashboard."/>
+    </controls:SettingsField>
+    <WrapPanel Margin="0,6,0,0">
+     <Button Content="Uncheck all" Click="UncheckAll_Click" Style="{StaticResource RowButton}"/>
+     <Button Content="Remove done items" Click="ClearDone_Click" Style="{StaticResource RowButton}"/>
+     <Button Content="Remove all" Click="RemoveAll_Click" Style="{StaticResource RowButton}"/>
+    </WrapPanel>
+   </StackPanel>
+   <controls:SettingsField x:Name="NotesField" Label="Notes">
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="{x:Static settings:NotesMode.Notes}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <TextBox Text="{Binding NotesText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="100" MaxHeight="260" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+   </controls:SettingsField>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Behaviour" Tip="Editing on the dashboard, done items and the counter">
+   <CheckBox Content="Edit on the dashboard (off = read-only)" IsChecked="{Binding AllowEditing}"/>
+   <StackPanel IsEnabled="{Binding AllowEditing}">
+    <controls:SettingsColumns>
+     <CheckBox Content="Show the add box" IsChecked="{Binding ShowAddBox}"/>
+     <CheckBox Content="Show remove buttons on hover" IsChecked="{Binding ShowDeleteButtons}"/>
+     <CheckBox Content="Add new items at the top" IsChecked="{Binding AddToTop}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsField Label="Add box hint">
+     <TextBox Text="{Binding Placeholder, UpdateSourceTrigger=PropertyChanged}"/>
+    </controls:SettingsField>
+   </StackPanel>
+   <controls:SettingsHeading Text="Done items"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Done items">
+     <ComboBox SelectedValue="{Binding DoneHandling}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Keep in place" Tag="{x:Static settings:NotesDoneHandling.KeepInPlace}"/>
+      <ComboBoxItem Content="Move to the bottom" Tag="{x:Static settings:NotesDoneHandling.MoveToBottom}"/>
+      <ComboBoxItem Content="Hide" Tag="{x:Static settings:NotesDoneHandling.Hide}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <StackPanel>
+     <CheckBox Content="Strike through done items" IsChecked="{Binding StrikeDone}"/>
+     <CheckBox Content="Show the done counter" IsChecked="{Binding ShowCounter}"/>
+    </StackPanel>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Done item opacity" Value="{Binding DoneOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Look" Tip="Font, size, color and spacing">
+   <controls:SettingsField Label="Font (blank = theme font)">
+    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Size, style and color">
+    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="72" Bold="{Binding Bold}" Italic="{Binding Italic}" Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>
+   </controls:SettingsField>
+   <controls:SettingsSlider Label="Space between items" Value="{Binding ItemSpacing}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Padding" Value="{Binding Padding}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
+</UserControl>
