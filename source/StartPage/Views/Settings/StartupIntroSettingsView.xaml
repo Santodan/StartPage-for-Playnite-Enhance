@@ -10,6 +10,7 @@
  <StackPanel Margin="0,4">
   <CheckBox x:Name="EnabledToggle" Content="Play a startup intro" IsChecked="{Binding Enabled}" Margin="0"/>
   <controls:SettingsHint x:Name="Summary" Text="Shows your image, GIF or video over Playnite before the dashboard appears. Widgets keep loading behind it."/>
+  <Button x:Name="LogoIntroButton" Content="Use the StartPage logo intro" Click="UseLogoIntro_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0" ToolTip="Turns the intro on with the bundled StartPage Enhanced logo animation: it plays once, then its glow keeps pulsing until Playnite has loaded. Choose your own file or folder any time."/>
   <StackPanel x:Name="IntroOptions" Visibility="{Binding Enabled, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Media">

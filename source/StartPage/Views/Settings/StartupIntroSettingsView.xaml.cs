@@ -48,6 +48,19 @@ namespace LandingPage.Views.Settings
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        // Step 25.6: the bundled logo intro (Resources/Intro/startpage-intro.mp4, made by make_intro.py).
+        private void UseLogoIntro_Click(object sender,RoutedEventArgs e)
+        {
+            if (Options == null) return;
+            var path = StartupIntroSettings.BundledLogoIntro;
+            if (string.IsNullOrEmpty(path)) { LandingPageExtension.Instance?.PlayniteApi?.Dialogs.ShowErrorMessage("The StartPage logo intro is missing from the extension folder. Reinstall the extension.","Startup intro"); return; }
+            // The clip is a 2.2 s intro followed by a seamless 2 s breathing loop (make_intro.py): play it once in full, then
+            // repeat the loop until Playnite and the dashboard are ready (at most 30 s).
+            Options.Source = IntroMediaSource.File; Options.MediaPath = path;
+            Options.Length = IntroLength.UntilDashboardLoaded; Options.MinimumMs = StartupIntroSettings.BundledLogoIntroMs; Options.MaximumMs = 30000;
+            Options.AfterEnd = MediaEndBehavior.RepeatEnd; Options.AfterEndRepeatMs = StartupIntroSettings.BundledLogoLoopMs;
+            Options.Enabled = true;
+        }
         private void BrowseFile_Click(object sender,RoutedEventArgs e)
         {
             if (Options == null) return;

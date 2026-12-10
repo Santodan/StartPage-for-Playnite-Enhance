@@ -88,6 +88,22 @@ namespace LandingPage.Settings
         // The media file to play now: the chosen file, or a random supported file from the folder. Null when nothing usable exists.
         public string ResolveMedia(Random random = null) => ResolveMedia(Source,MediaPath,FolderPath,random);
 
+        // Length of the bundled logo intro and of its seamless breathing loop at the end (Resources/Intro/make_intro.py).
+        public const int BundledLogoIntroMs = 4200, BundledLogoLoopMs = 2000;
+        // The bundled StartPage Enhanced logo intro, or null when it is missing.
+        public static string BundledLogoIntro
+        {
+            get
+            {
+                try
+                {
+                    var path = Path.Combine(Path.GetDirectoryName(typeof(StartupIntroSettings).Assembly.Location) ?? string.Empty,"Resources","Intro","startpage-intro.mp4");
+                    return File.Exists(path) ? path : null;
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { return null; }
+            }
+        }
+
         // Shared with transition media: the chosen file, or a random supported file from the folder.
         public static string ResolveMedia(IntroMediaSource source,string mediaPath,string folderPath,Random random = null)
         {
