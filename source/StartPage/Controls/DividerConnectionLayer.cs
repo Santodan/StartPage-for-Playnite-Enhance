@@ -186,7 +186,11 @@ namespace LandingPage.Controls
             foreach(var line in connectedLines) {
                 var options = line.Settings;
                 Span(line,out var start,out var end);
+                // Step 25.6: keep the gap around the divider's image or label.
+                var gap = line.View.Drawing.Gap; var clipped = false;
+                if(!gap.IsEmpty) try { var area = line.View.Drawing.TransformToVisual(this).TransformBounds(gap); context.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude,new RectangleGeometry(new Rect(-100000,-100000,200000,200000)),new RectangleGeometry(area))); clipped = true; } catch(InvalidOperationException) { }
                 context.PushOpacity(line.Opacity); DividerRenderer.Draw(context,start,end,line.Brush,line.Thickness,line.PatternSize,line.Scale,options,Joined(line,true),Joined(line,false)); context.Pop();
+                if(clipped) context.Pop();
             }
         }
     }

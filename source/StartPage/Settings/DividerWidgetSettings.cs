@@ -8,6 +8,8 @@ namespace LandingPage.Settings
     public enum DividerLineStyle { Solid, Dashed, Dotted, DashDot, DashDotDot, Custom }
     public enum DividerDecoration { Line, DoubleLine, TripleLine, Wave, DoubleWave, Zigzag, Chevrons, Circles, Squares, Diamonds }
     public enum DividerPlacement { Start, Center, End }
+    public enum DividerMediaPlacement { Ornament, Behind, Repeat }
+    public enum DividerMediaMotion { Still, RunAcross, BackAndForth }
     public sealed class DividerWidgetSettings : ObservableObjectExt
     {
         private DividerMode mode;
@@ -59,5 +61,74 @@ namespace LandingPage.Settings
             get => color;
             set { if(!(ColorConverter.ConvertFromString(value ?? "") is System.Windows.Media.Color)) throw new ArgumentException("Enter a valid color."); SetValue(ref color,value); }
         }
+        // Step 25.6: an image, GIF or video on the divider (on the line, behind it / filling a spacer, or repeated along
+        // the line) and a text label on the line. Old layouts load without either.
+        // A file, or a random file from MediaFolder each time the dashboard loads.
+        private IntroMediaSource mediaSource = IntroMediaSource.File;
+        public IntroMediaSource MediaSource { get => mediaSource; set => SetValue(ref mediaSource,value,nameof(MediaSource),nameof(HasMedia),nameof(UsesMediaFolder)); }
+        private string mediaFolder = "";
+        public string MediaFolder { get => mediaFolder; set => SetValue(ref mediaFolder,(value ?? "").Trim(),nameof(MediaFolder),nameof(HasMedia)); }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore]
+        public bool UsesMediaFolder => MediaSource == IntroMediaSource.RandomFromFolder;
+        private string mediaPath = "";
+        public string MediaPath { get => mediaPath; set => SetValue(ref mediaPath,(value ?? "").Trim(),nameof(MediaPath),nameof(HasMedia)); }
+        private DividerMediaPlacement mediaPlacement;
+        public DividerMediaPlacement MediaPlacement { get => mediaPlacement; set => SetValue(ref mediaPlacement,value); }
+        private double mediaSize = 32, ornamentGap = 8, mediaOpacity = 1, mediaSpacing = 16, mediaSpeed = 1, mediaVolume = .5;
+        public double MediaSize { get => mediaSize; set => SetValue(ref mediaSize,Limit(value,32,4,1000)); }
+        public double OrnamentGap { get => ornamentGap; set => SetValue(ref ornamentGap,Limit(value,8,0,200)); }
+        public double MediaOpacity { get => mediaOpacity; set => SetValue(ref mediaOpacity,Limit(value,1,0,1)); }
+        public double MediaSpacing { get => mediaSpacing; set => SetValue(ref mediaSpacing,Limit(value,16,0,500)); }
+        public double MediaSpeed { get => mediaSpeed; set => SetValue(ref mediaSpeed,Limit(value,1,.25,2)); }
+        public double MediaVolume { get => mediaVolume; set => SetValue(ref mediaVolume,Limit(value,.5,0,1)); }
+        private System.Windows.Media.Stretch mediaStretch = System.Windows.Media.Stretch.UniformToFill;
+        public System.Windows.Media.Stretch MediaStretch { get => mediaStretch; set => SetValue(ref mediaStretch,value); }
+        private bool mediaPlay = true, mediaLoop = true, mediaMuted = true, mediaAfterLabel;
+        public bool MediaPlay { get => mediaPlay; set => SetValue(ref mediaPlay,value); }
+        public bool MediaLoop { get => mediaLoop; set => SetValue(ref mediaLoop,value); }
+        public bool MediaMuted { get => mediaMuted; set => SetValue(ref mediaMuted,value); }
+        public bool MediaAfterLabel { get => mediaAfterLabel; set => SetValue(ref mediaAfterLabel,value); }
+        private DividerPlacement ornamentPosition = DividerPlacement.Center;
+        public DividerPlacement OrnamentPosition { get => ornamentPosition; set => SetValue(ref ornamentPosition,value); }
+        private bool cutLine = true;
+        // Leaves a gap in the line around the image and label.
+        public bool CutLine { get => cutLine; set => SetValue(ref cutLine,value); }
+        private string labelText = "";
+        public string LabelText { get => labelText; set => SetValue(ref labelText,value ?? ""); }
+        private double labelSize = 14;
+        public double LabelSize { get => labelSize; set => SetValue(ref labelSize,Limit(value,14,6,200)); }
+        private bool labelBold, labelItalic, labelCustomColor;
+        public bool LabelBold { get => labelBold; set => SetValue(ref labelBold,value); }
+        public bool LabelItalic { get => labelItalic; set => SetValue(ref labelItalic,value); }
+        public bool LabelCustomColor { get => labelCustomColor; set => SetValue(ref labelCustomColor,value); }
+        private string labelColor = "#FFFFFF";
+        public string LabelColor {
+            get => labelColor;
+            set { if(!(ColorConverter.ConvertFromString(value ?? "") is System.Windows.Media.Color)) throw new ArgumentException("Enter a valid color."); SetValue(ref labelColor,value); }
+        }
+        private LandingPage.Models.TextCase labelCase;
+        public LandingPage.Models.TextCase LabelCase { get => labelCase; set => SetValue(ref labelCase,value); }
+        private string labelFont = "";
+        public string LabelFont { get => labelFont; set => SetValue(ref labelFont,(value ?? "").Trim()); }
+        // The image on the line can travel along it: across and start again, or back and forth (turning around), with an
+        // optional hop. Old layouts keep a still image.
+        private DividerMediaMotion mediaMotion;
+        public DividerMediaMotion MediaMotion { get => mediaMotion; set => SetValue(ref mediaMotion,value); }
+        private double mediaRunSeconds = 8, mediaHopHeight, mediaHopSeconds = .45;
+        public double MediaRunSeconds { get => mediaRunSeconds; set => SetValue(ref mediaRunSeconds,Limit(value,8,1,120)); }
+        public double MediaHopHeight { get => mediaHopHeight; set => SetValue(ref mediaHopHeight,Limit(value,0,0,200)); }
+        public double MediaHopSeconds { get => mediaHopSeconds; set => SetValue(ref mediaHopSeconds,Limit(value,.45,.15,5)); }
+        private bool mediaTurnAround = true, mediaFacesLeft, mediaStandOnLine = true;
+        // Back and forth: mirror the image when it turns, so it faces where it goes.
+        public bool MediaTurnAround { get => mediaTurnAround; set => SetValue(ref mediaTurnAround,value); }
+        // The file shows something facing left (mirrored so it faces the direction of travel).
+        public bool MediaFacesLeft { get => mediaFacesLeft; set => SetValue(ref mediaFacesLeft,value); }
+        // Bottom of the image on the line (walking on it) instead of centered on it.
+        public bool MediaStandOnLine { get => mediaStandOnLine; set => SetValue(ref mediaStandOnLine,value); }
+        private bool mediaMotionFollowsWindows;
+        // Off by default: movement is chosen on purpose, so it runs even when Windows animation effects are off.
+        public bool MediaMotionFollowsWindows { get => mediaMotionFollowsWindows; set => SetValue(ref mediaMotionFollowsWindows,value); }
+        [Playnite.SDK.Data.DontSerialize,Newtonsoft.Json.JsonIgnore]
+        public bool HasMedia => UsesMediaFolder ? !string.IsNullOrWhiteSpace(MediaFolder) : !string.IsNullOrWhiteSpace(MediaPath);
     }
 }

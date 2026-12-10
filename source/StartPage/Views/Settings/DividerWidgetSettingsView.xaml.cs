@@ -40,5 +40,18 @@ namespace LandingPage.Views.Settings
             var target = connectionLayer?.AppearanceTarget(source,Endpoint);
             if(target != null) source.CopyAppearanceFrom(target);
         }
+        private void BrowseMedia_Click(object sender,RoutedEventArgs e)
+        {
+            if(!(DataContext is DividerWidgetSettings settings)) return;
+            var path = LandingPageExtension.Instance?.PlayniteApi.Dialogs.SelectFile("Images, GIFs and videos|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.ico;*.webp;*.mp4;*.m4v;*.wmv;*.avi;*.mov;*.mkv;*.webm|All files|*.*");
+            if(!string.IsNullOrEmpty(path)) settings.MediaPath = path;
+        }
+        private void ClearMedia_Click(object sender,RoutedEventArgs e) { if(DataContext is DividerWidgetSettings settings) settings.MediaPath = ""; }
+        private void BrowseMediaFolder_Click(object sender,RoutedEventArgs e)
+        {
+            if(!(DataContext is DividerWidgetSettings settings)) return;
+            var path = LandingPageExtension.Instance?.PlayniteApi.Dialogs.SelectFolder();
+            if(!string.IsNullOrEmpty(path)) { settings.MediaFolder = path; settings.MediaSource = IntroMediaSource.RandomFromFolder; }
+        }
     }
 }

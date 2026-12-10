@@ -1,39 +1,48 @@
 <UserControl x:Class="LandingPage.Views.Settings.DividerWidgetSettingsView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:numeric="http://gu.se/NumericInput" Foreground="{DynamicResource TextBrush}">
- <StackPanel Margin="0,8">
-  <StackPanel.Resources><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style></StackPanel.Resources>
-  <controls:SettingsColumns>
-   <controls:SettingsField Label="Mode"><ComboBox SelectedValue="{Binding Mode}" SelectedValuePath="Tag"><ComboBoxItem Content="Decorative divider" Tag="{x:Static settings:DividerMode.Divider}"/><ComboBoxItem Content="Empty spacer" Tag="{x:Static settings:DividerMode.Spacer}"/></ComboBox></controls:SettingsField>
-   <controls:SettingsField Label="Orientation"><ComboBox SelectedValue="{Binding Orientation}" SelectedValuePath="Tag"><ComboBoxItem Content="Horizontal" Tag="{x:Static Orientation.Horizontal}"/><ComboBoxItem Content="Vertical" Tag="{x:Static Orientation.Vertical}"/></ComboBox></controls:SettingsField>
-  </controls:SettingsColumns>
-  <controls:SettingsField Label="Preferred spacing (auto-sized panels)">
-   <numeric:DoubleBox Value="{Binding SpaceSize,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1000" Width="64" HorizontalAlignment="Left" Style="{StaticResource {x:Type TextBox}}"/>
-   <controls:SettingsHint Text="In split dashboard panels, drag the panel divider to set the space occupied by this widget. Preferred spacing is used when the panel sizes to its content."/>
-  </controls:SettingsField>
-  <Expander Header="Divider appearance" IsExpanded="True" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}">
-   <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="{x:Static settings:DividerMode.Spacer}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-   <StackPanel Margin="8,6">
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:numeric="http://gu.se/NumericInput" xmlns:models="clr-namespace:LandingPage.Models" xmlns:media="clr-namespace:System.Windows.Media;assembly=PresentationCore" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.6: tabbed like the other widget editors (Divider, Placement, Image, Label, Connections). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="DividerWidget" Margin="0,8">
+  <controls:SettingsPage Header="Divider" Tip="Divider or spacer, orientation, line type, stroke, thickness, opacity and color">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Mode"><ComboBox SelectedValue="{Binding Mode}" SelectedValuePath="Tag"><ComboBoxItem Content="Decorative divider" Tag="{x:Static settings:DividerMode.Divider}"/><ComboBoxItem Content="Empty spacer" Tag="{x:Static settings:DividerMode.Spacer}"/></ComboBox></controls:SettingsField>
+    <controls:SettingsField Label="Orientation"><ComboBox SelectedValue="{Binding Orientation}" SelectedValuePath="Tag"><ComboBoxItem Content="Horizontal" Tag="{x:Static Orientation.Horizontal}"/><ComboBoxItem Content="Vertical" Tag="{x:Static Orientation.Vertical}"/></ComboBox></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsField Label="Preferred spacing (auto-sized panels)">
+    <numeric:DoubleBox Value="{Binding SpaceSize,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1000" Width="64" HorizontalAlignment="Left" Style="{StaticResource {x:Type TextBox}}"/>
+    <controls:SettingsHint Text="In split dashboard panels, drag the panel divider to set the space occupied by this widget. Preferred spacing is used when the panel sizes to its content."/>
+   </controls:SettingsField>
+   <StackPanel x:Name="LineSection"><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="{x:Static settings:DividerMode.Spacer}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+    <controls:SettingsHeading Text="Line"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Divider type"><ComboBox x:Name="DecorationSelector" SelectedValue="{Binding Decoration}" SelectedValuePath="Tag"><ComboBoxItem Content="Line" Tag="{x:Static settings:DividerDecoration.Line}"/><ComboBoxItem Content="Double line" Tag="{x:Static settings:DividerDecoration.DoubleLine}"/><ComboBoxItem Content="Triple line" Tag="{x:Static settings:DividerDecoration.TripleLine}"/><ComboBoxItem Content="Wave" Tag="{x:Static settings:DividerDecoration.Wave}"/><ComboBoxItem Content="Double wave" Tag="{x:Static settings:DividerDecoration.DoubleWave}"/><ComboBoxItem Content="Zigzag" Tag="{x:Static settings:DividerDecoration.Zigzag}"/><ComboBoxItem Content="Chevrons" Tag="{x:Static settings:DividerDecoration.Chevrons}"/><ComboBoxItem Content="Circles" Tag="{x:Static settings:DividerDecoration.Circles}"/><ComboBoxItem Content="Squares" Tag="{x:Static settings:DividerDecoration.Squares}"/><ComboBoxItem Content="Diamonds" Tag="{x:Static settings:DividerDecoration.Diamonds}"/></ComboBox></controls:SettingsField>
      <controls:SettingsField Label="Stroke style"><ComboBox SelectedValue="{Binding LineStyle}" SelectedValuePath="Tag"><ComboBoxItem Content="Solid" Tag="{x:Static settings:DividerLineStyle.Solid}"/><ComboBoxItem Content="Dashed" Tag="{x:Static settings:DividerLineStyle.Dashed}"/><ComboBoxItem Content="Dotted" Tag="{x:Static settings:DividerLineStyle.Dotted}"/><ComboBoxItem Content="Dash-dot" Tag="{x:Static settings:DividerLineStyle.DashDot}"/><ComboBoxItem Content="Dash-dot-dot" Tag="{x:Static settings:DividerLineStyle.DashDotDot}"/><ComboBoxItem Content="Custom dashes" Tag="{x:Static settings:DividerLineStyle.Custom}"/></ComboBox></controls:SettingsField>
     </controls:SettingsColumns>
     <controls:SettingsSlider x:Name="ThicknessSlider" Label="Thickness" Value="{Binding LineThickness}" Minimum="0.5" Maximum="30" Step="0.5" Precision="1"/>
     <controls:SettingsSlider x:Name="OpacitySlider" Label="Opacity" Value="{Binding LineOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-    <CheckBox Content="Rounded line ends" IsChecked="{Binding RoundCaps}"/>
-    <Expander Header="Pattern settings" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Style.Triggers><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Line}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-     <StackPanel Margin="8,6">
-      <controls:SettingsSlider Label="Pattern height / shape size" Value="{Binding PatternSize}" Minimum="1" Maximum="100" Step="1" Precision="1"/>
-      <controls:SettingsSlider Label="Pattern spacing" Value="{Binding PatternSpacing}" Minimum="4" Maximum="200" Step="1" Precision="1"/>
-      <CheckBox Content="Fill repeating shapes" IsChecked="{Binding FillShapes}"><CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Circles}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Squares}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Diamonds}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></CheckBox.Style></CheckBox>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Custom dash pattern" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding LineStyle}" Value="{x:Static settings:DividerLineStyle.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-     <StackPanel Margin="8,6">
-      <controls:SettingsSlider Label="Dash length" Value="{Binding DashLength}" Minimum="0.5" Maximum="100" Step="0.5" Precision="1"/>
-      <controls:SettingsSlider Label="Gap length" Value="{Binding DashGap}" Minimum="0.5" Maximum="100" Step="0.5" Precision="1"/>
-     </StackPanel>
-    </Expander>
+    <controls:SettingsColumns>
+     <CheckBox Content="Rounded line ends" IsChecked="{Binding RoundCaps}"/>
+     <controls:PopupColorPicker Label="Line" Margin="0,4,8,4" SelectedColor="{Binding Color,Mode=TwoWay}" UseCustomColor="{Binding CustomColor,Mode=TwoWay}"/>
+    </controls:SettingsColumns>
+    <StackPanel x:Name="PatternSection"><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Line}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <controls:SettingsHeading Text="Pattern"/>
+     <controls:SettingsSlider Label="Pattern height / shape size" Value="{Binding PatternSize}" Minimum="1" Maximum="100" Step="1" Precision="1"/>
+     <controls:SettingsSlider Label="Pattern spacing" Value="{Binding PatternSpacing}" Minimum="4" Maximum="200" Step="1" Precision="1"/>
+     <CheckBox Content="Fill repeating shapes" IsChecked="{Binding FillShapes}"><CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Circles}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Squares}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Decoration}" Value="{x:Static settings:DividerDecoration.Diamonds}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></CheckBox.Style></CheckBox>
+    </StackPanel>
+    <StackPanel x:Name="DashSection"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding LineStyle}" Value="{x:Static settings:DividerLineStyle.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <controls:SettingsHeading Text="Custom dash pattern"/>
+     <controls:SettingsSlider Label="Dash length" Value="{Binding DashLength}" Minimum="0.5" Maximum="100" Step="0.5" Precision="1"/>
+     <controls:SettingsSlider Label="Gap length" Value="{Binding DashGap}" Minimum="0.5" Maximum="100" Step="0.5" Precision="1"/>
+    </StackPanel>
+   </StackPanel>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Placement" Tip="Length, inset and position of the line, and where the image and label sit on it">
+   <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="{x:Static settings:DividerMode.Spacer}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
     <controls:SettingsSlider Label="Length (%)" Value="{Binding Length}" Minimum="1" Maximum="100" Step="1" Precision="0"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Inset at both ends"><numeric:DoubleBox Value="{Binding Inset}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
@@ -41,23 +50,137 @@
      <controls:SettingsField Label="Alignment along the line"><ComboBox SelectedValue="{Binding LengthAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Start" Tag="{x:Static settings:DividerPlacement.Start}"/><ComboBoxItem Content="Center" Tag="{x:Static settings:DividerPlacement.Center}"/><ComboBoxItem Content="End" Tag="{x:Static settings:DividerPlacement.End}"/></ComboBox></controls:SettingsField>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="Position: top/bottom for horizontal dividers, left/right for vertical dividers."/>
-    <Expander Header="Connections" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6">
-     <CheckBox Content="Connect ends to nearby dividers" IsChecked="{Binding ConnectEnds}"/>
-     <StackPanel IsEnabled="{Binding ConnectEnds}">
-      <controls:SettingsColumns>
-       <CheckBox Content="Connect start (left / top)" IsChecked="{Binding ConnectStart}"/>
-       <CheckBox Content="Connect end (right / bottom)" IsChecked="{Binding ConnectEnd}"/>
-      </controls:SettingsColumns>
-      <controls:SettingsSlider Label="Maximum connection distance" Value="{Binding ConnectionRange}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
-     </StackPanel>
-     <controls:SettingsField Label="Copy appearance from">
-      <ComboBox x:Name="MatchConnectionEnd" SelectedValuePath="Tag" SelectedIndex="0" SelectionChanged="MatchEnd_Changed"><ComboBoxItem Content="Nearest connected divider" Tag="0"/><ComboBoxItem Content="Start (left / top)" Tag="1"/><ComboBoxItem Content="End (right / bottom)" Tag="2"/></ComboBox>
-     </controls:SettingsField>
-     <Button x:Name="MatchAppearanceButton" Content="Match connected divider's appearance" Click="MatchAppearance_Click" IsEnabled="False" Margin="0,6,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Enable connections and place another divider within range."/>
-     <controls:SettingsHint Text="Extends the selected ends across panel spacing to the nearest aligned or crossing divider. Enable it on the vertical divider to join a horizontal divider below. Connections follow the source line's color and style and do not change widget sizes."/>
-    </StackPanel></Expander>
-    <Expander Header="Colors" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"><UniformGrid Columns="3" Margin="8,6"><controls:PopupColorPicker Label="Line" Margin="0,4,8,4" SelectedColor="{Binding Color,Mode=TwoWay}" UseCustomColor="{Binding CustomColor,Mode=TwoWay}"/></UniformGrid></Expander>
    </StackPanel>
-  </Expander>
- </StackPanel>
+   <controls:SettingsHeading Text="Image and label on the line"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Position along the line">
+     <ComboBox SelectedValue="{Binding OrnamentPosition}" SelectedValuePath="Tag"><ComboBoxItem Content="Start" Tag="{x:Static settings:DividerPlacement.Start}"/><ComboBoxItem Content="Center" Tag="{x:Static settings:DividerPlacement.Center}"/><ComboBoxItem Content="End" Tag="{x:Static settings:DividerPlacement.End}"/></ComboBox>
+    </controls:SettingsField>
+    <StackPanel>
+     <CheckBox Content="Leave a gap in the line around them" IsChecked="{Binding CutLine}"/>
+     <CheckBox Content="Image after the label" IsChecked="{Binding MediaAfterLabel}"/>
+    </StackPanel>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Gap around the image and label" Value="{Binding OrnamentGap}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Image" Tip="An image, GIF or video on the line, behind the divider (or filling a spacer) or repeated along the line">
+   <controls:SettingsField Label="Use">
+    <ComboBox x:Name="MediaSourceSelector" SelectedValue="{Binding MediaSource}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="A file" Tag="{x:Static settings:IntroMediaSource.File}"/>
+     <ComboBoxItem Content="Random file from a folder (a new one each load)" Tag="{x:Static settings:IntroMediaSource.RandomFromFolder}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Image, GIF or video">
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesMediaFolder}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBox x:Name="MediaPathBox" Text="{Binding MediaPath}" VerticalContentAlignment="Center"/>
+     <Button Grid.Column="1" Content="Browse..." Click="BrowseMedia_Click" Style="{StaticResource RowButton}"/>
+     <Button Grid.Column="2" Content="Clear" Click="ClearMedia_Click" Style="{StaticResource RowButton}"/>
+    </Grid>
+   </controls:SettingsField>
+   <controls:SettingsField x:Name="MediaFolderField" Label="Folder (a random image, GIF or video each time the dashboard loads)">
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesMediaFolder}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBox Text="{Binding MediaFolder}" VerticalContentAlignment="Center"/>
+     <Button Grid.Column="1" Content="Browse..." Click="BrowseMediaFolder_Click" Style="{StaticResource RowButton}"/>
+    </Grid>
+   </controls:SettingsField>
+   <StackPanel x:Name="MediaOptions" IsEnabled="{Binding HasMedia}">
+    <controls:SettingsField Label="Show it">
+     <ComboBox x:Name="MediaPlacementSelector" SelectedValue="{Binding MediaPlacement}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="On the line (with the label)" Tag="{x:Static settings:DividerMediaPlacement.Ornament}"/>
+      <ComboBoxItem Content="Behind the divider / filling the spacer" Tag="{x:Static settings:DividerMediaPlacement.Behind}"/>
+      <ComboBoxItem Content="Repeated along the line (still images)" Tag="{x:Static settings:DividerMediaPlacement.Repeat}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Size" Value="{Binding MediaSize}" Minimum="4" Maximum="400" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Opacity" Value="{Binding MediaOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Fit behind the divider">
+      <ComboBox SelectedValue="{Binding MediaStretch}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Fill (crop edges)" Tag="{x:Static media:Stretch.UniformToFill}"/>
+       <ComboBoxItem Content="Fit (whole image)" Tag="{x:Static media:Stretch.Uniform}"/>
+       <ComboBoxItem Content="Stretch" Tag="{x:Static media:Stretch.Fill}"/>
+       <ComboBoxItem Content="Original size" Tag="{x:Static media:Stretch.None}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Space between repeats">
+      <numeric:DoubleBox Value="{Binding MediaSpacing}" MinValue="0" MaxValue="500" Style="{StaticResource {x:Type TextBox}}"/>
+     </controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsHint Text="Size is the image on the line and the height of repeated images. Set the line opacity to 0 to show only the repeated images. Repeated GIFs show their first frame."/>
+    <StackPanel x:Name="MotionSection">
+     <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding MediaPlacement}" Value="{x:Static settings:DividerMediaPlacement.Ornament}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <controls:SettingsHeading Text="Movement along the line"/>
+     <controls:SettingsField Label="The image on the line">
+      <ComboBox x:Name="MotionSelector" SelectedValue="{Binding MediaMotion}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Stays in place (with the label)" Tag="{x:Static settings:DividerMediaMotion.Still}"/>
+       <ComboBoxItem Content="Runs across and starts again" Tag="{x:Static settings:DividerMediaMotion.RunAcross}"/>
+       <ComboBoxItem Content="Runs back and forth" Tag="{x:Static settings:DividerMediaMotion.BackAndForth}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <StackPanel>
+      <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding MediaMotion}" Value="{x:Static settings:DividerMediaMotion.Still}"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+      <controls:SettingsSlider Label="Seconds to cross the line" Value="{Binding MediaRunSeconds}" Minimum="1" Maximum="120" Step="0.5" Precision="1"/>
+      <controls:SettingsColumns>
+       <controls:SettingsSlider Label="Hop height (0 = none)" Value="{Binding MediaHopHeight}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Seconds per hop" Value="{Binding MediaHopSeconds}" Minimum="0.15" Maximum="5" Step="0.05" Precision="2"/>
+      </controls:SettingsColumns>
+      <controls:SettingsColumns>
+       <CheckBox Content="Turn around at the ends" IsChecked="{Binding MediaTurnAround}" ToolTip="Back and forth: mirror the image so it faces where it goes."/>
+       <CheckBox Content="The image faces left" IsChecked="{Binding MediaFacesLeft}" ToolTip="Mirror it so it faces the direction it runs."/>
+       <CheckBox Content="Stand on the line (else centered)" IsChecked="{Binding MediaStandOnLine}"/>
+       <CheckBox Content="Stop when Windows animations are off" IsChecked="{Binding MediaMotionFollowsWindows}"/>
+      </controls:SettingsColumns>
+      <controls:SettingsHint Text="An animated GIF of something walking or galloping looks like it runs along the divider. The label stays in place."/>
+     </StackPanel>
+    </StackPanel>
+    <controls:SettingsHeading Text="GIF and video playback"/>
+    <controls:SettingsColumns>
+     <CheckBox Content="Play" IsChecked="{Binding MediaPlay}"/>
+     <CheckBox Content="Loop" IsChecked="{Binding MediaLoop}"/>
+     <CheckBox Content="Mute video" IsChecked="{Binding MediaMuted}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Playback speed" Value="{Binding MediaSpeed}" Minimum="0.25" Maximum="2" Step="0.05" Precision="2"/>
+    <controls:SettingsSlider Label="Video volume" Value="{Binding MediaVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding MediaMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>
+   </StackPanel>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Label" Tip="Text on the line, such as a section title">
+   <controls:SettingsField Label="Label text (blank = no label)">
+    <TextBox x:Name="LabelTextBox" Text="{Binding LabelText, UpdateSourceTrigger=PropertyChanged}"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Font (blank = theme font)">
+    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding LabelFont, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Size, style and color">
+    <controls:TextFormatBar x:Name="LabelFormatBar" TextSize="{Binding LabelSize}" MinSize="6" MaxSize="200" Bold="{Binding LabelBold}" Italic="{Binding LabelItalic}" Color="{Binding LabelColor}" UseCustomColor="{Binding LabelCustomColor}"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Letter case">
+    <ComboBox SelectedValue="{Binding LabelCase}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="As typed" Tag="{x:Static models:TextCase.AsTyped}"/>
+     <ComboBoxItem Content="UPPERCASE" Tag="{x:Static models:TextCase.Uppercase}"/>
+     <ComboBoxItem Content="lowercase" Tag="{x:Static models:TextCase.Lowercase}"/>
+     <ComboBoxItem Content="Title Case" Tag="{x:Static models:TextCase.TitleCase}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsHint Text="Placement > Image and label on the line sets where the label sits and the gap around it."/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Connections" Tip="Join this divider's ends to nearby dividers">
+     <CheckBox Content="Connect ends to nearby dividers" IsChecked="{Binding ConnectEnds}"/>
+   <StackPanel IsEnabled="{Binding ConnectEnds}">
+    <controls:SettingsColumns>
+     <CheckBox Content="Connect start (left / top)" IsChecked="{Binding ConnectStart}"/>
+     <CheckBox Content="Connect end (right / bottom)" IsChecked="{Binding ConnectEnd}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Maximum connection distance" Value="{Binding ConnectionRange}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
+   </StackPanel>
+   <controls:SettingsField Label="Copy appearance from">
+    <ComboBox x:Name="MatchConnectionEnd" SelectedValuePath="Tag" SelectedIndex="0" SelectionChanged="MatchEnd_Changed"><ComboBoxItem Content="Nearest connected divider" Tag="0"/><ComboBoxItem Content="Start (left / top)" Tag="1"/><ComboBoxItem Content="End (right / bottom)" Tag="2"/></ComboBox>
+   </controls:SettingsField>
+   <Button x:Name="MatchAppearanceButton" Content="Match connected divider's appearance" Click="MatchAppearance_Click" IsEnabled="False" Margin="0,6,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Enable connections and place another divider within range."/>
+   <controls:SettingsHint Text="Extends the selected ends across panel spacing to the nearest aligned or crossing divider. Enable it on the vertical divider to join a horizontal divider below. Connections follow the source line's color and style and do not change widget sizes."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
 </UserControl>
