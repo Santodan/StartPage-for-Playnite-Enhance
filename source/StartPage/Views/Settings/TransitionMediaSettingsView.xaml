@@ -19,6 +19,14 @@
     </ComboBox>
    </controls:SettingsField>
    <controls:SettingsHint Text="Revealed by the effect: the effect uncovers the media, it plays, then the same effect uncovers the new page. With Wipe it comes in along the wipe line, with Fade the old page fades into it, with Slide it slides in. Instead of the effect: the old page fades into the media, then the media fades into the new page. Over the effect: it plays on top while the effect runs; suits transparent GIFs or a lower opacity."/>
+   <StackPanel x:Name="WindowCoverOptions">
+    <CheckBox x:Name="CoverWindowToggle" Content="Show it over the whole Playnite window" IsChecked="{Binding CoverWindow}" Margin="0,6,0,0" ToolTip="The media covers the whole Playnite window, not only the StartPage area."/>
+    <controls:SettingsColumns IsEnabled="{Binding CoverWindow}" Margin="18,0,0,0">
+     <CheckBox Content="Cover the sidebar" IsChecked="{Binding CoverSidebar}"/>
+     <CheckBox Content="Cover the top bar" IsChecked="{Binding CoverTopBar}"/>
+    </controls:SettingsColumns>
+    <controls:SettingsHint Text="With Revealed by the effect, the effect brings the media in over the whole window (the wipe along the same line, Fade fading it in, slides from the same side), then uncovers the new page."/>
+   </StackPanel>
    <controls:SettingsField Label="Media">
     <ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
      <ComboBoxItem Content="A file" Tag="{x:Static settings:IntroMediaSource.File}"/>

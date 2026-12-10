@@ -33,6 +33,10 @@ namespace LandingPage.Settings
         public string FolderPath { get => folderPath; set => SetValue(ref folderPath,string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
         private IntroCoverage coverage = IntroCoverage.PlayniteWindow;
         public IntroCoverage Coverage { get => coverage; set => SetValue(ref coverage,value); }
+        // Step 25.6: Whole Playnite window can leave Playnite's sidebar and/or top bar visible.
+        private bool coverSidebar = true, coverTopBar = true;
+        public bool CoverSidebar { get => coverSidebar; set => SetValue(ref coverSidebar,value); }
+        public bool CoverTopBar { get => coverTopBar; set => SetValue(ref coverTopBar,value); }
         private IntroRepeat repeat = IntroRepeat.OncePerSession;
         public IntroRepeat Repeat { get => repeat; set => SetValue(ref repeat,value); }
         // Page intros only: also play when StartPage opens on this page (the global intro, when enabled, plays first).
@@ -119,7 +123,7 @@ namespace LandingPage.Settings
 
         public void ResetOptions()
         {
-            Coverage = IntroCoverage.PlayniteWindow; Repeat = IntroRepeat.OncePerSession; PlayWhenStartPageOpens = false; PlayWhileLoading = true; LaunchFullScreen = false; LaunchAboveOtherApps = false; Length = IntroLength.UntilMediaEnds;
+            Coverage = IntroCoverage.PlayniteWindow; CoverSidebar = true; CoverTopBar = true; Repeat = IntroRepeat.OncePerSession; PlayWhenStartPageOpens = false; PlayWhileLoading = true; LaunchFullScreen = false; LaunchAboveOtherApps = false; Length = IntroLength.UntilMediaEnds;
             FixedMs = 3000; MinimumMs = 1000; MaximumMs = 12000; FadeInMs = 300; Exit = IntroExit.Fade; ExitMs = 600; BackgroundColor = "#FF000000";
             SkipOnInput = true; ShowSkipHint = true; Media = DefaultMedia(); AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }

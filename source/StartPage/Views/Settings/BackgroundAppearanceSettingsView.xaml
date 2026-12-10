@@ -3,7 +3,8 @@
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:sys="clr-namespace:System;assembly=mscorlib" xmlns:numeric="http://gu.se/NumericInput" Foreground="{DynamicResource TextBrush}">
  <StackPanel Margin="0,8">
   <StackPanel.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,3"/></Style></StackPanel.Resources>
-  <CheckBox x:Name="ExcludeSidebarToggle" Content="Keep background out of Playnite sidebar" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludeSidebar}" Margin="0,0,0,8" ToolTip="Leaves the sidebar to the active theme. Dashboard-only backgrounds already stay inside the content area."/>
+  <CheckBox x:Name="ExcludeSidebarToggle" Content="Keep background out of Playnite sidebar" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludeSidebar}" Margin="0,0,0,4" ToolTip="Leaves the sidebar to the active theme. Dashboard-only backgrounds already stay inside the content area."/>
+  <CheckBox x:Name="ExcludeTopBarToggle" Content="Keep background out of Playnite top bar" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludeTopBar}" Margin="0,0,0,8" ToolTip="Leaves the top bar (menu, search and window buttons) to the active theme."/>
   <Expander Header="Playnite border lines" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,6">
    <CheckBox Content="Show sidebar separator" IsChecked="{Binding ShowSidebarLine}" Foreground="{DynamicResource TextBrush}"/>
    <TextBlock Text="Sidebar line thickness"/><Slider Value="{Binding SidebarLineThickness}" Minimum="0.5" Maximum="12" TickFrequency="0.5" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft"/>

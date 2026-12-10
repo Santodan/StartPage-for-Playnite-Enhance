@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -44,14 +45,32 @@ namespace LandingPage.Utils
         public static async Task<bool> PlayAsync(FrameworkElement target,StartupIntroSettings options,Func<bool> dashboardReady,Func<bool> holdUntil = null)
         {
             if (Current != null || target == null || options == null || !options.Enabled) return false;
-            var layer = AdornerLayer.GetAdornerLayer(target);
-            if (layer == null) return false;
             var presenter = new IntroPresenter();
-            var adorner = new IntroAdorner(target,presenter);
             var window = Window.GetWindow(target);
+            // Step 25.6: the whole window is covered from Playnite's root grid (where the shared background lives), so the
+            // sidebar and top bar are covered too; themes keep their own adorner layer inside the content area only.
+            Grid windowHost = null; AdornerLayer layer = null; IntroAdorner adorner = null;
+            // Only when the caller asked for the whole window (Target(PlayniteWindow) returns the window's content).
+            if (options.Coverage == IntroCoverage.PlayniteWindow && window != null && ReferenceEquals(target,window.Content))
+            {
+                var root = PlayniteWindowArea.RootGrid(window);
+                if (root != null)
+                {
+                    windowHost = new Grid { Margin = PlayniteWindowArea.Exclusions(root,!options.CoverSidebar,!options.CoverTopBar) };
+                    windowHost.Children.Add(presenter);
+                    if (!PlayniteWindowArea.Mount(window,windowHost)) windowHost = null;
+                }
+            }
+            if (windowHost == null)
+            {
+                layer = AdornerLayer.GetAdornerLayer(target);
+                if (layer == null) return false;
+                adorner = new IntroAdorner(target,presenter);
+            }
+            LastHost = (FrameworkElement)windowHost ?? target;
             KeyEventHandler keys = (sender,args) => { if (options.SkipOnInput && presenter.IsPlaying) { presenter.Skip(); args.Handled = true; } };
             Current = presenter; ++StartedCount;
-            layer.Add(adorner);
+            if (adorner != null) layer.Add(adorner);
             if (window != null) window.PreviewKeyDown += keys;
             try
             {
@@ -64,12 +83,15 @@ namespace LandingPage.Utils
             finally
             {
                 if (window != null) window.PreviewKeyDown -= keys;
-                layer.Remove(adorner);
+                if (adorner != null) layer.Remove(adorner);
+                if (windowHost != null) { windowHost.Children.Clear(); (windowHost.Parent as Panel)?.Children.Remove(windowHost); }
                 if (ReferenceEquals(Current,presenter)) Current = null;
             }
         }
 
         public static void SkipCurrent() => Current?.Skip();
+        // The element the last intro was drawn in (tests: the window host or the adorned target).
+        public static FrameworkElement LastHost { get; private set; }
 
         private sealed class IntroAdorner : Adorner
         {

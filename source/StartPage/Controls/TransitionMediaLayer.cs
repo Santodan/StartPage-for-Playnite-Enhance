@@ -26,6 +26,27 @@ namespace LandingPage.Controls
         private TransitionMediaSettings options;
         private TaskCompletionSource<bool> finished, skipped;
 
+        // Step 25.6: shown over the whole Playnite window for the transition, then put back into StartPage.
+        private Panel home; private int homeIndex = -1;
+        public bool IsOverWindow => home != null;
+        private void MoveToWindow(bool coverSidebar,bool coverTopBar)
+        {
+            var window = Window.GetWindow(this); var root = Utils.PlayniteWindowArea.RootGrid(window);
+            if (root == null || !(Parent is Panel parent)) return;
+            home = parent; homeIndex = parent.Children.IndexOf(this); homeZ = Panel.GetZIndex(this);
+            if (!Utils.PlayniteWindowArea.Mount(window,this)) { ReturnHome(); return; }
+            Margin = Utils.PlayniteWindowArea.Exclusions(root,!coverSidebar,!coverTopBar);
+        }
+        private int homeZ;
+        private void ReturnHome()
+        {
+            if (home == null) return;
+            (Parent as Panel)?.Children.Remove(this);
+            Grid.SetRowSpan(this,1); Grid.SetColumnSpan(this,1); Margin = new Thickness();
+            if (!home.Children.Contains(this)) home.Children.Insert(Math.Max(0,Math.Min(homeIndex,home.Children.Count)),this);
+            Panel.SetZIndex(this,homeZ);
+            home = null; homeIndex = -1;
+        }
         public TransitionMediaLayer()
         {
             ClipToBounds = true; Visibility = Visibility.Collapsed; Background = Brushes.Transparent;
@@ -40,6 +61,7 @@ namespace LandingPage.Controls
         {
             Clear();
             if (settings == null || string.IsNullOrEmpty(media)) return false;
+            if (settings.CoverWindow) MoveToWindow(settings.CoverSidebar,settings.CoverTopBar);
             options = settings; PreparedMedia = media; WasSkipped = false;
             finished = new TaskCompletionSource<bool>(); skipped = new TaskCompletionSource<bool>();
             Backdrop.Fill = withBackdrop ? IntroPresenter.ParseBrush(settings.BackgroundColor) : Brushes.Transparent;
@@ -103,6 +125,7 @@ namespace LandingPage.Controls
             Artwork.MediaUri = null; Artwork.Source = null; Artwork.Appearance = null; Artwork.EndBehavior = MediaEndBehavior.HoldLastFrame;
             PreparedMedia = null; IsAnimated = false; options = null; watch.Reset();
             skipped?.TrySetResult(true); finished = null; skipped = null;
+            ReturnHome();
         }
 
         private static ImageSource LoadImage(Uri uri)

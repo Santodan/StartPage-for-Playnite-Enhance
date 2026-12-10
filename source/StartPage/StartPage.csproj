@@ -55,6 +55,7 @@
     <Compile Include="Controls\SettingsLayout.cs" />
     <Compile Include="Controls\SettingsTabs.cs" />
     <Compile Include="Utils\MediaFolder.cs" />
+    <Compile Include="Utils\PlayniteWindowArea.cs" />
     <Compile Include="Controls\VideoControls.cs" />
     <Compile Include="Settings\NotesWidgetSettings.cs" />
     <Compile Include="Settings\RandomGameSettings.cs" />

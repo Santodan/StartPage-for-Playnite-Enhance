@@ -25,6 +25,13 @@ namespace LandingPage.Settings
         public string MediaPath { get => mediaPath; set => SetValue(ref mediaPath,string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
         private string folderPath;
         public string FolderPath { get => folderPath; set => SetValue(ref folderPath,string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
+        // Step 25.6: Instead of / Over the effect can show the media over the whole Playnite window (optionally leaving the
+        // sidebar and/or top bar visible) instead of the StartPage area only. Revealed by the effect stays in StartPage.
+        private bool coverWindow;
+        public bool CoverWindow { get => coverWindow; set => SetValue(ref coverWindow,value); }
+        private bool coverSidebar = true, coverTopBar = true;
+        public bool CoverSidebar { get => coverSidebar; set => SetValue(ref coverSidebar,value); }
+        public bool CoverTopBar { get => coverTopBar; set => SetValue(ref coverTopBar,value); }
         private TransitionMediaPlacement placement = TransitionMediaPlacement.RevealedByEffect;
         public TransitionMediaPlacement Placement { get => placement; set => SetValue(ref placement,value); }
         private TransitionMediaLength length = TransitionMediaLength.UntilMediaEnds;
@@ -64,7 +71,7 @@ namespace LandingPage.Settings
 
         public void ResetOptions()
         {
-            Placement = TransitionMediaPlacement.RevealedByEffect; Length = TransitionMediaLength.UntilMediaEnds;
+            Placement = TransitionMediaPlacement.RevealedByEffect; CoverWindow = false; CoverSidebar = true; CoverTopBar = true; Length = TransitionMediaLength.UntilMediaEnds;
             FixedMs = 1200; MaximumMs = 4000; FadeMs = 250; BackgroundColor = "#FF000000"; SkipOnClick = true; Media = DefaultMedia();
             AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }

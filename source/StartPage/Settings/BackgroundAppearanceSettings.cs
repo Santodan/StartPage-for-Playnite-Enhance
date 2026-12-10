@@ -18,7 +18,11 @@ namespace LandingPage.Settings
         public double FadeOpacity { get => fadeOpacity; set => SetValue(ref fadeOpacity,Number(value,.7,0,1)); }
         public double Vignette { get => vignette; set => SetValue(ref vignette,Number(value,0,0,1)); }
         private bool excludeSidebar;
-        public bool ExcludeSidebar { get => excludeSidebar; set => SetValue(ref excludeSidebar,value); }
+        public bool ExcludeSidebar { get => excludeSidebar; set => SetValue(ref excludeSidebar,value,nameof(ExcludeSidebar),nameof(ExcludeTopBar)); }
+        // Step 25.6: the top bar on its own. Before, "keep out of the sidebar" also kept the background out of the top bar, so
+        // settings saved without this option follow it.
+        private bool? excludeTopBar;
+        public bool ExcludeTopBar { get => excludeTopBar ?? excludeSidebar; set => SetValue(ref excludeTopBar,(bool?)value,nameof(ExcludeTopBar)); }
         private bool showSidebarLine,showTopBarLine;
         public bool ShowSidebarLine { get => showSidebarLine; set => SetValue(ref showSidebarLine,value); }
         public bool ShowTopBarLine { get => showTopBarLine; set => SetValue(ref showTopBarLine,value); }
@@ -56,7 +60,7 @@ namespace LandingPage.Settings
         public void RestartMedia() => NotifyPropertyChanged("RestartMedia",null,null);
         public BackgroundAppearanceSettings Copy() => new BackgroundAppearanceSettings { Fit = Fit,PositionX = PositionX,PositionY = PositionY,Zoom = Zoom,ImageOpacity = ImageOpacity,
             ShowSidebarLine = ShowSidebarLine,ShowTopBarLine = ShowTopBarLine,SidebarLineThickness = SidebarLineThickness,TopBarLineThickness = TopBarLineThickness,LineOpacity = LineOpacity,SidebarLineColor = SidebarLineColor,TopBarLineColor = TopBarLineColor,
-            ExcludeSidebar = ExcludeSidebar,TintOpacity = TintOpacity,FadeOpacity = FadeOpacity,Vignette = Vignette,FlipHorizontal = FlipHorizontal,FlipVertical = FlipVertical,UseBaseColor = UseBaseColor,TintEnabled = TintEnabled,
+            ExcludeSidebar = ExcludeSidebar,excludeTopBar = excludeTopBar,TintOpacity = TintOpacity,FadeOpacity = FadeOpacity,Vignette = Vignette,FlipHorizontal = FlipHorizontal,FlipVertical = FlipVertical,UseBaseColor = UseBaseColor,TintEnabled = TintEnabled,
             PlayMedia = PlayMedia,LoopMedia = LoopMedia,PauseMediaWhenInactive = PauseMediaWhenInactive,VideoMuted = VideoMuted,VideoVolume = VideoVolume,PlaybackSpeed = PlaybackSpeed,GifFrameRate = GifFrameRate,GifMaxDimension = GifMaxDimension,
             Fade = Fade,BaseColor = BaseColor,TintColor = TintColor,FadeColor = FadeColor,VignetteColor = VignetteColor };
     }

@@ -14,6 +14,8 @@ namespace LandingPage.Views
         public bool IsGlobalBackground { get => (bool)GetValue(IsGlobalBackgroundProperty); set => SetValue(IsGlobalBackgroundProperty,value); }
         public static readonly DependencyProperty ExcludeSidebarProperty = DependencyProperty.Register(nameof(ExcludeSidebar),typeof(bool),typeof(BackgroundView),new PropertyMetadata(false,BoundsChanged));
         public bool ExcludeSidebar { get => (bool)GetValue(ExcludeSidebarProperty); set => SetValue(ExcludeSidebarProperty,value); }
+        public static readonly DependencyProperty ExcludeTopBarProperty = DependencyProperty.Register(nameof(ExcludeTopBar),typeof(bool),typeof(BackgroundView),new PropertyMetadata(false,BoundsChanged));
+        public bool ExcludeTopBar { get => (bool)GetValue(ExcludeTopBarProperty); set => SetValue(ExcludeTopBarProperty,value); }
         private Window hostWindow;
         private FrameworkElement hostContent,hostSidebar;
         private bool lookedUp;
@@ -66,6 +68,7 @@ namespace LandingPage.Views
             SetBinding(LineAppearanceProperty,new Binding("Settings.Settings.BackgroundAppearance"));
             SetBinding(ArtworkEnabledProperty,new Binding("Settings.Settings.EnableGlobalBackground"));
             SetBinding(ExcludeSidebarProperty,new Binding("Settings.Settings.BackgroundAppearance.ExcludeSidebar"));
+            SetBinding(ExcludeTopBarProperty,new Binding("Settings.Settings.BackgroundAppearance.ExcludeTopBar"));
             IsVisibleChanged += (s,e) => { if(!IsVisible) RestoreSidebarBorder(); else { lineSidebarLookedUp = false; UpdateBackgroundBounds(); } };
             Loaded += (s,e) => { MountSeparatorOverlay(); lookedUp = false; lineToolbarLookedUp = lineSidebarLookedUp = false; captionButtons = null; LayoutUpdated += LayoutChanged; ObserveLines(); };
             Unloaded += (s,e) => { RestoreSidebarBorder(); if(IsGlobalBackground && SeparatorCanvas.Parent is Panel parent) parent.Children.Remove(SeparatorCanvas); LayoutUpdated -= LayoutChanged; if(lineSettings != null) PropertyChangedEventManager.RemoveHandler(lineSettings,LineSettingsChanged,string.Empty); lineSettings = null; captionButtons = null; hostWindow = null; hostContent = hostSidebar = lineToolbar = null; lookedUp = lineSidebarLookedUp = false; };
@@ -87,7 +90,7 @@ namespace LandingPage.Views
             if(BackgroundViewport == null) return;
             BackgroundViewport.Visibility = !IsGlobalBackground || (bool)GetValue(ArtworkEnabledProperty) ? Visibility.Visible : Visibility.Collapsed;
             var margin = new Thickness();
-            if(IsLoaded && IsGlobalBackground && ExcludeSidebar && ActualWidth>0 && ActualHeight>0) {
+            if(IsLoaded && IsGlobalBackground && (ExcludeSidebar || ExcludeTopBar) && ActualWidth>0 && ActualHeight>0) {
                 var window = Window.GetWindow(this);
                 if(window != hostWindow || (hostContent != null && !hostContent.IsLoaded) || (hostSidebar != null && !hostSidebar.IsLoaded)) { hostWindow = window; lookedUp = false; hostContent = hostSidebar = null; }
                 if(!lookedUp && window != null) { hostContent = Part(window,"PART_ContentView"); hostSidebar = Part(window,"PART_Sidebar"); lookedUp = true; }
@@ -95,8 +98,9 @@ namespace LandingPage.Views
                     var area = new Rect(0,0,ActualWidth,ActualHeight);
                     if(hostContent != null && hostContent.ActualWidth>0 && hostContent.ActualHeight>0) {
                         var bounds = hostContent.TransformToVisual(this).TransformBounds(new Rect(hostContent.RenderSize)); bounds.Intersect(area);
-                        if(!bounds.IsEmpty) margin = new Thickness(bounds.Left,bounds.Top,Math.Max(0,ActualWidth-bounds.Right),Math.Max(0,ActualHeight-bounds.Bottom));
-                    } else if(hostSidebar?.IsVisible == true && hostSidebar.ActualWidth>0 && hostSidebar.ActualHeight>0) {
+                        // Step 25.6: the sidebar and the top bar are left out separately.
+                        if(!bounds.IsEmpty) margin = new Thickness(ExcludeSidebar ? bounds.Left : 0,ExcludeTopBar ? bounds.Top : 0,ExcludeSidebar ? Math.Max(0,ActualWidth-bounds.Right) : 0,ExcludeSidebar ? Math.Max(0,ActualHeight-bounds.Bottom) : 0);
+                    } else if(ExcludeSidebar && hostSidebar?.IsVisible == true && hostSidebar.ActualWidth>0 && hostSidebar.ActualHeight>0) {
                         var bounds = hostSidebar.TransformToVisual(this).TransformBounds(new Rect(hostSidebar.RenderSize)); bounds.Intersect(area);
                         if(!bounds.IsEmpty) {
                             switch(DockPanel.GetDock(hostSidebar)) {

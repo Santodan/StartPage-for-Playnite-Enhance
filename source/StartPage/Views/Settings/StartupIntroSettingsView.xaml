@@ -26,6 +26,10 @@
      </ComboBox>
     </controls:SettingsField>
    </controls:SettingsColumns>
+   <controls:SettingsColumns x:Name="WindowCoverOptions" Margin="18,0,0,0" IsEnabled="{Binding Coverage, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:IntroCoverage.PlayniteWindow}}">
+    <CheckBox Content="Cover the sidebar" IsChecked="{Binding CoverSidebar}" ToolTip="Whole Playnite window: off leaves Playnite's sidebar visible during the intro."/>
+    <CheckBox Content="Cover the top bar" IsChecked="{Binding CoverTopBar}" ToolTip="Whole Playnite window: off leaves Playnite's top bar (menu, search, window buttons) visible during the intro."/>
+   </controls:SettingsColumns>
    <controls:SettingsField x:Name="FileField" Label="Image, GIF or video">
     <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesFolder}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
