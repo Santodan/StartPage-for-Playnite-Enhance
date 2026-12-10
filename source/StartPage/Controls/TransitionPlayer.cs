@@ -60,7 +60,8 @@ namespace LandingPage.Controls
             var placement = ActiveTransition == DashboardTransition.None ? TransitionMediaPlacement.Instead : copy.Placement;
             if (!media.Prepare(copy, file, placement != TransitionMediaPlacement.OverEffect)) return;
             Panel.SetZIndex(media, placement == TransitionMediaPlacement.RevealedByEffect ? MediaBelowOutgoingZ : MediaAboveOutgoingZ);
-            if (placement != TransitionMediaPlacement.RevealedByEffect) media.Opacity = 0;
+            // Over the whole window, Revealed by the effect brings the media in with the effect itself (RunEnter): start hidden.
+            if (placement != TransitionMediaPlacement.RevealedByEffect || media.IsOverWindow) media.Opacity = 0;
             activeMedia = copy; ActiveMediaPlacement = placement;
         }
 
@@ -83,7 +84,9 @@ namespace LandingPage.Controls
                 case TransitionMediaPlacement.RevealedByEffect:
                     // The new page stays hidden behind the media until the second half.
                     incoming.Opacity = 0;
-                    await Task.WhenAny(RunEffect(outgoing, media), aborted); if (stop()) return;
+                    // Step 25.6: over the whole window the page cannot uncover the media (it is only in StartPage), so the
+                    // effect brings the media in over the window along the same line or direction instead.
+                    await Task.WhenAny(media.IsOverWindow ? RunEnter(media) : RunEffect(outgoing, media), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
                     await media.WaitAsync(aborted); if (stop()) return;
                     media.BeginAnimation(UIElement.OpacityProperty, null); media.Opacity = 1; media.RenderTransform = Transform.Identity; media.Clip = null;
@@ -112,6 +115,56 @@ namespace LandingPage.Controls
 
         private double Width => incoming.ActualWidth;
         private double Height => incoming.ActualHeight;
+        // Each element moves or clips by its own size (the media can cover the whole window, the pages only StartPage).
+        private double WidthOf(FrameworkElement element) => element != null && element.ActualWidth > 0 ? element.ActualWidth : Width;
+        private double HeightOf(FrameworkElement element) => element != null && element.ActualHeight > 0 ? element.ActualHeight : Height;
+
+        // Brings `element` in with the effect: the wipe uncovers it along the same line, Fade fades it in, slides move it
+        // in from the same side, motion presets play their incoming motion.
+        internal Task RunEnter(FrameworkElement element)
+        {
+            var done = new TaskCompletionSource<bool>();
+            EventHandler finish = (sender, args) => done.TrySetResult(true);
+            var duration = TimeSpan.FromMilliseconds(milliseconds);
+            double w = WidthOf(element), h = HeightOf(element);
+            element.BeginAnimation(UIElement.OpacityProperty, null); element.Opacity = 1; element.RenderTransform = Transform.Identity; element.Clip = null;
+            if (ActiveTransition == DashboardTransition.None) done.TrySetResult(true);
+            else if (ActiveTransition == DashboardTransition.Wipe)
+            {
+                var direction = ResolveDirection();
+                var start = direction == DashboardSlideDirection.Left ? new Rect(w,0,0,h)
+                    : direction == DashboardSlideDirection.Right ? new Rect(0,0,0,h)
+                    : direction == DashboardSlideDirection.Up ? new Rect(0,h,w,0) : new Rect(0,0,w,0);
+                var clip = new RectangleGeometry(start); element.Clip = clip;
+                var wipe = new RectAnimation(start, new Rect(0,0,w,h), duration) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } };
+                wipe.Completed += finish;
+                clip.BeginAnimation(RectangleGeometry.RectProperty, wipe);
+            }
+            else if (ActiveTransition == DashboardTransition.Fade)
+            {
+                var fade = new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.HoldEnd };
+                fade.Completed += finish;
+                element.BeginAnimation(UIElement.OpacityProperty, fade);
+            }
+            else if (ActiveTransition == DashboardTransition.Custom || ActiveTransition == DashboardTransition.SlideFade
+                || ActiveTransition == DashboardTransition.ZoomIn || ActiveTransition == DashboardTransition.ZoomOut)
+            {
+                var preset = activePreset ?? BuiltInMotionPreset();
+                TransitionPresets.Validate(preset);
+                AnimateMotion(preset, element, preset.Incoming, true, finish, ActiveEasing(preset));
+            }
+            else
+            {
+                var direction = ResolveDirection();
+                var vertical = direction == DashboardSlideDirection.Up || direction == DashboardSlideDirection.Down;
+                var offset = (vertical ? h : w) * (direction == DashboardSlideDirection.Right || direction == DashboardSlideDirection.Down ? 1 : -1);
+                var entering = new TranslateTransform(); element.RenderTransform = entering;
+                var enter = new DoubleAnimation(-offset, 0, duration) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }, FillBehavior = FillBehavior.HoldEnd };
+                enter.Completed += finish;
+                entering.BeginAnimation(vertical ? TranslateTransform.YProperty : TranslateTransform.XProperty, enter);
+            }
+            return done.Task;
+        }
 
         // Runs the effect once from `from` (removed) to `to` (revealed). Completes when the effect ends;
         // final values are held until Reset or TransitionMediaLayer.Clear restores the elements.
@@ -124,10 +177,11 @@ namespace LandingPage.Controls
             else if (ActiveTransition == DashboardTransition.Wipe)
             {
                 var direction = ResolveDirection();
-                var end = direction == DashboardSlideDirection.Left ? new Rect(0,0,0,Height)
-                    : direction == DashboardSlideDirection.Right ? new Rect(Width,0,0,Height)
-                    : direction == DashboardSlideDirection.Up ? new Rect(0,0,Width,0) : new Rect(0,Height,Width,0);
-                var clip = new RectangleGeometry(new Rect(0,0,Width,Height));
+                double w = WidthOf(from), h = HeightOf(from);
+                var end = direction == DashboardSlideDirection.Left ? new Rect(0,0,0,h)
+                    : direction == DashboardSlideDirection.Right ? new Rect(w,0,0,h)
+                    : direction == DashboardSlideDirection.Up ? new Rect(0,0,w,0) : new Rect(0,h,w,0);
+                var clip = new RectangleGeometry(new Rect(0,0,w,h));
                 from.Clip = clip;
                 var wipe = new RectAnimation(clip.Rect, end, duration) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } };
                 wipe.Completed += finish;
@@ -148,13 +202,14 @@ namespace LandingPage.Controls
             {
                 var direction = ResolveDirection();
                 var vertical = direction == DashboardSlideDirection.Up || direction == DashboardSlideDirection.Down;
-                var offset = (vertical ? Height : Width) * (direction == DashboardSlideDirection.Right || direction == DashboardSlideDirection.Down ? 1 : -1);
+                var sign = direction == DashboardSlideDirection.Right || direction == DashboardSlideDirection.Down ? 1 : -1;
+                var offset = (vertical ? HeightOf(from) : WidthOf(from)) * sign; var enterOffset = (vertical ? HeightOf(to) : WidthOf(to)) * sign;
                 var leaving = new TranslateTransform(); var entering = new TranslateTransform();
                 from.RenderTransform = leaving; to.RenderTransform = entering;
                 var property = vertical ? TranslateTransform.YProperty : TranslateTransform.XProperty;
                 var easing = new QuadraticEase { EasingMode = EasingMode.EaseInOut };
                 var leave = new DoubleAnimation(0, offset, duration) { EasingFunction = easing, FillBehavior = FillBehavior.HoldEnd };
-                var enter = new DoubleAnimation(-offset, 0, duration) { EasingFunction = easing, FillBehavior = FillBehavior.HoldEnd };
+                var enter = new DoubleAnimation(-enterOffset, 0, duration) { EasingFunction = easing, FillBehavior = FillBehavior.HoldEnd };
                 enter.Completed += finish;
                 leaving.BeginAnimation(property, leave); entering.BeginAnimation(property, enter);
             }
@@ -185,12 +240,24 @@ namespace LandingPage.Controls
         private void AnimateMotionPreset(DashboardTransitionPreset preset, FrameworkElement from, FrameworkElement to, EventHandler finish)
         {
             TransitionPresets.Validate(preset);
+            var easing = ActiveEasing(preset);
+            var outgoingLast = preset.Outgoing.DelayMs > preset.Incoming.DelayMs;
+            AnimateMotion(preset,from,preset.Outgoing,outgoingLast,finish,easing);
+            AnimateMotion(preset,to,preset.Incoming,!outgoingLast,finish,easing);
+        }
+
+        private static IEasingFunction ActiveEasing(DashboardTransitionPreset preset)
+        {
+            if (preset.Easing == TransitionEasing.Quadratic) return new QuadraticEase { EasingMode = EasingMode.EaseInOut };
+            if (preset.Easing == TransitionEasing.Cubic) return new CubicEase { EasingMode = EasingMode.EaseInOut };
+            if (preset.Easing == TransitionEasing.Sine) return new SineEase { EasingMode = EasingMode.EaseInOut };
+            return null;
+        }
+
+        // One element's motion; offsets are a percentage of that element's own size.
+        private void AnimateMotion(DashboardTransitionPreset preset, FrameworkElement element, TransitionMotion motion, bool completes, EventHandler finish, IEasingFunction easing)
+        {
             var sign = preset.ReverseOnPrevious && !forward ? -1 : 1;
-            IEasingFunction easing = null;
-            if (preset.Easing == TransitionEasing.Quadratic) easing = new QuadraticEase { EasingMode = EasingMode.EaseInOut };
-            if (preset.Easing == TransitionEasing.Cubic) easing = new CubicEase { EasingMode = EasingMode.EaseInOut };
-            if (preset.Easing == TransitionEasing.Sine) easing = new SineEase { EasingMode = EasingMode.EaseInOut };
-            Action<FrameworkElement, TransitionMotion, bool> animate = (element, motion, completes) =>
             {
                 var scale = new ScaleTransform(); var translation = new TranslateTransform();
                 var transforms = new TransformGroup(); transforms.Children.Add(scale); transforms.Children.Add(translation);
@@ -201,18 +268,15 @@ namespace LandingPage.Controls
                 // Explicit start values also cover the delay before an animation starts.
                 element.Opacity = motion.StartOpacity;
                 scale.ScaleX = scale.ScaleY = motion.StartScale;
-                translation.X = sign * motion.StartX * Width / 100;
-                translation.Y = sign * motion.StartY * Height / 100;
+                translation.X = sign * motion.StartX * WidthOf(element) / 100;
+                translation.Y = sign * motion.StartY * HeightOf(element) / 100;
                 if (completes) opacity.Completed += finish;
                 scale.BeginAnimation(ScaleTransform.ScaleXProperty,make(motion.StartScale,motion.EndScale));
                 scale.BeginAnimation(ScaleTransform.ScaleYProperty,make(motion.StartScale,motion.EndScale));
-                translation.BeginAnimation(TranslateTransform.XProperty,make(translation.X,sign * motion.EndX * Width / 100));
-                translation.BeginAnimation(TranslateTransform.YProperty,make(translation.Y,sign * motion.EndY * Height / 100));
+                translation.BeginAnimation(TranslateTransform.XProperty,make(translation.X,sign * motion.EndX * WidthOf(element) / 100));
+                translation.BeginAnimation(TranslateTransform.YProperty,make(translation.Y,sign * motion.EndY * HeightOf(element) / 100));
                 element.BeginAnimation(UIElement.OpacityProperty,opacity);
-            };
-            var outgoingLast = preset.Outgoing.DelayMs > preset.Incoming.DelayMs;
-            animate(from,preset.Outgoing,outgoingLast);
-            animate(to,preset.Incoming,!outgoingLast);
+            }
         }
 
         public static Task FadeTo(UIElement element, double from, double to, int milliseconds)
