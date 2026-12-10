@@ -22,6 +22,8 @@ namespace LandingPage.ViewModels
         public ICommand AddStarterProfileCommand { get; private set; }
         public ICommand ApplyStarterProfileCommand { get; private set; }
         public ICommand UpdateStarterPagesCommand { get; private set; }
+        // Toolbar: update the starter the current page came from.
+        public ICommand UpdateCurrentStarterCommand { get; private set; }
         private bool appendProfilePages = true;
         public bool AppendProfilePages { get => appendProfilePages; set => SetValue(ref appendProfilePages, value); }
         public ObservableCollection<DashboardProfile> SelectedProfiles { get; } = new ObservableCollection<DashboardProfile>();
@@ -73,6 +75,12 @@ namespace LandingPage.ViewModels
                 try { await UpdateStarterPagesAsync(template); }
                 catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to update starter pages."); ProfileStatus = "Could not update the pages: " + ex.Message; }
             }, template => CanChangePages && template != null);
+            UpdateCurrentStarterCommand = new RelayCommand(async () =>
+            {
+                if (!CanChangePages) return;
+                try { await UpdateCurrentStarterAsync(); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to update the current page's starter."); Notify("Could not update the pages: " + ex.Message, NotificationType.Error); }
+            }, () => CanChangePages);
             SaveDashboardProfileCommand = new RelayCommand(() => ProfileAction(() => SaveDashboardProfile(NewProfileName)), () => CanChangePages);
             ApplyDashboardProfileCommand = new RelayCommand(async () => { if (SelectedProfile != null) await ApplyDashboardProfileAsync(SelectedProfile, AppendProfilePages); }, () => CanChangePages && SelectedProfile != null);
             ImportDashboardProfileCommand = new RelayCommand(() =>
@@ -152,6 +160,32 @@ namespace LandingPage.ViewModels
             }
             if (merged.Pages.All(page => page.Id != merged.ActivePageId)) merged.ActivePageId = merged.Pages[0].Id;
             return merged;
+        }
+        // The starter the current page came from: its stamp, or (pages added before stamps existed) a starter page with its name.
+        public DashboardStarterTemplate StarterForPage(DashboardPage page)
+        {
+            if (page == null) return null;
+            RefreshStarterProfiles();
+            if (!string.IsNullOrEmpty(page.StarterKey)) return StarterProfiles.FirstOrDefault(template => template.Key == page.StarterKey);
+            return StarterProfiles.FirstOrDefault(template => template.Profile?.Snapshot?.Pages.Any(starterPage => string.Equals(starterPage.Name, page.Name, StringComparison.OrdinalIgnoreCase)) == true
+                || (template.RetiredPages ?? new string[0]).Contains(page.Name, StringComparer.OrdinalIgnoreCase));
+        }
+        public async Task<bool> UpdateCurrentStarterAsync()
+        {
+            var template = StarterForPage(SelectedPage);
+            if (template == null)
+            {
+                Notify("\"" + (SelectedPage?.Name ?? "This page") + "\" was not added from a starter profile, so there is nothing to update.", NotificationType.Info);
+                return false;
+            }
+            var updated = await UpdateStarterPagesAsync(template);
+            Notify(ProfileStatus, updated ? NotificationType.Info : NotificationType.Error);
+            return updated;
+        }
+        private void Notify(string text, NotificationType type)
+        {
+            try { playniteAPI?.Notifications.Add(new NotificationMessage("StartPage-starter-update", text, type)); }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug("Notification unavailable: " + ex.GetType().Name); }
         }
         public async Task<bool> UpdateStarterPagesAsync(DashboardStarterTemplate template)
         {

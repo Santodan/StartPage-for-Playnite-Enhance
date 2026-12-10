@@ -432,6 +432,7 @@ namespace LandingPage.Views
                     else if (option.Id == "page.remove") button.Command = model?.QuickRemovePageCommand;
                     else if (option.Id == "page.manage") button.Click += (sender, args) => host?.ShowPages();
                     else if (option.Id == "page.duplicate") button.Command = model?.DuplicatePageCommand;
+                    else if (option.Id == "page.starter-update") button.Command = model?.UpdateCurrentStarterCommand;
                     else if (option.Id == "page.first") button.Command = model?.FirstPageCommand;
                     else if (option.Id == "page.last") button.Command = model?.LastPageCommand;
                     else if (option.Id == "profile.manage") button.Click += (sender, args) => host?.ShowProfiles();
