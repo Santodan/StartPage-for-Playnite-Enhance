@@ -334,6 +334,8 @@
                         </controls:SettingsField>
                         <controls:SettingsSlider Label="{DynamicResource LOC_SPG_BackgroundAnimationDuration}" Value="{Binding Settings.AnimationDuration}" Minimum="0" Maximum="5" Step="0.01" Precision="2"/>
                     </controls:SettingsColumns>
+                    <CheckBox x:Name="RandomizeOnPageSwitchBox" Content="New random background on every dashboard page switch" IsChecked="{Binding Settings.RandomizeBackgroundOnPageSwitch}" Margin="0,8,0,0"
+                              ToolTip="For a folder of images/videos or the Random game source: switching dashboard pages picks another one, also when the pages share the background."/>
 
                     <TextBlock Text="Effects" Style="{StaticResource SectionHeader}"/>
                     <controls:SettingsColumns>

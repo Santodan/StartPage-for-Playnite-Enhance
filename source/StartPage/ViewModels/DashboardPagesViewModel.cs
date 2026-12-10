@@ -440,10 +440,23 @@ namespace LandingPage.ViewModels
             else ExtensionDiagnostics.Record(plugin, "Dashboard save deferred: page editor is waiting for Done or Cancel.");
         }
 
+        // A background that picks a file or game at random: a folder of images/videos, or the Random game source.
+        internal bool HasRandomBackground()
+        {
+            var settings = Settings.Settings;
+            if (settings.BackgroundImageUri != null) return false;
+            if (!string.IsNullOrWhiteSpace(settings.BackgroundImagePath)) return System.IO.Directory.Exists(settings.BackgroundImagePath);
+            return settings.BackgroundImageSource == BackgroundImageSource.Random;
+        }
         private void ApplyPageBackground(DashboardPage page, bool force = false)
         {
             var shared = DashboardPages.UsesGlobalBackground(Settings.Settings,page);
-            if (!force && shared && DashboardPages.UsesGlobalBackground(Settings.Settings,SelectedPage)) return;
+            if (!force && shared && DashboardPages.UsesGlobalBackground(Settings.Settings,SelectedPage))
+            {
+                // Same shared background on both pages: keep it, unless a random background should change on every switch.
+                if (Settings.Settings.RandomizeBackgroundOnPageSwitch && HasRandomBackground()) BackgroundViewModel.RefreshPageBackground();
+                return;
+            }
             BackgroundViewModel.IsApplyingPage = true;
             try { (shared ? Settings.Settings.GlobalDashboardBackground ?? page.Background : page.Background).Apply(Settings.Settings); }
             finally { BackgroundViewModel.IsApplyingPage = false; }

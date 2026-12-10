@@ -364,6 +364,10 @@ namespace LandingPage
 
         private bool enableGlobalBackground = false;
         public bool EnableGlobalBackground { get => enableGlobalBackground; set => SetValue(ref enableGlobalBackground, value); }
+        // Step 25.6: a random background (a folder or Random game) picks a new one on every dashboard page switch, also when
+        // the pages share the background. Off by default: shared backgrounds stay the same across pages, as before.
+        private bool randomizeBackgroundOnPageSwitch = false;
+        public bool RandomizeBackgroundOnPageSwitch { get => randomizeBackgroundOnPageSwitch; set => SetValue(ref randomizeBackgroundOnPageSwitch, value); }
         public Models.DashboardBackground GlobalDashboardBackground { get; set; }
 
         private bool showBackgroundOutsideStartPage;

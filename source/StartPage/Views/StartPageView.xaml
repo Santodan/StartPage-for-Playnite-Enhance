@@ -742,6 +742,8 @@
                                     <Slider Value="{Binding Settings.Settings.NoiseOpacity}" Minimum="0" Maximum="1" TickFrequency="0.01" SmallChange="0.01"/>
                                     <TextBlock Text="Refresh interval in minutes (0 = disabled)" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                     <numeric:IntBox Value="{Binding Settings.Settings.BackgroundRefreshInterval}" MinValue="0" Style="{StaticResource {x:Type TextBox}}"/>
+                                    <CheckBox Content="New random background on every page switch" IsChecked="{Binding Settings.Settings.RandomizeBackgroundOnPageSwitch}" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"
+                                              ToolTip="For a folder or the Random game source: every page switch picks another one, also when pages share the background. Applies to every page."/>
                                     <settingsViews:BackgroundAppearanceSettingsView x:Name="PageBackgroundAppearance" DataContext="{Binding Settings.Settings.BackgroundAppearance}"/>
                                 </StackPanel>
                             </Expander>
