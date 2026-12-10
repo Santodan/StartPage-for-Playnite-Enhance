@@ -22,5 +22,13 @@ namespace LandingPage.Views.Settings
         {
             if (DataContext is ImageWidgetSettings settings) settings.ImagePath = string.Empty;
         }
+        private void BrowseFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(DataContext is ImageWidgetSettings settings)) return;
+            var path = LandingPageExtension.Instance?.PlayniteApi.Dialogs.SelectFolder();
+            if (!string.IsNullOrEmpty(path)) { settings.FolderPath = path; settings.Source = ImageWidgetSource.Folder; }
+        }
+
+        private void Next_Click(object sender, RoutedEventArgs e) => (DataContext as ImageWidgetSettings)?.NextImage();
     }
 }

@@ -3,6 +3,8 @@ using System.Windows.Media;
 
 namespace LandingPage.Settings
 {
+    public enum ImageWidgetSource { File, Folder }
+    public enum ImageClickAction { OpenLink, NextImage, OpenFile, Nothing }
     public class ImageWidgetSettings : ObservableObjectExt
     {
         private string imagePath = string.Empty;
@@ -54,6 +56,56 @@ namespace LandingPage.Settings
                     throw new ArgumentException("Enter a website address starting with https:// or http://.");
                 SetValue(ref link, candidate);
             }
+        }
+        // Step 25.6: folder slideshow, framing, effects, caption and click action. Old layouts load as one file with the
+        // earlier look (centered, square corners, no caption, the link opens on click).
+        private ImageWidgetSource source;
+        public ImageWidgetSource Source { get => source; set => SetValue(ref source, value); }
+        private string folderPath = string.Empty;
+        public string FolderPath { get => folderPath; set => SetValue(ref folderPath, (value ?? string.Empty).Trim()); }
+        private bool includeSubfolders, shuffle, fadeSlides = true;
+        public bool IncludeSubfolders { get => includeSubfolders; set => SetValue(ref includeSubfolders, value); }
+        public bool Shuffle { get => shuffle; set => SetValue(ref shuffle, value); }
+        public bool FadeSlides { get => fadeSlides; set => SetValue(ref fadeSlides, value); }
+        private bool onePerLoad;
+        // Folder: show one random file each time the dashboard loads instead of a slideshow.
+        public bool OnePerLoad { get => onePerLoad; set => SetValue(ref onePerLoad, value); }
+        private double slideSeconds = 10, fadeMs = 400, cornerRadius, blur;
+        public double SlideSeconds { get => slideSeconds; set => SetValue(ref slideSeconds, Limit(value, 10, 2, 3600)); }
+        public double FadeMs { get => fadeMs; set => SetValue(ref fadeMs, Limit(value, 400, 0, 3000)); }
+        public double CornerRadius { get => cornerRadius; set => SetValue(ref cornerRadius, Limit(value, 0, 0, 500)); }
+        public double Blur { get => blur; set => SetValue(ref blur, Limit(value, 0, 0, 50)); }
+        private System.Windows.HorizontalAlignment horizontalAlignment = System.Windows.HorizontalAlignment.Center;
+        public System.Windows.HorizontalAlignment HorizontalAlignment { get => horizontalAlignment; set => SetValue(ref horizontalAlignment, value); }
+        private System.Windows.VerticalAlignment verticalAlignment = System.Windows.VerticalAlignment.Center;
+        public System.Windows.VerticalAlignment VerticalAlignment { get => verticalAlignment; set => SetValue(ref verticalAlignment, value); }
+        private bool flipHorizontal, flipVertical;
+        public bool FlipHorizontal { get => flipHorizontal; set => SetValue(ref flipHorizontal, value); }
+        public bool FlipVertical { get => flipVertical; set => SetValue(ref flipVertical, value); }
+        private ImageClickAction clickAction;
+        public ImageClickAction ClickAction { get => clickAction; set => SetValue(ref clickAction, value); }
+        private bool showCaption;
+        public bool ShowCaption { get => showCaption; set => SetValue(ref showCaption, value); }
+        private string captionText = "{file}";
+        public string CaptionText { get => captionText; set => SetValue(ref captionText, value ?? string.Empty); }
+        private double captionSize = 14;
+        public double CaptionSize { get => captionSize; set => SetValue(ref captionSize, Limit(value, 14, 6, 120)); }
+        private System.Windows.VerticalAlignment captionPosition = System.Windows.VerticalAlignment.Bottom;
+        public System.Windows.VerticalAlignment CaptionPosition { get => captionPosition; set => SetValue(ref captionPosition, value); }
+        private bool captionBold, captionItalic, captionCustomColor;
+        public bool CaptionBold { get => captionBold; set => SetValue(ref captionBold, value); }
+        public bool CaptionItalic { get => captionItalic; set => SetValue(ref captionItalic, value); }
+        public bool CaptionCustomColor { get => captionCustomColor; set => SetValue(ref captionCustomColor, value); }
+        private string captionColor = "#FFFFFF", captionBackground = "#99000000";
+        public string CaptionColor { get => captionColor; set { ValidateColor(value); SetValue(ref captionColor, value); } }
+        public string CaptionBackground { get => captionBackground; set { ValidateColor(value); SetValue(ref captionBackground, value); } }
+        // Moves a folder slideshow to its next image (editor button and click action).
+        public void NextImage() => NotifyPropertyChanged(nameof(NextImage), null, null);
+        private static double Limit(double value, double fallback, double min, double max) => double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Max(min, Math.Min(max, value));
+        private static void ValidateColor(string value)
+        {
+            try { ColorConverter.ConvertFromString(value ?? string.Empty); }
+            catch (Exception) { throw new ArgumentException("Enter a valid color."); }
         }
     }
 }
