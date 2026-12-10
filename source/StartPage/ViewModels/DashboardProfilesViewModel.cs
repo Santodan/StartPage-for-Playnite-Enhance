@@ -144,6 +144,13 @@ namespace LandingPage.ViewModels
                 var pageShelves = page.Layout.Enumerate().Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.InstanceId).ToList();
                 foreach (var id in pageShelves) if (starter.Shelves.TryGetValue(id, out var shelves)) merged.Shelves[id] = shelves;
                 if (match == null) { merged.Pages.Add(page); ++added; continue; }
+                // The shared toolbar lived on the page being refreshed: the refreshed page's toolbar takes over.
+                if (merged.SharedSettings != null && merged.SharedSettings.TryGetValue(nameof(LandingPageSettings.SharedToolbarId), out var sharedToken) && Guid.TryParse(sharedToken?.ToString(), out var sharedId)
+                    && match.Layout.Enumerate().Any(node => node.ViewProperties?.InstanceId == sharedId))
+                {
+                    var replacement = page.Layout.Enumerate().FirstOrDefault(node => node.ViewProperties?.ViewId == "ToolbarWidget")?.ViewProperties;
+                    if (replacement != null) merged.SharedSettings[nameof(LandingPageSettings.SharedToolbarId)] = Newtonsoft.Json.Linq.JToken.FromObject(replacement.InstanceId);
+                }
                 foreach (var node in match.Layout.Enumerate()) if (node.ViewProperties != null) merged.Shelves.Remove(node.ViewProperties.InstanceId);
                 page.Background = match.Background; page.UseGlobalBackground = match.UseGlobalBackground; page.HideFromNavigation = match.HideFromNavigation;
                 page.Icon = match.Icon; page.AccentColor = match.AccentColor; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;

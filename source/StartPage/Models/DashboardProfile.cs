@@ -192,6 +192,11 @@ namespace LandingPage.Models
                     }
             }
             copy.Shelves = copy.Shelves.Where(pair => referenced.Contains(pair.Key)).ToDictionary(pair => ids.TryGetValue(pair.Key, out var replacement) ? replacement : pair.Key, pair => pair.Value);
+            // Step 25.6: the shared toolbar is identified by its panel's instance id, which was just replaced: follow it, or the
+            // other dashboards lose their shared toolbar after applying a profile or updating starter pages.
+            if (copy.SharedSettings != null && copy.SharedSettings.TryGetValue(nameof(LandingPageSettings.SharedToolbarId), out var sharedToken)
+                && Guid.TryParse(sharedToken?.ToString(), out var sharedId) && ids.TryGetValue(sharedId, out var sharedReplacement))
+                copy.SharedSettings[nameof(LandingPageSettings.SharedToolbarId)] = JToken.FromObject(sharedReplacement);
             return copy;
         }
 

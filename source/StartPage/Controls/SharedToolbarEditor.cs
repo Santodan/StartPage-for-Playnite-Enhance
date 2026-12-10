@@ -27,6 +27,9 @@ namespace LandingPage.Controls
         public Button ShareButton { get; } = new Button { Content = "Use this toolbar on every dashboard", Padding = new Thickness(10,4,10,4), Margin = new Thickness(0,6,6,0), HorizontalAlignment = HorizontalAlignment.Left };
         public Button StopButton { get; } = new Button { Content = "Stop sharing", Padding = new Thickness(10,4,10,4), Margin = new Thickness(0,6,6,0), HorizontalAlignment = HorizontalAlignment.Left };
         public CheckBox KeepOwnToggle { get; } = new CheckBox { Content = "Keep this dashboard's own toolbar", Margin = new Thickness(0,6,0,0) };
+        // Step 25.6: reconnect after the shared toolbar was lost (for example after applying a profile).
+        public Button FollowMainButton { get; } = new Button { Content = "Follow the main dashboard's toolbar", Padding = new Thickness(10,4,10,4), Margin = new Thickness(0,6,6,0), HorizontalAlignment = HorizontalAlignment.Left,
+            ToolTip = "Shares the toolbar of the first dashboard page with every dashboard again, and makes this toolbar show it." };
         private LandingPageSettings global, watched;
 
         public SharedToolbarEditor()
@@ -34,11 +37,17 @@ namespace LandingPage.Controls
             var header = new TextBlock { Text = "Shared toolbar", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,0,0,2) };
             header.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             KeepOwnToggle.SetResourceReference(Control.ForegroundProperty,"TextBrush");
-            var buttons = new WrapPanel(); buttons.Children.Add(ShareButton); buttons.Children.Add(StopButton);
+            var buttons = new WrapPanel(); buttons.Children.Add(FollowMainButton); buttons.Children.Add(ShareButton); buttons.Children.Add(StopButton);
             Children.Add(header); Children.Add(Status); Children.Add(buttons); Children.Add(KeepOwnToggle);
             Children.Add(new Separator { Margin = new Thickness(0,10,0,6), Opacity = .4 });
             Children.Add(Editor);
             ShareButton.Click += (sender,args) => MakeSource();
+            FollowMainButton.Click += (sender,args) =>
+            {
+                if (GlobalSettings == null) return;
+                if (!SharedToolbar.FollowMain(GlobalSettings,OwnSettings)) Status.Text = "The main dashboard (the first page) has no toolbar. Add one there, or use \"Use this toolbar on every dashboard\" here.";
+                else { Refresh(); SaveSoon(); }
+            };
             StopButton.Click += (sender,args) => { if (GlobalSettings != null) GlobalSettings.UseSharedToolbar = false; };
             KeepOwnToggle.Click += (sender,args) => { if (OwnSettings != null) OwnSettings.KeepOwnToolbar = KeepOwnToggle.IsChecked == true; };
             Loaded += (sender,args) => { Watch(true); Refresh(); };
@@ -50,6 +59,13 @@ namespace LandingPage.Controls
             var settings = GlobalSettings; if (settings == null || InstanceId == Guid.Empty) return;
             if (OwnSettings != null) OwnSettings.KeepOwnToolbar = false;
             settings.SharedToolbarId = InstanceId; settings.UseSharedToolbar = true;
+        }
+
+        // The Appearance panel edits live settings; save so a restart keeps the reconnection.
+        private static void SaveSoon()
+        {
+            try { var plugin = LandingPageExtension.Instance; if (plugin?.SettingsViewModel?.Settings != null) plugin.SavePluginSettings(plugin.SettingsViewModel.Settings); }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Saving the shared toolbar failed."); }
         }
 
         private void Watch(bool watch)
@@ -88,6 +104,9 @@ namespace LandingPage.Controls
             StopButton.Visibility = sharing ? Visibility.Visible : Visibility.Collapsed;
             KeepOwnToggle.Visibility = sharing && source != null && !isSource ? Visibility.Visible : Visibility.Collapsed;
             KeepOwnToggle.IsChecked = own?.KeepOwnToolbar == true;
+            var main = SharedToolbar.MainToolbar(settings,out _);
+            // Shown whenever this toolbar does not already show the main dashboard's toolbar.
+            FollowMainButton.Visibility = main != null && !(sharing && source != null && source.InstanceId == main.InstanceId && (follows || isSource)) ? Visibility.Visible : Visibility.Collapsed;
             var edited = SharedToolbar.Effective(settings,own,InstanceId);
             if (!ReferenceEquals(Editor.DataContext,edited)) Editor.DataContext = edited;
         }

@@ -37,6 +37,26 @@ namespace LandingPage.Models
             return null;
         }
 
+        // Step 25.6: the toolbar of the main (first) dashboard page, used to reconnect toolbars that lost the shared one.
+        public static ViewProperties MainToolbar(LandingPageSettings settings,out DashboardPage page)
+        {
+            page = settings?.DashboardPages?.FirstOrDefault();
+            if (settings == null) return null;
+            var layout = page == null ? settings.GridLayout : page.Id == settings.ActiveDashboardPageId && settings.GridLayout != null ? settings.GridLayout : page.Layout;
+            return Nodes(layout).Select(node => node.ViewProperties).FirstOrDefault(view => view?.ViewId == "ToolbarWidget");
+        }
+
+        // Makes the main dashboard's toolbar the shared one and lets this toolbar follow it again. False when the main dashboard has none.
+        public static bool FollowMain(LandingPageSettings settings,ToolbarWidgetSettings own)
+        {
+            var main = MainToolbar(settings,out _);
+            if (main == null) return false;
+            if (own != null) own.KeepOwnToolbar = false;
+            main.ToolbarSettings.KeepOwnToolbar = false;
+            settings.SharedToolbarId = main.InstanceId; settings.UseSharedToolbar = true;
+            return true;
+        }
+
         public static bool IsSource(LandingPageSettings settings,Guid instanceId) => settings != null && settings.UseSharedToolbar && instanceId != Guid.Empty && settings.SharedToolbarId == instanceId;
 
         // The settings a toolbar shows: the shared toolbar's, unless sharing is off, the source is missing, this toolbar is
