@@ -37,6 +37,10 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
 - Tests: never run the full suite for a small or widget-specific change. Pick tests with `startpage-test-selection`
   (`select-tests.ps1 -Run -Quick` while iterating, `-Run` once before reporting done). Full suite only when the script
   escalates (shared infrastructure, unmapped files) or for a release.
+- **Test template per sub-step** (owner rule, 2026-12-10): every roadmap sub-step ships a starter template
+  "Test: step X.Y <topic>" (key `test-<topic>`, `Models/DashboardStarterTemplates.cs`) with the step's widgets and
+  their new options switched on, plus a Notes / checklist widget pre-filled with the short testing steps. Update the
+  template counts/allowed widgets in Test-StarterProfiles and the starter gallery count in Test-DashboardPages.
 - User data safety: changes to persisted settings must keep old `config.json` files loading
   (defaults for new properties, legacy migration). Add a serialization/round-trip test.
 

@@ -776,9 +776,9 @@ try {
     'PASS: runtime profile save/import/apply, automatic backups, independent snapshots, missing-provider placeholders, external instance reuse/lifecycle, invalid-profile isolation, and in-app manager.'
     $view.ShowProfiles(); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
     $starterPreviews = @([ToolbarTestVisuals]::Previews($view.FindName('ProfilesOverlay')))
-    if ($starterPreviews.Count -ne 8 -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw 'Starter gallery preview layout/shelf bindings failed' }
+    if ($starterPreviews.Count -ne 10 -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw 'Starter gallery preview layout/shelf bindings failed' }
     $starterButtons = @([ToolbarTestVisuals]::Buttons($view.FindName('ProfilesOverlay')) | Where-Object { $_.Content -eq 'Add profile' })
-    if ($starterButtons.Count -ne 7 -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }
+    if ($starterButtons.Count -ne 8 -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }
     $minimalCard = $starterButtons | Where-Object { $_.CommandParameter.Key -eq 'minimal' }
     $recipe = $minimalCard.CommandParameter
     $rootBeforeTemplate = $vm.RootNodeViewModel; $profileCount = $vm.Profiles.Count
@@ -2344,6 +2344,8 @@ try {
         if ($editorControl -is [LandingPage.Views.Settings.GameDetailSettingsView]) { $editorControl.ShowPage('LookPage') }
         if ($editorControl -is [LandingPage.Views.Settings.LibraryStatisticsSettingsView]) { $editorControl.ShowPage('TextPage') }
         if ($editorControl -is [LandingPage.Views.Settings.AchievementWidgetSettingsView]) { $editorControl.ShowPage('TextPage') }
+        # Step 25.6: the clock keeps its time/date/greeting selector on the Text tab.
+        if ($editorControl -is [LandingPage.Views.Settings.ClockSettingsView]) { $editorControl.FindName('Tabs').ShowPage('Text') }
         $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
         $beforeTextSwitch = [Newtonsoft.Json.JsonConvert]::SerializeObject($editorSettings)
         $selectors = @(Find-TextEditors $editorControl)

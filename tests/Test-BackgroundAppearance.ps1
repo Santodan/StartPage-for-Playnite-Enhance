@@ -174,9 +174,15 @@ $body = @'
     $content = [Windows.Controls.Border]::new(); $content.Background = [Windows.Media.Brushes]::Black; $content.Name = 'PART_ContentView'; [void]$dock.Children.Add($sidebar); [void]$dock.Children.Add($content)
     function Flush-NativeBackground { $nativeWindow.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $nativeWindow.UpdateLayout() }
     try {
-        $nativeWindow.Show(); (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $true; Flush-NativeBackground
+        # Step 25.6: the sidebar and the top bar are separate options (older settings turn both on with the sidebar one).
+        $nativeWindow.Show(); (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $true; (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $true; Flush-NativeBackground
         $viewportPanel = $globalView.FindName('BackgroundViewport')
         if($viewportPanel.Margin.Left -ne 60 -or $viewportPanel.Margin.Top -ne 20 -or [Math]::Abs($viewportPanel.ActualWidth-($globalView.ActualWidth-60)) -gt 1) { throw 'Global background still extends behind the left sidebar' }
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $false; Flush-NativeBackground
+        if($viewportPanel.Margin.Left -ne 60 -or $viewportPanel.Margin.Top -ne 0) { throw 'Keeping out of the sidebar only still leaves out the top bar' }
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $false; (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $true; Flush-NativeBackground
+        if($viewportPanel.Margin.Left -ne 0 -or $viewportPanel.Margin.Top -ne 20) { throw 'Keeping out of the top bar only is wrong' }
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $true; Flush-NativeBackground
         if($backgroundView.FindName('BackgroundViewport').Margin.Left -ne 0) { throw 'Sidebar exclusion also offsets the dashboard-local background' }
         $lines = Get-Setting $settingsModel.Settings 'BackgroundAppearance'
         $lines.ShowSidebarLine = $true; $lines.ShowTopBarLine = $true; $lines.SidebarLineThickness = 3; $lines.TopBarLineThickness = 2
@@ -217,7 +223,7 @@ $body = @'
         if($viewportPanel.Margin.Bottom -ne 48 -or $viewportPanel.Margin.Top -ne 20) { throw 'Bottom sidebar exclusion is incorrect' }
         $sidebar.Visibility = 'Collapsed'; Flush-NativeBackground
         if($viewportPanel.Margin.Bottom -ne 0) { throw 'Hidden sidebar leaves a stale background gap' }
-        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $false; Flush-NativeBackground
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $false; (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $false; Flush-NativeBackground
         if($viewportPanel.Margin -ne [Windows.Thickness]::new(0)) { throw 'Disabling sidebar exclusion does not restore the full-window background' }
     } finally { $nativeWindow.Close(); Flush-Background }
     if($nativeRoot.Children.Contains($separator)) { throw 'Separator overlay remains after unload' }

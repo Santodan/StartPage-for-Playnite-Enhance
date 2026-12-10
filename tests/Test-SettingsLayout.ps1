@@ -74,7 +74,12 @@ $body = @'
     $clockHost = Host-Editor $clockEditor 520
     $clockBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($clock)
     $timeBar = Find-Named $clockEditor 'TimeFormatBar'
-    if($timeBar.BoldButton.Visibility -ne 'Collapsed' -or $timeBar.SizeBox.Value -ne $clock.TimeSize) { throw 'Clock time format bar shows unsupported bold/italic or the wrong size' }
+    # Step 25.6: the time, date and greeting have their own bold/italic (on the Text tab).
+    $clockEditor.FindName('Tabs').ShowPage('Text'); Flush-Layout; $timeBar = Find-Named $clockEditor 'TimeFormatBar'
+    if($timeBar.BoldButton.Visibility -ne 'Visible' -or $timeBar.SizeBox.Value -ne $clock.TimeSize) { throw 'Clock time format bar hides bold/italic or shows the wrong size' }
+    $timeBar.BoldButton.IsChecked = $true; Flush-Layout
+    if(!$clock.TimeBold) { throw 'Clock time bold is not saved' }
+    $timeBar.BoldButton.IsChecked = $false; Flush-Layout
     $clockEditor.FindName('TextEditor').ElementSelector.SelectedIndex = 1; Flush-Layout
     $customDate = $clockEditor.FindName('CustomDateFormatField')
     if($customDate.Visibility -ne 'Collapsed') { throw 'Custom date format is shown for a non-custom date format' }
@@ -471,7 +476,7 @@ $body = @'
     foreach($pair in @(@($textHost,'Text editor'),@($imageHost,'Image editor'),@($clockHost,'Clock editor'),@($dividerHost,'Divider editor'),@($shortcutHost,'Shortcut editor'),@($toolbarHost,'Toolbar editor'),@($statsHost,'Library statistics editor'),@($chartsHost,'Library charts editor'),@($featuredHost,'Featured game editor'),@($detailHost,'Game detail editor'),@($achievementHost,'Achievement editor'),@($mostPlayedHost,'Most played editor'),@($shelvesHost,'Shelves editor'),@($panelHost,'Panel appearance'),@($mediaHost,'Transition media editor'),@($transitionHost,'Transition editor'))) {
         foreach($width in @(260,520)) { $pair[0].Width = $width; Flush-Layout; Assert-Fits $pair[0] $pair[1] }
     }
-    $alignment = Find-Named $textEditor 'AlignmentColumns'
+    $textEditor.FindName('Tabs').ShowPage('Look'); Flush-Layout; $alignment = Find-Named $textEditor 'AlignmentColumns'
     $textHost.Width = 260; Flush-Layout; if($alignment.ActiveColumns -ne 1) { throw 'Text alignment fields stay side by side in a narrow editor' }
     $textHost.Width = 520; Flush-Layout; if($alignment.ActiveColumns -ne 2) { throw 'Text alignment fields are not side by side in a wide editor' }
     foreach($editorPair in @(@([LandingPage.Views.Settings.TextWidgetSettingsView],[LandingPage.Settings.TextWidgetSettings]),@([LandingPage.Views.Settings.ImageWidgetSettingsView],[LandingPage.Settings.ImageWidgetSettings]))) {

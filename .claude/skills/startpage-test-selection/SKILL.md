@@ -77,11 +77,12 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Weekly activity (`GameActivityView`) | - | yes |
 | Toolbar (`ToolbarWidgetSettings`, `SharedToolbar`, `NativeToolbarCatalog`, `SharedToolbarEditor`, `ToolbarWidgetView`, editor) | ToolbarSizeAndSharing, SettingsSerialization, SettingsLayout, DashboardProfiles | yes |
 | Window size (`WindowSizer`, `WindowSizePreset`, `WindowSizeDialog`) | ToolbarSizeAndSharing | yes |
-| Text widget | SettingsLayout, DashboardProfiles, SettingsSerialization | no |
-| Clock | SettingsLayout, DashboardProfiles | yes |
-| Image widget | ImageWidgetMedia, SettingsLayout, StartupAnimation | no |
-| Divider/spacer (`DividerWidget*`, `Controls/Divider*`) | DividerWidget, SettingsLayout | no |
-| Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout | no |
+| Text widget | SettingsLayout, DashboardProfiles, SettingsSerialization, UtilityWidgets | no |
+| Clock | SettingsLayout, DashboardProfiles, UtilityWidgets | yes |
+| Image widget | ImageWidgetMedia, SettingsLayout, StartupAnimation, UtilityWidgets | no |
+| Divider/spacer (`DividerWidget*`, `Controls/Divider*`) | DividerWidget, SettingsLayout, UtilityWidgets | no |
+| Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout, UtilityWidgets | no |
+| Notes, `SettingsTabs`, `AnalogClockFace`, `WidgetMediaView`, `TextPlaceholders` | UtilityWidgets, SettingsLayout | no |
 | Achievements (settings, providers, SuccessStory/PlayniteAchievements VMs, achievement views/editors) | AchievementWidgets, ShelfLook, SettingsLayout, SettingsSerialization | yes |
 | Library statistics/charts (`LibraryStatistics*`, `PeriodPlaytime`, `LibraryChartPlot`) | LibraryStatistics, LibraryChartPlot, PeriodPlaytime, SettingsLayout | yes |
 | Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `SimilarGames`, `LibraryDescriptionRenderer`, editors incl. `GameWidgetOptionsView`) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |

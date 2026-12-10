@@ -86,7 +86,7 @@ $body = @'
     $editorSettings = [LandingPage.Settings.ImageWidgetSettings]::new()
     $editor = [LandingPage.Views.Settings.ImageWidgetSettingsView]::new(); $editor.DataContext = $editorSettings
     $border = [Windows.Controls.Border]::new(); $border.Width = 260; $border.HorizontalAlignment = 'Left'; $border.Child = $editor
-    [void]$view.Content.Children.Add($border); $window.UpdateLayout(); $editor.FindName('PlaybackSection').IsExpanded = $true; Pump-For 50
+    [void]$view.Content.Children.Add($border); $window.UpdateLayout(); $editor.FindName('Tabs').ShowPage('Playback'); Pump-For 50
     function Get-Descendants($node) { $count = [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); for($i = 0; $i -lt $count; $i++) { $child = [Windows.Media.VisualTreeHelper]::GetChild($node,$i); $child; Get-Descendants $child } }
     foreach ($width in @(260,520)) {
         $border.Width = $width; Pump-For 30

@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')
+$fixtureUsers = @('AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -71,11 +71,12 @@ $rules = @(
     # --- widgets
     @('^(Settings/ToolbarWidgetSettings|Models/SharedToolbar|Controls/(NativeToolbarCatalog|SharedToolbarEditor)|Views/ToolbarWidgetView|Views/Settings/ToolbarSettingsView)', @('ToolbarSizeAndSharing','SettingsSerialization','SettingsLayout','DashboardProfiles',$D)),
     @('^(Utils/WindowSizer|Settings/WindowSizePreset|Views/WindowSizeDialog)', @('ToolbarSizeAndSharing',$D)),
-    @('^(Settings/TextWidgetSettings|Views/TextWidgetView|Views/Settings/TextWidgetSettingsView)', @('SettingsLayout','DashboardProfiles','SettingsSerialization')),
-    @('^(Settings/ClockSettings|Models/Clock|Views/ClockView|Views/Settings/ClockSettingsView)', @('SettingsLayout','DashboardProfiles',$D)),
-    @('^(Settings/ImageWidgetSettings|Views/ImageWidgetView|Views/Settings/ImageWidgetSettingsView)', @('ImageWidgetMedia','SettingsLayout','StartupAnimation')),
-    @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout')),
-    @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout')),
+    @('^(Settings/TextWidgetSettings|Views/TextWidgetView|Views/Settings/TextWidgetSettingsView)', @('SettingsLayout','DashboardProfiles','SettingsSerialization','UtilityWidgets')),
+    @('^(Settings/ClockSettings|Models/Clock|Views/ClockView|Views/Settings/ClockSettingsView)', @('SettingsLayout','DashboardProfiles','UtilityWidgets',$D)),
+    @('^(Settings/ImageWidgetSettings|Views/ImageWidgetView|Views/Settings/ImageWidgetSettingsView)', @('ImageWidgetMedia','SettingsLayout','StartupAnimation','UtilityWidgets')),
+    @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout','UtilityWidgets')),
+    @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout','UtilityWidgets')),
+    @('^(Controls/(SettingsTabs|AnalogClockFace|WidgetMediaView|VideoControls)|Models/TextPlaceholders|Settings/NotesWidgetSettings|Views/NotesWidgetView|Views/Settings/NotesWidgetSettingsView|Settings/RandomGameSettings|Views/RandomGameView|Views/Settings/RandomGameSettingsView)', @('UtilityWidgets','SettingsLayout')),
     @('^(Controls/AchievementBadges|Settings/(AchievementWidgetSettings|AchievementLevels|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|AchievementDataWatcher|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
     @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime|AchievementStatistics|StatisticsPeriod)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
     @('^(Settings/(FeaturedGameSettings|GameListFilter)|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets|SimilarGames|StoreSimilarGames)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView|GameWidgetOptionsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
