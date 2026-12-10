@@ -1,0 +1,63 @@
+<UserControl x:Class="LandingPage.Views.Settings.RandomGameSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:models="clr-namespace:LandingPage.Models"
+ xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.6: new Random game picker widget, tabbed like the other widget editors (Games, Look, Buttons). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="RandomGame" Margin="0,8">
+  <controls:SettingsPage Header="Games" Tip="Which games the picker can land on">
+   <controls:SettingsColumns>
+    <CheckBox Content="Installed games only" IsChecked="{Binding InstalledOnly}"/>
+    <CheckBox Content="Never played only" IsChecked="{Binding NeverPlayedOnly}"/>
+    <CheckBox Content="Favorites only" IsChecked="{Binding FavoritesOnly}"/>
+    <CheckBox Content="Include hidden games" IsChecked="{Binding IncludeHidden}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Played at most (hours, 0 = any)" Value="{Binding MaxPlaytimeHours}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+   <controls:SettingsHeading Text="Picking"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="New pick each time the dashboard loads" IsChecked="{Binding RollOnLoad}"/>
+    <CheckBox Content="Avoid the last ten picks" IsChecked="{Binding AvoidRecent}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Roll animation (seconds, 0 = none)" Value="{Binding RollSeconds}" Minimum="0" Maximum="5" Step="0.1" Precision="1"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Look" Tip="Artwork, name and details">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Artwork">
+     <ComboBox SelectedValue="{Binding Artwork}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Cover" Tag="{x:Static settings:RandomGameArtwork.Cover}"/>
+      <ComboBoxItem Content="Background" Tag="{x:Static settings:RandomGameArtwork.Background}"/>
+      <ComboBoxItem Content="Icon" Tag="{x:Static settings:RandomGameArtwork.Icon}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Clicking the artwork">
+     <ComboBox SelectedValue="{Binding ArtworkClick}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Select it in the library" Tag="{x:Static models:GameClickAction.OpenInLibrary}"/>
+      <ComboBoxItem Content="Play (or install)" Tag="{x:Static models:GameClickAction.Play}"/>
+      <ComboBoxItem Content="Nothing" Tag="{x:Static models:GameClickAction.Nothing}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <CheckBox Content="Show the name" IsChecked="{Binding ShowName}"/>
+    <CheckBox Content="Show playtime and last played" IsChecked="{Binding ShowDetails}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Name size" Value="{Binding NameSize}" Minimum="8" Maximum="72" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Artwork corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Buttons" Tip="Roll again and Play">
+   <controls:SettingsColumns>
+    <CheckBox Content="Show Roll again" IsChecked="{Binding ShowRollButton}"/>
+    <CheckBox Content="Show Play" IsChecked="{Binding ShowPlayButton}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Roll button text"><TextBox Text="{Binding RollText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+    <controls:SettingsField Label="Play button text"><TextBox Text="{Binding PlayText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Play installs games that are not installed. Buttons and clicks do nothing in Edit Mode."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
+</UserControl>

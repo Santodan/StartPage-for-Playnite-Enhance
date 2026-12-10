@@ -42,6 +42,9 @@ namespace LandingPage.Models.Layout
         private Settings.NotesWidgetSettings notesSettings;
         public Settings.NotesWidgetSettings NotesSettings { get => notesSettings ?? (notesSettings = new Settings.NotesWidgetSettings()); set => SetValue(ref notesSettings,value ?? new Settings.NotesWidgetSettings()); }
         public bool ShouldSerializeNotesSettings() => ViewId == "NotesWidget";
+        private Settings.RandomGameSettings randomGameSettings;
+        public Settings.RandomGameSettings RandomGameSettings { get => randomGameSettings ?? (randomGameSettings = new Settings.RandomGameSettings()); set => SetValue(ref randomGameSettings,value ?? new Settings.RandomGameSettings()); }
+        public bool ShouldSerializeRandomGameSettings() => ViewId == "RandomGame";
         private Settings.ImageWidgetSettings imageSettings = new Settings.ImageWidgetSettings();
         public Settings.ImageWidgetSettings ImageSettings { get => imageSettings; set => SetValue(ref imageSettings, value ?? new Settings.ImageWidgetSettings()); }
         private Settings.FeaturedGameSettings gameDetailSettings;

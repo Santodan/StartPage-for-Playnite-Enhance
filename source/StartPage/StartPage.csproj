@@ -56,6 +56,9 @@
     <Compile Include="Controls\SettingsTabs.cs" />
     <Compile Include="Utils\MediaFolder.cs" />
     <Compile Include="Settings\NotesWidgetSettings.cs" />
+    <Compile Include="Settings\RandomGameSettings.cs" />
+    <Compile Include="Views\RandomGameView.cs" />
+    <Compile Include="Views\Settings\RandomGameSettingsView.xaml.cs"><DependentUpon>RandomGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\NotesWidgetView.cs" />
     <Compile Include="Views\Settings\NotesWidgetSettingsView.xaml.cs"><DependentUpon>NotesWidgetSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Controls\WidgetMediaView.cs" />
@@ -481,6 +484,7 @@
     <Page Include="Views\Settings\ClockSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\TextWidgetView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\NotesWidgetSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\Settings\RandomGameSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\TextWidgetSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\ImageWidgetView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\ImageWidgetSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
