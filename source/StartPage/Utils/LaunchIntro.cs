@@ -71,6 +71,40 @@ namespace LandingPage.Utils
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window,IntPtr insertAfter,int x,int y,int width,int height,uint flags);
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint thread,EnumWindowsProc callback,IntPtr parameter);
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] internal struct NativeRect { public int Left, Top, Right, Bottom; public int Width => Right - Left; public int Height => Bottom - Top; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window,out NativeRect rect);
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out NativeRect rect,int size);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+        private const uint SWP_NOZORDER = 0x0004;
+
+        // Step 25.6 (owner report: the launch intro came out of place): the intro opens before Playnite's window, at the
+        // position Playnite saved last time, which may differ from where Playnite really opens (another monitor, a moved or
+        // maximized window, display scaling). Once Playnite's main window is shown, the intro snaps to its visible bounds,
+        // in physical pixels so scaling cannot shift it.
+        internal static bool PlayniteBounds(uint thread,IntPtr intro,out NativeRect bounds)
+        {
+            var best = new NativeRect(); long bestArea = 0;
+            if (thread != 0)
+                EnumThreadWindows(thread,(window,parameter) =>
+                {
+                    if (window == intro || !IsWindowVisible(window) || IsIconic(window)) return true;
+                    if (DwmGetWindowAttribute(window,DWMWA_EXTENDED_FRAME_BOUNDS,out var rect,System.Runtime.InteropServices.Marshal.SizeOf(typeof(NativeRect))) != 0 && !GetWindowRect(window,out rect)) return true;
+                    long area = (long)rect.Width * rect.Height;
+                    if (rect.Width >= 400 && rect.Height >= 300 && area > bestArea) { best = rect; bestArea = area; }
+                    return true;
+                },IntPtr.Zero);
+            bounds = best; return bestArea > 0;
+        }
+        internal static bool AlignToPlaynite(Window intro,IntPtr introHandle,uint thread)
+        {
+            if (intro == null || introHandle == IntPtr.Zero || !PlayniteBounds(thread,introHandle,out var target)) return false;
+            if (!GetWindowRect(introHandle,out var current)) return false;
+            if (current.Left == target.Left && current.Top == target.Top && current.Width == target.Width && current.Height == target.Height) return false;
+            if (intro.WindowState != WindowState.Normal) intro.WindowState = WindowState.Normal;
+            SetWindowPos(introHandle,IntPtr.Zero,target.Left,target.Top,target.Width,target.Height,SWP_NOZORDER | SWP_NOACTIVATE);
+            return true;
+        }
         private delegate bool EnumWindowsProc(IntPtr window,IntPtr parameter);
         private const uint GW_HWNDPREV = 3, SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_ASYNCWINDOWPOS = 0x4000;
 
@@ -144,9 +178,13 @@ namespace LandingPage.Utils
                 window.SourceInitialized += (sender,args) =>
                 {
                     introHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                    if (options.LaunchAboveOtherApps) return;
                     order = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(30) };
-                    order.Tick += (s,a) => KeepAbovePlaynite(introHandle,playniteThread);
+                    order.Tick += (s,a) =>
+                    {
+                        // Full-screen launch intros cover the monitor on purpose; the others follow Playnite's window.
+                        if (!options.LaunchFullScreen) AlignToPlaynite(window,introHandle,playniteThread);
+                        if (!options.LaunchAboveOtherApps) KeepAbovePlaynite(introHandle,playniteThread);
+                    };
                     order.Start();
                 };
                 window.Closing += (sender,args) =>
