@@ -16,6 +16,8 @@ namespace LandingPage.Models
         public string Description { get; set; }
         public string Notes { get; set; }
         public DashboardProfile Profile { get; set; }
+        // Page names an earlier version of this starter had; "Update my pages" removes them.
+        public string[] RetiredPages { get; set; } = new string[0];
     }
 
     public static class DashboardStarterTemplates
@@ -182,6 +184,7 @@ namespace LandingPage.Models
                 result.Name = "Test: step 25.6 utility widgets";
                 result.Description = "Text, clocks, image slideshow, three image dividers (GIF, PNG and a running horse), launcher grid and a Notes checklist, set up to try the step 25.6 options.";
                 result.Notes = "A test dashboard: tick the checklist as you go. Choose your own image folder and shortcuts in each widget's Appearance. Already added it? Use Update my pages to refresh it in place.";
+                result.RetiredPages = new[] { "Step 25.6 trailer" };
                 var text = widget("TextWidget"); Decorate(text, "Text: live values");
                 var textOptions = text.ViewProperties.TextSettings;
                 textOptions.Text = "{greeting}, {user}!\n{installed} of {games} games installed, {hours} hours played.\n{days-until:" + (DateTime.Today.Year + 1) + "-01-01} days until New Year.";
@@ -256,6 +259,7 @@ namespace LandingPage.Models
                 AddPage(settings, "Step 25.6 new widgets", Stack(Orientation.Vertical, Toolbar(pluginId),
                     Split(Orientation.Horizontal, 1, Weight(anyGame, 1), Weight(unplayed, 1.4), Weight(quick, 1), Weight(newNotes, 1.2))));
             }
+            foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;
             settings.GridLayout = settings.DashboardPages[0].Layout;
             result.Profile = DashboardProfiles.Capture(settings, result.Name);

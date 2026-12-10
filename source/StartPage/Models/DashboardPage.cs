@@ -36,6 +36,8 @@ namespace LandingPage.Models
         public bool UseOwnTransition { get => useOwnTransition; set => SetValue(ref useOwnTransition, value); }
         private Settings.PageTransitionSettings transition;
         public Settings.PageTransitionSettings Transition { get => transition; set => SetValue(ref transition, value); }
+        // Step 25.6: the starter template (key) a page came from, so "Update my pages" can refresh it later. Null for own pages.
+        public string StarterKey { get; set; }
     }
 
     // The existing settings remain the active-page projection, so existing controls,

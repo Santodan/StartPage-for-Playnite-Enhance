@@ -814,14 +814,15 @@
                                                         <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                                         <WrapPanel>
                                                             <Button Content="Add profile" Command="{Binding DataContext.AddStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,8,0"/>
-                                                            <Button Content="Apply" Command="{Binding DataContext.ApplyStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}"/>
+                                                            <Button Content="Apply" Command="{Binding DataContext.ApplyStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,8,0"/>
+                                                            <Button Content="Update my pages" Command="{Binding DataContext.UpdateStarterPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" ToolTip="Refresh the pages you added earlier from this starter (same names) to its current version; they keep their place, background, icon and color. New pages are added, pages it no longer has are removed, your other pages stay. A backup is saved first."/>
                                                         </WrapPanel>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Add profile saves a copy. Apply uses the option above and saves a backup." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Add profile saves a copy. Apply uses the option above and saves a backup. Update my pages refreshes pages added earlier from a starter, in place." TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 </StackPanel>
                             </Expander>
                             <Expander Header="Save current dashboard" IsExpanded="True">

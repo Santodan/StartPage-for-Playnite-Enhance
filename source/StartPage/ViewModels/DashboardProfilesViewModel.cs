@@ -21,6 +21,7 @@ namespace LandingPage.ViewModels
         public IReadOnlyList<DashboardStarterTemplate> StarterProfiles { get; private set; }
         public ICommand AddStarterProfileCommand { get; private set; }
         public ICommand ApplyStarterProfileCommand { get; private set; }
+        public ICommand UpdateStarterPagesCommand { get; private set; }
         private bool appendProfilePages = true;
         public bool AppendProfilePages { get => appendProfilePages; set => SetValue(ref appendProfilePages, value); }
         public ObservableCollection<DashboardProfile> SelectedProfiles { get; } = new ObservableCollection<DashboardProfile>();
@@ -66,6 +67,12 @@ namespace LandingPage.ViewModels
                 try { await ApplyDashboardProfileAsync(AddStarterProfile(template), AppendProfilePages); }
                 catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to apply starter profile."); ProfileStatus = "Could not apply starter profile: " + ex.Message; }
             }, template => CanChangePages && template != null);
+            UpdateStarterPagesCommand = new RelayCommand<DashboardStarterTemplate>(async template =>
+            {
+                if (template == null || !CanChangePages) return;
+                try { await UpdateStarterPagesAsync(template); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to update starter pages."); ProfileStatus = "Could not update the pages: " + ex.Message; }
+            }, template => CanChangePages && template != null);
             SaveDashboardProfileCommand = new RelayCommand(() => ProfileAction(() => SaveDashboardProfile(NewProfileName)), () => CanChangePages);
             ApplyDashboardProfileCommand = new RelayCommand(async () => { if (SelectedProfile != null) await ApplyDashboardProfileAsync(SelectedProfile, AppendProfilePages); }, () => CanChangePages && SelectedProfile != null);
             ImportDashboardProfileCommand = new RelayCommand(() =>
@@ -109,6 +116,52 @@ namespace LandingPage.ViewModels
             SaveCurrentPage();
             ProfileStatus = "Added " + created.Name + " to saved profiles. Your current dashboard is unchanged until Apply.";
             return created;
+        }
+
+        // Step 25.6: refresh the pages added earlier from a starter instead of removing and adding them again. Pages are
+        // matched by the starter stamp or, for pages added before stamps existed, by name; each keeps its position, background,
+        // icon, accent color, navigation, intro and transition. New starter pages are added, retired ones removed, all other
+        // pages stay as they are. The dashboard is backed up first (through the normal apply).
+        public static DashboardSnapshot MergeStarterPages(DashboardSnapshot current, DashboardStarterTemplate template, out int replaced, out int added, out int removed)
+        {
+            replaced = added = removed = 0;
+            var merged = DashboardProfiles.Clone(current);
+            var starter = DashboardProfiles.Clone(template.Profile.Snapshot);
+            var key = template.Key;
+            foreach (var page in starter.Pages)
+            {
+                page.StarterKey = key;
+                var match = merged.Pages.FirstOrDefault(old => old.StarterKey == key && string.Equals(old.Name, page.Name, StringComparison.OrdinalIgnoreCase))
+                    ?? merged.Pages.FirstOrDefault(old => string.IsNullOrEmpty(old.StarterKey) && string.Equals(old.Name, page.Name, StringComparison.OrdinalIgnoreCase));
+                var pageShelves = page.Layout.Enumerate().Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.InstanceId).ToList();
+                foreach (var id in pageShelves) if (starter.Shelves.TryGetValue(id, out var shelves)) merged.Shelves[id] = shelves;
+                if (match == null) { merged.Pages.Add(page); ++added; continue; }
+                foreach (var node in match.Layout.Enumerate()) if (node.ViewProperties != null) merged.Shelves.Remove(node.ViewProperties.InstanceId);
+                page.Background = match.Background; page.UseGlobalBackground = match.UseGlobalBackground; page.HideFromNavigation = match.HideFromNavigation;
+                page.Icon = match.Icon; page.AccentColor = match.AccentColor; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
+                page.Id = match.Id;
+                merged.Pages[merged.Pages.IndexOf(match)] = page; ++replaced;
+            }
+            var starterNames = new HashSet<string>(starter.Pages.Select(page => page.Name), StringComparer.OrdinalIgnoreCase);
+            var retired = new HashSet<string>(template.RetiredPages ?? new string[0], StringComparer.OrdinalIgnoreCase);
+            foreach (var page in merged.Pages.Where(page => (page.StarterKey == key && !starterNames.Contains(page.Name)) || (string.IsNullOrEmpty(page.StarterKey) && retired.Contains(page.Name))).ToList())
+            {
+                if (merged.Pages.Count <= 1) break;
+                foreach (var node in page.Layout.Enumerate()) if (node.ViewProperties != null) merged.Shelves.Remove(node.ViewProperties.InstanceId);
+                merged.Pages.Remove(page); ++removed;
+            }
+            if (merged.Pages.All(page => page.Id != merged.ActivePageId)) merged.ActivePageId = merged.Pages[0].Id;
+            return merged;
+        }
+        public async Task<bool> UpdateStarterPagesAsync(DashboardStarterTemplate template)
+        {
+            if (template?.Profile == null || !CanChangePages) return false;
+            CaptureCurrentPage();
+            var current = DashboardProfiles.Capture(Settings.Settings, "Current dashboard");
+            var merged = MergeStarterPages(current.Snapshot, template, out var replaced, out var added, out var removed);
+            var applied = await ApplyDashboardProfileAsync(new DashboardProfile { Name = "Updated " + template.Name, Snapshot = merged });
+            if (applied) ProfileStatus = "Updated " + template.Name + ": " + replaced + " page(s) refreshed, " + added + " added, " + removed + " removed. " + ProfileStatus;
+            return applied;
         }
 
         private void ProfileAction(Action action)
