@@ -161,6 +161,7 @@ Open a toolbar widget's settings (Edit Mode > gear > Appearance > Toolbar settin
 - On another dashboard, the section says which dashboard the shared toolbar comes from, and the toolbar editor below edits the shared toolbar, so it can be changed from any dashboard.
 - **Keep this dashboard's own toolbar** opts one dashboard out; its own items and layout are kept and edited separately.
 - **Make this the shared toolbar** moves the source to the current toolbar; **Stop sharing** returns every dashboard to its own toolbar.
+- **Follow the main dashboard's toolbar** (step 25.6) shares the toolbar of the first dashboard page again and makes this toolbar show it; use it when a toolbar lost the shared one. Applying a profile and **Update my pages** now keep the shared toolbar (before, the link was lost because the widgets got new ids).
 
 If the shared toolbar's panel or page is deleted, every dashboard falls back to its own toolbar until another one is shared. Each toolbar keeps its own saved settings while it follows the shared one, so stopping sharing restores them. The shared toolbar choice is saved with the dashboard and carried by dashboard profiles.
 

@@ -22,11 +22,11 @@ Build your own Playnite desktop dashboard with configurable pages, game shelves,
 
 ## Shortcut widget
 
-In dashboard Edit Mode, choose **Add view > StartPage > General > Shortcuts**. Its gear opens **Shortcut settings**, where you can add games, applications, folders and websites, set labels/icons, reorder entries and adjust layout, typography and button colors. Application arguments and working directory have separate fields. Shortcuts activate outside Edit Mode; unavailable targets show a disabled button with an explanatory tooltip. Each widget keeps its own list, saved with dashboard profiles. Blank custom-icon fields use native game/application/Windows folder icons, or fetch the website favicon asynchronously. Website icons are cached locally for seven days; sites without a usable favicon keep a Windows web icon.
+In dashboard Edit Mode, choose **Add view > StartPage > General > Shortcuts**. Its gear opens **Shortcut settings**, where you can add games, applications, folders, files, websites and links such as `steam://` or `ms-settings:`, set labels/icons, reorder entries and adjust layout, typography and button colors. Application arguments and working directory have separate fields. Shortcuts activate outside Edit Mode; unavailable targets show a disabled button with an explanatory tooltip. Each widget keeps its own list, saved with dashboard profiles. Blank custom-icon fields use native game/application/Windows folder icons, or fetch the website favicon asynchronously. Website icons are cached locally for seven days; sites without a usable favicon keep a Windows web icon. Use the **Launcher grid** layout for a fixed number of columns, show game covers instead of icons, and pick a hover effect. See [utility widgets](docs/UTILITY-WIDGETS.md).
 
 ## Divider / spacer widget
 
-Choose **Add view > StartPage > General > Divider / spacer** to add a horizontal/vertical separator or leave an area blank. Its gear offers lines, double/triple lines, waves, zigzags, chevrons and repeating circles/squares/diamonds. Configure stroke patterns, thickness with a slider/numeric input, pattern height/spacing, shape fill, length, insets, positioning, opacity and color. Drag dashboard dividers to allocate space; preferred spacing applies to auto-sized panels. Each instance saves independently with dashboard profiles. Under **Connections**, enable **Connect ends to nearby dividers** to bridge widget spacing and form continuous lines or T-junctions; select the start/end and maximum distance. **Match connected divider's appearance** copies a connected divider's styling once while preserving orientation and placement; choose nearest/start/end if needed.
+Choose **Add view > StartPage > General > Divider / spacer** to add a horizontal/vertical separator or leave an area blank. Its gear offers lines, double/triple lines, waves, zigzags, chevrons and repeating circles/squares/diamonds. Configure stroke patterns, thickness with a slider/numeric input, pattern height/spacing, shape fill, length, insets, positioning, opacity and color. Drag dashboard dividers to allocate space; preferred spacing applies to auto-sized panels. Each instance saves independently with dashboard profiles. Under **Connections**, enable **Connect ends to nearby dividers** to bridge widget spacing and form continuous lines or T-junctions; select the start/end and maximum distance. **Match connected divider's appearance** copies a connected divider's styling once while preserving orientation and placement; choose nearest/start/end if needed. A divider can also carry a **label** (a section title on the line) and an **image, GIF or video** on the line, behind it (also in a spacer) or repeated along it.
 
 ## Background customization
 
@@ -61,7 +61,9 @@ See [fork identity, import scope and compatibility](docs/FORK-IDENTITY.md) for t
 | Shelf metadata | Titles, source icons, playtime, last played, favorites, installation status and achievement progress, including artwork overlays. |
 | Shelf interactions | Dock magnification, zoom, lift, tilt, bounce, glow and dimming; animation direction and optional details popups. |
 | Toolbar | Native Playnite and extension items, page navigation, labels, configurable groups, alignment and group appearance. |
-| Clock, text and images | Configurable clock/date formats, text styling, image sizing and optional links; the Image widget also plays GIFs and videos. |
+| Clock, text and images | Digital or analog clocks with time zones, a greeting and date-only mode; text with fonts, shadows, shrink-to-fit and live values (greeting, library counts, countdowns); images, GIFs, videos and folder slideshows with captions, rounded corners and click actions. |
+| Notes / checklist | A checklist or free notes edited right on the dashboard, with done-item handling and a counter. |
+| Random game picker | "What should I play?": rolls through your games and lands on one, with filters (installed, never played, favorites, hours played), Roll again and Play. |
 | Featured game | Selected, hovered, pinned or automatically chosen game, with artwork, formatted description, activity and actions. |
 | Game detail widgets | Independent artwork (cover, background, icon, logo, trailer or slideshow), title, description, activity, details, library information, scores, links, actions and similar games, synchronized to the same game. |
 | Library statistics | Library totals, playtime, progress, metadata coverage and source/platform breakdowns; playtime by day, week, month, year, rolling 7/30 days, streaks and your own custom periods, compared with the previous period; achievement totals and unlocks by period; goals with fully customizable progress bars; per-counter layout, text and colors. |
@@ -98,8 +100,6 @@ Implemented areas include widget appearance, shelf customization, dashboard page
 Planned areas include:
 
 - Achievement dashboards with completion tracking and goals.
-- Shortcut widgets for games, applications, folders and websites.
-- Divider and spacer widgets.
 - More achievement display settings.
 - More background controls.
 
@@ -118,6 +118,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Library statistics and counter definitions](docs/LIBRARY-STATISTICS.md)
 - [Transitions and custom JSON presets](docs/TRANSITION-PRESETS.md)
 - [Startup intros and dashboard reveal](docs/STARTUP-ANIMATIONS.md)
+- [Utility widgets: text, clock, image, divider, shortcuts, notes](docs/UTILITY-WIDGETS.md)
 - [Fork compatibility and original-settings import](docs/FORK-IDENTITY.md)
 
 ## Feedback and troubleshooting
