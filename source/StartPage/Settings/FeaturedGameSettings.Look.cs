@@ -443,6 +443,16 @@ namespace LandingPage.Settings
         private bool trailerEndShowArtwork;
         // A trailer that does not repeat: go back to the artwork when it ends (off: keep its last frame, the earlier behaviour).
         public bool TrailerEndShowArtwork { get => trailerEndShowArtwork; set => SetValue(ref trailerEndShowArtwork, value); }
+        // Step 25.6: video controls over the trailer that appear when the mouse moves over it and hide after a few seconds.
+        private bool trailerShowControls, trailerControlsAtTop;
+        public bool TrailerShowControls { get => trailerShowControls; set => SetValue(ref trailerShowControls, value); }
+        public bool TrailerControlsAtTop { get => trailerControlsAtTop; set => SetValue(ref trailerControlsAtTop, value); }
+        private bool trailerControlsVolume = true;
+        public bool TrailerControlsVolume { get => trailerControlsVolume; set => SetValue(ref trailerControlsVolume, value); }
+        private double trailerControlsHideSeconds = 2.5;
+        public double TrailerControlsHideSeconds { get => trailerControlsHideSeconds; set => SetValue(ref trailerControlsHideSeconds, Clamp(value, 0.5, 15)); }
+        private double trailerControlsScale = 1;
+        public double TrailerControlsScale { get => trailerControlsScale; set => SetValue(ref trailerControlsScale, Clamp(value, 0.75, 2)); }
         private double slideshowSeconds = 6;
         public double SlideshowSeconds { get => slideshowSeconds; set => SetValue(ref slideshowSeconds, Clamp(value, 2, 120)); }
         private bool slideshowIncludeCover = true;

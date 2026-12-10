@@ -14,7 +14,7 @@ namespace LandingPage.Controls
 {
     public sealed class BackgroundMediaArtwork : BackgroundArtwork
     {
-        public static readonly DependencyProperty MediaUriProperty = DependencyProperty.Register(nameof(MediaUri),typeof(Uri),typeof(BackgroundMediaArtwork),new PropertyMetadata(null,(s,e) => { var view = (BackgroundMediaArtwork)s; if(view.IsLoaded) view.Reload(); }));
+        public static readonly DependencyProperty MediaUriProperty = DependencyProperty.Register(nameof(MediaUri),typeof(Uri),typeof(BackgroundMediaArtwork),new PropertyMetadata(null,(s,e) => { var view = (BackgroundMediaArtwork)s; view.ResetUserControls(); if(view.IsLoaded) view.Reload(); }));
         public Uri MediaUri { get => (Uri)GetValue(MediaUriProperty); set => SetValue(MediaUriProperty,value); }
         public static readonly DependencyProperty PlaybackVisibleProperty = DependencyProperty.Register(nameof(PlaybackVisible),typeof(bool),typeof(BackgroundMediaArtwork),new PropertyMetadata(true,(s,e) => ((BackgroundMediaArtwork)s).VisibilityChanged()));
         public bool PlaybackVisible { get => (bool)GetValue(PlaybackVisibleProperty); set => SetValue(PlaybackVisibleProperty,value); }
@@ -84,6 +84,31 @@ namespace LandingPage.Controls
             else UpdatePlayback();
         }
         private void WindowChanged(object sender,EventArgs e) => UpdatePlayback();
+        // Step 25.6: on-screen video controls (trailers). Videos only; GIFs and still images ignore them. Choices made with the
+        // controls last until another file is shown.
+        private bool userPaused; private bool? userMuted; private double? userVolume;
+        public bool HasVideoPlayer => player != null && natural.Width>0;
+        public bool IsUserPaused => userPaused;
+        public bool IsVideoPlaying => player != null && playing;
+        public TimeSpan VideoPosition => player?.Position ?? TimeSpan.Zero;
+        public TimeSpan VideoDuration => player != null && player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan : TimeSpan.Zero;
+        public bool EffectiveMuted => userMuted ?? Appearance?.VideoMuted ?? true;
+        public double EffectiveVolume => userVolume ?? Appearance?.VideoVolume ?? .5;
+        public void SetUserPaused(bool paused)
+        {
+            userPaused = paused;
+            if(!paused && ended && player != null) { ended = false; player.Position = TimeSpan.Zero; }
+            UpdatePlayback();
+        }
+        public void SeekVideo(TimeSpan position)
+        {
+            if(player == null) return;
+            var duration = VideoDuration; if(position < TimeSpan.Zero) position = TimeSpan.Zero; if(duration > TimeSpan.Zero && position > duration) position = duration;
+            segmentTimer?.Stop(); IsRepeatingPart = false; ended = false; player.Position = position; UpdatePlayback();
+        }
+        public void SetUserMuted(bool muted) { userMuted = muted; UpdatePlayback(); }
+        public void SetUserVolume(double volume) { userVolume = double.IsNaN(volume) ? .5 : Math.Max(0,Math.Min(1,volume)); if(userVolume > 0) userMuted = false; UpdatePlayback(); }
+        public void ResetUserControls() { userPaused = false; userMuted = null; userVolume = null; }
         protected override void AppearanceUpdated(string property)
         {
             if(!IsLoaded) return;
@@ -93,7 +118,7 @@ namespace LandingPage.Controls
         private bool WantsPlayback()
         {
             var options = Appearance;
-            return IsLoaded && IsVisible && PlaybackVisible && Opacity>0 && options?.ImageOpacity>0 && options.PlayMedia && !ended &&
+            return IsLoaded && IsVisible && PlaybackVisible && Opacity>0 && options?.ImageOpacity>0 && options.PlayMedia && !ended && !userPaused &&
                 (window == null || window.WindowState != WindowState.Minimized) && (!options.PauseMediaWhenInactive || window == null || window.IsActive);
         }
         private void UpdatePlayback()
@@ -103,7 +128,7 @@ namespace LandingPage.Controls
             loop = options.LoopMedia; Volatile.Write(ref frameRate,options.GifFrameRate); Volatile.Write(ref speed,options.PlaybackSpeed);
             var next = WantsPlayback(); var changed = playing != next; playing = next;
             if(next && resume.CurrentCount == 0) { try { resume.Release(); } catch(SemaphoreFullException) { } }
-            if(player != null) { player.IsMuted = options.VideoMuted; player.Volume = options.VideoVolume; player.SpeedRatio = options.PlaybackSpeed; if(next) player.Play(); else player.Pause(); }
+            if(player != null) { player.IsMuted = userMuted ?? options.VideoMuted; player.Volume = userVolume ?? options.VideoVolume; player.SpeedRatio = options.PlaybackSpeed; if(next) player.Play(); else player.Pause(); }
             if(changed) LandingPageExtension.logger?.Debug("Background media "+(next ? "playing" : "paused")+".");
         }
         private void CloseMedia()

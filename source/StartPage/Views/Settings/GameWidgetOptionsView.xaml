@@ -305,6 +305,15 @@
     </StackPanel>
     <CheckBox x:Name="TrailerEndArtworkBox" Content="When the trailer ends, go back to the artwork (instead of keeping the last frame)" IsChecked="{Binding TrailerEndShowArtwork}" IsEnabled="{Binding TrailerLoop, Converter={x:Static controls:SettingsLayoutConverters.Not}}" ToolTip="Only for trailers that do not repeat."/>
     <CheckBox x:Name="TrailerArtworkBehindBox" Content="Keep the artwork visible behind the trailer" IsChecked="{Binding TrailerShowArtworkBehind}"/>
+    <CheckBox x:Name="TrailerControlsBox" Content="Show video controls when the mouse moves over the trailer" IsChecked="{Binding TrailerShowControls}" ToolTip="Play/pause, restart, a seek bar with the time, mute and volume. They hide again after a few seconds without movement."/>
+    <StackPanel Margin="18,0,0,0" IsEnabled="{Binding TrailerShowControls}">
+     <controls:SettingsColumns><CheckBox Content="Show mute and volume" IsChecked="{Binding TrailerControlsVolume}"/><CheckBox Content="Controls at the top" IsChecked="{Binding TrailerControlsAtTop}"/></controls:SettingsColumns>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider Label="Hide after (seconds)" Value="{Binding TrailerControlsHideSeconds}" Minimum="0.5" Maximum="15" Step="0.5" Precision="1"/>
+      <controls:SettingsSlider Label="Controls size" Value="{Binding TrailerControlsScale}" Minimum="0.75" Maximum="2" Step="0.05" Precision="2"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Pausing, seeking, mute and volume changes last until the trailer changes. The controls do not appear in Edit Mode."/>
+    </StackPanel>
     <controls:SettingsHint Text="Downloaded trailers come from Extra Metadata Loader (turn on its video downloads). Without one, Steam games stream their Steam trailer: StartPage asks Steam's store API for the trailers and plays the trailer's MP4 (with sound). The newest trailers only offer a short clip (microtrailer) to stream; the download option gets their full video once into StartPage's cache instead. In Edit Mode the widget says when a game has no trailer."/>
     <controls:SettingsColumns>
      <controls:SettingsSlider Label="Trailer volume" Value="{Binding TrailerVolume}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding TrailerMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>

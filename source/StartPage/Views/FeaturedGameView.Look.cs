@@ -66,7 +66,8 @@ namespace LandingPage.Views
             artworkLayer.Effect = showArtwork && Settings.ArtworkBlur > 0 ? new System.Windows.Media.Effects.BlurEffect { Radius = Settings.ArtworkBlur, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance } : null;
             var overlayVisible = !IsStandalone || standalone.IsArtwork;
             shade.Background = OverlayBrush(); shade.Opacity = overlayVisible ? Settings.OverlayOpacity : 0;
-            surface.Background = showArtwork && (Settings.ArtworkClickAction != GameClickAction.Nothing || Settings.ArtworkDoubleClickAction != GameClickAction.Nothing) ? Brushes.Transparent : null;
+            surface.Background = showArtwork && (Settings.ArtworkClickAction != GameClickAction.Nothing || Settings.ArtworkDoubleClickAction != GameClickAction.Nothing || (Settings.TrailerShowControls && Settings.ArtworkType == FeaturedArtworkType.Trailer)) ? Brushes.Transparent : null;
+            UpdateTrailerControls();
             UpdateArtworkClip();
             if (trailer != null) trailer.Appearance = TrailerAppearance();
             motionKey = null;
@@ -308,9 +309,33 @@ namespace LandingPage.Views
                 };
                 artworkLayer.Children.Add(trailer);
             }
+            UpdateTrailerControls();
             trailer.Appearance = TrailerAppearance(); trailer.Visibility = Visibility.Visible; trailer.MediaUri = trailerUri;
         }
         private bool trailerShowing;
+        // Step 25.6: on-screen controls for the trailer (shown on mouse movement, hidden after a few seconds).
+        private VideoControls trailerControls;
+        internal VideoControls TrailerControls => trailerControls;
+        private void UpdateTrailerControls()
+        {
+            if (Settings == null) return;
+            var wanted = Settings.TrailerShowControls && Settings.ArtworkType == FeaturedArtworkType.Trailer && trailer != null;
+            if (!wanted) { trailerControls?.Hide(); if (trailerControls != null) trailerControls.IsActive = false; return; }
+            if (trailerControls == null)
+            {
+                trailerControls = new VideoControls();
+                Panel.SetZIndex(trailerControls,45); surface.Children.Add(trailerControls);
+            }
+            if (trailerControls.Target != trailer) trailerControls.Attach(surface,trailer);
+            trailerControls.IsActive = !DashboardEditMode;
+            trailerControls.HideSeconds = Settings.TrailerControlsHideSeconds;
+            trailerControls.ShowVolume = Settings.TrailerControlsVolume;
+            trailerControls.VerticalAlignment = Settings.TrailerControlsAtTop ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            trailerControls.Background = Settings.TrailerControlsAtTop ? new LinearGradientBrush(Color.FromArgb(190,0,0,0),Color.FromArgb(0,0,0,0),90) : new LinearGradientBrush(Color.FromArgb(0,0,0,0),Color.FromArgb(190,0,0,0),90);
+            trailerControls.Padding = Settings.TrailerControlsAtTop ? new Thickness(10,6,10,18) : new Thickness(10,18,10,6);
+            trailerControls.LayoutTransform = Settings.TrailerControlsScale == 1 ? Transform.Identity : new ScaleTransform(Settings.TrailerControlsScale,Settings.TrailerControlsScale);
+            if (DashboardEditMode) trailerControls.Hide();
+        }
         private void EndTrailerToArtwork()
         {
             var wasShowing = trailerShowing;
@@ -328,6 +353,7 @@ namespace LandingPage.Views
         private void StopTrailer()
         {
             trailerTimer?.Stop(); RestoreArtworkUnderTrailer();
+            trailerControls?.Hide();
             if (trailer == null) return;
             trailer.Visibility = Visibility.Collapsed; trailer.MediaUri = null;
         }

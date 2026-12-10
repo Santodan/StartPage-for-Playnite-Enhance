@@ -30,6 +30,7 @@ namespace LandingPage.Views
             var view = (FeaturedGameView)sender;
             if (!(bool)args.NewValue && view.Settings?.EditSectionLayout == true) view.Settings.EditSectionLayout = false;
             view.UpdateTrailerNotice();
+            view.UpdateTrailerControls();
         }
         private readonly GameDetailWidgetDefinition standalone;
         private bool IsStandalone => standalone != null;
