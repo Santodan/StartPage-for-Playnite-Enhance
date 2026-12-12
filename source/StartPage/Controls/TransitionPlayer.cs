@@ -40,10 +40,23 @@ namespace LandingPage.Controls
         public bool HasMedia => activeMedia != null;
         public TransitionMediaLayer MediaLayer => media;
 
+        // Step 25.8: the built-in effects "Random" picks from, never the same one twice in a row.
+        internal static readonly DashboardTransition[] RandomEffects = { DashboardTransition.Fade, DashboardTransition.Slide, DashboardTransition.SlideFade,
+            DashboardTransition.ZoomIn, DashboardTransition.ZoomOut, DashboardTransition.Wipe };
+        private static readonly Random randomEffects = new Random();
+        internal static DashboardTransition LastRandomEffect { get; private set; } = DashboardTransition.None;
+        internal static DashboardTransition PickRandomEffect(Random random = null)
+        {
+            random = random ?? randomEffects;
+            var pick = RandomEffects[random.Next(RandomEffects.Length)];
+            if (pick == LastRandomEffect) pick = RandomEffects[(Array.IndexOf(RandomEffects,pick) + 1 + random.Next(RandomEffects.Length - 1)) % RandomEffects.Length];
+            return LastRandomEffect = pick;
+        }
+
         // Takes a copy of the transition options and, when `mediaFile` is given, loads the media paused.
         public void Configure(PageTransitionSettings transition, bool forward, string mediaFile)
         {
-            ActiveTransition = transition.Transition;
+            ActiveTransition = transition.Transition == DashboardTransition.Random ? PickRandomEffect() : transition.Transition;
             activePreset = ActiveTransition == DashboardTransition.Custom ? TransitionPresets.Clone(transition.Custom) : null;
             activeDirection = transition.Direction;
             milliseconds = transition.DurationMs;

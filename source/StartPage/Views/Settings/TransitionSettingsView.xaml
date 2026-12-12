@@ -13,6 +13,7 @@
       <ComboBoxItem Content="Zoom out" Tag="{x:Static lp:DashboardTransition.ZoomOut}"/>
       <ComboBoxItem Content="Wipe" Tag="{x:Static lp:DashboardTransition.Wipe}"/>
       <ComboBoxItem Content="Custom preset" Tag="{x:Static lp:DashboardTransition.Custom}"/>
+      <ComboBoxItem Content="Random (a different effect each switch)" Tag="{x:Static lp:DashboardTransition.Random}" ToolTip="Each page switch picks one of Fade, Slide, Slide and fade, Zoom in, Zoom out and Wipe, never the same one twice in a row"/>
   </ComboBox>
   <TextBlock Foreground="{DynamicResource TextBrush}" Text="Built-in duration in milliseconds (50-1000)"/>
   <numeric:IntBox Value="{Binding DurationMs}" MinValue="50" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}" Margin="0,4,0,8"/>

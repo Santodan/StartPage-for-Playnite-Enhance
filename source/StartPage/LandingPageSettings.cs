@@ -18,7 +18,8 @@ using LandingPage.Settings;
 
 namespace LandingPage
 {
-    public enum DashboardTransition { None, Fade, Slide, SlideFade, ZoomIn, ZoomOut, Wipe, Custom }
+    // Step 25.8: Random = a different built-in effect (fade, slides, zooms, wipe) on every switch.
+    public enum DashboardTransition { None, Fade, Slide, SlideFade, ZoomIn, ZoomOut, Wipe, Custom, Random }
     public enum DashboardSlideDirection { Automatic, Left, Right, Up, Down }
 
     [TypeConverter(typeof(EnumDescriptionTypeConverter))]
