@@ -17,9 +17,12 @@ namespace LandingPage.Controls
         private readonly bool customLayout;
         private PanelAppearance observed;
         private bool subscribed;
+        // Step 25.7: frosted glass under the section fill.
+        private readonly FrostLayer frost;
+        internal bool IsFrosted => frost.HasFrost;
         internal SectionAppearanceBorder(FeaturedSectionLayout layout, FeaturedGameSettings settings, FrameworkElement content, bool customLayout = false)
         {
-            this.layout = layout; this.settings = settings; this.content = content; this.customLayout = customLayout;
+            this.layout = layout; this.settings = settings; this.content = content; this.customLayout = customLayout; frost = new FrostLayer(this);
             Loaded += (sender,args) => {
                 if (!subscribed) { layout.PropertyChanged += ModelChanged; settings.PropertyChanged += ModelChanged; subscribed = true; }
                 Rebind();
@@ -27,6 +30,7 @@ namespace LandingPage.Controls
             Unloaded += (sender,args) => {
                 if (subscribed) { layout.PropertyChanged -= ModelChanged; settings.PropertyChanged -= ModelChanged; subscribed = false; }
                 if (observed != null) observed.PropertyChanged -= AppearanceChanged;
+                frost.Stop();
             };
             Rebind();
         }
@@ -46,7 +50,7 @@ namespace LandingPage.Controls
         private void Apply()
         {
             var enabled = observed?.Enabled == true;
-            Background = enabled ? PanelAppearanceFrame.CreateBackground(observed) : Brushes.Transparent;
+            frost.Apply(enabled ? observed : null, enabled ? PanelAppearanceFrame.CreateBackground(observed) : Brushes.Transparent);
             BorderBrush = enabled ? PanelAppearanceFrame.CreateBorderBrush(observed) : Brushes.Transparent;
             BorderThickness = new Thickness(enabled ? observed.BorderWidth : 0);
             CornerRadius = new CornerRadius(enabled ? observed.CornerRadius : 0);

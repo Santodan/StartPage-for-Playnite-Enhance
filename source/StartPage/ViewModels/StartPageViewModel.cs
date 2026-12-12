@@ -88,6 +88,7 @@ namespace LandingPage.ViewModels
             this.rootNodeViewModel = root;
             this.backgroundViewModel = backgroundViewModel;
             InitializePages();
+            InitializeLooks();
             InitializeEditing();
 
             clock = new DispatcherTimer(
