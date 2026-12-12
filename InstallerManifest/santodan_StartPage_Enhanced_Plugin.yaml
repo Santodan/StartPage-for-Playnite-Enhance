@@ -1,5 +1,26 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.7
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-12
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.7/santodan_StartPage_Enhanced_Plugin_0_25_7.pext
+    Changelog:
+      - Added one tabbed background editor, the same in the extension settings and the page manager.
+      - Added background playlists (files and folders, in order or shuffled) and backgrounds by time of day and weekday.
+      - Added boomerang playback (forwards, then backwards) to backgrounds, the Image widget, divider media, intros and transitions.
+      - Added slow pan and zoom and mouse parallax for backgrounds.
+      - Added pause, mute or lower volume for background videos while a game runs, and pause during games for the Image widget and divider media.
+      - Added a random file from a list for startup intros, page intros and transition media.
+      - Added frosted glass panels and sections, a frosted Glass preset and one-click Glass look for a page or every page, with Undo.
+      - Added Readable and Material You widget colors, and Keep text readable for text the theme colors too dark or too light for the background.
+      - Added a font for all of a widget's text in every panel's appearance, and styled toolbar buttons with hover effects and per-item colors.
+      - Added a see-through Windows 11 backdrop (Mica, Acrylic, Mica Alt) for Playnite's window.
+      - Added options to hide Playnite's sidebar and top bar lines, one choice per edge.
+      - Added the trailer or the background image behind the shelf details popup, with the popup options in one place.
+      - Added digital time and greeting positions to the clock, and a language setting for dates and times.
+      - Added one test dashboard for the current step that removes the earlier test dashboards when updated.
+      - Fixed Keep background out of Playnite top bar still covering the top bar.
+      - Fixed Playnite crashing when choosing Readable widget colors with some icons.
   - Version: 0.25.6
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-10
