@@ -33,6 +33,27 @@ namespace LandingPage.Utils
             return app.MainWindow;
         }
 
+        // Step 25.8: whether the window can be seen (shown and not minimized).
+        public static bool IsShown(Window window) => window != null && window.IsVisible && window.WindowState != WindowState.Minimized;
+
+        // Completes once the window is shown and not minimized (at once when it already is).
+        public static Task WaitUntilShownAsync(Window window)
+        {
+            var shown = new TaskCompletionSource<bool>();
+            if (window == null || IsShown(window)) { shown.TrySetResult(true); return shown.Task; }
+            DependencyPropertyChangedEventHandler visible = null; EventHandler state = null;
+            Action check = () =>
+            {
+                if (!IsShown(window)) return;
+                window.IsVisibleChanged -= visible; window.StateChanged -= state;
+                // Let the window lay itself out before covering it.
+                window.Dispatcher.BeginInvoke(new Action(() => shown.TrySetResult(true)),System.Windows.Threading.DispatcherPriority.Loaded);
+            };
+            visible = (sender,args) => check(); state = (sender,args) => check();
+            window.IsVisibleChanged += visible; window.StateChanged += state;
+            return shown.Task;
+        }
+
         // The element an intro covers for the chosen coverage. StartPage area needs the StartPage view.
         public static FrameworkElement Target(IntroCoverage coverage,FrameworkElement startPage)
         {

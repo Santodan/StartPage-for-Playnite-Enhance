@@ -45,6 +45,31 @@ namespace LandingPage.Utils
             catch (Exception) { return Rect.Empty; }
         }
 
+        // Step 25.8 (bug: the launch intro opened over the desktop when Playnite started minimized or closed to the tray):
+        // Playnite starts hidden with "Start minimized", or closed to the tray when started with --startclosedtotray (start
+        // with Windows) while the tray icon is on. Reads Playnite's config.json; unknown means visible.
+        public static bool StartsHidden(string configJson,string[] arguments)
+        {
+            try
+            {
+                var config = string.IsNullOrEmpty(configJson) ? null : JObject.Parse(configJson);
+                if ((bool?)config?["StartMinimized"] == true) return true;
+                var closedToTray = arguments != null && Array.Exists(arguments,argument => string.Equals(argument?.Trim(),"--startclosedtotray",StringComparison.OrdinalIgnoreCase));
+                return closedToTray && ((bool?)config?["EnableTray"] ?? true);
+            }
+            catch (Exception) { return false; }
+        }
+
+        public static bool StartsHidden(string configurationPath)
+        {
+            try
+            {
+                var file = string.IsNullOrEmpty(configurationPath) ? null : Path.Combine(configurationPath,"config.json");
+                return StartsHidden(file != null && File.Exists(file) ? File.ReadAllText(file) : null,Environment.GetCommandLineArgs());
+            }
+            catch (Exception) { return false; }
+        }
+
         public static Rect MainWindowBounds(string configurationPath,out bool maximized)
         {
             maximized = false;

@@ -59,6 +59,10 @@ namespace LandingPage.Settings
         public bool LaunchFullScreen { get => launchFullScreen; set => SetValue(ref launchFullScreen,value); }
         // The launch intro window normally stays above Playnite's own windows only, so other apps can be used while
         // Playnite loads. On: it stays above every app until it ends (the original behavior).
+        // Step 25.8: when Playnite starts minimized or closed to the tray, no launch window opens; on, the intro plays when
+        // Playnite's window is first shown, off it is skipped for that session.
+        private bool playWhenWindowOpens = true;
+        public bool PlayWhenWindowOpens { get => playWhenWindowOpens; set => SetValue(ref playWhenWindowOpens,value); }
         private bool launchAboveOtherApps;
         public bool LaunchAboveOtherApps { get => launchAboveOtherApps; set => SetValue(ref launchAboveOtherApps,value); }
         private IntroLength length = IntroLength.UntilMediaEnds;
@@ -157,7 +161,7 @@ namespace LandingPage.Settings
 
         public void ResetOptions()
         {
-            Coverage = IntroCoverage.PlayniteWindow; CoverSidebar = true; CoverTopBar = true; Repeat = IntroRepeat.OncePerSession; PlayWhenStartPageOpens = false; PlayWhileLoading = true; LaunchFullScreen = false; LaunchAboveOtherApps = false; Length = IntroLength.UntilMediaEnds;
+            Coverage = IntroCoverage.PlayniteWindow; CoverSidebar = true; CoverTopBar = true; Repeat = IntroRepeat.OncePerSession; PlayWhenStartPageOpens = false; PlayWhileLoading = true; LaunchFullScreen = false; LaunchAboveOtherApps = false; PlayWhenWindowOpens = true; Length = IntroLength.UntilMediaEnds;
             FixedMs = 3000; MinimumMs = 1000; MaximumMs = 12000; FadeInMs = 300; Exit = IntroExit.Fade; ExitMs = 600; BackgroundColor = "#FF000000";
             SkipOnInput = true; ShowSkipHint = true; FadeOutSound = true; SequenceImageMs = 2500; Media = DefaultMedia(); AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }

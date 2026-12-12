@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using System.Windows;
 using LandingPage.Models;
 using LandingPage.Settings;
 using LandingPage.Utils;
@@ -38,7 +39,7 @@ namespace LandingPage.Views
             if (global.Enabled && (global.Repeat == IntroRepeat.EveryTime || !IntroHost.GlobalPlayed))
             {
                 IntroHost.GlobalPlayed = true;
-                _ = PlayIntro(global,null);
+                _ = PlayGlobalIntroWhenShown(global);
                 return;
             }
             var page = model.SelectedPage;
@@ -52,6 +53,24 @@ namespace LandingPage.Views
             if (id == introPageId) return;
             introPageId = id;
             if (page != null && page.Intro.Enabled && PageIntroDue(page) && IntroHost.Current == null && !LaunchIntro.IsRunning) _ = PlayIntro(page.Intro,page);
+        }
+
+        // Step 25.8: StartPage can load while Playnite is minimized or in the tray; the intro then waits for the window
+        // (or is skipped when "play when the window opens" is off).
+        private async Task PlayGlobalIntroWhenShown(StartupIntroSettings global)
+        {
+            try
+            {
+                var window = Window.GetWindow(this) ?? IntroHost.MainWindow();
+                if (!IntroHost.IsShown(window))
+                {
+                    if (!global.PlayWhenWindowOpens) return;
+                    await IntroHost.WaitUntilShownAsync(window);
+                    if (!IsLoaded || IntroHost.Current != null) return;
+                }
+                await PlayIntro(global,null);
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex,"Startup intro failed; continuing without it."); }
         }
 
         private static bool PageIntroDue(DashboardPage page) => page.Intro.Repeat == IntroRepeat.EveryTime || !IntroHost.PagesPlayed.Contains(page.Id);

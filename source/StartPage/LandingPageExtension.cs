@@ -160,6 +160,8 @@ namespace LandingPage
                 var intro = Settings?.StartupIntro;
                 if (intro == null || !intro.Enabled || !intro.PlayWhileLoading || intro.Coverage != LandingPage.Settings.IntroCoverage.PlayniteWindow
                     || intro.Repeat != LandingPage.Settings.IntroRepeat.OncePerSession) return;
+                // Step 25.8: Playnite starts minimized or in the tray: no window to cover yet (see PlayStartupIntroAtLaunch).
+                if (Utils.LaunchIntro.StartsHidden(PlayniteApi.Paths?.ConfigurationPath)) { logger.Debug("Launch intro: Playnite starts hidden; waiting for its window."); return; }
                 var bounds = Utils.LaunchIntro.MainWindowBounds(PlayniteApi.Paths?.ConfigurationPath,out var maximized);
                 if (Utils.LaunchIntro.Start(intro,bounds,maximized || intro.LaunchFullScreen)) Utils.IntroHost.GlobalPlayed = true;
             }
@@ -478,6 +480,13 @@ namespace LandingPage
             {
                 try
                 {
+                    // Step 25.8: Playnite started minimized or in the tray: play when its window is first shown, or skip.
+                    var main = Utils.IntroHost.MainWindow();
+                    if (!Utils.IntroHost.IsShown(main))
+                    {
+                        if (!intro.PlayWhenWindowOpens) return;
+                        await Utils.IntroHost.WaitUntilShownAsync(main);
+                    }
                     var target = Utils.IntroHost.Target(LandingPage.Settings.IntroCoverage.PlayniteWindow,startPageView);
                     await Utils.IntroHost.PlayAsync(target,intro,() => startPageViewModel == null || (!startPageViewModel.IsLoading && startPageViewModel.IsSelectedPageInitialized));
                 }
