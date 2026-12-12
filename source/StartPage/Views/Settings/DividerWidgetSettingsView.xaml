@@ -142,6 +142,8 @@
      <CheckBox Content="Play" IsChecked="{Binding MediaPlay}"/>
      <CheckBox Content="Loop" IsChecked="{Binding MediaLoop}"/>
      <CheckBox Content="Mute video" IsChecked="{Binding MediaMuted}"/>
+     <CheckBox Content="Play backwards at the end (boomerang)" IsChecked="{Binding MediaBoomerang}" ToolTip="Forwards, then backwards. With Loop it keeps going back and forth."/>
+     <CheckBox Content="Pause while a game is running" IsChecked="{Binding MediaPauseDuringGames}"/>
     </controls:SettingsColumns>
     <controls:SettingsSlider Label="Playback speed" Value="{Binding MediaSpeed}" Minimum="0.25" Maximum="2" Step="0.05" Precision="2"/>
     <controls:SettingsSlider Label="Video volume" Value="{Binding MediaVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding MediaMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>

@@ -87,6 +87,10 @@ namespace LandingPage.Settings
         public bool MediaPlay { get => mediaPlay; set => SetValue(ref mediaPlay,value); }
         public bool MediaLoop { get => mediaLoop; set => SetValue(ref mediaLoop,value); }
         public bool MediaMuted { get => mediaMuted; set => SetValue(ref mediaMuted,value); }
+        // Step 25.7 (review: the Image widget and backgrounds had these): play backwards at the end, and pause while a game runs.
+        private bool mediaBoomerang,mediaPauseDuringGames;
+        public bool MediaBoomerang { get => mediaBoomerang; set => SetValue(ref mediaBoomerang,value); }
+        public bool MediaPauseDuringGames { get => mediaPauseDuringGames; set => SetValue(ref mediaPauseDuringGames,value); }
         public bool MediaAfterLabel { get => mediaAfterLabel; set => SetValue(ref mediaAfterLabel,value); }
         private DividerPlacement ornamentPosition = DividerPlacement.Center;
         public DividerPlacement OrnamentPosition { get => ornamentPosition; set => SetValue(ref ornamentPosition,value); }

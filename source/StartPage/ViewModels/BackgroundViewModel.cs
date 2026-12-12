@@ -42,6 +42,7 @@ namespace LandingPage.ViewModels
             observedBackgroundSettings = Settings.Settings;
             observedBackgroundSettings.PropertyChanged += Settings_PropertyChanged;
             Settings.PropertyChanged += Settings_PropertyChanged1;
+            ObserveAppearance();
 
             if (playniteAPI.MainView?.SelectedGames?.FirstOrDefault() is Game last)
             {
@@ -130,8 +131,8 @@ namespace LandingPage.ViewModels
         public void UpdateBackgroundImagePath(bool updateRandomBackground = true)
         {
             Game gameSource = null;
-            Uri path = null;
-            if (Settings.Settings.BackgroundImageUri is Uri)
+            Uri path = ScheduledOrPlaylistPath(updateRandomBackground);
+            if (path == null && Settings.Settings.BackgroundImageUri is Uri)
             {
                 path = Settings.Settings.BackgroundImageUri;
             }
@@ -306,6 +307,7 @@ namespace LandingPage.ViewModels
             }
             if (path is Uri && path != BackgroundImagePath)
             {
+                itemShownAt = DateTime.UtcNow; clipEndedSinceShown = false;
                 Application.Current.Dispatcher.Invoke(() =>
                 {
                     if (backgroundRefreshTimer != null && backgroundRefreshTimer.IsEnabled)
@@ -511,11 +513,186 @@ namespace LandingPage.ViewModels
             BackgroundSourceGame = null;
             UpdateBackgroundTimer();
             UpdateBackgroundImagePath(true);
+            UpdateSourceTimers();
+        }
+
+        // ---- Step 25.7: playlist and time-of-day schedule ----
+        private LandingPage.Settings.BackgroundAppearanceSettings observedAppearance;
+        private DispatcherTimer playlistTimer, scheduleTimer;
+        private string playlistKey; private int playlistIndex = -1; private List<int> shuffleBag;
+        private BackgroundScheduleRuleKey activeRule;
+        internal DateTime itemShownAt = DateTime.UtcNow; internal bool clipEndedSinceShown;
+        // Longest a GIF or video may hold the playlist while waiting for its end.
+        internal static TimeSpan PlaylistWaitLimit = TimeSpan.FromMinutes(10);
+        // Lets tests use another clock for the schedule.
+        public static Func<DateTime> Now = () => DateTime.Now;
+
+        private sealed class BackgroundScheduleRuleKey { public string From, To, Days, Path; public static BackgroundScheduleRuleKey Of(LandingPage.Settings.BackgroundScheduleRule rule) => rule == null ? null : new BackgroundScheduleRuleKey { From = rule.From, To = rule.To, Days = rule.Days, Path = rule.Path }; public bool Same(BackgroundScheduleRuleKey other) => other != null && From == other.From && To == other.To && Days == other.Days && Path == other.Path; }
+
+        private void ObserveAppearance()
+        {
+            var current = Settings.Settings.BackgroundAppearance;
+            if (ReferenceEquals(current, observedAppearance)) return;
+            if (observedAppearance != null) observedAppearance.PropertyChanged -= Appearance_PropertyChanged;
+            observedAppearance = current;
+            if (observedAppearance != null) observedAppearance.PropertyChanged += Appearance_PropertyChanged;
+            UpdateSourceTimers();
+        }
+
+        private void Appearance_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.UsePlaylist):
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.Playlist):
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.PlaylistOrder):
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.UseSchedule):
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.Schedule):
+                    UpdateSourceTimers();
+                    if (!IsApplyingPage) { playlistKey = null; UpdateBackgroundImagePath(true); }
+                    break;
+                case nameof(LandingPage.Settings.BackgroundAppearanceSettings.PlaylistSeconds):
+                    UpdateSourceTimers();
+                    break;
+            }
+        }
+
+        // Files of the playlist: each file, and each folder's supported files, without duplicates.
+        public static List<string> PlaylistFiles(LandingPage.Settings.BackgroundAppearanceSettings appearance)
+        {
+            var files = new List<string>(); var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in appearance?.Playlist ?? Enumerable.Empty<string>())
+            {
+                var item = Environment.ExpandEnvironmentVariables(raw ?? string.Empty).Trim();
+                if (item.Length == 0) continue;
+                try
+                {
+                    if (System.IO.File.Exists(item)) { if (Utils.BackgroundMediaFiles.IsSupportedFile(item) && seen.Add(System.IO.Path.GetFullPath(item))) files.Add(System.IO.Path.GetFullPath(item)); }
+                    else if (System.IO.Directory.Exists(item)) foreach (var file in Utils.MediaFolder.Files(item)) if (seen.Add(file)) files.Add(file);
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException) { }
+            }
+            return files;
+        }
+
+        public LandingPage.Settings.BackgroundScheduleRule ActiveScheduleRule()
+        {
+            var appearance = Settings.Settings.BackgroundAppearance;
+            return appearance != null && appearance.UseSchedule ? LandingPage.Settings.BackgroundScheduleRule.Active(appearance.Schedule, Now()) : null;
+        }
+
+        private string CurrentFile => BackgroundImagePath?.IsAbsoluteUri == true && BackgroundImagePath.IsFile ? BackgroundImagePath.LocalPath : null;
+
+        // A scheduled file/folder first, then the playlist; null when neither applies.
+        private Uri ScheduledOrPlaylistPath(bool advance)
+        {
+            var rule = ActiveScheduleRule();
+            activeRule = BackgroundScheduleRuleKey.Of(rule);
+            if (rule != null)
+            {
+                var item = Environment.ExpandEnvironmentVariables(rule.Path);
+                try
+                {
+                    if (System.IO.File.Exists(item) && Utils.BackgroundMediaFiles.IsSupportedFile(item)) return new Uri(System.IO.Path.GetFullPath(item));
+                    if (System.IO.Directory.Exists(item))
+                    {
+                        var current = CurrentFile;
+                        var files = Utils.MediaFolder.Files(item);
+                        if (!advance && current != null && files.Any(file => string.Equals(file, current, StringComparison.OrdinalIgnoreCase))) return BackgroundImagePath;
+                        var pick = Utils.MediaFolder.PickRandom(item);
+                        if (pick != null) return new Uri(pick);
+                    }
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is UriFormatException) { }
+            }
+            var appearance = Settings.Settings.BackgroundAppearance;
+            if (appearance == null || !appearance.UsePlaylist) return null;
+            var list = PlaylistFiles(appearance);
+            if (list.Count == 0) return null;
+            var key = appearance.PlaylistOrder + "|" + string.Join("|", list);
+            if (shuffleBag == null) shuffleBag = new List<int>();
+            if (key != playlistKey) { playlistKey = key; playlistIndex = -1; shuffleBag.Clear(); }
+            var now = CurrentFile;
+            var currentIndex = now == null ? -1 : list.FindIndex(file => string.Equals(file, now, StringComparison.OrdinalIgnoreCase));
+            if (!advance && currentIndex >= 0) { playlistIndex = currentIndex; return BackgroundImagePath; }
+            if (appearance.PlaylistOrder == LandingPage.Settings.BackgroundPlaylistOrder.Shuffle && list.Count > 1)
+            {
+                if (shuffleBag.Count == 0)
+                {
+                    shuffleBag.AddRange(Enumerable.Range(0, list.Count).OrderBy(_ => rng.Next()));
+                    // Never the same item twice in a row across two rounds.
+                    if (shuffleBag[0] == playlistIndex) { shuffleBag.RemoveAt(0); shuffleBag.Add(playlistIndex); }
+                }
+                playlistIndex = shuffleBag[0]; shuffleBag.RemoveAt(0);
+            }
+            else playlistIndex = (Math.Max(-1, playlistIndex) + 1) % list.Count;
+            return new Uri(list[playlistIndex]);
+        }
+
+        public void UpdateSourceTimers()
+        {
+            var appearance = Settings.Settings.BackgroundAppearance;
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null) return;
+            if (appearance != null && appearance.UsePlaylist && appearance.Playlist.Count > 0)
+            {
+                if (playlistTimer == null)
+                {
+                    playlistTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
+                    playlistTimer.Tick += (s, e) => PlaylistTick();
+                }
+                // Checked every second; the item changes once its time has passed (and its clip has ended, when waiting).
+                playlistTimer.Interval = TimeSpan.FromSeconds(1);
+                if (!playlistTimer.IsEnabled) playlistTimer.Start();
+            }
+            else playlistTimer?.Stop();
+            if (appearance != null && appearance.UseSchedule && appearance.Schedule.Count > 0)
+            {
+                if (scheduleTimer == null)
+                {
+                    scheduleTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(30) };
+                    scheduleTimer.Tick += (s, e) => ScheduleTick();
+                }
+                if (!scheduleTimer.IsEnabled) scheduleTimer.Start();
+            }
+            else scheduleTimer?.Stop();
+        }
+
+        // True when the playlist should move on now.
+        public bool PlaylistItemDue()
+        {
+            var appearance = Settings.Settings.BackgroundAppearance;
+            if (appearance == null || !appearance.UsePlaylist || ActiveScheduleRule() != null) return false;
+            if ((plugin?.RunningGames?.Count ?? 0) > 0) return false;
+            var shown = DateTime.UtcNow - itemShownAt;
+            if (shown < TimeSpan.FromSeconds(appearance.PlaylistSeconds)) return false;
+            var animated = Utils.BackgroundMediaFiles.IsAnimated(BackgroundImagePath);
+            return !(appearance.PlaylistWaitsForMedia && animated && appearance.PlayMedia && !clipEndedSinceShown && shown < PlaylistWaitLimit);
+        }
+
+        public void PlaylistTick()
+        {
+            if (PlaylistItemDue()) UpdateBackgroundImagePath(true);
+        }
+
+        // Called by BackgroundView when the shown GIF or video reaches its end.
+        public void OnClipEnded(Uri uri)
+        {
+            if (uri == null || uri != BackgroundImagePath) return;
+            clipEndedSinceShown = true;
+            if (PlaylistItemDue()) UpdateBackgroundImagePath(true);
+        }
+
+        public void ScheduleTick()
+        {
+            if ((plugin?.RunningGames?.Count ?? 0) > 0 && Settings.Settings.ShowCurrentlyPlayedBackground) return; // checked again after the game
+            var rule = BackgroundScheduleRuleKey.Of(ActiveScheduleRule());
+            if ((rule == null) != (activeRule == null) || (rule != null && !rule.Same(activeRule))) UpdateBackgroundImagePath(true);
         }
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (IsApplyingPage) return;
+            if (IsApplyingPage) { if (e.PropertyName == nameof(LandingPageSettings.BackgroundAppearance)) ObserveAppearance(); return; }
             if (e.PropertyName == nameof(LandingPageSettings.BackgroundImagePath)) UpdateBackgroundImagePath(true);
             if (e.PropertyName == nameof(LandingPageSettings.BackgroundImageUri))
             {
@@ -529,6 +706,7 @@ namespace LandingPage.ViewModels
             {
                 UpdateBackgroundTimer();
             }
+            if (e.PropertyName == nameof(LandingPageSettings.BackgroundAppearance)) ObserveAppearance();
             //if (e.PropertyName == nameof(LandingPageSettings.SkipGamesInPreviousShelves))
             //{
             //    Update();
@@ -542,6 +720,7 @@ namespace LandingPage.ViewModels
                 if (observedBackgroundSettings != null) observedBackgroundSettings.PropertyChanged -= Settings_PropertyChanged;
                 observedBackgroundSettings = Settings.Settings;
                 observedBackgroundSettings.PropertyChanged += Settings_PropertyChanged;
+                ObserveAppearance();
                 UpdateBackgroundImagePath(Settings.Settings.BackgroundRefreshInterval != 0);
                 UpdateBackgroundTimer();
             }

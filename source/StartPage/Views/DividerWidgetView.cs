@@ -76,14 +76,17 @@ namespace LandingPage.Views
             var horizontal = options.Orientation == Orientation.Horizontal;
             var path = options.HasMedia ? (options.UsesMediaFolder ? FolderPick(options) : Environment.ExpandEnvironmentVariables(options.MediaPath)) : "";
             behind.Visibility = options.HasMedia && options.MediaPlacement == DividerMediaPlacement.Behind ? Visibility.Visible : Visibility.Collapsed;
+            behind.Boomerang = options.MediaBoomerang; behind.PauseDuringGames = options.MediaPauseDuringGames;
             behind.Show(behind.Visibility == Visibility.Visible ? path : "",options.MediaStretch,options.MediaOpacity,options.MediaPlay,options.MediaLoop,options.MediaSpeed,options.MediaMuted,options.MediaVolume);
             var running = options.HasMedia && options.MediaPlacement == DividerMediaPlacement.Ornament && options.MediaMotion != DividerMediaMotion.Still;
             runner.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             runner.Width = runner.Height = options.MediaSize;
+            runner.Boomerang = options.MediaBoomerang; runner.PauseDuringGames = options.MediaPauseDuringGames;
             runner.Show(running ? path : "",Stretch.Uniform,options.MediaOpacity,options.MediaPlay,options.MediaLoop,options.MediaSpeed,options.MediaMuted,options.MediaVolume);
             if(!running) StopRunner();
             ornamentMedia.Visibility = options.HasMedia && options.MediaPlacement == DividerMediaPlacement.Ornament && !running ? Visibility.Visible : Visibility.Collapsed;
             ornamentMedia.Width = ornamentMedia.Height = options.MediaSize;
+            ornamentMedia.Boomerang = options.MediaBoomerang; ornamentMedia.PauseDuringGames = options.MediaPauseDuringGames;
             ornamentMedia.Show(ornamentMedia.Visibility == Visibility.Visible ? path : "",Stretch.Uniform,options.MediaOpacity,options.MediaPlay,options.MediaLoop,options.MediaSpeed,options.MediaMuted,options.MediaVolume);
             var repeated = options.HasMedia && options.MediaPlacement == DividerMediaPlacement.Repeat;
             if(!repeated) { repeat.Fill = null; repeatPath = null; }

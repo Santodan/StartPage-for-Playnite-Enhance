@@ -406,6 +406,8 @@ namespace LandingPage
                 }
             }
             RunningGames.AddMissing(args.Game);
+            // Step 25.7: background GIFs/videos can pause, mute or turn down while a game runs.
+            Controls.BackgroundMediaArtwork.SetGameRunning(true);
         }
 
         public override void OnGameStarting(OnGameStartingEventArgs args)
@@ -420,6 +422,7 @@ namespace LandingPage
             // Step 25.5: achievement widgets, shelves and statistics refresh after a game closes (new unlocks), not on a timer.
             Models.AchievementDataWatcher.NotifyGameStopped();
             RunningGames.Remove(args.Game);
+            Controls.BackgroundMediaArtwork.SetGameRunning(RunningGames.Count > 0);
             if (startPageViewModel == null)
             {
                 return;

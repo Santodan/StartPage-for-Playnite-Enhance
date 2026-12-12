@@ -20,6 +20,9 @@ namespace LandingPage.Controls
         private string loadedPath;
         public WidgetMediaView() { IsHitTestVisible = false; ClipToBounds = true; animated.Appearance = media; Children.Add(still); Children.Add(animated); }
         public string Status { get; private set; } = string.Empty;
+        // Step 25.7: boomerang and pause while a game runs (set before Show).
+        public bool Boomerang { get => media.Boomerang; set => media.Boomerang = value; }
+        public bool PauseDuringGames { get => media.WhileGameRuns == BackgroundWhileGameRuns.Pause; set => media.WhileGameRuns = value ? BackgroundWhileGameRuns.Pause : BackgroundWhileGameRuns.KeepPlaying; }
         public bool HasMedia => still.Source != null || animated.MediaUri != null;
         public bool IsAnimated => animated.MediaUri != null;
         public ImageSource StillSource => still.Source;

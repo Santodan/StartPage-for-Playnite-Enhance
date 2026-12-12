@@ -31,14 +31,17 @@ namespace LandingPage.Settings
 
         public bool IsValid => TryParseTime(From, out _) && TryParseTime(To, out _) && PageId != Guid.Empty;
 
-        private bool DayMatches(DayOfWeek day)
+        private bool DayMatches(DayOfWeek day) => DayMatches(Days, day);
+
+        // Shared with the background schedule (step 25.7).
+        internal static bool DayMatches(string days, DayOfWeek day)
         {
-            switch (Days)
+            switch (days)
             {
                 case "Every day": return true;
                 case "Weekdays": return day != DayOfWeek.Saturday && day != DayOfWeek.Sunday;
                 case "Weekends": return day == DayOfWeek.Saturday || day == DayOfWeek.Sunday;
-                default: return string.Equals(Days, day.ToString(), StringComparison.OrdinalIgnoreCase);
+                default: return string.Equals(days, day.ToString(), StringComparison.OrdinalIgnoreCase);
             }
         }
 

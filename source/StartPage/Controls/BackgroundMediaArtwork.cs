@@ -45,6 +45,34 @@ namespace LandingPage.Controls
         // Raised when the first frame can be drawn (video opened or GIF decoded).
         public event EventHandler MediaReady;
         private void RaiseFinished() => MediaFinished?.Invoke(this,EventArgs.Empty);
+        // Step 25.7: raised (bubbling) every time the clip reaches its end, also when it loops (for a boomerang, after the
+        // backward pass). The background playlist uses it to move on after a GIF or video has played.
+        public static readonly RoutedEvent ClipEndedEvent = EventManager.RegisterRoutedEvent("ClipEnded",RoutingStrategy.Bubble,typeof(RoutedEventHandler),typeof(BackgroundMediaArtwork));
+        public event RoutedEventHandler ClipEnded { add => AddHandler(ClipEndedEvent,value); remove => RemoveHandler(ClipEndedEvent,value); }
+        private int clipEnds;
+        public int ClipEndCount => Volatile.Read(ref clipEnds);
+        private void RaiseClipEnded() { Interlocked.Increment(ref clipEnds); RaiseEvent(new RoutedEventArgs(ClipEndedEvent,this)); }
+        // Step 25.7: whether a game is running (set by the plugin). Background GIFs/videos can pause, mute or lower their
+        // volume meanwhile (BackgroundAppearanceSettings.WhileGameRuns).
+        private static bool gameRunning;
+        public static bool GameRunning => gameRunning;
+        private static event EventHandler GameRunningChanged;
+        public static void SetGameRunning(bool running)
+        {
+            if(gameRunning == running) return;
+            gameRunning = running;
+            var dispatcher = Application.Current?.Dispatcher;
+            if(dispatcher == null || dispatcher.CheckAccess()) GameRunningChanged?.Invoke(null,EventArgs.Empty);
+            else dispatcher.BeginInvoke(new Action(() => GameRunningChanged?.Invoke(null,EventArgs.Empty)));
+        }
+        private void GameStateChanged(object sender,EventArgs e) => UpdatePlayback();
+        // True while a video boomerang plays backwards (stepped seeking; MediaPlayer cannot play in reverse).
+        private bool reversing;
+        private System.Windows.Threading.DispatcherTimer reverseTimer;
+        private DateTime reverseLast;
+        private TimeSpan reversePosition;
+        public bool IsPlayingBackwards => reversing;
+        private volatile bool bounce;
         private CancellationTokenSource cancellation;
         private readonly SemaphoreSlim resume = new SemaphoreSlim(0,1);
         private MediaPlayer player;
@@ -63,10 +91,12 @@ namespace LandingPage.Controls
             Loaded += (s,e) => {
                 window = Window.GetWindow(this);
                 if(window != null) { window.Activated += WindowChanged; window.Deactivated += WindowChanged; window.StateChanged += WindowChanged; }
+                GameRunningChanged -= GameStateChanged; GameRunningChanged += GameStateChanged;
                 Reload();
             };
             Unloaded += (s,e) => {
                 if(window != null) { window.Activated -= WindowChanged; window.Deactivated -= WindowChanged; window.StateChanged -= WindowChanged; window = null; }
+                GameRunningChanged -= GameStateChanged;
                 CloseMedia(); gifFrame = null;
             };
             IsVisibleChanged += (s,e) => VisibilityChanged();
@@ -97,14 +127,14 @@ namespace LandingPage.Controls
         public void SetUserPaused(bool paused)
         {
             userPaused = paused;
-            if(!paused && ended && player != null) { ended = false; player.Position = TimeSpan.Zero; }
+            if(!paused && ended && player != null) { ended = false; reversing = false; reverseTimer?.Stop(); player.Position = TimeSpan.Zero; }
             UpdatePlayback();
         }
         public void SeekVideo(TimeSpan position)
         {
             if(player == null) return;
             var duration = VideoDuration; if(position < TimeSpan.Zero) position = TimeSpan.Zero; if(duration > TimeSpan.Zero && position > duration) position = duration;
-            segmentTimer?.Stop(); IsRepeatingPart = false; ended = false; player.Position = position; UpdatePlayback();
+            segmentTimer?.Stop(); reverseTimer?.Stop(); reversing = false; player.ScrubbingEnabled = false; IsRepeatingPart = false; ended = false; player.Position = position; UpdatePlayback();
         }
         public void SetUserMuted(bool muted) { userMuted = muted; UpdatePlayback(); }
         public void SetUserVolume(double volume) { userVolume = double.IsNaN(volume) ? .5 : Math.Max(0,Math.Min(1,volume)); if(userVolume > 0) userMuted = false; UpdatePlayback(); }
@@ -119,22 +149,29 @@ namespace LandingPage.Controls
         {
             var options = Appearance;
             return IsLoaded && IsVisible && PlaybackVisible && Opacity>0 && options?.ImageOpacity>0 && options.PlayMedia && !ended && !userPaused &&
-                (window == null || window.WindowState != WindowState.Minimized) && (!options.PauseMediaWhenInactive || window == null || window.IsActive);
+                (window == null || window.WindowState != WindowState.Minimized) && (!options.PauseMediaWhenInactive || window == null || window.IsActive) &&
+                !(gameRunning && options.WhileGameRuns == BackgroundWhileGameRuns.Pause);
         }
         private void UpdatePlayback()
         {
             if(!BackgroundMediaFiles.IsAnimated(MediaUri)) return;
             var options = Appearance ?? new BackgroundAppearanceSettings();
-            loop = options.LoopMedia; Volatile.Write(ref frameRate,options.GifFrameRate); Volatile.Write(ref speed,options.PlaybackSpeed);
+            loop = options.LoopMedia; bounce = options.Boomerang; Volatile.Write(ref frameRate,options.GifFrameRate); Volatile.Write(ref speed,options.PlaybackSpeed);
             var next = WantsPlayback(); var changed = playing != next; playing = next;
             if(next && resume.CurrentCount == 0) { try { resume.Release(); } catch(SemaphoreFullException) { } }
-            if(player != null) { player.IsMuted = userMuted ?? options.VideoMuted; player.Volume = userVolume ?? options.VideoVolume; player.SpeedRatio = options.PlaybackSpeed; if(next) player.Play(); else player.Pause(); }
+            if(player != null) {
+                var game = gameRunning ? options.WhileGameRuns : BackgroundWhileGameRuns.KeepPlaying;
+                player.IsMuted = userMuted ?? (options.VideoMuted || game == BackgroundWhileGameRuns.Mute);
+                var volume = userVolume ?? options.VideoVolume; player.Volume = game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume;
+                player.SpeedRatio = options.PlaybackSpeed;
+                if(next && !reversing) player.Play(); else player.Pause();
+            }
             if(changed) LandingPageExtension.logger?.Debug("Background media "+(next ? "playing" : "paused")+".");
         }
         private void CloseMedia()
         {
             generation++; playing = false; loading = false;
-            segmentTimer?.Stop(); finishedRaised = false; IsRepeatingPart = false; Volatile.Write(ref repeatCount,0);
+            segmentTimer?.Stop(); reverseTimer?.Stop(); reversing = false; finishedRaised = false; IsRepeatingPart = false; Volatile.Write(ref repeatCount,0);
             cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;
             if(player != null) { player.MediaOpened -= VideoOpened; player.MediaEnded -= VideoEnded; player.MediaFailed -= VideoFailed; player.Close(); player = null; }
         }
@@ -166,13 +203,39 @@ namespace LandingPage.Controls
                 await Task.Run(async () => {
                     var clock = Stopwatch.StartNew(); var last = clock.Elapsed.TotalMilliseconds; double position = 0;
                     var loggedAt = 0.0; var rendered = 0; double decodeTotal = 0,decodeMax = 0;
-                    var repeating = false; double partStart = 0,partEnd = 0;
+                    var repeating = false; double partStart = 0,partEnd = 0; long passes = 0;
                     while(!token.IsCancellationRequested && loaded.FrameCount>1) {
                         if(!playing) { await resume.WaitAsync(token).ConfigureAwait(false); last = clock.Elapsed.TotalMilliseconds; continue; }
                         var now = clock.Elapsed.TotalMilliseconds; position += (now-last)*Volatile.Read(ref speed); last = now;
+                        var behavior = endBehavior; double length = Math.Max(1,loaded.Duration);
+                        if(bounce || behavior == (int)MediaEndBehavior.Boomerang) {
+                            // Step 25.7: boomerang. Forwards, then backwards over the same frames (GDI+ gives each composited
+                            // frame directly, so no frames are cached). A one-shot background boomerang stops on the first frame.
+                            var keepGoing = loop || behavior == (int)MediaEndBehavior.Boomerang;
+                            var done = !keepGoing && position >= 2*length;
+                            var pass = (long)(Math.Min(position,keepGoing ? position : 2*length-1)/length);
+                            if(pass > passes) {
+                                var before = passes; passes = pass;
+                                if(behavior == (int)MediaEndBehavior.Boomerang && !loop) {
+                                    if(before == 0) await Dispatcher.InvokeAsync(() => { if(version == generation) { IsRepeatingPart = true; if(!finishedRaised) { finishedRaised = true; RaiseFinished(); } } });
+                                    else Interlocked.Add(ref repeatCount,(int)(pass-before));
+                                }
+                                if(pass % 2 == 0) await Dispatcher.InvokeAsync(() => { if(version == generation) RaiseClipEnded(); });
+                            }
+                            var time = done ? 0 : position % (2*length); if(time > length) time = 2*length-time;
+                            GifPositionMs = time;
+                            if(loaded.Render(loaded.FrameAt(Math.Min(length-1,time),false)))
+                                await Dispatcher.InvokeAsync(() => {
+                                    if(token.IsCancellationRequested || version != generation || gifFrame == null || !playing) return;
+                                    gifFrame.WritePixels(new Int32Rect(0,0,loaded.Width,loaded.Height),loaded.Pixels,loaded.Width*4,0); InvalidateVisual();
+                                });
+                            if(done) { await Dispatcher.InvokeAsync(() => { if(version == generation) { ended = true; UpdatePlayback(); RaiseFinished(); RaiseClipEnded(); } }); break; }
+                            await Task.Delay(Math.Max(16,1000/Volatile.Read(ref frameRate)),token).ConfigureAwait(false);
+                            continue;
+                        }
+                        if(loop && (long)(position/length) > passes) { passes = (long)(position/length); await Dispatcher.InvokeAsync(() => { if(version == generation) RaiseClipEnded(); }); }
                         if(repeating && position>=partEnd) { position = partStart + (position-partEnd)%Math.Max(1,partEnd-partStart); Interlocked.Increment(ref repeatCount); }
                         var finished = !loop && !repeating && position>=loaded.Duration;
-                        var behavior = endBehavior;
                         if(finished && behavior != (int)MediaEndBehavior.HoldLastFrame) {
                             // Keep playing the first or last part instead of stopping on the last frame.
                             var part = Math.Min(loaded.Duration,Math.Max(1,endRepeatMs));
@@ -194,7 +257,7 @@ namespace LandingPage.Controls
                             LandingPageExtension.logger?.Debug("GIF playback: frames="+rendered+"; avgDecodeMs="+(decodeTotal/rendered).ToString("F2")+"; maxDecodeMs="+decodeMax.ToString("F2")+"; fpsLimit="+Volatile.Read(ref frameRate)+"; resolution="+loaded.Width+"x"+loaded.Height+".");
                             loggedAt = clock.Elapsed.TotalMilliseconds; rendered = 0; decodeTotal = decodeMax = 0;
                         }
-                        if(finished) { await Dispatcher.InvokeAsync(() => { if(version == generation) { ended = true; UpdatePlayback(); RaiseFinished(); } }); break; }
+                        if(finished) { await Dispatcher.InvokeAsync(() => { if(version == generation) { ended = true; UpdatePlayback(); RaiseFinished(); RaiseClipEnded(); } }); break; }
                         await Task.Delay(Math.Max(16,1000/Volatile.Read(ref frameRate)),token).ConfigureAwait(false);
                     }
                 },token);
@@ -214,7 +277,8 @@ namespace LandingPage.Controls
         private void VideoEnded(object sender,EventArgs e)
         {
             if(sender != player) return;
-            if(Appearance?.LoopMedia == true) { player.Position = TimeSpan.Zero; UpdatePlayback(); }
+            if((bounce || endBehavior == (int)MediaEndBehavior.Boomerang) && player.NaturalDuration.HasTimeSpan && player.NaturalDuration.TimeSpan > TimeSpan.Zero) { StartReverse(); return; }
+            if(Appearance?.LoopMedia == true) { player.Position = TimeSpan.Zero; UpdatePlayback(); RaiseClipEnded(); }
             else if(endBehavior != (int)MediaEndBehavior.HoldLastFrame && player.NaturalDuration.HasTimeSpan && player.NaturalDuration.TimeSpan > TimeSpan.Zero) {
                 // Keep playing the first or last part: jump to its start; the first part also needs a stop point.
                 if(IsRepeatingPart) Interlocked.Increment(ref repeatCount); // the last part reached the end again
@@ -231,7 +295,36 @@ namespace LandingPage.Controls
                 }
                 if(!finishedRaised) { finishedRaised = true; RaiseFinished(); }
             }
-            else { ended = true; UpdatePlayback(); RaiseFinished(); }
+            else { ended = true; UpdatePlayback(); RaiseFinished(); RaiseClipEnded(); }
+        }
+        // Step 25.7: video boomerang. MediaPlayer cannot play backwards, so the backward pass pauses and steps the position
+        // back about 30 times a second with scrubbing on (smooth enough for short clips, choppier for long-GOP videos).
+        private void StartReverse()
+        {
+            if(endBehavior == (int)MediaEndBehavior.Boomerang && Appearance?.LoopMedia != true) {
+                if(IsRepeatingPart) Interlocked.Increment(ref repeatCount);
+                IsRepeatingPart = true; if(!finishedRaised) { finishedRaised = true; RaiseFinished(); }
+            }
+            // MediaPlayer can report 0 right after MediaEnded, so the backward pass keeps its own position from the end.
+            reversing = true; player.ScrubbingEnabled = true; player.Pause(); reverseLast = DateTime.UtcNow; reversePosition = player.NaturalDuration.TimeSpan;
+            player.Position = reversePosition;
+            if(reverseTimer == null) {
+                reverseTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render,Dispatcher) { Interval = TimeSpan.FromMilliseconds(33) };
+                reverseTimer.Tick += (s,a) => ReverseStep();
+            }
+            reverseTimer.Start();
+        }
+        private void ReverseStep()
+        {
+            var now = DateTime.UtcNow; var elapsed = now-reverseLast; reverseLast = now;
+            if(player == null || !reversing) { reverseTimer?.Stop(); return; }
+            if(!playing) return;
+            reversePosition -= TimeSpan.FromTicks((long)(elapsed.Ticks*Math.Max(.25,Volatile.Read(ref speed))));
+            if(reversePosition > TimeSpan.Zero) { player.Position = reversePosition; return; }
+            reverseTimer.Stop(); reversing = false; player.ScrubbingEnabled = false; player.Position = TimeSpan.Zero;
+            if(endBehavior == (int)MediaEndBehavior.Boomerang && Appearance?.LoopMedia != true) { Interlocked.Increment(ref repeatCount); UpdatePlayback(); }
+            else if(Appearance?.LoopMedia == true) { UpdatePlayback(); RaiseClipEnded(); }
+            else { ended = true; UpdatePlayback(); RaiseFinished(); RaiseClipEnded(); }
         }
         private void VideoFailed(object sender,ExceptionEventArgs e) { if(sender == player) Fail(e.ErrorException,"The video could not be played. Check the file and installed Windows video codecs."); }
         private void Fail(Exception error,string message) { CloseMedia(); MediaError = message; LandingPageExtension.logger?.Warn(error,"Background media playback failed."); InvalidateVisual(); RaiseFinished(); }

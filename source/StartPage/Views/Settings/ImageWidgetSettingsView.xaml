@@ -87,8 +87,10 @@
     <controls:SettingsColumns>
     <CheckBox Content="Play" IsChecked="{Binding PlayMedia}"/>
     <CheckBox Content="Loop" IsChecked="{Binding LoopMedia}"/>
+    <CheckBox Content="Play backwards at the end (boomerang)" IsChecked="{Binding Boomerang}" ToolTip="Forwards, then backwards. With Loop it keeps going back and forth."/>
     <CheckBox Content="Mute video" IsChecked="{Binding VideoMuted}"/>
     <CheckBox Content="Pause while Playnite is inactive" IsChecked="{Binding PauseWhenInactive}"/>
+    <CheckBox Content="Pause while a game is running" IsChecked="{Binding PauseDuringGames}"/>
    </controls:SettingsColumns>
    <controls:SettingsSlider Label="Playback speed" Value="{Binding PlaybackSpeed}" Minimum="0.25" Maximum="2" Step="0.05" Precision="2"/>
    <controls:SettingsSlider Label="Video volume" Value="{Binding VideoVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding VideoMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>

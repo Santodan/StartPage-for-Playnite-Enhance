@@ -20,6 +20,12 @@ namespace LandingPage.Settings
         public bool PlayMedia { get => playMedia; set => SetValue(ref playMedia, value); }
         private bool loopMedia = true;
         public bool LoopMedia { get => loopMedia; set => SetValue(ref loopMedia, value); }
+        // Step 25.7: forwards, then backwards (boomerang).
+        private bool boomerang;
+        public bool Boomerang { get => boomerang; set => SetValue(ref boomerang, value); }
+        // Step 25.7 (review: backgrounds had it): pause GIFs and videos while a game runs.
+        private bool pauseDuringGames;
+        public bool PauseDuringGames { get => pauseDuringGames; set => SetValue(ref pauseDuringGames, value); }
         private double playbackSpeed = 1;
         public double PlaybackSpeed { get => playbackSpeed; set => SetValue(ref playbackSpeed, double.IsNaN(value) || double.IsInfinity(value) ? 1 : Math.Max(.25, Math.Min(2, value))); }
         private bool videoMuted = true;
@@ -38,7 +44,7 @@ namespace LandingPage.Settings
         // Framing/playback options for the shared media player, mirroring this widget's settings.
         public void ApplyTo(BackgroundAppearanceSettings media)
         {
-            media.Fit = FitFor(Stretch); media.ImageOpacity = Opacity; media.PlayMedia = PlayMedia; media.LoopMedia = LoopMedia;
+            media.Fit = FitFor(Stretch); media.ImageOpacity = Opacity; media.PlayMedia = PlayMedia; media.LoopMedia = LoopMedia; media.Boomerang = Boomerang; media.WhileGameRuns = PauseDuringGames ? BackgroundWhileGameRuns.Pause : BackgroundWhileGameRuns.KeepPlaying;
             media.PlaybackSpeed = PlaybackSpeed; media.VideoMuted = VideoMuted; media.VideoVolume = VideoVolume;
             media.PauseMediaWhenInactive = PauseWhenInactive; media.GifFrameRate = GifFrameRate; media.GifMaxDimension = GifMaxDimension;
         }

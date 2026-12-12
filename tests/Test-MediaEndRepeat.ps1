@@ -66,6 +66,26 @@ try {
     if ($end.Distinct -lt 2 -or $end.SawFirst -or !$end.Repeating -or $end.Finished -ne 1) { throw "Repeat the last part did not cycle only the closing frames (distinct=$($end.Distinct), sawFirst=$($end.SawFirst), finished=$($end.Finished))" }
     'PASS: after a GIF ends it holds the last frame, or repeats only its first or only its last 400 ms; the end is reported once.'
 
+    # Step 25.7: boomerang. As an end choice the GIF keeps playing backwards and forwards (back to its first frame); as a
+    # background option it goes back and forth while looping, or plays forwards and backwards once and stops on the first frame.
+    $bounce = Play-Gif ([LandingPage.Settings.MediaEndBehavior]::Boomerang)
+    if ($bounce.Distinct -lt 2 -or !$bounce.SawFirst -or !$bounce.Repeating -or $bounce.Finished -ne 1) { throw "Boomerang end choice did not play back to the first frame (distinct=$($bounce.Distinct), sawFirst=$($bounce.SawFirst), finished=$($bounce.Finished))" }
+    $loopOptions = [LandingPage.Settings.TransitionMediaSettings]::new(); $loopOptions.Media.Fit = [LandingPage.Settings.BackgroundFit]::Stretch; $loopOptions.Media.LoopMedia = $true; $loopOptions.Media.Boomerang = $true
+    [void]$layer.Prepare($loopOptions,$gif,$true); Pump 400; $layer.Start()
+    $positions = for ($sample = 0; $sample -lt 60; $sample++) { Pump 30; $layer.Artwork.GifPositionMs }
+    $falling = 0; for ($i = 1; $i -lt $positions.Count; $i++) { if ($positions[$i] -lt $positions[$i-1] - 1) { $falling++ } }
+    $loops = $layer.Artwork.ClipEndCount; $layer.Clear()
+    if ($falling -lt 3 -or $loops -lt 1) { throw "A looping boomerang GIF did not go backwards or report its loop (falling=$falling, loops=$loops, positions=$($positions -join ','))" }
+    $onceOptions = [LandingPage.Settings.TransitionMediaSettings]::new(); $onceOptions.Media.Fit = [LandingPage.Settings.BackgroundFit]::Stretch; $onceOptions.Media.LoopMedia = $false; $onceOptions.Media.Boomerang = $true
+    $script:onceFinished = 0; $onceHandler = [EventHandler]{ $script:onceFinished++ }; $layer.Artwork.add_MediaFinished($onceHandler)
+    try {
+        [void]$layer.Prepare($onceOptions,$gif,$true); Pump 600; $firstFrame = Frame-Hash; $layer.Start(); $onceWatch = [Diagnostics.Stopwatch]::StartNew(); $until = [datetime]::UtcNow.AddSeconds(5)
+        while ($script:onceFinished -eq 0) { if ([datetime]::UtcNow -gt $until) { throw 'A one-shot boomerang GIF never finished' }; Pump 10 }
+        $onceMs = $onceWatch.ElapsedMilliseconds; Pump 100
+        if ($onceMs -lt 900 -or (Frame-Hash) -ne $firstFrame -or $script:onceFinished -ne 1) { throw "A one-shot boomerang must play forwards and backwards and stop on the first frame ($onceMs ms, finished=$($script:onceFinished))" }
+    } finally { $layer.Artwork.remove_MediaFinished($onceHandler); $layer.Clear() }
+    'PASS: boomerang GIFs play backwards to the first frame as an end choice, loop back and forth, or play forwards and backwards once.'
+
     # A fixed time longer than the clip must keep the UI responsive after the clip ends (no busy wait).
     $options = [LandingPage.Settings.TransitionMediaSettings]::new(); $options.Length = [LandingPage.Settings.TransitionMediaLength]::FixedTime; $options.FixedMs = 2000
     $options.AfterEnd = [LandingPage.Settings.MediaEndBehavior]::RepeatEnd; $options.AfterEndRepeatMs = 400
@@ -126,6 +146,15 @@ try {
             $over = @($positions | Where-Object { $_ -gt 500 }).Count
             if (!$layer.Artwork.IsRepeatingPart -or $over -gt 2 -or $script:videoEnded -ne 1) { throw "A video did not repeat its first part after the end (positions: $($positions -join ','))" }
             'PASS: a video repeats its first part after it ends.'
+            # Step 25.7: a video boomerang steps backwards after its end.
+            $options.AfterEnd = [LandingPage.Settings.MediaEndBehavior]::Boomerang; $script:videoEnded = 0
+            [void]$layer.Prepare($options,$video,$true); Pump 400; $layer.Start(); $until = [datetime]::UtcNow.AddSeconds(8)
+            while ($script:videoEnded -eq 0 -and [datetime]::UtcNow -lt $until) { Pump 20 }
+            $player = $layer.Artwork.GetType().GetField('player',[Reflection.BindingFlags]'Instance,NonPublic').GetValue($layer.Artwork)
+            $backwards = $false; $samples = for ($sample = 0; $sample -lt 20; $sample++) { Pump 40; if ($layer.Artwork.IsPlayingBackwards) { $backwards = $true }; $player.Position.TotalMilliseconds }
+            $falling = 0; for ($i = 1; $i -lt $samples.Count; $i++) { if ($samples[$i] -lt $samples[$i-1]) { $falling++ } }
+            if ($script:videoEnded -ne 1 -or !$backwards -or $falling -lt 3) { throw "A video boomerang did not step backwards after its end (ended=$($script:videoEnded), positions: $($samples -join ','))" }
+            'PASS: a video boomerang plays backwards after it ends.'
         }
     } finally { $layer.Artwork.remove_MediaFinished($handler); $layer.Clear() }
 } finally { $window.Close(); Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
