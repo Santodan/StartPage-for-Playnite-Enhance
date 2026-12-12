@@ -73,7 +73,16 @@
     <Compile Include="Controls\BackgroundMediaArtwork.cs" />
     <Compile Include="Utils\BackgroundMediaFiles.cs" />
     <Compile Include="Utils\BackgroundGifDecoder.cs" />
-    <Compile Include="Views\Settings\BackgroundAppearanceSettingsView.xaml.cs"><DependentUpon>BackgroundAppearanceSettingsView.xaml</DependentUpon></Compile>
+    <Compile Include="Views\Settings\BackgroundEditorView.xaml.cs"><DependentUpon>BackgroundEditorView.xaml</DependentUpon></Compile>
+    <Compile Include="Settings\BackgroundScheduleRule.cs" />
+    <Compile Include="Controls\MediaFileList.cs" />
+    <Compile Include="Controls\GlassFrost.cs" />
+    <Compile Include="Controls\AdaptiveColors.cs" />
+    <Compile Include="Controls\ToolbarButtonLook.cs" />
+    <Compile Include="ViewModels\DashboardLooksViewModel.cs" />
+    <Compile Include="Utils\WindowBackdrop.cs" />
+    <Compile Include="Utils\DisplayCulture.cs" />
+    <Compile Include="Views\BackgroundView.Motion.cs"><DependentUpon>BackgroundView.xaml</DependentUpon></Compile>
     <Compile Include="Controls\DividerConnectionLayer.cs" />
     <Compile Include="Controls\DividerRenderer.cs" />
     <Compile Include="Models\Layout\AdjacentPanelMerge.cs" />
@@ -115,7 +124,7 @@
     <Compile Include="Views\Settings\FeaturedGameSettingsView.xaml.cs"><DependentUpon>FeaturedGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\Settings\GameWidgetOptionsView.xaml.cs"><DependentUpon>GameWidgetOptionsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\Settings\SectionAppearanceSettingsView.xaml.cs"><DependentUpon>SectionAppearanceSettingsView.xaml</DependentUpon></Compile>
-    <Page Include="Views\Settings\BackgroundAppearanceSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\Settings\BackgroundEditorView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\DividerWidgetSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\StartupIntroSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\TransitionMediaSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>

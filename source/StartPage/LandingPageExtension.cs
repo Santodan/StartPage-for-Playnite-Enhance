@@ -616,6 +616,41 @@ namespace LandingPage
             SetGlobalBackground();
 
             SettingsViewModel.SettingsChanged += SettingsViewModel_SettingsChanged;
+            SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { ApplyWindowBackdrop(); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
+            ApplyWindowBackdrop();
+            Utils.DisplayCulture.Choice = Settings?.DateLanguage;
+        }
+
+        // Step 25.7: the Windows 11 window backdrop follows the settings live (also while the settings window is open, and
+        // back after Cancel). Never in Fullscreen mode.
+        private LandingPageSettings backdropSettings;
+        internal void ApplyWindowBackdrop()
+        {
+            try
+            {
+                var settings = Settings; if (settings == null) return;
+                if (!ReferenceEquals(backdropSettings, settings))
+                {
+                    if (backdropSettings != null) backdropSettings.PropertyChanged -= BackdropSettingChanged;
+                    backdropSettings = settings; backdropSettings.PropertyChanged += BackdropSettingChanged;
+                }
+                if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Fullscreen) { settings.WindowBackdropStatus = "Off in Fullscreen mode."; return; }
+                var window = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain");
+                if (window == null) { settings.WindowBackdropStatus = settings.WindowBackdrop == Utils.WindowBackdropKind.Off ? "Off." : "Applied when Playnite's window is open."; return; }
+                settings.WindowBackdropStatus = Utils.WindowBackdrop.Apply(window, settings.WindowBackdrop, settings.WindowBackdropOpacity, settings.WindowBackdropDark);
+            }
+            catch (Exception ex) { logger.Warn(ex, "Window backdrop failed."); }
+        }
+        private void BackdropSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LandingPageSettings.WindowBackdrop) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropOpacity) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropDark)) ApplyWindowBackdrop();
+            // Step 25.7: widget colors (readable, Material You) repaint every widget.
+            switch (e.PropertyName)
+            {
+                case nameof(LandingPageSettings.WidgetColorMode): case nameof(LandingPageSettings.MaterialSeedFromBackground): case nameof(LandingPageSettings.MaterialSeedColor):
+                case nameof(LandingPageSettings.MaterialTone): case nameof(LandingPageSettings.MaterialSurfaces): case nameof(LandingPageSettings.MaterialSurfaceOpacity): case nameof(LandingPageSettings.KeepThemeTextReadable):
+                    Controls.AdaptiveColors.NotifyChanged(); break;
+            }
         }
 
         private void SettingsViewModel_SettingsChanged(object sender, LandingPageSettings e)

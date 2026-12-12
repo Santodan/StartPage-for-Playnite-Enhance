@@ -376,6 +376,42 @@ namespace LandingPage
         private double globalBackgroundOpacity = 0.8;
         public double GlobalBackgroundOpacity { get => globalBackgroundOpacity; set => SetValue(ref globalBackgroundOpacity, value); }
 
+        // Step 25.7: widget colors for every panel without its own colors: the theme's (default), readable text and icons picked
+        // from what is behind each widget, or a Material You palette from the background (or a seed color). Saved in profiles.
+        private Controls.DashboardColorMode widgetColorMode = Controls.DashboardColorMode.Theme;
+        public Controls.DashboardColorMode WidgetColorMode { get => widgetColorMode; set => SetValue(ref widgetColorMode, Enum.IsDefined(typeof(Controls.DashboardColorMode), value) ? value : Controls.DashboardColorMode.Theme); }
+        private bool materialSeedFromBackground = true;
+        public bool MaterialSeedFromBackground { get => materialSeedFromBackground; set => SetValue(ref materialSeedFromBackground, value); }
+        private string materialSeedColor = "#6750A4";
+        public string MaterialSeedColor { get => materialSeedColor; set { System.Windows.Media.ColorConverter.ConvertFromString(value ?? string.Empty); SetValue(ref materialSeedColor, value); } }
+        private Controls.MaterialTone materialTone = Controls.MaterialTone.Automatic;
+        public Controls.MaterialTone MaterialTone { get => materialTone; set => SetValue(ref materialTone, Enum.IsDefined(typeof(Controls.MaterialTone), value) ? value : Controls.MaterialTone.Automatic); }
+        // Material You also gives panels without their own look a tonal surface (rounded, translucent).
+        // Step 25.7: with theme colors, text the theme colors too close to what is behind a widget switches to readable text.
+        private bool keepThemeTextReadable = true;
+        public bool KeepThemeTextReadable { get => keepThemeTextReadable; set => SetValue(ref keepThemeTextReadable, value); }
+        private bool materialSurfaces = true;
+        public bool MaterialSurfaces { get => materialSurfaces; set => SetValue(ref materialSurfaces, value); }
+        private double materialSurfaceOpacity = .78;
+        public double MaterialSurfaceOpacity { get => materialSurfaceOpacity; set => SetValue(ref materialSurfaceOpacity, double.IsNaN(value) || double.IsInfinity(value) ? .78 : Math.Max(0, Math.Min(1, value))); }
+
+        // Step 25.7 (owner report): the language of dates and times (month/weekday names, date and time patterns): "" = Windows
+        // regional format (as before), "windows-language", "playnite", or a culture name. Not part of dashboard profiles.
+        private string dateLanguage = string.Empty;
+        public string DateLanguage { get => dateLanguage; set { SetValue(ref dateLanguage, value ?? string.Empty); Utils.DisplayCulture.Choice = dateLanguage; } }
+
+        // Step 25.7: Windows 11 see-through backdrop for Playnite's main window (not part of dashboard profiles). Off by default.
+        private Utils.WindowBackdropKind windowBackdrop = Utils.WindowBackdropKind.Off;
+        public Utils.WindowBackdropKind WindowBackdrop { get => windowBackdrop; set => SetValue(ref windowBackdrop, Enum.IsDefined(typeof(Utils.WindowBackdropKind), value) ? value : Utils.WindowBackdropKind.Off); }
+        // How much of the theme's own window background stays (0 = none, the backdrop shows fully).
+        private double windowBackdropOpacity = .35;
+        public double WindowBackdropOpacity { get => windowBackdropOpacity; set => SetValue(ref windowBackdropOpacity, double.IsNaN(value) || double.IsInfinity(value) ? .35 : Math.Max(0, Math.Min(1, value))); }
+        private bool windowBackdropDark = true;
+        public bool WindowBackdropDark { get => windowBackdropDark; set => SetValue(ref windowBackdropDark, value); }
+        private string windowBackdropStatus = string.Empty;
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public string WindowBackdropStatus { get => windowBackdropStatus; set => SetValue(ref windowBackdropStatus, value ?? string.Empty); }
+
         private ObservableCollection<GridNodePreset> gridNodePresets = new ObservableCollection<GridNodePreset>();
         public ObservableCollection<GridNodePreset> GridNodePresets { get => gridNodePresets; set => SetValue(ref gridNodePresets, value); }
 

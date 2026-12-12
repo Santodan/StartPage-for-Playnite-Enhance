@@ -714,37 +714,25 @@
                                     <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
                                 </StackPanel>
                             </Expander>
+                            <Expander x:Name="PageLookSection" Header="Page look" Margin="0,6,0,0">
+                                <StackPanel Margin="8,6,0,8">
+                                    <TextBlock Text="Restyle every widget panel at once. The Glass look gives each panel a frosted, translucent card with a soft light border; the Material You look gives rounded tonal panels whose colors come from the background (titles, text colors and spacing stay). It shows best over a colorful background with little blur; Windows 11 can also show the desktop through Playnite (extension settings, Background, Whole Playnite window)." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button x:Name="GlassLookPageButton" Content="Glass look on this page" Command="{Binding ApplyGlassLookToPageCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                        <Button x:Name="GlassLookAllButton" Content="Glass look on every page" Command="{Binding ApplyGlassLookToAllCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                        <Button x:Name="MaterialLookPageButton" Content="Material You look on this page" Command="{Binding ApplyMaterialLookToPageCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                        <Button x:Name="MaterialLookAllButton" Content="Material You look on every page" Command="{Binding ApplyMaterialLookToAllCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                        <Button x:Name="UndoLookButton" Content="Undo the last look change" Command="{Binding UndoLookCommand}" Margin="0,0,0,6" Padding="10,4"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding LookStatus}" TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="A dashboard profile is saved before each change. One panel at a time: Edit Mode, Appearance, Quick presets and Background and border (Frosted glass)." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                </StackPanel>
+                            </Expander>
                             <Expander Header="Page background" Margin="0,6,0,0">
                                 <StackPanel Margin="8,6,0,8">
                                     <CheckBox Content="Use global background" IsChecked="{Binding UseGlobalBackgroundForPage}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                                    <TextBlock Text="When Global Background is enabled, checked pages share it. Uncheck to use and edit the individual page background. With it checked, edits below affect the shared background." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <TextBlock Text="Game artwork source (when no media file/folder is set)" TextWrapping="Wrap"/>
-                                    <ComboBox SelectedValue="{Binding Settings.Settings.BackgroundImageSource}" SelectedValuePath="Tag" Margin="0,4,0,8">
-                                        <ComboBoxItem Content="Last played" Tag="{x:Static lp:BackgroundImageSource.LastPlayed}"/>
-                                        <ComboBoxItem Content="Last added" Tag="{x:Static lp:BackgroundImageSource.LastAdded}"/>
-                                        <ComboBoxItem Content="Most played" Tag="{x:Static lp:BackgroundImageSource.MostPlayed}"/>
-                                        <ComboBoxItem Content="Random game" Tag="{x:Static lp:BackgroundImageSource.Random}"/>
-                                        <ComboBoxItem Content="Last selected" Tag="{x:Static lp:BackgroundImageSource.LastSelected}"/>
-                                        <ComboBoxItem Content="Last hovered" Tag="{x:Static lp:BackgroundImageSource.LastHovered}"/>
-                                    </ComboBox>
-                                    <TextBlock Text="Local image or image folder"/>
-                                    <TextBox Text="{Binding Settings.Settings.BackgroundImagePath, UpdateSourceTrigger=LostFocus}" GotKeyboardFocus="PageBackgroundPath_GotKeyboardFocus" LostFocus="PageBackgroundPath_LostFocus" Margin="0,4,0,6"/>
-                                    <WrapPanel>
-                                        <Button Content="Image / GIF / video..." Command="{Binding BrowsePageImageCommand}" Margin="0,0,6,6"/>
-                                        <Button Content="Folder..." Command="{Binding BrowsePageFolderCommand}" Margin="0,0,6,6"/>
-                                        <Button Content="Clear media/folder" Command="{Binding ClearPageImageCommand}" Margin="0,0,0,6"/>
-                                    </WrapPanel>
-                                    <TextBlock Text="Blur"/>
-                                    <Slider Value="{Binding Settings.Settings.BlurAmount}" Minimum="0" Maximum="100"/>
-                                    <TextBlock Text="Dark overlay opacity" Margin="0,6,0,0"/>
-                                    <Slider Value="{Binding Settings.Settings.OverlayOpacity}" Minimum="0" Maximum="1" TickFrequency="0.01" SmallChange="0.01"/>
-                                    <TextBlock Text="Noise opacity" Margin="0,6,0,0"/>
-                                    <Slider Value="{Binding Settings.Settings.NoiseOpacity}" Minimum="0" Maximum="1" TickFrequency="0.01" SmallChange="0.01"/>
-                                    <TextBlock Text="Refresh interval in minutes (0 = disabled)" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                    <numeric:IntBox Value="{Binding Settings.Settings.BackgroundRefreshInterval}" MinValue="0" Style="{StaticResource {x:Type TextBox}}"/>
-                                    <CheckBox Content="New random background on every page switch" IsChecked="{Binding Settings.Settings.RandomizeBackgroundOnPageSwitch}" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"
-                                              ToolTip="For a folder or the Random game source: every page switch picks another one, also when pages share the background. Applies to every page."/>
-                                    <settingsViews:BackgroundAppearanceSettingsView x:Name="PageBackgroundAppearance" DataContext="{Binding Settings.Settings.BackgroundAppearance}"/>
+                                    <TextBlock Text="When one background for every dashboard is on, checked pages share it. Uncheck to use and edit this page's own background. With it checked, edits below change the shared background." TextWrapping="Wrap" Margin="0,0,0,4" Opacity=".8"/>
+                                    <settingsViews:BackgroundEditorView x:Name="PageBackgroundEditor" DataContext="{Binding Settings.Settings}"/>
                                 </StackPanel>
                             </Expander>
                             <Expander x:Name="DeletePagesSection" Header="Delete pages" Margin="0,6,0,0">

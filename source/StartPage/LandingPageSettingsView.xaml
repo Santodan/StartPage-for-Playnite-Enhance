@@ -10,7 +10,7 @@
              xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon"
              xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" xmlns:views="clr-namespace:LandingPage.Views"
              xmlns:settings="clr-namespace:LandingPage.Settings"
-             xmlns:controls="clr-namespace:LandingPage.Controls"
+             xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:utils="clr-namespace:LandingPage.Utils"
              mc:Ignorable="d"
              d:DesignHeight="400" d:DesignWidth="600"
              d:DataContext="{d:DesignInstance IsDesignTimeCreatable=False, Type=local:LandingPageSettingsViewModel}"
@@ -159,6 +159,15 @@
                         <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:AchievementsProvider}}}" SelectedValue="{Binding Settings.SelectedAchievementsProvider}"/>
                     </controls:SettingsField>
                     <controls:SettingsHint Text="Used by every StartPage achievement widget. Display options and limits for each achievement widget are in that widget's settings gear on the dashboard."/>
+
+                    <!-- Step 25.7 (owner report): dates followed the Windows regional format, not the display language. -->
+                    <TextBlock Text="Dates and times" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsField Label="Language of dates and times" HorizontalAlignment="Left" MinWidth="320">
+                        <ComboBox x:Name="DateLanguageSelector" ItemsSource="{Binding Source={x:Static utils:DisplayCulture.Options}}" DisplayMemberPath="Name" SelectedValuePath="Code"
+                                  SelectedValue="{Binding Settings.DateLanguage}" IsTextSearchEnabled="True" TextSearch.TextPath="Name"/>
+                    </controls:SettingsField>
+                    <controls:SettingsHint Text="Month and weekday names and the date and time order in clocks, text widget values ({date}, {weekday}, {month}, {time}), shelf dates and statistics. Windows formats dates with its regional format (Settings, Time and language, Region), which can differ from the display language."/>
+                    <TextBlock x:Name="DateLanguageExample" Text="{Binding Settings.DateLanguage, Converter={x:Static utils:DisplayCulture.ExampleConverter}}" Opacity=".8" Margin="0,2,0,0"/>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -310,48 +319,53 @@
                               ToolTip="Off by default. Other views keep their own backgrounds when you leave StartPage."/>
                     <controls:SettingsSlider Margin="24,0,0,0" Label="{DynamicResource LOC_SPG_GlobalBackgroundOpacity}" Value="{Binding Settings.GlobalBackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding Settings.EnableGlobalBackground}"/>
 
-                    <TextBlock Text="Image" Style="{StaticResource SectionHeader}"/>
-                    <controls:SettingsField Label="{DynamicResource LOC_SPG_BackgroundImageSource}" HorizontalAlignment="Left" MinWidth="240">
-                        <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type local:BackgroundImageSource}}}" SelectedValue="{Binding Settings.BackgroundImageSource}"/>
-                    </controls:SettingsField>
-                    <controls:SettingsField Label="{DynamicResource LOC_SPG_BackgroundImagePath}">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBox IsReadOnly="True" VerticalContentAlignment="Center"
-                                     Text="{Binding Settings.BackgroundImagePath, FallbackValue='  ---  ', TargetNullValue='  ---  ', Mode=OneWay}"/>
-                            <WrapPanel Grid.Column="1" Margin="4,0,0,0">
-                                <Button Margin="2,0" Padding="8,3" Command="{Binding SelectImagePathCommand}" Content="{DynamicResource LOCSelectFileTooltip}"/>
-                                <Button Margin="2,0" Padding="8,3" Command="{Binding SelectImageFolderPathCommand}" Content="{DynamicResource LOCSelectDirectoryTooltip}"/>
-                                <Button Margin="2,0" Padding="8,3" Command="{Binding ClearImagePathCommand}" Content="{DynamicResource LOCClearLabel}"/>
-                            </WrapPanel>
-                        </Grid>
-                    </controls:SettingsField>
+                    <TextBlock Text="Background" Style="{StaticResource SectionHeader}"/>
+                    <settingsViews:BackgroundEditorView x:Name="BackgroundEditor" DataContext="{Binding Settings}"/>
+
+                    <TextBlock Text="Widget colors" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsHint Text="For widgets that do not set their own colors (a panel can choose its own in Edit Mode, Appearance). Readable picks light or dark text and icons from what is behind each widget, so labels stay readable on any background, also random ones. Material You builds a tonal palette (text, icons, charts, highlights and panel surfaces) from the background's most vibrant color, or from a color you choose, and follows the background when it changes."/>
+                    <CheckBox x:Name="KeepThemeTextReadableBox" Style="{StaticResource SettingCheck}" Content="With theme colors, keep text readable" IsChecked="{Binding Settings.KeepThemeTextReadable}"
+                              ToolTip="Text whose theme color is too close to what is behind a widget (for example a dark shelf name over a dark background) switches to light or dark text. Other text keeps the theme colors."/>
                     <controls:SettingsColumns>
-                        <controls:SettingsField Label="{DynamicResource LOC_SPG_BackgroundRefreshInterval}">
-                            <numeric:IntBox Value="{Binding Settings.BackgroundRefreshInterval, UpdateSourceTrigger=PropertyChanged}"
-                                    MinValue="0" ValidationTrigger="PropertyChanged"
-                                    Style="{StaticResource {x:Type TextBox}}" TextAlignment="Center"/>
+                        <controls:SettingsField Label="Widget colors">
+                            <ComboBox x:Name="WidgetColorModeSelector" SelectedValue="{Binding Settings.WidgetColorMode}" SelectedValuePath="Tag">
+                                <ComboBoxItem Content="Theme colors (as before)" Tag="{x:Static controls:DashboardColorMode.Theme}"/>
+                                <ComboBoxItem Content="Readable on any background" Tag="{x:Static controls:DashboardColorMode.Readable}"/>
+                                <ComboBoxItem Content="Material You (from the background)" Tag="{x:Static controls:DashboardColorMode.MaterialYou}"/>
+                            </ComboBox>
                         </controls:SettingsField>
-                        <controls:SettingsSlider Label="{DynamicResource LOC_SPG_BackgroundAnimationDuration}" Value="{Binding Settings.AnimationDuration}" Minimum="0" Maximum="5" Step="0.01" Precision="2"/>
+                        <controls:SettingsField Label="Material You tone">
+                            <ComboBox SelectedValue="{Binding Settings.MaterialTone}" SelectedValuePath="Tag">
+                                <ComboBoxItem Content="Automatic (from the background)" Tag="{x:Static controls:MaterialTone.Automatic}"/>
+                                <ComboBoxItem Content="Dark" Tag="{x:Static controls:MaterialTone.Dark}"/>
+                                <ComboBoxItem Content="Light" Tag="{x:Static controls:MaterialTone.Light}"/>
+                            </ComboBox>
+                        </controls:SettingsField>
                     </controls:SettingsColumns>
-                    <CheckBox x:Name="RandomizeOnPageSwitchBox" Content="New random background on every dashboard page switch" IsChecked="{Binding Settings.RandomizeBackgroundOnPageSwitch}" Margin="0,8,0,0"
-                              ToolTip="For a folder of images/videos or the Random game source: switching dashboard pages picks another one, also when the pages share the background."/>
-
-                    <TextBlock Text="Effects" Style="{StaticResource SectionHeader}"/>
                     <controls:SettingsColumns>
-                        <controls:SettingsSlider Label="{DynamicResource LOC_SPG_BlurAmount}" Value="{Binding Settings.BlurAmount}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
-                        <controls:SettingsSlider Label="{DynamicResource LOC_SPG_OverlayOpacity}" Value="{Binding Settings.OverlayOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                        <controls:SettingsSlider Label="{DynamicResource LOC_SPG_NoiseOpacity}" Value="{Binding Settings.NoiseOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                        <controls:SettingsSlider Label="{DynamicResource LOC_SPG_BackgroundGameInfoOpacity}" Value="{Binding Settings.BackgroundGameInfoOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                        <CheckBox Style="{StaticResource SettingCheck}" Content="Seed color from the background" IsChecked="{Binding Settings.MaterialSeedFromBackground}" ToolTip="Off: the color below is the seed of the palette."/>
+                        <controls:PopupColorPicker Label="Seed color" SelectedColor="{Binding Settings.MaterialSeedColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                    </controls:SettingsColumns>
+                    <controls:SettingsColumns>
+                        <CheckBox Style="{StaticResource SettingCheck}" Content="Tonal surfaces for panels without their own look" IsChecked="{Binding Settings.MaterialSurfaces}" ToolTip="Material You gives every plain panel a rounded, translucent surface in the palette's color."/>
+                        <controls:SettingsSlider Label="Surface opacity" Value="{Binding Settings.MaterialSurfaceOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
                     </controls:SettingsColumns>
 
-                    <TextBlock Text="Running game" Style="{StaticResource SectionHeader}"/>
-                    <CheckBox x:Name="CurrentGameBackgroundCb" Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_SetBackgroundToCurrentGame}" IsChecked="{Binding Settings.ShowCurrentlyPlayedBackground}"/>
-                    <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_SetBackgroundToCurrentGameDisableBlur}"
-                              IsEnabled="{Binding Settings.ShowCurrentlyPlayedBackground}" IsChecked="{Binding Settings.DisableBlurForCurrentlyPlayed}"/>
-
-                    <TextBlock Text="Framing, colors and playback" Style="{StaticResource SectionHeader}"/>
-                    <settingsViews:BackgroundAppearanceSettingsView DataContext="{Binding Settings.BackgroundAppearance}"/>
+                    <TextBlock Text="Whole Playnite window" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsHint Text="Windows 11 only: a see-through Mica or Acrylic backdrop for Playnite's main window, so lowering the background opacity (Shared background opacity, or Image opacity in Framing) shows the desktop behind Playnite. Switches on and off without a restart; off in Fullscreen mode. Some themes paint their own solid panels, which stay solid."/>
+                    <controls:SettingsColumns>
+                        <controls:SettingsField Label="Window backdrop">
+                            <ComboBox x:Name="WindowBackdropSelector" SelectedValue="{Binding Settings.WindowBackdrop}" SelectedValuePath="Tag">
+                                <ComboBoxItem Content="Off (normal window)" Tag="{x:Static utils:WindowBackdropKind.Off}"/>
+                                <ComboBoxItem Content="Mica (desktop color, subtle)" Tag="{x:Static utils:WindowBackdropKind.Mica}"/>
+                                <ComboBoxItem Content="Acrylic (frosted glass)" Tag="{x:Static utils:WindowBackdropKind.Acrylic}"/>
+                                <ComboBoxItem Content="Mica Alt (stronger desktop color)" Tag="{x:Static utils:WindowBackdropKind.MicaAlt}"/>
+                            </ComboBox>
+                        </controls:SettingsField>
+                        <controls:SettingsSlider Label="Theme background opacity" Value="{Binding Settings.WindowBackdropOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                    </controls:SettingsColumns>
+                    <CheckBox Style="{StaticResource SettingCheck}" Content="Dark backdrop" IsChecked="{Binding Settings.WindowBackdropDark}"/>
+                    <TextBlock x:Name="WindowBackdropStatus" Text="{Binding Settings.WindowBackdropStatus}" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
