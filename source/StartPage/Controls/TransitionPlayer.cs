@@ -92,6 +92,7 @@ namespace LandingPage.Controls
                     await Task.WhenAny(FadeTo(media, 0, 1, options.FadeMs), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
                     await media.WaitAsync(aborted); if (stop()) return;
+                    FadeOutSound(options, options.FadeMs);
                     await Task.WhenAny(FadeTo(media, 1, 0, options.FadeMs), aborted);
                     break;
                 case TransitionMediaPlacement.RevealedByEffect:
@@ -104,6 +105,7 @@ namespace LandingPage.Controls
                     await media.WaitAsync(aborted); if (stop()) return;
                     media.BeginAnimation(UIElement.OpacityProperty, null); media.Opacity = 1; media.RenderTransform = Transform.Identity; media.Clip = null;
                     incoming.Opacity = 1;
+                    FadeOutSound(options, milliseconds);
                     await Task.WhenAny(RunEffect(media, incoming), aborted);
                     break;
                 default:
@@ -111,12 +113,16 @@ namespace LandingPage.Controls
                     var length = media.WaitAsync(aborted);
                     await Task.WhenAny(Task.WhenAll(RunEffect(outgoing, incoming), length), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
+                    FadeOutSound(options, options.FadeMs);
                     await Task.WhenAny(FadeTo(media, 1, 0, options.FadeMs), aborted);
                     break;
             }
             ExtensionDiagnostics.Record(LandingPageExtension.Instance,
                 $"Transition media: placement={ActiveMediaPlacement}; effect={ActiveTransition}; media={System.IO.Path.GetFileName(media.PreparedMedia)}; skipped={media.WasSkipped}; {watch.ElapsedMilliseconds} ms.");
         }
+
+        // Step 25.8: fade the media's sound out with its picture (or cut it with the picture when off).
+        private void FadeOutSound(TransitionMediaSettings options, int milliseconds) { if (options.FadeOutSound) media.Artwork.FadeOutSound(milliseconds); }
 
         // Restores opacity, transforms and clips of both elements and unloads the media. Visibility is left to the owner.
         public void Reset()

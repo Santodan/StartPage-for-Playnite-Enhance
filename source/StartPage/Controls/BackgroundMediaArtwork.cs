@@ -14,7 +14,7 @@ namespace LandingPage.Controls
 {
     public sealed class BackgroundMediaArtwork : BackgroundArtwork
     {
-        public static readonly DependencyProperty MediaUriProperty = DependencyProperty.Register(nameof(MediaUri),typeof(Uri),typeof(BackgroundMediaArtwork),new PropertyMetadata(null,(s,e) => { var view = (BackgroundMediaArtwork)s; view.ResetUserControls(); if(view.IsLoaded) view.Reload(); }));
+        public static readonly DependencyProperty MediaUriProperty = DependencyProperty.Register(nameof(MediaUri),typeof(Uri),typeof(BackgroundMediaArtwork),new PropertyMetadata(null,(s,e) => { var view = (BackgroundMediaArtwork)s; view.ResetUserControls(); view.ResetVolumeScale(); if(view.IsLoaded) view.Reload(); }));
         public Uri MediaUri { get => (Uri)GetValue(MediaUriProperty); set => SetValue(MediaUriProperty,value); }
         public static readonly DependencyProperty PlaybackVisibleProperty = DependencyProperty.Register(nameof(PlaybackVisible),typeof(bool),typeof(BackgroundMediaArtwork),new PropertyMetadata(true,(s,e) => ((BackgroundMediaArtwork)s).VisibilityChanged()));
         public bool PlaybackVisible { get => (bool)GetValue(PlaybackVisibleProperty); set => SetValue(PlaybackVisibleProperty,value); }
@@ -139,6 +139,25 @@ namespace LandingPage.Controls
         public void SetUserMuted(bool muted) { userMuted = muted; UpdatePlayback(); }
         public void SetUserVolume(double volume) { userVolume = double.IsNaN(volume) ? .5 : Math.Max(0,Math.Min(1,volume)); if(userVolume > 0) userMuted = false; UpdatePlayback(); }
         public void ResetUserControls() { userPaused = false; userMuted = null; userVolume = null; }
+        // Step 25.8: sound fade-out (intro exits, the end of transition media). Lowers the video volume to 0 over
+        // `milliseconds`; a new file restores the full volume.
+        private double volumeScale = 1; private System.Windows.Threading.DispatcherTimer volumeFade;
+        public double VolumeScale => volumeScale;
+        public void FadeOutSound(int milliseconds)
+        {
+            volumeFade?.Stop();
+            if(milliseconds <= 0) { volumeScale = 0; UpdatePlayback(); return; }
+            var start = volumeScale; var watch = Stopwatch.StartNew();
+            volumeFade = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render,Dispatcher) { Interval = TimeSpan.FromMilliseconds(30) };
+            volumeFade.Tick += (sender,args) =>
+            {
+                var progress = Math.Min(1,watch.ElapsedMilliseconds / (double)milliseconds);
+                volumeScale = start * (1 - progress); UpdatePlayback();
+                if(progress >= 1) ((System.Windows.Threading.DispatcherTimer)sender).Stop();
+            };
+            volumeFade.Start();
+        }
+        private void ResetVolumeScale() { volumeFade?.Stop(); volumeFade = null; volumeScale = 1; }
         protected override void AppearanceUpdated(string property)
         {
             if(!IsLoaded) return;
@@ -162,7 +181,7 @@ namespace LandingPage.Controls
             if(player != null) {
                 var game = gameRunning ? options.WhileGameRuns : BackgroundWhileGameRuns.KeepPlaying;
                 player.IsMuted = userMuted ?? (options.VideoMuted || game == BackgroundWhileGameRuns.Mute);
-                var volume = userVolume ?? options.VideoVolume; player.Volume = game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume;
+                var volume = userVolume ?? options.VideoVolume; player.Volume = (game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume) * volumeScale;
                 player.SpeedRatio = options.PlaybackSpeed;
                 if(next && !reversing) player.Play(); else player.Pause();
             }

@@ -90,6 +90,7 @@
    <controls:SettingsColumns>
     <controls:SettingsSlider Label="Fade in/out (ms)" Value="{Binding FadeMs}" Minimum="0" Maximum="2000" Step="50" Precision="0"/>
     <CheckBox Content="Skip the media on click" IsChecked="{Binding SkipOnClick}" VerticalAlignment="Center"/>
+    <CheckBox x:Name="FadeOutSoundToggle" Content="Fade the sound out at the end" IsChecked="{Binding FadeOutSound}" VerticalAlignment="Center" ToolTip="An unmuted video gets quieter as it fades out or is uncovered by the effect, instead of stopping at once."/>
    </controls:SettingsColumns>
    <Expander Header="Framing and playback">
     <StackPanel Margin="8,4,0,4" DataContext="{Binding Media}">

@@ -61,6 +61,9 @@ namespace LandingPage.Settings
         [JsonIgnore] public string AfterEndDescription => AfterEnd == MediaEndBehavior.Boomerang ? "played backwards and forwards" : "its " + (AfterEnd == MediaEndBehavior.RepeatStart ? "first" : "last") + " " + AfterEndRepeatMs + " ms";
         private string backgroundColor = "#FF000000";
         public string BackgroundColor { get => backgroundColor; set => SetValue(ref backgroundColor,string.IsNullOrWhiteSpace(value) ? "#FF000000" : value.Trim()); }
+        // Step 25.8: lower the video's sound to silence while it fades out or is uncovered, instead of cutting it.
+        private bool fadeOutSound = true;
+        public bool FadeOutSound { get => fadeOutSound; set => SetValue(ref fadeOutSound,value); }
         private bool skipOnClick = true;
         public bool SkipOnClick { get => skipOnClick; set => SetValue(ref skipOnClick,value); }
         // Framing and playback reuse the background media options (Media.Fit is the Size option: fit, fill/crop, stretch
@@ -81,7 +84,7 @@ namespace LandingPage.Settings
         public void ResetOptions()
         {
             Placement = TransitionMediaPlacement.RevealedByEffect; CoverWindow = false; CoverSidebar = true; CoverTopBar = true; Length = TransitionMediaLength.UntilMediaEnds;
-            FixedMs = 1200; MaximumMs = 4000; FadeMs = 250; BackgroundColor = "#FF000000"; SkipOnClick = true; Media = DefaultMedia();
+            FixedMs = 1200; MaximumMs = 4000; FadeMs = 250; BackgroundColor = "#FF000000"; SkipOnClick = true; FadeOutSound = true; Media = DefaultMedia();
             AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }
     }

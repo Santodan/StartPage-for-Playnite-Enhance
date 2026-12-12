@@ -126,6 +126,8 @@ namespace LandingPage.Controls
         private async Task ExitAsync(StartupIntroSettings settings)
         {
             var duration = settings.Exit == IntroExit.Cut ? 0 : settings.ExitMs;
+            // Step 25.8: the sound fades out with the picture.
+            if (settings.FadeOutSound && duration > 0) Artwork.FadeOutSound(duration);
             if (duration <= 0) return;
             var size = new Size(Math.Max(1,ActualWidth),Math.Max(1,ActualHeight));
             var easing = new CubicEase { EasingMode = EasingMode.EaseInOut }; easing.Freeze();

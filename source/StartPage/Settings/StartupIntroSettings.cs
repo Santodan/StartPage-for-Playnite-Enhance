@@ -82,6 +82,9 @@ namespace LandingPage.Settings
         public int ExitMs { get => exitMs; set => SetValue(ref exitMs,Limit(value,0,3000)); }
         private string backgroundColor = "#FF000000";
         public string BackgroundColor { get => backgroundColor; set => SetValue(ref backgroundColor,string.IsNullOrWhiteSpace(value) ? "#FF000000" : value.Trim()); }
+        // Step 25.8: lower the video's sound to silence during the exit instead of cutting it.
+        private bool fadeOutSound = true;
+        public bool FadeOutSound { get => fadeOutSound; set => SetValue(ref fadeOutSound,value); }
         private bool skipOnInput = true;
         public bool SkipOnInput { get => skipOnInput; set => SetValue(ref skipOnInput,value); }
         private bool showSkipHint = true;
