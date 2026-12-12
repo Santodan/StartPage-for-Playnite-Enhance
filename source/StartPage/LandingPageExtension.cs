@@ -733,6 +733,7 @@ namespace LandingPage
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStopped");
+            try { Utils.WindowBackdrop.Restore(Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain")); } catch (Exception ex) { logger.Warn(ex, "Window backdrop could not be removed."); }
             StopUpdateChecks();
             hostWindowDiagnostics?.Dispose(); hostWindowDiagnostics = null;
             foreach(var stats in libraryStatisticsViews.Values) stats.OnViewClosed();
