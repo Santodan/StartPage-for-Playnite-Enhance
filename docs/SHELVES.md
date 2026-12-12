@@ -163,8 +163,13 @@ In the widget settings window, under the shelf list:
 - **Place the shelves**: at the bottom (default), at the top, in the middle, or filling the widget.
 - **Space between shelves**: 0 to 100 px.
 - **Skip games already shown in shelves above**: when it is on, each shelf's own skip count is ignored.
-- Horizontal labels, game details, titles on covers, installed indicators, maximum cover width and video volume, as
-  before.
+- Horizontal labels, titles on covers, installed indicators and maximum cover width, as before.
+
+**Game details popup** (step 25.7): **Show the game details popup when hovering a game** turns the popup on or off for
+every shelf of the widget (a single shelf can also turn it off: its settings, **Hover** tab). **Behind the details**:
+**Trailer (over the background image)**, as before (the trailer comes from the Extra Metadata Loader extension when
+the game has one), or **Background image only** (no video is loaded or heard). **Background image opacity** (0.3 as
+before) and **Video volume** (trailer only) sit beside it. Older widgets load with the trailer, as before.
 
 ## Most Played
 

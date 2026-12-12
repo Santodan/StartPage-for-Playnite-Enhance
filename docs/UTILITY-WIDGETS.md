@@ -27,18 +27,21 @@ Example: `{greeting}, {user}! {installed} of {games} games installed.`
 
 - **Clock**: show the time, the date and a greeting (turn the time off for a date-only widget); **Digital**, **Analog** or **Analog and digital**; a time zone and a label under the time (add several clocks for a world clock); the analog face size, hand thickness, tick marks (hours and minutes, hours, none), numbers, second hand and custom face/rim/hand/second-hand colors.
 - **Text**: font, then the time, date and greeting (size, bold, italic, color), time format, seconds, AM/PM, leading zero (09:05), date format and capitalization, greeting text with live values.
-- **Layout**: alignment, date below/above/left/right of the time, greeting above or below, space between the parts, the 13:37 animation.
+- **Layout**: alignment, with **Analog and digital** the digital time below/above/left/right of the analog clock (step 25.7), date below/above/left/right of the time, greeting above/below/left/right of the clock, space between the parts, the 13:37 animation.
+- **Language of dates and times** (extension settings > General > Dates and times, step 25.7): month and weekday names and the date/time order for clocks, the Text widget's live values, shelf dates and statistics. **Windows regional format** (default, as before), **Windows display language**, **Playnite's language** or a specific language. Windows formats dates with its regional format, which can differ from the display language.
 - **Effects**: shadow or glow behind the whole clock.
 
 ## Image
 
 - **Image**: one image, GIF or video, or a **slideshow of a folder** (subfolders, random order, seconds per image, fade and its length, **Next image**).
 - **Look**: fit, alignment (for Fit and Original size), opacity, corner radius, blur, horizontal and vertical flips.
-- **Playback**: GIF and video playback, as before.
+- **Playback**: GIF and video playback, as before, plus **Play backwards at the end (boomerang)** (step 25.7): forwards, then backwards; with Loop it keeps going back and forth. **Pause while a game is running** (step 25.7) stops GIFs and videos until the last game closes.
 - **Caption**: text over the image with `{file}`, `{folder}`, `{index}`, `{count}` and the live values; size, bold, italic, color, background and position.
 - **Click**: open the website link, show the next image, open the file, or nothing.
 
 ## Divider / spacer
+
+Step 25.7: the media on the line (Image tab) also has **Play backwards at the end (boomerang)** and **Pause while a game is running**, like the Image widget and backgrounds.
 
 - **Divider**: divider or spacer, orientation, preferred spacing, line type, stroke, thickness, opacity, color, pattern and custom dashes.
 - **Placement**: length, inset, position and alignment of the line; where the image and label sit on the line (start, center, end), the gap around them and whether the line is cut there.

@@ -11,7 +11,7 @@ The global intro is in the extension settings, **Startup intro** tab. Each dashb
 
 ### Media
 
-- **A file** or **Random file from a folder** (a different supported file each time).
+- **A file**, **Random file from a folder** (a different supported file each time) or **Random file from a list**: add, remove and reorder your own files, and each start plays one of them, never the same one twice in a row (missing files are skipped).
 - Images (PNG, JPEG, BMP, TIFF, WebP), GIFs and Windows-supported videos (MP4, M4V, WMV, AVI, MOV, MKV and WebM with installed codecs). GIFs decode off the UI thread; videos use Windows playback, as for animated backgrounds.
 - **Framing and playback**: fit (fit/fill/stretch/original size), zoom, horizontal/vertical position, opacity, flips, playback speed, loop, mute and video volume. Intros fit the whole image and play sound by default.
 - **Background**: the color shown around the media (black by default).
@@ -48,7 +48,7 @@ For the global intro set to **Whole Playnite window** and **When Playnite starts
 - **Fixed time** (0.5-30 s).
 - **Until the dashboard has loaded**: stays until the page's widgets are ready, at least **Minimum** and at most **Maximum**.
 - **Minimum** and **Maximum** (up to 60 s) bound every mode except Fixed time, so an intro can never get stuck.
-- **If the GIF or video ends first**: when the intro stays up longer than the clip (Playnite still loading, the minimum or fixed time, *until the dashboard has loaded*), it can **Hold the last frame** (default), **Repeat its first part** or **Repeat its last part**. **Repeated part** (1 ms to 10 s) is the length of that part; it plays in a loop until the intro exits. Not used when **Loop** is on. **Preview intro** cannot wait for Playnite or the dashboard, so it plays a GIF or video to its end and, with a repeated part, repeats that part three times.
+- **If the GIF or video ends first**: when the intro stays up longer than the clip (Playnite still loading, the minimum or fixed time, *until the dashboard has loaded*), it can **Hold the last frame** (default), **Repeat its first part**, **Repeat its last part** or **Play it backwards and forwards (boomerang)**. **Repeated part** (1 ms to 10 s) is the length of the first or last part; it plays in a loop until the intro exits. The boomerang plays the clip backwards to its first frame, then forwards again, until the intro exits (smooth for GIFs; videos step backwards and can look choppier). Not used when **Loop** is on. **Preview intro** cannot wait for Playnite or the dashboard, so it plays a GIF or video to its end and, with a repeated part, repeats that part three times.
 - **Fade in** and an **exit**: fade out, zoom in/out with fade, spotlight (a hole opens from the center), curtain (splits from the middle) or cut.
 - **Skip on click or key press**, with an optional "Click or press any key to skip" hint.
 

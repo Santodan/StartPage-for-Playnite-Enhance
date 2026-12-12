@@ -22,7 +22,7 @@ The outgoing dashboard stays opaque while the destination prepares. Animation st
 
 ## GIF or video during the transition
 
-Expand **GIF or video during the transition** and turn on **Play an image, GIF or video when switching pages**. Choose a file, or a folder to play a random supported file on each switch (PNG, JPEG, BMP, TIFF, WebP, GIF and Windows-supported videos). It works with every transition, including custom presets and None.
+Expand **GIF or video during the transition** and turn on **Play an image, GIF or video when switching pages**. Choose a file, a folder to play a random supported file on each switch, or **Random file from a list** (your own files; never the same one twice in a row) (PNG, JPEG, BMP, TIFF, WebP, GIF and Windows-supported videos). It works with every transition, including custom presets and None.
 
 **How it plays**:
 
@@ -35,7 +35,7 @@ Expand **GIF or video during the transition** and turn on **Play an image, GIF o
 With the transition set to **None**, the media plays as in **Instead of the effect**.
 
 - **Length**: **Until the video or GIF ends**, bounded by **Longest wait for the media to end**, or **Fixed time**. Still images and looping media always use the fixed time. Short clips work best: the page switch finishes when the media does.
-- **If the GIF or video ends first**: when the media stays up longer than the clip (a fixed time longer than it), it can hold the last frame (default) or keep repeating its first or last part of the chosen length. Not used when **Loop** is on. **Preview transition** plays the whole clip and then the repeated part three times, whatever the length setting.
+- **If the GIF or video ends first**: when the media stays up longer than the clip (a fixed time longer than it), it can hold the last frame (default), keep repeating its first or last part of the chosen length, or play it backwards and forwards (boomerang). Not used when **Loop** is on. **Preview transition** plays the whole clip and then the repeated part three times, whatever the length setting.
 - **Fade in/out** is used by **Instead of the effect** and **Over the effect**. **Background** fills the area around media that does not cover the page.
 - **Skip the media on click** ends it early; the remaining effect still plays.
 - **Size**: **Fit (whole image)** (default) scales it to the page without cropping, with the background color around it; **Fill (crop edges)** covers the page and crops; **Stretch** fills the page and distorts the image; **Original size (centered)** keeps its own pixel size in the middle.

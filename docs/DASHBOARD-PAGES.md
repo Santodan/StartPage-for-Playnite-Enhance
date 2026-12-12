@@ -11,6 +11,10 @@
 
 The initial items are previous page, page selector, next page, and manage pages. Multiple toolbar widgets have independent settings. A blank custom label uses the default/native title. If both icons and labels are disabled, buttons retain text when needed to stay identifiable. Use the panel's existing **Appearance settings** for colors, backgrounds, borders, and spacing.
 
+### Toolbar buttons (step 25.7)
+
+**Toolbar settings > Buttons** changes how the buttons look. **Button style**: **Theme** (Playnite's own buttons, as before), **Flat** (transparent until hovered), **Filled**, **Outlined** or **Pill** (fully rounded). Then the button, hover, pressed-in (Edit Mode, notifications, open menus) and outline colors, a **Text and icon color**, opacity, corner radius, outline width, height (0 = automatic), side and top/bottom padding, **Icon size**, **Label under the icon** and a **Hover effect** (Grow, Lift, Glow). Padding, height, icon size, text color and the hover effect also work with the Theme style. Each item in **Toolbar items** can have its **Own button color**. **Reset buttons** returns to the theme look. Older toolbars load unchanged.
+
 ## Dashboard pages
 
 Use the toolbar's selector or arrows to change pages. Arrows are disabled at the first/last page. Choose **Manage dashboard pages** to create, rename, reorder, or delete pages, or to configure the current page's background.
@@ -18,6 +22,8 @@ Use the toolbar's selector or arrows to change pages. Arrows are disabled at the
 Without a toolbar, right-click StartPage's background and select **Manage dashboard pages...**, **Previous dashboard page**, or **Next dashboard page**. The old fixed top-left page bar is no longer used.
 
 Your original layout becomes **Main**. New pages start empty and copy the current page's background settings independently. Add your preferred widgets and toolbar to each page. Layouts, widget settings, background settings, page order, and the selected page persist across restarts. Switching pages exits Edit Mode.
+
+**Page look** (step 25.7) restyles every widget panel of the page, or of every page, with the frosted **Glass** look, with a backup profile and **Undo the last look change**; see [Panel appearance](PANEL-APPEARANCE.md#page-look).
 
 The page manager remains inside Playnite. Close it with Done, Escape, or a click outside it. Deletion requires confirmation and leaves at least one page; it removes that page's widget configuration, not games or local images.
 
