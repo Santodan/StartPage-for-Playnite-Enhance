@@ -31,14 +31,19 @@
     <ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
      <ComboBoxItem Content="A file" Tag="{x:Static settings:IntroMediaSource.File}"/>
      <ComboBoxItem Content="Random file from a folder" Tag="{x:Static settings:IntroMediaSource.RandomFromFolder}"/>
+     <ComboBoxItem Content="Random file from a list" Tag="{x:Static settings:IntroMediaSource.RandomFromList}"/>
     </ComboBox>
    </controls:SettingsField>
    <controls:SettingsField x:Name="FileField" Label="Image, GIF or video">
-    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesFolder}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesFile}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <TextBox Text="{Binding MediaPath, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center"/>
      <Button Grid.Column="1" Content="Browse..." Click="BrowseFile_Click" Style="{StaticResource RowButton}"/>
     </Grid>
+   </controls:SettingsField>
+   <controls:SettingsField x:Name="ListField" Label="Files (a random one plays each switch, never the same twice in a row)">
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesList}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <controls:MediaFileList x:Name="MediaFilesList" Items="{Binding MediaFiles}"/>
    </controls:SettingsField>
    <controls:SettingsField x:Name="FolderField" Label="Folder (a random supported file plays each switch)">
     <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesFolder}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
@@ -76,9 +81,10 @@
       <ComboBoxItem Content="Hold the last frame" Tag="{x:Static settings:MediaEndBehavior.HoldLastFrame}"/>
       <ComboBoxItem Content="Repeat its first part" Tag="{x:Static settings:MediaEndBehavior.RepeatStart}"/>
       <ComboBoxItem Content="Repeat its last part" Tag="{x:Static settings:MediaEndBehavior.RepeatEnd}"/>
+      <ComboBoxItem Content="Play it backwards and forwards (boomerang)" Tag="{x:Static settings:MediaEndBehavior.Boomerang}"/>
      </ComboBox>
     </controls:SettingsField>
-    <controls:SettingsSlider x:Name="AfterEndRepeatSlider" Label="Repeated part (ms)" Value="{Binding AfterEndRepeatMs}" Minimum="1" Maximum="10000" Step="1" Precision="0" IsEnabled="{Binding RepeatsAfterEnd}"/>
+    <controls:SettingsSlider x:Name="AfterEndRepeatSlider" Label="Repeated part (ms)" Value="{Binding AfterEndRepeatMs}" Minimum="1" Maximum="10000" Step="1" Precision="0" IsEnabled="{Binding UsesRepeatPart}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="When the media stays up longer than the clip (a fixed time longer than it), it keeps repeating the first or last part of that length instead of stopping on the last frame. Not used when Loop is on."/>
    <controls:SettingsColumns>

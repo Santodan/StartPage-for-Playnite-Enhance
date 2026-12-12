@@ -5,7 +5,8 @@ using Newtonsoft.Json;
 
 namespace LandingPage.Settings
 {
-    public enum IntroMediaSource { File, RandomFromFolder }
+    // Step 25.7: RandomFromList = a random file from a chosen list (never the same twice in a row).
+    public enum IntroMediaSource { File, RandomFromFolder, RandomFromList }
     // Whole Playnite window (sidebar and top bar included) or only the StartPage area.
     public enum IntroCoverage { PlayniteWindow, StartPageArea }
     public enum IntroLength { UntilMediaEnds, FixedTime, UntilDashboardLoaded }
@@ -15,7 +16,8 @@ namespace LandingPage.Settings
     public enum IntroRepeat { OncePerSession, EveryTime }
     // What a non-looping GIF/video shows once it has reached its end while the intro or transition is still up
     // (still loading, minimum/fixed time, waiting for Playnite): its last frame, or a repeating part of it.
-    public enum MediaEndBehavior { HoldLastFrame, RepeatStart, RepeatEnd }
+    // Step 25.7: Boomerang = keep playing it backwards and forwards.
+    public enum MediaEndBehavior { HoldLastFrame, RepeatStart, RepeatEnd, Boomerang }
 
     // A startup intro: an image, GIF or video shown over Playnite or StartPage before the dashboard appears.
     // Used globally (LandingPageSettings.StartupIntro) and per dashboard page (DashboardPage.Intro).
@@ -26,7 +28,9 @@ namespace LandingPage.Settings
         private bool enabled;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
         private IntroMediaSource source = IntroMediaSource.File;
-        public IntroMediaSource Source { get => source; set => SetValue(ref source,value,nameof(Source),nameof(UsesFolder)); }
+        public IntroMediaSource Source { get => source; set => SetValue(ref source,Enum.IsDefined(typeof(IntroMediaSource),value) ? value : IntroMediaSource.File,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile)); }
+        private System.Collections.ObjectModel.ObservableCollection<string> mediaFiles;
+        public System.Collections.ObjectModel.ObservableCollection<string> MediaFiles { get => mediaFiles ?? (mediaFiles = new System.Collections.ObjectModel.ObservableCollection<string>()); set => SetValue(ref mediaFiles,value ?? new System.Collections.ObjectModel.ObservableCollection<string>()); }
         private string mediaPath;
         public string MediaPath { get => mediaPath; set => SetValue(ref mediaPath,string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
         private string folderPath;
@@ -62,10 +66,14 @@ namespace LandingPage.Settings
         public int MaximumMs { get => maximumMs; set => SetValue(ref maximumMs,Limit(value,1000,60000)); }
         // After a non-looping GIF/video ends while the intro is still shown: hold the last frame or repeat its first/last part.
         private MediaEndBehavior afterEnd = MediaEndBehavior.HoldLastFrame;
-        public MediaEndBehavior AfterEnd { get => afterEnd; set => SetValue(ref afterEnd,value,nameof(AfterEnd),nameof(RepeatsAfterEnd)); }
+        public MediaEndBehavior AfterEnd { get => afterEnd; set => SetValue(ref afterEnd,Enum.IsDefined(typeof(MediaEndBehavior),value) ? value : MediaEndBehavior.HoldLastFrame,nameof(AfterEnd),nameof(RepeatsAfterEnd),nameof(UsesRepeatPart)); }
         private int afterEndRepeatMs = 1000;
         public int AfterEndRepeatMs { get => afterEndRepeatMs; set => SetValue(ref afterEndRepeatMs,Limit(value,1,10000)); }
         [JsonIgnore] public bool RepeatsAfterEnd => AfterEnd != MediaEndBehavior.HoldLastFrame;
+        // The repeated part length only matters for Repeat its first/last part (not for Boomerang).
+        [JsonIgnore] public bool UsesRepeatPart => AfterEnd == MediaEndBehavior.RepeatStart || AfterEnd == MediaEndBehavior.RepeatEnd;
+        // Preview and status wording for what happens after the clip ends.
+        [JsonIgnore] public string AfterEndDescription => AfterEnd == MediaEndBehavior.Boomerang ? "played backwards and forwards" : "its " + (AfterEnd == MediaEndBehavior.RepeatStart ? "first" : "last") + " " + AfterEndRepeatMs + " ms";
         private int fadeInMs = 300;
         public int FadeInMs { get => fadeInMs; set => SetValue(ref fadeInMs,Limit(value,0,3000)); }
         private IntroExit exit = IntroExit.Fade;
@@ -87,10 +95,12 @@ namespace LandingPage.Settings
             { Fit = BackgroundFit.Fit, LoopMedia = false, PlayMedia = true, PauseMediaWhenInactive = false, VideoMuted = false, VideoVolume = .6 };
 
         [JsonIgnore] public bool UsesFolder => Source == IntroMediaSource.RandomFromFolder;
+        [JsonIgnore] public bool UsesList => Source == IntroMediaSource.RandomFromList;
+        [JsonIgnore] public bool UsesFile => Source == IntroMediaSource.File;
         [JsonIgnore] public bool UsesFixedTime => Length == IntroLength.FixedTime;
 
         // The media file to play now: the chosen file, or a random supported file from the folder. Null when nothing usable exists.
-        public string ResolveMedia(Random random = null) => ResolveMedia(Source,MediaPath,FolderPath,random);
+        public string ResolveMedia(Random random = null) => ResolveMedia(Source,MediaPath,FolderPath,random,MediaFiles);
 
         // Length of the bundled logo intro and of its seamless breathing loop at the end (Resources/Intro/make_intro.py).
         public const int BundledLogoIntroMs = 4200, BundledLogoLoopMs = 2000;
@@ -109,10 +119,11 @@ namespace LandingPage.Settings
         }
 
         // Shared with transition media: the chosen file, or a random supported file from the folder.
-        public static string ResolveMedia(IntroMediaSource source,string mediaPath,string folderPath,Random random = null)
+        public static string ResolveMedia(IntroMediaSource source,string mediaPath,string folderPath,Random random = null,System.Collections.Generic.IEnumerable<string> files = null)
         {
             try
             {
+                if (source == IntroMediaSource.RandomFromList) return Utils.MediaFolder.PickRandomFrom(files,random);
                 if (source == IntroMediaSource.File) return !string.IsNullOrEmpty(mediaPath) && File.Exists(mediaPath) && Utils.BackgroundMediaFiles.IsSupportedFile(mediaPath) ? mediaPath : null;
                 if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath)) return null;
                 // Step 25.6: shared picker, which also avoids the same file twice in a row.

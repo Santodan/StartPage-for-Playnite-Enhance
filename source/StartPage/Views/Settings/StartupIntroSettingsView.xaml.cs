@@ -107,7 +107,7 @@ namespace LandingPage.Views.Settings
             {
                 copy.Length = IntroLength.UntilMediaEnds; copy.MinimumMs = 0; copy.MaximumMs = 60000;
                 holdUntil = () => (IntroHost.Current?.Artwork.RepeatCount ?? PreviewRepeats) >= PreviewRepeats;
-                return ": the whole clip, then its " + (copy.AfterEnd == MediaEndBehavior.RepeatStart ? "first" : "last") + " " + copy.AfterEndRepeatMs + " ms " + PreviewRepeats + " times";
+                return ": the whole clip, then " + copy.AfterEndDescription + " " + PreviewRepeats + " times";
             }
             if (copy.Length == IntroLength.UntilDashboardLoaded) { copy.Length = IntroLength.UntilMediaEnds; copy.MinimumMs = 0; return ": the whole clip"; }
             return "";

@@ -20,7 +20,10 @@ namespace LandingPage.Settings
         private bool enabled;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
         private IntroMediaSource source = IntroMediaSource.File;
-        public IntroMediaSource Source { get => source; set => SetValue(ref source,value,nameof(Source),nameof(UsesFolder)); }
+        public IntroMediaSource Source { get => source; set => SetValue(ref source,Enum.IsDefined(typeof(IntroMediaSource),value) ? value : IntroMediaSource.File,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile)); }
+        // Step 25.7: Random file from a list.
+        private System.Collections.ObjectModel.ObservableCollection<string> mediaFiles;
+        public System.Collections.ObjectModel.ObservableCollection<string> MediaFiles { get => mediaFiles ?? (mediaFiles = new System.Collections.ObjectModel.ObservableCollection<string>()); set => SetValue(ref mediaFiles,value ?? new System.Collections.ObjectModel.ObservableCollection<string>()); }
         private string mediaPath;
         public string MediaPath { get => mediaPath; set => SetValue(ref mediaPath,string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
         private string folderPath;
@@ -48,10 +51,14 @@ namespace LandingPage.Settings
         // After a non-looping GIF/video ends while the transition still shows it (e.g. a fixed time longer than the clip):
         // hold the last frame or repeat its first/last part.
         private MediaEndBehavior afterEnd = MediaEndBehavior.HoldLastFrame;
-        public MediaEndBehavior AfterEnd { get => afterEnd; set => SetValue(ref afterEnd,value,nameof(AfterEnd),nameof(RepeatsAfterEnd)); }
+        public MediaEndBehavior AfterEnd { get => afterEnd; set => SetValue(ref afterEnd,Enum.IsDefined(typeof(MediaEndBehavior),value) ? value : MediaEndBehavior.HoldLastFrame,nameof(AfterEnd),nameof(RepeatsAfterEnd),nameof(UsesRepeatPart)); }
         private int afterEndRepeatMs = 1000;
         public int AfterEndRepeatMs { get => afterEndRepeatMs; set => SetValue(ref afterEndRepeatMs,Limit(value,1,10000)); }
         [JsonIgnore] public bool RepeatsAfterEnd => AfterEnd != MediaEndBehavior.HoldLastFrame;
+        // The repeated part length only matters for Repeat its first/last part (not for Boomerang).
+        [JsonIgnore] public bool UsesRepeatPart => AfterEnd == MediaEndBehavior.RepeatStart || AfterEnd == MediaEndBehavior.RepeatEnd;
+        // Preview and status wording for what happens after the clip ends.
+        [JsonIgnore] public string AfterEndDescription => AfterEnd == MediaEndBehavior.Boomerang ? "played backwards and forwards" : "its " + (AfterEnd == MediaEndBehavior.RepeatStart ? "first" : "last") + " " + AfterEndRepeatMs + " ms";
         private string backgroundColor = "#FF000000";
         public string BackgroundColor { get => backgroundColor; set => SetValue(ref backgroundColor,string.IsNullOrWhiteSpace(value) ? "#FF000000" : value.Trim()); }
         private bool skipOnClick = true;
@@ -65,9 +72,11 @@ namespace LandingPage.Settings
             { Fit = BackgroundFit.Fit, LoopMedia = false, PlayMedia = true, PauseMediaWhenInactive = false, VideoMuted = true, VideoVolume = .6 };
 
         [JsonIgnore] public bool UsesFolder => Source == IntroMediaSource.RandomFromFolder;
+        [JsonIgnore] public bool UsesList => Source == IntroMediaSource.RandomFromList;
+        [JsonIgnore] public bool UsesFile => Source == IntroMediaSource.File;
 
         // The file to play now, or null when nothing usable exists (the transition then runs without media).
-        public string ResolveMedia(Random random = null) => StartupIntroSettings.ResolveMedia(Source,MediaPath,FolderPath,random);
+        public string ResolveMedia(Random random = null) => StartupIntroSettings.ResolveMedia(Source,MediaPath,FolderPath,random,MediaFiles);
 
         public void ResetOptions()
         {

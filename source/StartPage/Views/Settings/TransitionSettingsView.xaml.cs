@@ -68,7 +68,7 @@ namespace LandingPage.Views.Settings
                 if (transition.Transition == DashboardTransition.None && (!transition.Media.Enabled || transition.Media.ResolveMedia() == null))
                 { Status = "Choose a transition (or a GIF or video) to preview."; return; }
                 Status = transition.Media.Enabled && transition.Media.RepeatsAfterEnd && !transition.Media.Media.LoopMedia
-                    ? "Playing preview: the whole clip, then its " + (transition.Media.AfterEnd == MediaEndBehavior.RepeatStart ? "first" : "last") + " " + transition.Media.AfterEndRepeatMs + " ms 3 times..."
+                    ? "Playing preview: the whole clip, then " + transition.Media.AfterEndDescription + " 3 times..."
                     : "Playing preview...";
                 await PreviewBox.PlayAsync(transition.Copy());
                 Status = "Preview complete. Press Preview again to switch back.";
