@@ -51,10 +51,21 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   constantly. Restores the theme's sidebar border on hide/unload.
 - `Controls/BackgroundArtwork.cs`, `BackgroundMediaArtwork.cs`, `Utils/BackgroundGifDecoder.cs`,
   `Utils/BackgroundMediaFiles.cs`: images, GIF, video. Effects: `BackgroundEffectsLayer` (in `Controls/BackgroundArtwork.cs`).
-- Appearance settings: `Settings/BackgroundAppearanceSettings.cs` (has `Copy()` - add new props there);
-  editor `Views/Settings/BackgroundAppearanceSettingsView.xaml`; page editor in `Views/StartPageView.xaml`
-  ("Page background" expander).
-- Tests: BackgroundAppearance, BackgroundMedia (both reuse the Test-DashboardPages fixture). Doc:
+- Appearance settings: `Settings/BackgroundAppearanceSettings.cs` (has `Copy()` - add new props there; deep-copy
+  collections). Step 25.7 per-background options also live there so pages, the shared background and profiles carry them:
+  `Boomerang`, playlist (`UsePlaylist`, `Playlist`, order, seconds, wait for media), schedule (`UseSchedule`, `Schedule` of
+  `Settings/BackgroundScheduleRule`), `WhileGameRuns`/`GameVolume`, `Motion`/`Parallax`. `SourceProperties` = what Reset keeps.
+- Editor: one tabbed `Views/Settings/BackgroundEditorView` (DataContext = `LandingPageSettings`, the projection; tabs Source,
+  Look, Framing, Motion, Playback, Playnite window), hosted by the settings Background tab and the page manager ("Page
+  background" expander, `PageBackgroundEditor`, whose `SetPath` = `StartPageViewModel.SetPageImage`). File lists:
+  `Controls/MediaFileList`.
+- Playlist/schedule resolution: `BackgroundViewModel.ScheduledOrPlaylistPath` (schedule > playlist > file > folder > game),
+  timers `UpdateSourceTimers` (1 s playlist check, 30 s schedule), `OnClipEnded` from `BackgroundMediaArtwork.ClipEndedEvent`
+  (routed, raised on every clip end). Motion/parallax: `Views/BackgroundView.Motion.cs` (transforms on `BackgroundImageLayer`).
+  Game running: `BackgroundMediaArtwork.SetGameRunning` (plugin OnGameStarted/Stopped). Boomerang: GIF loop + `StartReverse`.
+- Window backdrop (global, not in profiles): `Utils/WindowBackdrop` (DWM system backdrop, restore), `LandingPageExtension.
+  ApplyWindowBackdrop` (live on setting change, skipped in Fullscreen). Test: BackgroundPlaylist.
+- Tests: BackgroundAppearance, BackgroundMedia, BackgroundPlaylist (all reuse the Test-DashboardPages fixture). Doc:
   `docs/ANIMATED-BACKGROUNDS.md`.
 
 ## Profiles

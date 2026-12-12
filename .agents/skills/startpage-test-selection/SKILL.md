@@ -69,22 +69,25 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Page transitions (`TransitionPlayer`, `StartPageView.PageTransition`, `TransitionSettingsView`) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
 | Transition presets / `PageTransitionSettings` | TransitionPresets, SettingsSerialization, TransitionMediaFit | yes |
 | Transition media (`TransitionMediaSettings/Layer`, `TransitionPreviewBox`, editor) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
-| Backgrounds (`BackgroundAppearanceSettings`, `BackgroundArtwork`, `BackgroundView`, `BackgroundViewModel`, editor) | BackgroundAppearance, SettingsSerialization | yes |
-| GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
+| Backgrounds (`BackgroundAppearanceSettings`, `BackgroundScheduleRule`, `BackgroundArtwork`, `BackgroundView` (+ `.Motion`), `BackgroundViewModel`, `BackgroundEditorView`) | BackgroundAppearance, BackgroundPlaylist, SettingsSerialization | yes |
+| `MediaFileList`, `WindowBackdrop` | BackgroundPlaylist, SettingsLayout | no |
+| `GlassFrost` (frosted panels), `DashboardLooksViewModel` (Page look) | BackgroundPlaylist, PanelAppearance, FeaturedGame | yes |
+| GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
 | Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |
 | `ShelfHover` | ShelfHover, ShelfLook | yes |
 | Most Played (`Models/GameActivity`, `MostPlayedViewModel/View`, `MostPlayedSettingsView`, `GameDetailsView/Popup`, `TrailerPlayer`) | AdvancedShelfRules, ShelfLook, SettingsLayout | yes |
 | Weekly activity (`GameActivityView`) | - | yes |
 | Toolbar (`ToolbarWidgetSettings`, `SharedToolbar`, `NativeToolbarCatalog`, `SharedToolbarEditor`, `ToolbarWidgetView`, editor) | ToolbarSizeAndSharing, SettingsSerialization, SettingsLayout, DashboardProfiles | yes |
 | Window size (`WindowSizer`, `WindowSizePreset`, `WindowSizeDialog`) | ToolbarSizeAndSharing | yes |
-| Text widget | SettingsLayout, DashboardProfiles, SettingsSerialization | no |
-| Clock | SettingsLayout, DashboardProfiles | yes |
-| Image widget | ImageWidgetMedia, SettingsLayout, StartupAnimation | no |
-| Divider/spacer (`DividerWidget*`, `Controls/Divider*`) | DividerWidget, SettingsLayout | no |
-| Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout | no |
+| Text widget | SettingsLayout, DashboardProfiles, SettingsSerialization, UtilityWidgets | no |
+| Clock | SettingsLayout, DashboardProfiles, UtilityWidgets | yes |
+| Image widget | ImageWidgetMedia, SettingsLayout, StartupAnimation, UtilityWidgets | no |
+| Divider/spacer (`DividerWidget*`, `Controls/Divider*`) | DividerWidget, SettingsLayout, UtilityWidgets | no |
+| Shortcuts (`ShortcutWidget*`, `ShortcutLauncher`, `ShortcutIcons`, `WebsiteIconCache`) | ShortcutWidget, WebsiteIcons, SettingsLayout, UtilityWidgets | no |
+| Notes, `SettingsTabs`, `AnalogClockFace`, `WidgetMediaView`, `TextPlaceholders` | UtilityWidgets, SettingsLayout | no |
 | Achievements (settings, providers, SuccessStory/PlayniteAchievements VMs, achievement views/editors) | AchievementWidgets, ShelfLook, SettingsLayout, SettingsSerialization | yes |
 | Library statistics/charts (`LibraryStatistics*`, `PeriodPlaytime`, `LibraryChartPlot`) | LibraryStatistics, LibraryChartPlot, PeriodPlaytime, SettingsLayout | yes |
-| Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `LibraryDescriptionRenderer`, editors) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |
+| Featured game / game detail (`FeaturedGame*`, `GameDetailWidgets`, `SimilarGames`, `LibraryDescriptionRenderer`, editors incl. `GameWidgetOptionsView`) | FeaturedGame, GameDetailWidgets, LibraryDescription, SettingsLayout | yes |
 | `LandingPageExtension.cs` (registry, factories, save) | ConfigStartup, LayoutEditing, StarterProfiles | yes |
 | `LandingPageExtension.Updates.cs`, `GitHubUpdateChecker` | UpdateChecker | no |
 | `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |
@@ -96,7 +99,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `tests/Test-DashboardPages.ps1` | D + the 13 fixture users (below) | yes |
 
 **Fixture users** run the Test-DashboardPages prefix up to `$window.Show()` (not the slow part): AdjacentPanelMerge,
-BackgroundAppearance, BackgroundMedia, DividerWidget, ImageWidgetMedia, LayoutEditing, SettingsLayout, SettingsWindow,
+BackgroundAppearance, BackgroundMedia, BackgroundPlaylist, DividerWidget, ImageWidgetMedia, LayoutEditing, SettingsLayout, SettingsWindow,
 ShelfLook, ShortcutWidget, StartupAnimation, StartupIntro, ToolbarSizeAndSharing. Editing that prefix (fixture setup,
 proxies, helper functions) affects all of them.
 

@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')
+$fixtureUsers = @('AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -49,15 +49,22 @@ $rules = @(
     @('^(Settings/TransitionMediaSettings|Controls/TransitionMediaLayer|Controls/TransitionPreviewBox|Views/Settings/TransitionMediaSettingsView)', @('TransitionMediaFit','MediaEndRepeat','SettingsLayout',$D)),
     @('^(Settings/StartupPageRule|Settings/ShortcutSettings|Utils/PlayniteRestart|Controls/ShortcutBox)', @('LayoutEditing','SettingsSerialization','SettingsWindow')),
     # --- backgrounds and media
-    @('^(Settings/BackgroundAppearanceSettings|Controls/BackgroundArtwork\.|Views/BackgroundView|ViewModels/BackgroundViewModel|Views/Settings/BackgroundAppearanceSettingsView)', @('BackgroundAppearance','SettingsSerialization',$D)),
-    @('^(Controls/BackgroundMediaArtwork|Utils/BackgroundGifDecoder|Utils/BackgroundMediaFiles)', @('BackgroundMedia','ImageWidgetMedia','MediaEndRepeat','TransitionMediaFit')),
+    @('^(Settings/BackgroundAppearanceSettings|Settings/BackgroundScheduleRule|Controls/BackgroundArtwork\.|Views/BackgroundView|ViewModels/BackgroundViewModel|Views/Settings/BackgroundEditorView|Views/Settings/BackgroundAppearanceSettingsView)', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization',$D)),
+    @('^(Controls/MediaFileList|Utils/WindowBackdrop)', @('BackgroundPlaylist','SettingsLayout')),
+    @('^(Controls/GlassFrost|ViewModels/DashboardLooksViewModel)', @('BackgroundPlaylist','WidgetColors','PanelAppearance','FeaturedGame',$D)),
+    @('^Utils/MediaFolder', @('BackgroundPlaylist','DividerWidget','ImageWidgetMedia','StartupIntro','TransitionMediaFit')),
+    @('^(Controls/BackgroundMediaArtwork|Utils/BackgroundGifDecoder|Utils/BackgroundMediaFiles)', @('BackgroundMedia','BackgroundPlaylist','ImageWidgetMedia','MediaEndRepeat','TransitionMediaFit')),
     # --- shared panel look and editor kit
     @('^(Controls/PanelAppearanceFrame|Views/PanelAppearanceView)', @('PanelAppearance','SettingsLayout',$D)),
     @('^(Controls/SectionAppearanceBorder|Controls/FeaturedSectionFrame|Views/Settings/SectionAppearanceSettingsView)', @('FeaturedGame','GameDetailWidgets','PanelAppearance','SettingsLayout',$D)),
-    @('^Controls/WidgetPalette', @('PanelAppearance','SettingsLayout',$D)),
+    @('^Controls/WidgetPalette', @('PanelAppearance','WidgetColors','SettingsLayout',$D)),
+    @('^Controls/(AdaptiveColors|ToolbarButtonLook)', @('WidgetColors','PanelAppearance',$D)),
     @('^Controls/(SettingsLayout|PopupColorPicker|ColorPicker|TextSettingsSelector)', @('SettingsLayout','ColorPickerLayout',$D)),
     @('^Controls/ContentAutoScroll', @('ContentAutoScroll',$D)),
     @('^Controls/FloatingPanel', @('FloatingPanels')),
+    @('^Controls/PopupFit', @('PopupFit','SettingsLayout')),
+    # Step 25.4: the shared progress look and graphic (shelves, Featured game/Game: widgets, achievement widgets, Recent achievements, statistics goals).
+    @('^(Models/ProgressLook|Controls/ProgressGraphic|Views/Settings/ProgressLookEditor)', @('ShelfLook','AdvancedShelfRules','AchievementWidgets','FeaturedGame','PeriodPlaytime','SettingsLayout','DashboardPages')),
     @('^Controls/NotificationPanelCloser', @('NotificationPanel',$D)),
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played
@@ -68,14 +75,15 @@ $rules = @(
     # --- widgets
     @('^(Settings/ToolbarWidgetSettings|Models/SharedToolbar|Controls/(NativeToolbarCatalog|SharedToolbarEditor)|Views/ToolbarWidgetView|Views/Settings/ToolbarSettingsView)', @('ToolbarSizeAndSharing','SettingsSerialization','SettingsLayout','DashboardProfiles',$D)),
     @('^(Utils/WindowSizer|Settings/WindowSizePreset|Views/WindowSizeDialog)', @('ToolbarSizeAndSharing',$D)),
-    @('^(Settings/TextWidgetSettings|Views/TextWidgetView|Views/Settings/TextWidgetSettingsView)', @('SettingsLayout','DashboardProfiles','SettingsSerialization')),
-    @('^(Settings/ClockSettings|Models/Clock|Views/ClockView|Views/Settings/ClockSettingsView)', @('SettingsLayout','DashboardProfiles',$D)),
-    @('^(Settings/ImageWidgetSettings|Views/ImageWidgetView|Views/Settings/ImageWidgetSettingsView)', @('ImageWidgetMedia','SettingsLayout','StartupAnimation')),
-    @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout')),
-    @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout')),
-    @('^(Settings/(AchievementWidgetSettings|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
-    @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
-    @('^(Settings/FeaturedGameSettings|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
+    @('^(Settings/TextWidgetSettings|Views/TextWidgetView|Views/Settings/TextWidgetSettingsView)', @('SettingsLayout','DashboardProfiles','SettingsSerialization','UtilityWidgets')),
+    @('^(Settings/ClockSettings|Models/Clock|Views/ClockView|Views/Settings/ClockSettingsView)', @('SettingsLayout','DashboardProfiles','UtilityWidgets',$D)),
+    @('^(Settings/ImageWidgetSettings|Views/ImageWidgetView|Views/Settings/ImageWidgetSettingsView)', @('ImageWidgetMedia','SettingsLayout','StartupAnimation','UtilityWidgets')),
+    @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout','UtilityWidgets')),
+    @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout','UtilityWidgets')),
+    @('^(Controls/(SettingsTabs|AnalogClockFace|WidgetMediaView|VideoControls)|Models/TextPlaceholders|Settings/NotesWidgetSettings|Views/NotesWidgetView|Views/Settings/NotesWidgetSettingsView|Settings/RandomGameSettings|Views/RandomGameView|Views/Settings/RandomGameSettingsView)', @('UtilityWidgets','SettingsLayout')),
+    @('^(Controls/AchievementBadges|Settings/(AchievementWidgetSettings|AchievementLevels|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|AchievementDataWatcher|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
+    @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime|AchievementStatistics|StatisticsPeriod)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
+    @('^(Settings/(FeaturedGameSettings|GameListFilter)|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets|SimilarGames|StoreSimilarGames)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView|GameWidgetOptionsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),
     # --- legacy original layout (sidebar no longer opens it): build only
     @('^(Views/(LandingPageView|GameCover|LoadingView|GridNodePresetsView)|ViewModels/(LandingPageViewModel|GridNodePresetsViewModel)|Models/(LandingPage|Layout/GridNodePreset)|Controls/GroupListBox|IStartPageViewModel|Models/Objects/)', 'BUILD')
 )
@@ -84,8 +92,9 @@ if ($Files) { $changed = @($Files | ForEach-Object { $_ -split ',' } | ForEach-O
 else {
     Push-Location $repo
     try {
-        $changed = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
-        if ($Base) { $changed += @(git diff --name-only "$Base...HEAD" 2>$null) }
+        # core.safecrlf=false: git's LF/CRLF warnings on stderr stop Windows PowerShell 5.1 when errors are terminating.
+        $changed = @(git -c core.safecrlf=false diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
+        if ($Base) { $changed += @(git -c core.safecrlf=false diff --name-only "$Base...HEAD" 2>$null) }
     } finally { Pop-Location }
     $changed = @($changed | Where-Object { $_ } | Sort-Object -Unique)
 }
