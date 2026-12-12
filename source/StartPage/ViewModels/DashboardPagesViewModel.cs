@@ -245,9 +245,6 @@ namespace LandingPage.ViewModels
         public ICommand RequestDeletePageCommand { get; private set; }
         public ICommand CancelDeletePageCommand { get; private set; }
         public ICommand DeletePageCommand { get; private set; }
-        public ICommand BrowsePageImageCommand { get; private set; }
-        public ICommand BrowsePageFolderCommand { get; private set; }
-        public ICommand ClearPageImageCommand { get; private set; }
 
         private void InitializePages()
         {
@@ -324,17 +321,6 @@ namespace LandingPage.ViewModels
                 if (CanDeleteSelectedPages && ConfirmPageDeletion)
                     await DeletePagesAsync(PagesSelectedForDeletion.ToArray());
             }, () => CanDeleteSelectedPages && ConfirmPageDeletion);
-            BrowsePageImageCommand = new RelayCommand(() =>
-            {
-                var path = playniteAPI.Dialogs.SelectFile(Utils.BackgroundMediaFiles.Filter);
-                if (!string.IsNullOrEmpty(path)) SetPageImage(path);
-            }, () => CanChangePages);
-            BrowsePageFolderCommand = new RelayCommand(() =>
-            {
-                var path = playniteAPI.Dialogs.SelectFolder();
-                if (!string.IsNullOrEmpty(path)) SetPageImage(path);
-            }, () => CanChangePages);
-            ClearPageImageCommand = new RelayCommand(() => SetPageImage(null), () => CanChangePages);
         }
 
         public async Task RemovePageQuickAsync(DashboardPage page)

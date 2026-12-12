@@ -25,6 +25,8 @@ namespace LandingPage.Views
         public StartPageView()
         {
             InitializeComponent();
+            // Step 25.7: a new background file or folder chosen in the page manager also refreshes and saves the page.
+            PageBackgroundEditor.SetPath = path => { if (DataContext is ViewModels.StartPageViewModel model && model.CanChangePages) model.SetPageImage(path); };
             ContextMenu.Opened += DashboardMenu_Opened;
             PreviewMouseDown += (sender, args) => PrepareDropdown(args.OriginalSource as DependencyObject);
             PreviewKeyDown += (sender, args) =>
@@ -405,18 +407,6 @@ namespace LandingPage.Views
         private void ProfilesOverlay_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.OriginalSource == ProfilesOverlay) { CloseProfiles(); e.Handled = true; }
-        }
-
-        private void PageBackgroundPath_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-        {
-            if (sender is TextBox box) box.Tag = box.Text;
-        }
-        private void PageBackgroundPath_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (!(sender is TextBox box) || string.Equals(box.Tag as string, box.Text, StringComparison.Ordinal) || !(DataContext is ViewModels.StartPageViewModel model)) return;
-            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            box.Tag = box.Text;
-            model.SetPageImage(box.Text);
         }
 
         private IInputElement appearancePreviousFocus;

@@ -42,6 +42,8 @@ $body = @'
         $tabs.SelectedItem = $tab; Pump-For 120
         $content = $tab.Content
         foreach ($path in @(Get-BindingPaths $content)) { [void]$paths.Add($path) }
+        # Step 25.7: the shared background editor binds relative to the settings (DataContext = Settings).
+        foreach ($editor in @(Get-Descendants $content | Where-Object { $_ -is [LandingPage.Views.Settings.BackgroundEditorView] })) { foreach ($path in @(Get-BindingPaths $editor)) { [void]$paths.Add('Settings.' + $path) } }
         # Nothing may extend past the visible width of the tab (no clipped controls or sideways scrolling).
         # Content starts after the scroll area padding; the visible edge is padding + viewport width.
         $limit = $content.ViewportWidth; if (!$limit -or $limit -le 0) { $limit = $content.ActualWidth - $content.Padding.Left - $content.Padding.Right }; $limit += $content.Padding.Left
@@ -58,7 +60,7 @@ $body = @'
         'CheckForUpdatesAutomatically','EnableDashboardDiagnostics'
     $missing = @($required | Where-Object { !$paths.Contains('Settings.' + $_) })
     if ($missing.Count) { throw "Settings without a control: $($missing -join ', ')" }
-    foreach ($other in @('OriginalSettingsPath','OriginalImportStatus','DebugLogPath','SelectImagePathCommand','SelectImageFolderPathCommand','ClearImagePathCommand')) { if (!$paths.Contains($other)) { throw "Settings window lost the $other binding" } }
+    foreach ($other in @('OriginalSettingsPath','OriginalImportStatus','DebugLogPath')) { if (!$paths.Contains($other)) { throw "Settings window lost the $other binding" } }
     $dead = @('NumberOfGames','ShowClock','ShowMostPlayedGames','EnableGameActivity','ShowRecentAchievements','KeepInMemory') | Where-Object { $paths.Contains('Settings.' + $_) }
     if ($dead.Count) { throw "Options that no longer affect the dashboard are shown: $($dead -join ', ')" }
     'PASS: ten pages in three groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'

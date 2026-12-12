@@ -1,0 +1,244 @@
+<UserControl x:Class="LandingPage.Views.Settings.BackgroundEditorView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:lp="clr-namespace:LandingPage"
+ xmlns:sys="clr-namespace:System;assembly=mscorlib" xmlns:numeric="http://gu.se/NumericInput" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/>
+   <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.7: one tabbed editor for a background (page or shared), used by the extension settings Background tab and by
+      Manage dashboard pages > Page background. DataContext = LandingPageSettings (the active page's projection). -->
+ <StackPanel Margin="0,4">
+ <controls:SettingsTabs x:Name="Tabs" Key="Background">
+  <controls:SettingsPage x:Name="SourcePage" Header="Source" Tip="File, folder, playlist, schedule or game artwork">
+   <controls:SettingsHeading Text="Image, GIF or video" Margin="0,0,0,4"/>
+   <controls:SettingsField Label="File or folder (a folder shows a random file)">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBox x:Name="PathBox" Text="{Binding BackgroundImagePath, Mode=OneWay}" VerticalContentAlignment="Center" LostFocus="PathBox_LostFocus" KeyDown="PathBox_KeyDown"/>
+     <Button Grid.Column="1" x:Name="BrowseFileButton" Content="File..." Click="BrowseFile_Click" Style="{StaticResource RowButton}" ToolTip="Choose an image, GIF or video"/>
+     <Button Grid.Column="2" Content="Folder..." Click="BrowseFolder_Click" Style="{StaticResource RowButton}" ToolTip="Choose a folder: a random file from it is shown"/>
+     <Button Grid.Column="3" Content="Clear" Click="Clear_Click" Style="{StaticResource RowButton}" ToolTip="Use game artwork instead"/>
+    </Grid>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Game artwork (when no file, folder or playlist is set)">
+    <ComboBox x:Name="SourceSelector" SelectedValue="{Binding BackgroundImageSource}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Last played" Tag="{x:Static lp:BackgroundImageSource.LastPlayed}"/>
+     <ComboBoxItem Content="Last added" Tag="{x:Static lp:BackgroundImageSource.LastAdded}"/>
+     <ComboBoxItem Content="Most played" Tag="{x:Static lp:BackgroundImageSource.MostPlayed}"/>
+     <ComboBoxItem Content="Random game" Tag="{x:Static lp:BackgroundImageSource.Random}"/>
+     <ComboBoxItem Content="Last selected" Tag="{x:Static lp:BackgroundImageSource.LastSelected}"/>
+     <ComboBoxItem Content="Last hovered" Tag="{x:Static lp:BackgroundImageSource.LastHovered}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="New pick every (minutes, 0 = off)"><numeric:IntBox Value="{Binding BackgroundRefreshInterval, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Crossfade (seconds)" Value="{Binding AnimationDuration}" Minimum="0" Maximum="5" Step="0.05" Precision="2"/>
+   </controls:SettingsColumns>
+   <CheckBox x:Name="RandomizeOnPageSwitchBox" Content="New random background on every dashboard page switch" IsChecked="{Binding RandomizeBackgroundOnPageSwitch}"
+             ToolTip="For a folder, a playlist or the Random game source: switching dashboard pages picks another one, also when the pages share the background. Applies to every page."/>
+
+   <StackPanel x:Name="PlaylistSection" DataContext="{Binding BackgroundAppearance}">
+    <controls:SettingsHeading Text="Playlist"/>
+    <CheckBox x:Name="UsePlaylistBox" Content="Play a list of images, GIFs, videos and folders" IsChecked="{Binding UsePlaylist}" Margin="0,0,0,0"
+              ToolTip="Replaces the file or folder above while the list has files. Each folder adds its supported files."/>
+    <StackPanel IsEnabled="{Binding UsePlaylist}">
+     <controls:MediaFileList x:Name="PlaylistList" Items="{Binding Playlist}" AllowFolders="True"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Order">
+       <ComboBox x:Name="PlaylistOrderSelector" SelectedValue="{Binding PlaylistOrder}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="In order" Tag="{x:Static settings:BackgroundPlaylistOrder.InOrder}"/>
+        <ComboBoxItem Content="Shuffle" Tag="{x:Static settings:BackgroundPlaylistOrder.Shuffle}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsSlider x:Name="PlaylistSecondsSlider" Label="Seconds per item" Value="{Binding PlaylistSeconds}" Minimum="3" Maximum="600" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <CheckBox Content="Let GIFs and videos finish before the next item" IsChecked="{Binding PlaylistWaitsForMedia}"
+               ToolTip="A GIF or video stays until it reaches its end after the seconds per item (at most 10 minutes). Off: every item changes on time."/>
+    </StackPanel>
+
+    <controls:SettingsHeading Text="By time of day"/>
+    <CheckBox x:Name="UseScheduleBox" Content="Change the background by time of day" IsChecked="{Binding UseSchedule}" Margin="0,0,0,0"
+              ToolTip="The first matching rule replaces the file, folder or playlist. Outside every rule the normal background shows."/>
+    <StackPanel IsEnabled="{Binding UseSchedule}">
+     <ItemsControl x:Name="ScheduleList" ItemsSource="{Binding Schedule}" Margin="0,4,0,0">
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <StackPanel Margin="0,0,0,8">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="From (for example 20:00)" VerticalContentAlignment="Center"/>
+          <TextBlock Grid.Column="1" Text="-" Margin="4,0" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="2" Text="{Binding To, UpdateSourceTrigger=LostFocus}" ToolTip="Until (for example 06:00; a time before From runs past midnight)" VerticalContentAlignment="Center"/>
+          <ComboBox Grid.Column="3" Margin="6,0,0,0" ItemsSource="{x:Static settings:StartupPageRule.DayChoices}" SelectedItem="{Binding Days}"/>
+          <Button Grid.Column="4" Content="&#x2715;" Click="RemoveRule_Click" Style="{StaticResource RowButton}" Padding="8,2" ToolTip="Remove this rule"/>
+         </Grid>
+         <Grid Margin="0,4,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox Text="{Binding Path, UpdateSourceTrigger=LostFocus}" ToolTip="An image, GIF or video, or a folder (a random file from it)" VerticalContentAlignment="Center"/>
+          <Button Grid.Column="1" Content="File..." Click="RuleFile_Click" Style="{StaticResource RowButton}" Padding="8,2"/>
+          <Button Grid.Column="2" Content="Folder..." Click="RuleFolder_Click" Style="{StaticResource RowButton}" Padding="8,2"/>
+         </Grid>
+        </StackPanel>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <Button x:Name="AddRuleButton" Content="Add time rule" Click="AddRule_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,2,0,0"/>
+     <controls:SettingsHint Text="Times like 07:00 or 19:30. The first matching rule wins; checked every 30 seconds."/>
+    </StackPanel>
+   </StackPanel>
+
+   <controls:SettingsHeading Text="While a game is running"/>
+   <CheckBox x:Name="CurrentGameBackgroundCb" Content="Show the running game's background" IsChecked="{Binding ShowCurrentlyPlayedBackground}" Margin="0,0,0,0"/>
+   <CheckBox Content="Without blur" IsChecked="{Binding DisableBlurForCurrentlyPlayed}" IsEnabled="{Binding ShowCurrentlyPlayedBackground}" Margin="22,6,0,0"/>
+   <controls:SettingsHint Text="What background GIFs and videos do meanwhile is in Playback."/>
+  </controls:SettingsPage>
+
+  <controls:SettingsPage x:Name="LookPage" Header="Look" Tip="Blur, overlay, colors, fade and vignette">
+   <controls:SettingsHeading Text="Blur and overlay" Margin="0,0,0,4"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider x:Name="BlurSlider" Label="Blur" Value="{Binding BlurAmount}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Dark overlay" Value="{Binding OverlayOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Noise" Value="{Binding NoiseOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Game name opacity" Value="{Binding BackgroundGameInfoOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   </controls:SettingsColumns>
+   <StackPanel DataContext="{Binding BackgroundAppearance}">
+    <controls:SettingsHeading Text="Colors"/>
+    <controls:SettingsColumns>
+     <controls:PopupColorPicker Label="Base color (behind transparent images)" SelectedColor="{Binding BaseColor,Mode=TwoWay}" UseCustomColor="{Binding UseBaseColor,Mode=TwoWay}" Margin="0,4,0,4"/>
+     <controls:PopupColorPicker Label="Tint" SelectedColor="{Binding TintColor,Mode=TwoWay}" UseCustomColor="{Binding TintEnabled,Mode=TwoWay}" Margin="0,4,0,4"/>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Tint opacity" Value="{Binding TintOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding TintEnabled}"/>
+    <controls:SettingsHeading Text="Edge fade"/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Fade toward">
+      <ComboBox x:Name="FadeSelector" SelectedValue="{Binding Fade}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="None" Tag="{x:Static settings:BackgroundFade.None}"/>
+       <ComboBoxItem Content="Top" Tag="{x:Static settings:BackgroundFade.Top}"/>
+       <ComboBoxItem Content="Bottom" Tag="{x:Static settings:BackgroundFade.Bottom}"/>
+       <ComboBoxItem Content="Left" Tag="{x:Static settings:BackgroundFade.Left}"/>
+       <ComboBoxItem Content="Right" Tag="{x:Static settings:BackgroundFade.Right}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:PopupColorPicker Label="Fade color" SelectedColor="{Binding FadeColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Fade strength" Value="{Binding FadeOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsHeading Text="Vignette"/>
+    <controls:SettingsColumns>
+     <controls:SettingsSlider Label="Vignette strength" Value="{Binding Vignette}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+     <controls:PopupColorPicker Label="Vignette color" SelectedColor="{Binding VignetteColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+    </controls:SettingsColumns>
+   </StackPanel>
+  </controls:SettingsPage>
+
+  <controls:SettingsPage x:Name="FramingPage" Header="Framing" Tip="Size, position, zoom, opacity and flips" DataContext="{Binding BackgroundAppearance}">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Image sizing">
+     <ComboBox x:Name="FitSelector" SelectedValue="{Binding Fit}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Fill (crop to cover)" Tag="{x:Static settings:BackgroundFit.Fill}"/>
+      <ComboBoxItem Content="Fit (show whole image)" Tag="{x:Static settings:BackgroundFit.Fit}"/>
+      <ComboBoxItem Content="Stretch" Tag="{x:Static settings:BackgroundFit.Stretch}"/>
+      <ComboBoxItem Content="Original size" Tag="{x:Static settings:BackgroundFit.OriginalSize}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider x:Name="ZoomSlider" Label="Zoom" Value="{Binding Zoom}" Minimum="1" Maximum="4" Step="0.05" Precision="2"/>
+    <controls:SettingsSlider Label="Horizontal position (0 = left, 1 = right)" Value="{Binding PositionX}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Vertical position (0 = top, 1 = bottom)" Value="{Binding PositionY}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Image opacity" Value="{Binding ImageOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <CheckBox Content="Flip horizontally" IsChecked="{Binding FlipHorizontal}"/>
+    <CheckBox Content="Flip vertically" IsChecked="{Binding FlipVertical}"/>
+   </controls:SettingsColumns>
+  </controls:SettingsPage>
+
+  <controls:SettingsPage x:Name="MotionPage" Header="Motion" Tip="Slow pan and zoom, mouse parallax" DataContext="{Binding BackgroundAppearance}">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Slow movement">
+     <ComboBox x:Name="MotionSelector" SelectedValue="{Binding Motion}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="None" Tag="{x:Static settings:BackgroundMotion.None}"/>
+      <ComboBoxItem Content="Slow zoom" Tag="{x:Static settings:BackgroundMotion.SlowZoom}"/>
+      <ComboBoxItem Content="Slow pan" Tag="{x:Static settings:BackgroundMotion.SlowPan}"/>
+      <ComboBoxItem Content="Pan and zoom" Tag="{x:Static settings:BackgroundMotion.PanAndZoom}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Seconds each way" Value="{Binding MotionSeconds}" Minimum="5" Maximum="300" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Strength" Value="{Binding MotionStrength}" Minimum="0.02" Maximum="0.5" Step="0.01" Precision="2"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHeading Text="Parallax"/>
+   <CheckBox x:Name="ParallaxBox" Content="Move the background slightly against the mouse" IsChecked="{Binding Parallax}" Margin="0,0,0,0"/>
+   <controls:SettingsSlider Label="Parallax strength" Value="{Binding ParallaxStrength}" Minimum="0.005" Maximum="0.1" Step="0.005" Precision="3" IsEnabled="{Binding Parallax}"/>
+   <controls:SettingsHint Text="Only the image moves; tint, fade, vignette and the border lines stay still. The image is enlarged a little so its edges never show. Stops while the background is hidden, Playnite is minimized, or Windows animations are off (with Follow Windows animation preference on)."/>
+  </controls:SettingsPage>
+
+  <controls:SettingsPage x:Name="PlaybackPage" Header="Playback" Tip="GIF and video playback" DataContext="{Binding BackgroundAppearance}">
+   <controls:SettingsColumns>
+    <CheckBox Content="Play animated backgrounds" IsChecked="{Binding PlayMedia}"/>
+    <CheckBox Content="Loop GIFs and videos" IsChecked="{Binding LoopMedia}"/>
+    <CheckBox x:Name="BoomerangBox" Content="Play backwards at the end (boomerang)" IsChecked="{Binding Boomerang}"
+              ToolTip="Forwards, then backwards. With looping it keeps going back and forth; without, it stops on the first frame. Smooth for GIFs; videos step backwards and can look choppier."/>
+    <CheckBox Content="Pause when Playnite loses focus" IsChecked="{Binding PauseMediaWhenInactive}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Playback speed" Value="{Binding PlaybackSpeed}" Minimum="0.25" Maximum="2" Step="0.25" Precision="2"/>
+   <controls:SettingsHeading Text="Sound"/>
+   <CheckBox Content="Mute video" IsChecked="{Binding VideoMuted}" Margin="0,0,0,0"/>
+   <controls:SettingsSlider Label="Video volume" Value="{Binding VideoVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   <controls:SettingsHeading Text="While a game is running"/>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="GIFs and videos">
+     <ComboBox x:Name="WhileGameSelector" SelectedValue="{Binding WhileGameRuns}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Keep playing" Tag="{x:Static settings:BackgroundWhileGameRuns.KeepPlaying}"/>
+      <ComboBoxItem Content="Pause" Tag="{x:Static settings:BackgroundWhileGameRuns.Pause}"/>
+      <ComboBoxItem Content="Mute the sound" Tag="{x:Static settings:BackgroundWhileGameRuns.Mute}"/>
+      <ComboBoxItem Content="Lower the volume" Tag="{x:Static settings:BackgroundWhileGameRuns.LowerVolume}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Volume while playing" Value="{Binding GameVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"
+                             IsEnabled="{Binding WhileGameRuns, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:BackgroundWhileGameRuns.LowerVolume}}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Playback and sound return when the last game closes."/>
+   <controls:SettingsHeading Text="Performance"/>
+   <controls:SettingsColumns>
+    <controls:SettingsSlider Label="GIF frame-rate limit" Value="{Binding GifFrameRate}" Minimum="1" Maximum="60" Step="1" Precision="0"/>
+    <controls:SettingsField Label="GIF maximum decoded size">
+     <ComboBox SelectedValue="{Binding GifMaxDimension}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Original resolution"><ComboBoxItem.Tag><sys:Int32>0</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+      <ComboBoxItem Content="1280 pixels"><ComboBoxItem.Tag><sys:Int32>1280</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+      <ComboBoxItem Content="1920 pixels (default)"><ComboBoxItem.Tag><sys:Int32>1920</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+      <ComboBoxItem Content="2560 pixels"><ComboBoxItem.Tag><sys:Int32>2560</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+      <ComboBoxItem Content="3840 pixels"><ComboBoxItem.Tag><sys:Int32>3840</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsHint Text="Hidden backgrounds stop decoding. Lower GIF resolution and frame rate use less CPU and memory. Videos use installed Windows codecs; MP4/H.264 is a practical starting point. Videos start muted."/>
+   <Button Content="Restart animated background" Click="RestartMedia_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+  </controls:SettingsPage>
+
+  <controls:SettingsPage x:Name="WindowPage" Header="Playnite window" Tip="Sidebar, top bar and border lines" DataContext="{Binding BackgroundAppearance}">
+   <CheckBox x:Name="ExcludeSidebarToggle" Content="Keep background out of Playnite sidebar" IsChecked="{Binding ExcludeSidebar}" Margin="0,0,0,0" ToolTip="Leaves the sidebar to the active theme. Dashboard-only backgrounds already stay inside the content area."/>
+   <CheckBox x:Name="ExcludeTopBarToggle" Content="Keep background out of Playnite top bar" IsChecked="{Binding ExcludeTopBar}" ToolTip="Leaves the top bar (menu, search and window buttons) to the active theme."/>
+   <controls:SettingsHeading Text="Lines along the sidebar and the top bar"/>
+   <controls:SettingsHint Text="For each edge choose the theme's line (both off), no line (Hide), or StartPage's own line (Border lines below, with its color and thickness). With one background for every dashboard, set these in the extension settings."/>
+   <controls:SettingsColumns>
+    <CheckBox x:Name="HideSidebarSeparatorBox" Content="Hide Playnite's sidebar line" IsChecked="{Binding HideSidebarSeparator}" ToolTip="Removes the theme's line between the sidebar and the content, for a background that covers the sidebar. It comes back when this is off or you leave StartPage."/>
+    <CheckBox x:Name="HideTopBarSeparatorBox" Content="Hide Playnite's top bar line" IsChecked="{Binding HideTopBarSeparator}" ToolTip="Removes the theme's line under the top bar (menu, search and window buttons). It comes back when this is off or you leave StartPage."/>
+   </controls:SettingsColumns>
+   <controls:SettingsHeading Text="Border lines"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Sidebar line" IsChecked="{Binding ShowSidebarLine}"/>
+    <controls:PopupColorPicker Label="Sidebar line color" SelectedColor="{Binding SidebarLineColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Sidebar line thickness" Value="{Binding SidebarLineThickness}" Minimum="0.5" Maximum="12" Step="0.5" Precision="1" IsEnabled="{Binding ShowSidebarLine}"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Top bar line" IsChecked="{Binding ShowTopBarLine}"/>
+    <controls:PopupColorPicker Label="Top bar line color" SelectedColor="{Binding TopBarLineColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Top bar line thickness" Value="{Binding TopBarLineThickness}" Minimum="0.5" Maximum="12" Step="0.5" Precision="1" IsEnabled="{Binding ShowTopBarLine}"/>
+   <controls:SettingsSlider Label="Line opacity" Value="{Binding LineOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+   <controls:SettingsHint Text="Lines follow the sidebar and top bar without intercepting clicks. The sidebar line temporarily replaces the theme's separator; it returns when the line is off or you leave StartPage."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
+ <Button x:Name="ResetButton" Content="Reset look, framing, motion and playback" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
+         ToolTip="Back to the defaults. The file, folder, playlist, schedule, blur and overlay stay."/>
+ </StackPanel>
+</UserControl>

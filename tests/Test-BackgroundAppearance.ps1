@@ -155,13 +155,14 @@ $body = @'
     $seeded = Get-Setting $upgraded 'GlobalDashboardBackground'
     if(!$seeded -or $seeded.Appearance.Zoom -ne 2.75) { throw 'Configs saved before shared backgrounds do not seed the shared background from the active projection' }
     'PASS: pre-existing global-background configs seed the shared background on load.'
-    $editor = [LandingPage.Views.Settings.BackgroundAppearanceSettingsView]::new(); $editor.DataContext = (Get-Setting $settingsModel.Settings 'BackgroundAppearance')
+    $editor = [LandingPage.Views.Settings.BackgroundEditorView]::new(); $editor.DataContext = $settingsModel.Settings; $editor.FindName('Tabs').ShowPage('Playnite window')
     [void]$view.Content.Children.Add($editor); Flush-Background
-    $editor.FindName('ExcludeSidebarToggle').IsChecked = $true; if(!$editor.DataContext.ExcludeSidebar) { throw 'Sidebar exclusion checkbox does not update settings' }
-    $editor.FindName('ZoomSlider').Value = 2; $editor.FindName('FitSelector').SelectedValue = [LandingPage.Settings.BackgroundFit]::Fit; Flush-Background
-    if($editor.DataContext.Zoom -ne 2 -or $editor.DataContext.Fit -ne 'Fit') { throw 'Background appearance editor bindings do not update live settings' }
+    $editor.FindName('ExcludeSidebarToggle').IsChecked = $true; if(!(Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar) { throw 'Sidebar exclusion checkbox does not update settings' }
+    $editor.FindName('Tabs').ShowPage('Framing'); $editor.FindName('ZoomSlider').Value = 2; $editor.FindName('FitSelector').SelectedValue = [LandingPage.Settings.BackgroundFit]::Fit; Flush-Background
+    $editorAppearance = Get-Setting $settingsModel.Settings 'BackgroundAppearance'
+    if($editorAppearance.Zoom -ne 2 -or $editorAppearance.Fit -ne 'Fit') { throw 'Background appearance editor bindings do not update live settings' }
     $editor.GetType().GetMethod('Reset_Click',$flags).Invoke($editor,@($null,[Windows.RoutedEventArgs]::new())); Flush-Background
-    if($editor.DataContext.Zoom -ne 1 -or $editor.DataContext.Fit -ne 'Fill' -or (Get-Setting $settingsModel.Settings 'BlurAmount') -ne 0 -or (Get-Setting $settingsModel.Settings 'BackgroundImagePath') -ne $sourcePath) { throw 'Appearance reset does not restore defaults independently from the selected image/legacy blur controls' }
+    if($editorAppearance.Zoom -ne 1 -or $editorAppearance.Fit -ne 'Fill' -or (Get-Setting $settingsModel.Settings 'BlurAmount') -ne 0 -or (Get-Setting $settingsModel.Settings 'BackgroundImagePath') -ne $sourcePath) { throw 'Appearance reset does not restore defaults independently from the selected image/legacy blur controls' }
     [void]$view.Content.Children.Remove($editor)
     'PASS: real framing editor controls and appearance-only reset preserve the source image and existing background controls.'
     Set-Setting $settingsModel.Settings 'EnableGlobalBackground' $true
@@ -213,6 +214,40 @@ $body = @'
         if($themeBorder.BorderBrush -ne [Windows.Media.Brushes]::Green) { throw 'Sidebar restoration lost the theme resource expression' }
         if(!$copyLines.ShowSidebarLine -or $copyLines.SidebarLineThickness -ne 3 -or $side.Visibility -ne 'Collapsed' -or $top.Visibility -ne 'Collapsed') { throw 'Separator copy or toggle is incorrect' }
         'PASS: sidebar/top bar separators, colors, thickness, opacity, placement, copy isolation and hit testing.'
+        # Step 25.7 fix (owner report): in Playnite the content area starts at the top of the window, under the top bar.
+        # Keeping out of the top bar must use the top bar's real bottom (here the 48 px caption buttons), not the content's top (0).
+        $dock.Margin = [Windows.Thickness]::new(0); (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $true; Flush-NativeBackground
+        if($viewportPanel.Margin.Top -ne 48 -or $viewportPanel.Margin.Left -ne 60) { throw "Keeping out of the top bar ignores a top bar drawn over the content area (margin $($viewportPanel.Margin))" }
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $false; Flush-NativeBackground
+        if($viewportPanel.Margin.Top -ne 0) { throw 'Turning the top bar option off does not give the top bar back' }
+        (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $true; $dock.Margin = [Windows.Thickness]::new(0,20,0,0); Flush-NativeBackground
+        'PASS: keeping out of the top bar uses the top bar itself when the content area starts under it.'
+        # Step 25.7 (owner report: a line stays between the sidebar/top bar and the content): hide the theme's own separators.
+        $hide = Get-Setting $settingsModel.Settings 'BackgroundAppearance'
+        $nativeTop = [Playnite.DesktopApp.Controls.Views.TopPanel]::new([ToolbarTestModel]::new()); $nativeTop.VerticalAlignment = 'Top'; $nativeTop.Height = 30
+        # Like FusionZ: the separator brush is set inside the theme's template (not a local value), which must come back when shown again.
+        $nativeTop.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ContentControl"><Border x:Name="TopLine" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource TestTopBrush}"/></ControlTemplate>')
+        $nativeTop.Resources['TestTopBrush'] = [Windows.Media.Brushes]::Red; [void]$nativeRoot.Children.Add($nativeTop); [void]$nativeTop.ApplyTemplate(); $topBorder = $nativeTop.Template.FindName('TopLine',$nativeTop)
+        $globalView.GetType().GetField('lineToolbarLookedUp',$flags).SetValue($globalView,$false)
+        $hide.HideSidebarSeparator = $true; $hide.HideTopBarSeparator = $true; Flush-NativeBackground
+        if($themeBorder.BorderBrush -ne [Windows.Media.Brushes]::Transparent -or $topBorder.BorderBrush -ne [Windows.Media.Brushes]::Transparent) { throw 'Hiding the theme separators leaves the theme lines' }
+        if($side.Visibility -ne 'Collapsed' -or $top.Visibility -ne 'Collapsed') { throw 'Hiding the theme separators draws custom lines' }
+        $hide.HideSidebarSeparator = $false; $hide.HideTopBarSeparator = $false; Flush-NativeBackground
+        if($themeBorder.BorderBrush -ne [Windows.Media.Brushes]::Green -or $topBorder.BorderBrush -ne [Windows.Media.Brushes]::Red) { throw 'Theme separators are not restored' }
+        $nativeTop.Resources['TestTopBrush'] = [Windows.Media.Brushes]::Orange; Flush-NativeBackground
+        if($topBorder.BorderBrush -ne [Windows.Media.Brushes]::Orange) { throw 'Restoring the top bar separator lost the theme resource' }
+        $hide.HideTopBarSeparator = $true; Flush-NativeBackground; $globalView.Visibility = 'Collapsed'; Flush-NativeBackground
+        if($topBorder.BorderBrush -ne [Windows.Media.Brushes]::Orange) { throw 'The top bar separator stays hidden after leaving StartPage' }
+        $globalView.Visibility = 'Visible'; $hide.HideTopBarSeparator = $false; [void]$nativeRoot.Children.Remove($nativeTop); Flush-NativeBackground
+        $hide.HideTopBarSeparator = $true; if(!$hide.Copy().HideTopBarSeparator) { throw 'Copies lose the hide separator option' }; $hide.HideTopBarSeparator = $false
+        # Owner report: turning Hide off brings back StartPage's own line that Hide turned off, and the theme's template-set line.
+        $hide.ShowSidebarLine = $true; $hide.HideSidebarSeparator = $true; Flush-NativeBackground
+        if($hide.ShowSidebarLine -or $side.Visibility -ne 'Collapsed' -or $themeBorder.BorderBrush -ne [Windows.Media.Brushes]::Transparent) { throw "Hide leaves StartPage's sidebar line or the theme line" }
+        $hide.HideSidebarSeparator = $false; Flush-NativeBackground
+        if(!$hide.ShowSidebarLine -or $side.Visibility -ne 'Visible') { throw "Turning Hide off does not bring StartPage's sidebar line back" }
+        $hide.ShowSidebarLine = $false; Flush-NativeBackground
+        if($themeBorder.BorderBrush -ne [Windows.Media.Brushes]::Green) { throw 'The theme sidebar line does not come back' }
+        'PASS: the theme sidebar and top bar separators hide on request, come back when off or when leaving StartPage, and keep the theme resource.'
         $sidebar.Width = 85; Flush-NativeBackground
         if($viewportPanel.Margin.Left -ne 85) { throw 'Background does not follow sidebar resizing' }
         [Windows.Controls.DockPanel]::SetDock($sidebar,[Windows.Controls.Dock]::Right); Flush-NativeBackground
@@ -220,7 +255,7 @@ $body = @'
         $sidebar.Width = [double]::NaN; $sidebar.Height = 48; [Windows.Controls.DockPanel]::SetDock($sidebar,[Windows.Controls.Dock]::Top); Flush-NativeBackground
         if($viewportPanel.Margin.Top -ne 68) { throw 'Top sidebar exclusion is incorrect' }
         [Windows.Controls.DockPanel]::SetDock($sidebar,[Windows.Controls.Dock]::Bottom); Flush-NativeBackground
-        if($viewportPanel.Margin.Bottom -ne 48 -or $viewportPanel.Margin.Top -ne 20) { throw 'Bottom sidebar exclusion is incorrect' }
+        if($viewportPanel.Margin.Bottom -ne 48 -or $viewportPanel.Margin.Top -ne 48) { throw 'Bottom sidebar exclusion is incorrect' }
         $sidebar.Visibility = 'Collapsed'; Flush-NativeBackground
         if($viewportPanel.Margin.Bottom -ne 0) { throw 'Hidden sidebar leaves a stale background gap' }
         (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeSidebar = $false; (Get-Setting $settingsModel.Settings 'BackgroundAppearance').ExcludeTopBar = $false; Flush-NativeBackground

@@ -464,9 +464,6 @@ namespace LandingPage
 
         public ViewModels.GridNodePresetsViewModel GridNodePresetsViewModel => new ViewModels.GridNodePresetsViewModel(plugin);
 
-        public ICommand SelectImagePathCommand { get; private set; }
-        public ICommand SelectImageFolderPathCommand { get; private set; }
-        public ICommand ClearImagePathCommand { get; private set; }
 
         public LandingPageSettingsViewModel(LandingPageExtension plugin)
         {
@@ -535,38 +532,6 @@ namespace LandingPage
 
             LandingPageExtension.logger.Info($"Dashboard settings loaded: pages={Settings.DashboardPages?.Count ?? 0}; active={Settings.ActiveDashboardPageId}; config={Path.Combine(plugin.PlayniteApi.Paths.ExtensionsDataPath, plugin.Id.ToString(), "config.json")}.");
 
-            SelectImagePathCommand = new RelayCommand(() =>
-            {
-                if (plugin.PlayniteApi.Dialogs.SelectFile(Utils.BackgroundMediaFiles.Filter) is string path)
-                {
-                    if (System.IO.File.Exists(path))
-                    {
-                        if (Uri.TryCreate(path, UriKind.RelativeOrAbsolute, out var uri))
-                        {
-                            Settings.BackgroundImageUri = uri;
-                            Settings.BackgroundImagePath = path;
-                        }
-                    }
-                }
-            });
-
-            SelectImageFolderPathCommand = new RelayCommand(() =>
-            {
-                if (plugin.PlayniteApi.Dialogs.SelectFolder() is string path)
-                {
-                    if (System.IO.Directory.Exists(path))
-                    {
-                        Settings.BackgroundImagePath = path;
-                        Settings.BackgroundImageUri = null;
-                    }
-                }
-            });
-
-            ClearImagePathCommand = new RelayCommand(() =>
-            {
-                Settings.BackgroundImageUri = null;
-                Settings.BackgroundImagePath = null;
-            });
         }
 
         private string editingSnapshot;
