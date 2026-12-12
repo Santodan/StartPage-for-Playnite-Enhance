@@ -84,6 +84,10 @@ namespace LandingPage.Models.Layout
         public string Background { get => background; set { ValidateColor(value); SetValue(ref background, value); } }
         private string borderColor = "#808080";
         public string BorderColor { get => borderColor; set { ValidateColor(value); SetValue(ref borderColor, value); } }
+        // Step 25.7 (review: only six widgets could choose a font): a font for all the widget's text, blank = the theme's.
+        // Widgets with their own font option (Text, Clock, Notes, ...) keep theirs.
+        private string fontFamily = string.Empty;
+        public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily, (value ?? string.Empty).Trim()); }
         private string titleColor = "#FFFFFF";
         public string TitleColor { get => titleColor; set { ValidateColor(value); SetValue(ref titleColor, value); } }
         private bool customizeText;
@@ -118,6 +122,16 @@ namespace LandingPage.Models.Layout
         public System.Windows.TextAlignment TitleAlignment { get => titleAlignment; set => SetValue(ref titleAlignment, value); }
         private bool shadow;
         public bool Shadow { get => shadow; set => SetValue(ref shadow, value); }
+        // Step 25.7 (Glass look): frosted glass. The panel shows a blurred copy of the dashboard background behind it, under
+        // its own fill (keep the fill translucent). Off for existing panels.
+        private bool frosted;
+        public bool Frosted { get => frosted; set => SetValue(ref frosted, value); }
+        // Step 25.7: this panel's colors: follow the dashboard setting (default), keep the theme/own colors, readable text, or
+        // Material You (also the panel fill, from the palette surface).
+        private Controls.PanelColorMode colorMode = Controls.PanelColorMode.Dashboard;
+        public Controls.PanelColorMode ColorMode { get => colorMode; set => SetValue(ref colorMode, Enum.IsDefined(typeof(Controls.PanelColorMode), value) ? value : Controls.PanelColorMode.Dashboard); }
+        private double frostBlur = 24;
+        public double FrostBlur { get => frostBlur; set => SetValue(ref frostBlur, Clamp(value, 4, 60)); }
 
         // Fill and border: solid (the original look) or a two-color gradient.
         private PanelFill backgroundFill = PanelFill.Solid;
@@ -191,22 +205,28 @@ namespace LandingPage.Models.Layout
         // Change-detection key for layout history: every persisted appearance value.
         public string HistoryKey() => Newtonsoft.Json.JsonConvert.SerializeObject(this);
 
-        public static readonly string[] PresetNames = { "Card", "Glass", "Gradient", "Neon", "Outline", "Minimal" };
+        public static readonly string[] PresetNames = { "Card", "Glass", "Material You", "Gradient", "Neon", "Outline", "Minimal" };
 
         // Quick starting points; keeps the title, text/icon/chart colors and spacing the user already chose.
         public void ApplyPreset(string name)
         {
             Enabled = true; BorderGradient = false; BackgroundFill = PanelFill.Solid; BorderOpacity = 1; GradientEndOpacity = 1; GradientAngle = 90;
             ShadowColor = "#000000"; ShadowDirection = 315; IdleAnimation = PanelIdleAnimation.None;
-            HoverScale = 1; HoverLift = 0; HoverGlow = false; HoverHighlightBorder = false; HoverBrighten = 0;
+            HoverScale = 1; HoverLift = 0; HoverGlow = false; HoverHighlightBorder = false; HoverBrighten = 0; Frosted = false; ColorMode = Controls.PanelColorMode.Dashboard;
             switch (name)
             {
                 case "Card":
                     Background = "#1C1F26"; BackgroundOpacity = 0.85; BorderWidth = 0; CornerRadius = 10; Shadow = true; ShadowBlur = 18; ShadowDepth = 4; ShadowOpacity = 0.45;
                     HoverLift = 4; HoverScale = 1.01; break;
                 case "Glass":
-                    Background = "#FFFFFF"; BackgroundOpacity = 0.08; BorderColor = "#FFFFFF"; BorderWidth = 1; BorderOpacity = 0.25; CornerRadius = 14; Shadow = true; ShadowBlur = 24; ShadowDepth = 2; ShadowOpacity = 0.3;
-                    BackgroundFill = PanelFill.LinearGradient; BackgroundColor2 = "#FFFFFF"; GradientEndOpacity = 0.3; GradientAngle = 135; HoverBrighten = 0.08; break;
+                    // Step 25.7: frosted background, a light top-left sheen on the border fading toward the bottom right.
+                    Background = "#FFFFFF"; BackgroundOpacity = 0.10; BorderColor = "#FFFFFF"; BorderColor2 = "#40FFFFFF"; BorderGradient = true; BorderWidth = 1; BorderOpacity = 0.45; CornerRadius = 16;
+                    Shadow = true; ShadowBlur = 28; ShadowDepth = 3; ShadowOpacity = 0.28; Frosted = true; FrostBlur = 24;
+                    BackgroundFill = PanelFill.LinearGradient; BackgroundColor2 = "#FFFFFF"; GradientEndOpacity = 0.25; GradientAngle = 135; HoverBrighten = 0.06; HoverHighlightBorder = true; HoverBorderColor = "#FFFFFF"; break;
+                case "Material You":
+                    // Step 25.7: tonal surface and text, icon, chart and highlight colors from the Material You palette.
+                    Background = "#1C1B1F"; BackgroundOpacity = 0.82; BorderWidth = 0; CornerRadius = 22; Shadow = true; ShadowBlur = 18; ShadowDepth = 2; ShadowOpacity = 0.22;
+                    ColorMode = Controls.PanelColorMode.MaterialYou; HoverBrighten = 0.06; HoverScale = 1.01; break;
                 case "Gradient":
                     Background = "#283C86"; BackgroundColor2 = "#45A247"; BackgroundFill = PanelFill.LinearGradient; GradientAngle = 135; BackgroundOpacity = 0.75; BorderWidth = 0; CornerRadius = 12;
                     Shadow = true; ShadowBlur = 16; ShadowDepth = 3; ShadowOpacity = 0.4; HoverScale = 1.015; break;

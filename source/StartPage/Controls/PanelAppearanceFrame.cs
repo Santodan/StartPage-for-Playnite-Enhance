@@ -35,6 +35,8 @@ namespace LandingPage.Controls
         // For tests and diagnostics: whether the idle animation is currently running on this border.
         internal static bool IsIdleRunning(Border border) => ((Controller)border.GetValue(ControllerProperty))?.IdleRunning == true;
         internal static bool IsHovered(Border border) => ((Controller)border.GetValue(ControllerProperty))?.Hovered == true;
+        internal static bool HasMaterialSurface(Border border) => ((Controller)border.GetValue(ControllerProperty))?.MaterialSurface == true;
+        internal static bool IsFrosted(Border border) => ((Controller)border.GetValue(ControllerProperty))?.Frost.HasFrost == true;
         internal static void SimulateHover(Border border, bool hovered) => ((Controller)border.GetValue(ControllerProperty))?.SetHover(hovered);
         internal static Func<bool> SystemAnimationsEnabled = () => SystemParameters.ClientAreaAnimation;
 
@@ -106,14 +108,16 @@ namespace LandingPage.Controls
             private readonly TranslateTransform hoverMove = new TranslateTransform(), idleMove = new TranslateTransform();
             private readonly RotateTransform idleRotate = new RotateTransform();
             private DispatcherTimer idleResume;
+            // Step 25.7: frosted glass under the panel fill.
+            internal readonly FrostLayer Frost;
             internal bool Hovered { get; private set; }
             internal bool IdleRunning { get; private set; }
 
             internal Controller(Border border)
             {
-                this.border = border;
-                border.Loaded += (sender, args) => { Subscribe(); Apply(); };
-                border.Unloaded += (sender, args) => { Unsubscribe(); StopIdle(); };
+                this.border = border; Frost = new FrostLayer(border);
+                border.Loaded += (sender, args) => { Subscribe(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged; Apply(); };
+                border.Unloaded += (sender, args) => { Unsubscribe(); StopIdle(); Frost.Stop(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
                 border.IsVisibleChanged += (sender, args) => { if (border.IsVisible) StartIdle(); else StopIdle(); };
                 border.MouseEnter += (sender, args) => SetHover(true);
                 border.MouseLeave += (sender, args) => SetHover(false);
@@ -129,6 +133,16 @@ namespace LandingPage.Controls
             private void Subscribe() { if (subscribed || appearance == null) return; appearance.PropertyChanged += Changed; subscribed = true; }
             private void Unsubscribe() { if (subscribed && appearance != null) appearance.PropertyChanged -= Changed; subscribed = false; }
             private void Changed(object sender, PropertyChangedEventArgs args) => Apply();
+            // Step 25.7: Material You surfaces follow the palette (background seed, tone).
+            // Settings changes can turn the palette on or off, so plain panels re-check too.
+            private void PaletteChanged(object sender, EventArgs args) { if (border.IsLoaded && (UsesPalette || MaterialSurface || PlainMaterialSurface)) Apply(); }
+            private bool usesPalette;
+            private bool UsesPalette => usesPalette;
+            internal bool MaterialSurface { get; private set; }
+            private static LandingPageSettings GlobalSettings => LandingPageExtension.Instance?.SettingsViewModel?.Settings;
+            // Plain panels get a tonal surface when the dashboard uses Material You with surfaces on.
+            private bool PlainMaterialSurface => appearance != null && !appearance.Enabled && appearance.ColorMode != PanelColorMode.Theme && appearance.ColorMode != PanelColorMode.Readable
+                && AdaptiveColors.EffectiveMode(appearance) == DashboardColorMode.MaterialYou && GlobalSettings?.MaterialSurfaces != false;
 
             private bool Active => appearance?.Enabled == true;
             private bool AnimationsAllowed => appearance != null && (!appearance.RespectWindowsAnimations || SystemAnimationsEnabled());
@@ -136,15 +150,35 @@ namespace LandingPage.Controls
             private void Apply()
             {
                 StopIdle();
+                MaterialSurface = false;
+                usesPalette = appearance != null && (PlainMaterialSurface || (appearance.Enabled && appearance.ColorMode == PanelColorMode.MaterialYou));
+                if (usesPalette) AdaptiveColors.Watch(border); else AdaptiveColors.Unwatch(border);
                 if (!Active)
                 {
+                    Frost.Stop(); ApplyFont(null);
                     foreach (var property in new DependencyProperty[] { Border.BackgroundProperty, Border.BorderBrushProperty, Border.BorderThicknessProperty, Border.CornerRadiusProperty,
                         Border.PaddingProperty, FrameworkElement.MarginProperty, UIElement.EffectProperty, UIElement.RenderTransformProperty, UIElement.RenderTransformOriginProperty })
                         border.ClearValue(property);
-                    background = borderBrush = null; effect = null; return;
+                    background = borderBrush = null; effect = null;
+                    if (PlainMaterialSurface && border.IsLoaded)
+                    {
+                        var palette = AdaptiveColors.PaletteFor(border);
+                        border.Background = new SolidColorBrush(palette.Surface) { Opacity = GlobalSettings?.MaterialSurfaceOpacity ?? .78 };
+                        border.CornerRadius = new CornerRadius(18); MaterialSurface = true;
+                    }
+                    return;
                 }
-                var a = appearance;
-                border.Background = background = CreateBackground(a);
+                var a = appearance; ApplyFont(a.FontFamily);
+                background = CreateBackground(a);
+                if (a.ColorMode == PanelColorMode.MaterialYou && border.IsLoaded)
+                {
+                    // Material You panels: the palette surface instead of the fill color (same opacity and gradient end).
+                    var palette = AdaptiveColors.PaletteFor(border);
+                    background = a.BackgroundFill == PanelFill.Solid ? (Brush)new SolidColorBrush(palette.Surface) { Opacity = a.BackgroundOpacity }
+                        : new LinearGradientBrush(palette.Surface, AdaptiveColors.Over(palette.PrimaryContainer, .35, palette.Surface), 90) { Opacity = a.BackgroundOpacity };
+                    MaterialSurface = true;
+                }
+                Frost.Apply(a, background);
                 border.BorderBrush = borderBrush = CreateBorderBrush(a);
                 border.BorderThickness = new Thickness(a.BorderWidth);
                 border.CornerRadius = new CornerRadius(a.CornerRadius);
@@ -162,6 +196,16 @@ namespace LandingPage.Controls
                 else { border.ClearValue(UIElement.RenderTransformProperty); border.ClearValue(UIElement.RenderTransformOriginProperty); }
                 if (Hovered && a.HasHoverEffect) AnimateHover(true, TimeSpan.Zero);
                 StartIdle();
+            }
+
+            // Step 25.7 (review: only six widgets could choose a font): themes style text through the "FontFamily" resource,
+            // so overriding it for this panel changes its text; the inherited font covers text without a style. Widgets that
+            // set their own font keep it.
+            private void ApplyFont(string name)
+            {
+                var font = Models.TextPlaceholders.Font(name);
+                if (font == null) { border.Resources.Remove("FontFamily"); border.ClearValue(System.Windows.Documents.TextElement.FontFamilyProperty); return; }
+                border.Resources["FontFamily"] = font; border.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, font);
             }
 
             private static void StopAll(Transform transform)

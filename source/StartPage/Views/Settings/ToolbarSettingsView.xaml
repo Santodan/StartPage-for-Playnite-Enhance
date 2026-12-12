@@ -74,6 +74,7 @@
          <controls:SettingsField Label="Custom label (blank = default)">
           <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
          </controls:SettingsField>
+         <controls:PopupColorPicker Label="Own button color (with a button style other than Theme)" SelectedColor="{Binding Color, Mode=TwoWay, ValidatesOnExceptions=True}" UseCustomColor="{Binding UseColor, Mode=TwoWay}" Margin="0,4,0,0"/>
          </StackPanel>
         </StackPanel>
        </Border>
@@ -176,6 +177,48 @@
      <controls:SettingsField Label="Text size"><numeric:DoubleBox Value="{Binding FontSize}" MinValue="8" MaxValue="48" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsField Label="Item spacing"><numeric:DoubleBox Value="{Binding Spacing}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     </controls:SettingsColumns>
+   </StackPanel>
+  </Expander>
+  <Expander x:Name="ButtonsSection" Header="Buttons" Margin="0,6,0,0">
+   <StackPanel Margin="8,6,0,8">
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Button style">
+      <ComboBox x:Name="ButtonStyleSelector" SelectedValue="{Binding ButtonStyle}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Theme (Playnite's buttons)" Tag="{x:Static settings:ToolbarButtonStyle.Theme}"/>
+       <ComboBoxItem Content="Flat (shows on hover)" Tag="{x:Static settings:ToolbarButtonStyle.Flat}"/>
+       <ComboBoxItem Content="Filled" Tag="{x:Static settings:ToolbarButtonStyle.Filled}"/>
+       <ComboBoxItem Content="Outlined" Tag="{x:Static settings:ToolbarButtonStyle.Outlined}"/>
+       <ComboBoxItem Content="Pill (fully rounded)" Tag="{x:Static settings:ToolbarButtonStyle.Pill}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Hover effect">
+      <ComboBox SelectedValue="{Binding ButtonHover}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="None" Tag="{x:Static settings:ToolbarButtonHover.None}"/>
+       <ComboBoxItem Content="Grow" Tag="{x:Static settings:ToolbarButtonHover.Grow}"/>
+       <ComboBoxItem Content="Lift" Tag="{x:Static settings:ToolbarButtonHover.Lift}"/>
+       <ComboBoxItem Content="Glow" Tag="{x:Static settings:ToolbarButtonHover.Glow}"/>
+      </ComboBox>
+     </controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsColumns>
+     <controls:PopupColorPicker Label="Button color" SelectedColor="{Binding ButtonColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+     <controls:PopupColorPicker Label="Hover color" SelectedColor="{Binding HoverColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+     <controls:PopupColorPicker Label="Pressed-in color (Edit Mode, notifications)" SelectedColor="{Binding ActiveColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+     <controls:PopupColorPicker Label="Outline color" SelectedColor="{Binding ButtonBorderColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+     <controls:PopupColorPicker Label="Text and icon color" SelectedColor="{Binding ButtonTextColor, Mode=TwoWay, ValidatesOnExceptions=True}" UseCustomColor="{Binding UseButtonTextColor, Mode=TwoWay}" Margin="0,4,8,4"/>
+    </controls:SettingsColumns>
+    <controls:SettingsColumns>
+     <controls:SettingsSlider Label="Button opacity" Value="{Binding ButtonOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+     <controls:SettingsSlider Label="Corner radius" Value="{Binding ButtonCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Outline width" Value="{Binding ButtonBorderWidth}" Minimum="0" Maximum="6" Step="0.5" Precision="1"/>
+     <controls:SettingsSlider Label="Button height (0 = automatic)" Value="{Binding ButtonHeight}" Minimum="0" Maximum="120" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Side padding" Value="{Binding ButtonPaddingX}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Top and bottom padding" Value="{Binding ButtonPaddingY}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="10" Maximum="64" Step="1" Precision="0"/>
+    </controls:SettingsColumns>
+    <CheckBox Content="Label under the icon" IsChecked="{Binding IconAboveLabel}"/>
+    <controls:SettingsHint Text="Padding, height, icon size, text color and the hover effect work with every style; colors and corners need a style other than Theme. Each item can have its own button color (Toolbar items)."/>
+    <Button x:Name="ResetButtonsButton" Content="Reset buttons" Click="ResetButtons_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
    </StackPanel>
   </Expander>
   <controls:SettingsHint Margin="0,8,0,0" Text="Native dropdowns reuse Playnite's existing menus. A theme that omits a native control may make its item unavailable. Extension buttons appear when supplied by the native toolbar. Manage pages is also available from StartPage's right-click menu."/>

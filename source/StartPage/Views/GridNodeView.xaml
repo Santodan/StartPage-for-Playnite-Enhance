@@ -159,7 +159,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <TextBlock DockPanel.Dock="Top" Margin="5 2 5 5"
+            <TextBlock DockPanel.Dock="Top" Margin="5 2 5 5" x:Name="PanelTitle" controls:WidgetPalette.IsTitle="True" controls:WidgetPalette.Appearance="{Binding GridNode.ViewProperties.Appearance}"
                        Visibility="{Binding GridNode.ViewProperties.ShowLabel, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" Grid.Row="0"
                        >
                 <TextBlock.Style>

@@ -175,6 +175,7 @@ namespace LandingPage.Views.Settings
         }
         private void MoveEarlier_Click(object sender, RoutedEventArgs e) => Move(sender, -1);
         private void MoveLater_Click(object sender, RoutedEventArgs e) => Move(sender, 1);
+        private void ResetButtons_Click(object sender, RoutedEventArgs e) => (DataContext as ToolbarWidgetSettings)?.ResetButtons();
         private void RefreshItems_Click(object sender, RoutedEventArgs e) { NativeToolbarCatalog.RefreshProviders(); RefreshOptions(); }
     }
 }

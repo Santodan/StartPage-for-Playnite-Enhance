@@ -4,7 +4,7 @@
     xmlns:controls="clr-namespace:LandingPage.Controls"
     xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings"
     xmlns:local="clr-namespace:LandingPage.Views"
-    xmlns:m="clr-namespace:LandingPage.Models.Layout"
+    xmlns:m="clr-namespace:LandingPage.Models.Layout" xmlns:lpmodels="clr-namespace:LandingPage.Models"
     xmlns:numeric="http://gu.se/NumericInput">
     <UserControl.Resources>
         <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
@@ -178,6 +178,14 @@
                                                 <StackPanel Margin="0,8,0,0">
                                             <controls:SettingsColumns><CheckBox Content="Use custom appearance" IsChecked="{Binding GridNode.ViewProperties.Appearance.Enabled}"/><CheckBox Content="Show title" IsChecked="{Binding GridNode.ViewProperties.ShowLabel}"/></controls:SettingsColumns>
                                             <controls:SettingsField Label="Quick presets (turn on custom appearance; keep title, text colors and spacing)"><WrapPanel x:Name="AppearancePresets"/></controls:SettingsField>
+                                            <controls:SettingsField Label="Widget colors (text, icons, charts, highlights)">
+                                                <ComboBox x:Name="PanelColorModeSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.ColorMode}" SelectedValuePath="Tag" ToolTip="Readable and Material You adapt to the background behind the widget. Colors you customize below still win.">
+                                                    <ComboBoxItem Content="Follow the dashboard setting" Tag="{x:Static controls:PanelColorMode.Dashboard}"/>
+                                                    <ComboBoxItem Content="Theme (and my own colors)" Tag="{x:Static controls:PanelColorMode.Theme}"/>
+                                                    <ComboBoxItem Content="Readable on any background" Tag="{x:Static controls:PanelColorMode.Readable}"/>
+                                                    <ComboBoxItem Content="Material You (from the background)" Tag="{x:Static controls:PanelColorMode.MaterialYou}"/>
+                                                </ComboBox>
+                                            </controls:SettingsField>
                                             <controls:SettingsField Label="Custom title (blank = widget name)"><TextBox Text="{Binding GridNode.ViewProperties.Appearance.Title, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
 <StackPanel x:Name="AppearanceOptions" IsEnabled="{Binding GridNode.ViewProperties.Appearance.Enabled}">
 <Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,6" IsExpanded="True"><UniformGrid Columns="2" Margin="8,6,0,8">
@@ -203,6 +211,10 @@
                                                 <controls:PopupColorPicker Label="Gradient border end" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor2, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.BorderGradient, Mode=TwoWay}" Margin="0,4,8,4"/>
                                             </controls:SettingsColumns>
                                             <controls:SettingsHint Text="Gradients run from the Background (or Border) color to the end color, along the gradient angle (90 = top to bottom)."/>
+                                            <controls:SettingsColumns>
+                                                <CheckBox x:Name="PanelFrostedBox" IsChecked="{Binding GridNode.ViewProperties.Appearance.Frosted}" Margin="0,6,0,4" ToolTip="Shows a blurred copy of the dashboard background behind this panel, under its fill. Keep the background opacity low. Video backgrounds show the fill only."><TextBlock Text="Frosted glass (blurs the background behind)" TextWrapping="Wrap"/></CheckBox>
+                                                <controls:SettingsSlider Label="Frost blur" Value="{Binding GridNode.ViewProperties.Appearance.FrostBlur}" Minimum="4" Maximum="60" Step="1" Precision="0" IsEnabled="{Binding GridNode.ViewProperties.Appearance.Frosted}"/>
+                                            </controls:SettingsColumns>
 </StackPanel></Expander>
 <Expander x:Name="ShadowSection" Header="Shadow and glow" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
                                             <CheckBox Content="Shadow" IsChecked="{Binding GridNode.ViewProperties.Appearance.Shadow}" Margin="0,4,0,4"/>
@@ -217,6 +229,7 @@
                                             <controls:SettingsHint Text="Distance 0 with a bright color makes a glow around the panel."/>
 </StackPanel></Expander>
 <Expander x:Name="TitleSection" Header="Title" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"><StackPanel Margin="8,6,0,8">
+                                            <controls:SettingsField Label="Font for all this widget's text (blank = theme)"><ComboBox x:Name="PanelFontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding GridNode.ViewProperties.Appearance.FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static lpmodels:TextPlaceholders.FontNames}" ToolTip="Changes the title and every text of this widget. Widgets with their own font setting (Text, Clock, Notes, Divider label, Shortcut labels, Statistics) keep it."/></controls:SettingsField>
                                             <controls:SettingsColumns><controls:SettingsSlider Label="Title size" Value="{Binding GridNode.ViewProperties.Appearance.TitleSize}" Minimum="8" Maximum="72" Step="1" Precision="0"/><controls:SettingsField Label="Title alignment"><ComboBox SelectedValue="{Binding GridNode.ViewProperties.Appearance.TitleAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
                                             <WrapPanel Margin="0,6,0,0"><CheckBox Content="Bold" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleBold}" Margin="0,0,16,4"/><CheckBox Content="Italic" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleItalic}" Margin="0,0,16,4"/><CheckBox Content="Line under title" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleDivider}" Margin="0,0,16,4"/></WrapPanel>
 </StackPanel></Expander>

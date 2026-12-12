@@ -21,6 +21,11 @@ namespace LandingPage.Settings
         public string GroupId { get => groupId; set => SetValue(ref groupId, value ?? "main"); }
         private string label = string.Empty;
         public string Label { get => label; set => SetValue(ref label, value ?? string.Empty); }
+        // Step 25.7: this button's own color (with a button style other than Theme).
+        private bool useColor;
+        public bool UseColor { get => useColor; set => SetValue(ref useColor, value); }
+        private string color = "#4F7DD8";
+        public string Color { get => color; set { ToolbarWidgetSettings.CheckColor(value); SetValue(ref color, value); } }
     }
 
     public enum ToolbarGroupSizing { Fill, Content, Fixed }
@@ -74,6 +79,9 @@ namespace LandingPage.Settings
     }
 
     public enum NotificationBadgeStyle { Count, Dot }
+    // Step 25.7: toolbar button looks. Theme = the Playnite theme's buttons (as before).
+    public enum ToolbarButtonStyle { Theme, Flat, Filled, Outlined, Pill }
+    public enum ToolbarButtonHover { None, Grow, Lift, Glow }
 
     public class ToolbarWidgetSettings : ObservableObjectExt
     {
@@ -100,6 +108,38 @@ namespace LandingPage.Settings
         public double Spacing { get => spacing; set => SetValue(ref spacing, Math.Max(0, Math.Min(40, double.IsNaN(value) ? 4 : value))); }
         private double fontSize = 14;
         public double FontSize { get => fontSize; set => SetValue(ref fontSize, Math.Max(8, Math.Min(48, double.IsNaN(value) ? 14 : value))); }
+        // ---- Step 25.7: button look ----
+        internal static void CheckColor(string value) { try { System.Windows.Media.ColorConverter.ConvertFromString(value ?? string.Empty); } catch (Exception) { throw new ArgumentException("Enter a color name or #RRGGBB / #AARRGGBB."); } }
+        private static double Limit(double value, double min, double max, double fallback) => double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Max(min, Math.Min(max, value));
+        private ToolbarButtonStyle buttonStyle = ToolbarButtonStyle.Theme;
+        public ToolbarButtonStyle ButtonStyle { get => buttonStyle; set => SetValue(ref buttonStyle, Enum.IsDefined(typeof(ToolbarButtonStyle), value) ? value : ToolbarButtonStyle.Theme); }
+        private string buttonColor = "#3A3F4B", hoverColor = "#5A6275", activeColor = "#4F7DD8", buttonBorderColor = "#80FFFFFF", buttonTextColor = "#FFFFFF";
+        public string ButtonColor { get => buttonColor; set { CheckColor(value); SetValue(ref buttonColor, value); } }
+        public string HoverColor { get => hoverColor; set { CheckColor(value); SetValue(ref hoverColor, value); } }
+        // Pressed-in buttons (Edit Mode, notifications, open menus).
+        public string ActiveColor { get => activeColor; set { CheckColor(value); SetValue(ref activeColor, value); } }
+        public string ButtonBorderColor { get => buttonBorderColor; set { CheckColor(value); SetValue(ref buttonBorderColor, value); } }
+        private bool useButtonTextColor;
+        public bool UseButtonTextColor { get => useButtonTextColor; set => SetValue(ref useButtonTextColor, value); }
+        public string ButtonTextColor { get => buttonTextColor; set { CheckColor(value); SetValue(ref buttonTextColor, value); } }
+        private double buttonOpacity = .75, buttonCornerRadius = 8, buttonBorderWidth = 1, buttonPaddingX = 10, buttonPaddingY = 5, buttonHeight, iconSize = 22;
+        public double ButtonOpacity { get => buttonOpacity; set => SetValue(ref buttonOpacity, Limit(value, 0, 1, .75)); }
+        public double ButtonCornerRadius { get => buttonCornerRadius; set => SetValue(ref buttonCornerRadius, Limit(value, 0, 40, 8)); }
+        public double ButtonBorderWidth { get => buttonBorderWidth; set => SetValue(ref buttonBorderWidth, Limit(value, 0, 6, 1)); }
+        public double ButtonPaddingX { get => buttonPaddingX; set => SetValue(ref buttonPaddingX, Limit(value, 0, 40, 10)); }
+        public double ButtonPaddingY { get => buttonPaddingY; set => SetValue(ref buttonPaddingY, Limit(value, 0, 30, 5)); }
+        // 0 = automatic.
+        public double ButtonHeight { get => buttonHeight; set => SetValue(ref buttonHeight, Limit(value, 0, 120, 0)); }
+        public double IconSize { get => iconSize; set => SetValue(ref iconSize, Limit(value, 10, 64, 22)); }
+        private bool iconAboveLabel;
+        public bool IconAboveLabel { get => iconAboveLabel; set => SetValue(ref iconAboveLabel, value); }
+        private ToolbarButtonHover buttonHover = ToolbarButtonHover.None;
+        public ToolbarButtonHover ButtonHover { get => buttonHover; set => SetValue(ref buttonHover, Enum.IsDefined(typeof(ToolbarButtonHover), value) ? value : ToolbarButtonHover.None); }
+        public void ResetButtons()
+        {
+            ButtonStyle = ToolbarButtonStyle.Theme; ButtonColor = "#3A3F4B"; HoverColor = "#5A6275"; ActiveColor = "#4F7DD8"; ButtonBorderColor = "#80FFFFFF"; UseButtonTextColor = false; ButtonTextColor = "#FFFFFF";
+            ButtonOpacity = .75; ButtonCornerRadius = 8; ButtonBorderWidth = 1; ButtonPaddingX = 10; ButtonPaddingY = 5; ButtonHeight = 0; IconSize = 22; IconAboveLabel = false; ButtonHover = ToolbarButtonHover.None;
+        }
         public static ObservableCollection<ToolbarEntry> Defaults() => new ObservableCollection<ToolbarEntry>
         {
             new ToolbarEntry { Id = "page.previous" }, new ToolbarEntry { Id = "page.select" },

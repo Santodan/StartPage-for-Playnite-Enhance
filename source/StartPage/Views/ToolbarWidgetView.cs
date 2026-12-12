@@ -453,6 +453,8 @@ namespace LandingPage.Views
                 }
                 control.Margin = new Thickness(Settings.Spacing / 2);
                 control.VerticalAlignment = VerticalAlignment.Center;
+                // Step 25.7: the chosen button look (style, colors, padding, height, hover effect).
+                if (control is ButtonBase styled) ToolbarButtonLook.Apply(styled, entry, Settings);
                 WindowChrome.SetIsHitTestVisibleInChrome(control, control is Control);
                 if (!control.IsEnabled && !(option.Id?.StartsWith("page.") ?? false))
                 { control.ToolTip = title + (entry.IsExtension ? ": no extension page or enabled action is currently available." : ": unavailable in the current Playnite theme/context."); ToolTipService.SetShowOnDisabled(control, true); }
@@ -504,14 +506,16 @@ namespace LandingPage.Views
         private object ButtonContent(ToolbarOption option, string title)
         {
             var Settings = EffectiveSettings() ?? this.Settings;
-            var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var above = Settings.IconAboveLabel && Settings.ShowIcons && Settings.ShowLabels;
+            var content = new StackPanel { Orientation = above ? Orientation.Vertical : Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             if (Settings.ShowIcons)
             {
-                content.Children.Add(new ToolbarIcon { Option = option });
+                // Step 25.7: icon size, and the label under the icon.
+                content.Children.Add(new ToolbarIcon { Option = option, Width = Settings.IconSize, Height = Settings.IconSize, HorizontalAlignment = HorizontalAlignment.Center });
             }
             if (Settings.ShowLabels || content.Children.Count == 0)
-                content.Children.Add(new TextBlock { Text = title, FontSize = Settings.FontSize, VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(content.Children.Count > 0 ? 6 : 0,0,0,0) });
+                content.Children.Add(new TextBlock { Text = title, FontSize = Settings.FontSize, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = content.Children.Count > 0 ? (above ? new Thickness(0,3,0,0) : new Thickness(6,0,0,0)) : new Thickness(0) });
             return content;
         }
 

@@ -60,6 +60,21 @@ try {
     $panel.BackgroundFill = 'LinearGradient'; Pump
     if ($border.Background -isnot [Windows.Media.LinearGradientBrush]) { throw 'Panel frame does not follow appearance changes' }
     'PASS: panel frame draws fill, corner radius and shadow, and follows changes.'
+    # Step 25.7 (review): a font for all the widget's text, also text styled through the theme's FontFamily resource.
+    $themed = [Windows.Controls.TextBlock]::new(); $themed.SetResourceReference([Windows.Controls.TextBlock]::FontFamilyProperty,'FontFamily'); $window.Resources['FontFamily'] = [Windows.Media.FontFamily]::new('Arial')
+    $fontHost = [Windows.Controls.StackPanel]::new(); [void]$fontHost.Children.Add($themed); $border.Child = $fontHost; Pump
+    if ($themed.FontFamily.Source -ne 'Arial' -or $panel.FontFamily -ne '') { throw 'Panels must keep the theme font by default' }
+    $panel.FontFamily = ' Georgia '; Pump
+    if ($panel.FontFamily -ne 'Georgia' -or $themed.FontFamily.Source -ne 'Georgia') { throw 'The panel font does not reach text styled by the theme' }
+    $plain = [Windows.Controls.TextBlock]::new(); [void]$fontHost.Children.Add($plain); Pump
+    if ($plain.FontFamily.Source -ne 'Georgia') { throw 'The panel font does not reach text without a style' }
+    $own = [Windows.Controls.TextBlock]::new(); $own.FontFamily = [Windows.Media.FontFamily]::new('Consolas'); [void]$fontHost.Children.Add($own); Pump
+    if ($own.FontFamily.Source -ne 'Consolas') { throw 'Text with its own font must keep it' }
+    $panel.FontFamily = ''; Pump
+    if ($themed.FontFamily.Source -ne 'Arial' -or $plain.FontFamily.Source -eq 'Georgia') { throw 'Clearing the panel font does not give the theme font back' }
+    $panel.FontFamily = 'Georgia'; $panel.Enabled = $false; Pump; if ($themed.FontFamily.Source -ne 'Arial') { throw 'A panel without custom appearance keeps the font' }
+    $panel.Enabled = $true; $panel.FontFamily = ''; $border.Child = [Windows.Controls.TextBlock]::new(); Pump
+    'PASS: the panel font reaches themed and plain text, keeps text with its own font, and returns to the theme font.'
 
     $panel.HoverScale = 1.1; $panel.HoverLift = 8; $panel.HoverDuration = 60; $panel.HoverHighlightBorder = $true; $panel.HoverBorderColor = '#FF0000'; $panel.BorderWidth = 2; Pump
     $group = $border.RenderTransform

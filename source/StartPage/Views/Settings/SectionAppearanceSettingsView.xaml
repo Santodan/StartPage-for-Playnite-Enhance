@@ -15,7 +15,19 @@
     <controls:SettingsField Label="Internal padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Spacing (automatic layout)"><numeric:DoubleBox Value="{Binding Margin}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
    </controls:SettingsColumns>
+   <controls:SettingsField Label="Section colors">
+    <ComboBox x:Name="SectionColorModeSelector" SelectedValue="{Binding ColorMode}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Follow the dashboard setting" Tag="{x:Static controls:PanelColorMode.Dashboard}"/>
+     <ComboBoxItem Content="Theme (and my own colors)" Tag="{x:Static controls:PanelColorMode.Theme}"/>
+     <ComboBoxItem Content="Readable on any background" Tag="{x:Static controls:PanelColorMode.Readable}"/>
+     <ComboBoxItem Content="Material You (from the background)" Tag="{x:Static controls:PanelColorMode.MaterialYou}"/>
+    </ComboBox>
+   </controls:SettingsField>
    <CheckBox Content="Shadow" IsChecked="{Binding Shadow}" Margin="0,8,0,4"/>
+   <controls:SettingsColumns>
+    <CheckBox x:Name="SectionFrostedBox" Content="Frosted glass" IsChecked="{Binding Frosted}" Margin="0,4,0,4" ToolTip="Shows a blurred copy of the dashboard background behind this section, under its background color. Keep the background opacity low."/>
+    <controls:SettingsSlider Label="Frost blur" Value="{Binding FrostBlur}" Minimum="4" Maximum="60" Step="1" Precision="0" IsEnabled="{Binding Frosted}"/>
+   </controls:SettingsColumns>
    <Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,4"><UniformGrid Columns="3" Margin="8,6,0,8">
     <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding Background, Mode=TwoWay, ValidatesOnExceptions=True}"/>
     <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding BorderColor, Mode=TwoWay, ValidatesOnExceptions=True}"/>
