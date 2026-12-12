@@ -148,6 +148,7 @@ namespace LandingPage
                 }
                 return null;
             }, LazyThreadSafetyMode.ExecutionAndPublication);
+            Utils.StartupTrace.Start(Application.Current?.Dispatcher);
             StartLaunchIntro();
         }
 
@@ -244,12 +245,16 @@ namespace LandingPage
             Task initTask = Task.CompletedTask;
             if (startPageView == null)
             {
+                Utils.StartupTrace.Step("creating the dashboard");
                 DashboardPages.Ensure(Settings);
                 startPageViewModel = new StartPageViewModel(PlayniteApi, this, SettingsViewModel, new GridNodeViewModel(Settings.GridLayout), BackgroundViewModel);
+                Utils.StartupTrace.Step("dashboard model created");
 
                 Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
                 {
-                    await startPageViewModel.Inititalize();
+                    // async void lambda: a failure must not reach Playnite's dispatcher.
+                    try { Utils.StartupTrace.Step("initializing the widgets"); await startPageViewModel.Inititalize(); Utils.StartupTrace.Step("widgets initialized and opened"); }
+                    catch (Exception ex) { logger.Error(ex, "StartPage dashboard initialization failed."); }
                 }), System.Windows.Threading.DispatcherPriority.Background);
 
 
@@ -257,6 +262,7 @@ namespace LandingPage
                 {
                     DataContext = startPageViewModel
                 };
+                Utils.StartupTrace.Step("dashboard view created");
 
                 BindDashboardProgress(view);
 
@@ -466,9 +472,12 @@ namespace LandingPage
                 var readiness = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
                 readiness.Tick += (sender,args) =>
                 {
+                    // Step 25.8 (owner report: the intro ended, the library showed, then StartPage opened still loading): when
+                    // StartPage opens at startup, wait for its dashboard instead of giving up after 2 s; the intro's own
+                    // maximum still bounds this. Without the startup override another view opens first: 2 s.
                     var ready = startPageViewModel != null ? !startPageViewModel.IsLoading && startPageViewModel.IsSelectedPageInitialized
-                        : (DateTime.UtcNow - started).TotalSeconds >= 2; // StartPage is not the startup view.
-                    if (ready || !Utils.LaunchIntro.IsRunning) { Utils.LaunchIntro.DashboardReady = true; readiness.Stop(); }
+                        : (DateTime.UtcNow - started).TotalSeconds >= (Settings.EnableStartupOverride ? 60 : 2);
+                    if (ready || !Utils.LaunchIntro.IsRunning) { Utils.LaunchIntro.DashboardReady = true; readiness.Stop(); Utils.StartupTrace.Step("dashboard ready for the launch intro"); }
                 };
                 readiness.Start();
                 return;
@@ -497,6 +506,7 @@ namespace LandingPage
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStarted");
+            Utils.StartupTrace.Step("Playnite started (OnApplicationStarted)");
             StartUpdateChecks();
             Application.Current.Deactivated += OnApplicattionDeactivated;
             // Keep StartPage's drop-downs and context menus inside the Playnite window (owner report, step 25.3).
@@ -591,7 +601,9 @@ namespace LandingPage
                                         {
                                             if (element.Command.CanExecute(element))
                                             {
+                                                Utils.StartupTrace.Step("opening StartPage from the sidebar");
                                                 element.Command.Execute(element);
+                                                Utils.StartupTrace.Step("StartPage selected in the sidebar");
                                             }
                                         }
                                     }), switchWithLowPrio ? System.Windows.Threading.DispatcherPriority.ApplicationIdle : System.Windows.Threading.DispatcherPriority.DataBind);

@@ -37,6 +37,7 @@ namespace LandingPage.Views
             NotificationGrid.IsVisibleChanged += (sender, args) => WatchNotificationClicks(NotificationGrid.IsVisible);
             Loaded += (sender, args) =>
             {
+                Utils.StartupTrace.Step("dashboard view loaded");
                 insetWindow = Window.GetWindow(this);
                 insetToolbar = Controls.NativeToolbarCatalog.FindNativeTopPanel(insetWindow);
                 if (insetToolbar != null && Window.GetWindow(insetToolbar) != insetWindow) insetToolbar = null;

@@ -348,6 +348,7 @@
       <DependentUpon>TransitionMediaSettingsView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Utils\IntroHost.cs" />
+    <Compile Include="Utils\StartupTrace.cs" />
     <Compile Include="Utils\LaunchIntro.cs" />
     <Compile Include="Utils\WindowSizer.cs" />
     <Compile Include="Utils\PlayniteRestart.cs" />

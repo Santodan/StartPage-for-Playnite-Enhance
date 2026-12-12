@@ -84,7 +84,7 @@ $body = @'
     if (!$presenter.WasSkipped -or $watch.ElapsedMilliseconds -gt 2000) { throw 'Skipping did not end the intro' }
     $missing = New-Intro 'UntilMediaEnds'; $missing.MediaPath = (Join-Path $introRoot 'none.mp4')
     if (Wait-Intro ($introHost::PlayAsync($stage,$missing,$null))) { throw 'An intro without media played in until-media-ends mode' }
-    foreach ($exit in @('Fade','ZoomIn','ZoomOut','Spotlight','Curtain','Cut')) {
+    foreach ($exit in @('Fade','ZoomIn','ZoomOut','Spotlight','Curtain','Cut','SlideUp','SlideDown','SlideLeft','SlideRight','Wipe','Blur')) {
         $effect = New-Intro 'FixedTime'; $effect.FixedMs = 500; $effect.Exit = $exit; $effect.ExitMs = 200
         $task = $introHost::PlayAsync($stage,$effect,$null); $exitSeen = $false
         while (!$task.IsCompleted) { if ($introHost::Current -and $introHost::Current.IsExiting -and !$introHost::IsPlaying) { $exitSeen = $true }; Pump-For 15 }
@@ -100,8 +100,73 @@ $body = @'
         if ($watch.ElapsedMilliseconds -lt 850 -or $watch.ElapsedMilliseconds -gt 3000) { throw 'Looping GIF intro did not fall back to the fixed time' }
         'PASS: GIF intro ends with the GIF; a looping GIF uses the fixed time.'
     } else { 'NOTE: ffmpeg not found; GIF intro length checks skipped.' }
+    # Step 25.8: a sequence plays every file of the list in order (still images for SequenceImageMs) and the intro ends after the last one.
+    $png2 = Join-Path $introRoot 'intro2.png'; [IO.File]::Copy($png,$png2)
+    $sequence = New-Intro 'UntilMediaEnds'; $sequence.Source = 'Sequence'; $sequence.MediaFiles.Add($png); $sequence.MediaFiles.Add((Join-Path $introRoot 'gone.png')); $sequence.MediaFiles.Add($png2)
+    $sequence.SequenceImageMs = 500; $sequence.MaximumMs = 10000
+    if (($sequence.SequenceFiles() -join ';') -ne "$png;$png2" -or $sequence.ResolveMedia() -ne $png) { throw 'Sequence files are not the existing files in order' }
+    $watch.Restart(); $task = $introHost::PlayAsync($stage,$sequence,$null); $indexes = @{}
+    while (!$task.IsCompleted) { if ($introHost::Current) { $indexes[$introHost::Current.SequenceIndex] = $introHost::Current.PlayedMedia }; Pump-For 15 }
+    if (!$task.Result -or $watch.ElapsedMilliseconds -lt 950 -or $watch.ElapsedMilliseconds -gt 5000) { throw "Sequence intro did not last two images ($($watch.ElapsedMilliseconds) ms)" }
+    if ($indexes[0] -ne $png -or $indexes[1] -ne $png2) { throw 'Sequence intro did not show the files in order' }
+    $emptySequence = New-Intro 'UntilMediaEnds'; $emptySequence.Source = 'Sequence'; $emptySequence.MediaFiles.Add((Join-Path $introRoot 'gone.png'))
+    if (Wait-Intro ($introHost::PlayAsync($stage,$emptySequence,$null))) { throw 'A sequence without existing files played' }
+    $loopSequence = New-Intro 'UntilMediaEnds'; $loopSequence.Source = 'Sequence'; $loopSequence.MediaFiles.Add($png); $loopSequence.MediaFiles.Add($png2); $loopSequence.SequenceImageMs = 300; $loopSequence.Media.LoopMedia = $true; $loopSequence.FixedMs = 1500
+    $watch.Restart(); $task = $introHost::PlayAsync($stage,$loopSequence,$null); $wrapped = $false; $last = 0
+    while (!$task.IsCompleted) { if ($introHost::Current) { $now = $introHost::Current.SequenceIndex; if ($now -lt $last) { $wrapped = $true }; $last = $now }; Pump-For 15 }
+    if (!$wrapped -or $watch.ElapsedMilliseconds -lt 1400) { throw 'A looping sequence did not start again and use the fixed time' }
+    if ($gif) {
+        $mixed = New-Intro 'UntilMediaEnds'; $mixed.Source = 'Sequence'; $mixed.MediaFiles.Add($png); $mixed.MediaFiles.Add($gif); $mixed.SequenceImageMs = 400; $mixed.MaximumMs = 10000
+        $watch.Restart(); $task = $introHost::PlayAsync($stage,$mixed,$null); $sawGif = $false
+        while (!$task.IsCompleted) { if ($introHost::Current -and $introHost::Current.Artwork.MediaUri) { $sawGif = $true }; Pump-For 15 }
+        if (!$sawGif -or $watch.ElapsedMilliseconds -lt 800) { throw 'A sequence did not play its GIF after the image' }
+    }
+    if ((Count-Adorners $stage) -ne 0) { throw 'Sequence intros left their overlay behind' }
+    # Owner report: the launch intro gave up at its maximum while Playnite was still frozen. holdUntil can now keep it up past
+    # the maximum (up to the given limit), and still ends as soon as the condition is met.
+    $held = New-Intro 'FixedTime'; $held.FixedMs = 500; $held.MaximumMs = 1000; $script:respond = $false
+    $watch.Restart(); $task = $introHost::PlayAsync($stage,$held,$null,[Func[bool]]{ $script:respond }); [void](Wait-Intro $task)
+    if ($watch.ElapsedMilliseconds -gt 2300) { throw 'Without a hold limit the intro did not stop at its maximum' }
+    $presenterHeld = [LandingPage.Controls.IntroPresenter]::new(); [void]$stage.Children.Add($presenterHeld); $window.UpdateLayout()
+    $watch.Restart(); $task = $presenterHeld.PlayAsync($held,$null,[Func[bool]]{ $script:respond },2500); [void](Wait-Intro $task)
+    if ($watch.ElapsedMilliseconds -lt 2400) { throw "The hold limit did not keep the intro past its maximum ($($watch.ElapsedMilliseconds) ms)" }
+    $watch.Restart(); $task = $presenterHeld.PlayAsync($held,$null,[Func[bool]]{ $script:respond },10000); Pump-For 900; $script:respond = $true; [void](Wait-Intro $task)
+    if ($watch.ElapsedMilliseconds -gt 2500) { throw 'The held intro did not end once Playnite responded' }
+    [void]$stage.Children.Remove($presenterHeld)
+    if ([LandingPage.Utils.LaunchIntro]::HoldForPlayniteMs -ne 60000) { throw 'The launch intro does not wait up to 60 s for Playnite' }
+    # Sound fade-out: the artwork lowers its volume scale to 0 and a new file restores it.
+    $artwork = [LandingPage.Controls.BackgroundMediaArtwork]::new(); [void]$stage.Children.Add($artwork); $window.UpdateLayout()
+    $artwork.FadeOutSound(150); Pump-For 400
+    if ($artwork.VolumeScale -ne 0) { throw "The sound fade did not reach silence ($($artwork.VolumeScale))" }
+    $artwork.MediaUri = [Uri]::new($png2); Pump-For 30
+    if ($artwork.VolumeScale -ne 1) { throw 'A new file did not restore the full volume' }
+    [void]$stage.Children.Remove($artwork)
     [void]$layout.Children.Remove($stage)
-    'PASS: fixed time, until loaded (with minimum/maximum), skip, missing media, all exit effects and overlay cleanup.'
+    'PASS: fixed time, until loaded (with minimum/maximum), skip, missing media, all exit effects (slides, wipe, blur), sequences in order, looping and with a GIF, sound fade-out and overlay cleanup.'
+
+    # Step 25.8: Playnite started minimized or closed to the tray: no launch window; the intro waits for the window.
+    $launchType = [LandingPage.Utils.LaunchIntro]
+    if (!$launchType::StartsHidden('{"StartMinimized":true}',@('Playnite.DesktopApp.exe'))) { throw 'Start minimized was not detected' }
+    if (!$launchType::StartsHidden('{"EnableTray":true}',@('Playnite.DesktopApp.exe','--startclosedtotray'))) { throw 'Start closed to tray was not detected' }
+    if ($launchType::StartsHidden('{"EnableTray":false}',@('Playnite.DesktopApp.exe','--startclosedtotray'))) { throw 'Closed to tray without a tray icon counted as hidden' }
+    if ($launchType::StartsHidden('{"StartMinimized":false}',@('Playnite.DesktopApp.exe')) -or $launchType::StartsHidden('not json',$null) -or $launchType::StartsHidden($null,$null)) { throw 'A normal start counted as hidden' }
+    $hiddenWindow = [Windows.Window]::new(); $hiddenWindow.Width = 200; $hiddenWindow.Height = 150; $hiddenWindow.ShowInTaskbar = $false
+    if ($introHost::IsShown($hiddenWindow)) { throw 'A window never shown counts as shown' }
+    $shownTask = $introHost::WaitUntilShownAsync($hiddenWindow); Pump-For 50
+    if ($shownTask.IsCompleted) { throw 'The intro did not wait for the hidden window' }
+    $hiddenWindow.WindowState = 'Minimized'; $hiddenWindow.Show(); Pump-For 80
+    if ($shownTask.IsCompleted) { throw 'The intro played into a minimized window' }
+    $hiddenWindow.WindowState = 'Normal'; Pump-For 120
+    if (!$shownTask.IsCompleted) { throw 'The intro did not start when the window was restored' }
+    $hiddenWindow.Close()
+    $hiddenDefaults = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Enabled":true}',[LandingPage.Settings.StartupIntroSettings])
+    if (!$hiddenDefaults.PlayWhenWindowOpens -or !$hiddenDefaults.FadeOutSound -or $hiddenDefaults.SequenceImageMs -ne 2500) { throw 'Older intro settings do not get the new defaults' }
+    $hiddenDefaults.PlayWhenWindowOpens = $false; $hiddenDefaults.FadeOutSound = $false; $hiddenDefaults.SequenceImageMs = 50; $hiddenDefaults.Source = 'Sequence'
+    $roundTrip = [Newtonsoft.Json.JsonConvert]::DeserializeObject((& $json $hiddenDefaults),[LandingPage.Settings.StartupIntroSettings])
+    if ($roundTrip.PlayWhenWindowOpens -or $roundTrip.FadeOutSound -or $roundTrip.SequenceImageMs -ne 300 -or $roundTrip.Source -ne 'Sequence') { throw 'New intro options do not round-trip (or the image time is not clamped)' }
+    $roundTrip.ResetOptions()
+    if (!$roundTrip.PlayWhenWindowOpens -or !$roundTrip.FadeOutSound -or $roundTrip.SequenceImageMs -ne 2500 -or $roundTrip.Source -ne 'Sequence') { throw 'Reset options did not restore the new options or changed the source' }
+    'PASS: minimized and tray starts are detected, the intro waits for a shown, restored window, and the new options load, round-trip and reset.'
 
     # Coverage targets: the StartPage view or the whole window content.
     if (![object]::ReferenceEquals($introHost::Target('StartPageArea',$view),$view) -or ![object]::ReferenceEquals($introHost::Target('PlayniteWindow',$view),$window.Content)) { throw 'Intro coverage did not pick the StartPage area or the whole window' }
@@ -183,7 +248,10 @@ $body = @'
     if ($introHost::IsPlaying -or $launch::Window -or $launch::Dispatcher) { throw 'Launch intro left its window or thread behind' }
     $capped = New-Intro 'FixedTime'; $capped.FixedMs = 300; $capped.MaximumMs = 1200; $capped.ExitMs = 0
     $watch.Restart(); [void]$launch::Start($capped,$area,$false)
-    if (!(Wait-Launch 6000) -or $watch.ElapsedMilliseconds -gt 4500) { throw 'Launch intro ignored its maximum while Playnite was not ready' }
+    # Step 25.8 (owner report): past its maximum it keeps covering a Playnite that does not respond yet, and ends once it does.
+    if (Wait-Launch 3000) { throw 'Launch intro revealed Playnite before it responded' }
+    $launch::PlayniteReady = $true
+    if (!(Wait-Launch 4000) -or $watch.ElapsedMilliseconds -gt 8000) { throw 'Launch intro did not end once Playnite responded after its maximum' }
     $skippable = New-Intro 'FixedTime'; $skippable.FixedMs = 9000; $skippable.MaximumMs = 20000; $skippable.ExitMs = 0
     [void]$launch::Start($skippable,$area,$false); Pump-For 500; $launch::Skip()
     if (!(Wait-Launch 3000)) { throw 'Skipping did not end the launch intro' }
@@ -204,6 +272,13 @@ $body = @'
     [void]$view.Content.Children.Add($editor); $window.UpdateLayout(); Pump-For 50
     if ($editor.FindName('RepeatOnce').Content -ne 'When Playnite starts' -or $editor.FindName('PlayOnOpenToggle').Visibility -ne 'Collapsed') { throw 'Global intro editor uses page wording' }
     if ($editor.FindName('FileField').Visibility -ne 'Visible' -or $editor.FindName('FolderField').Visibility -ne 'Collapsed') { throw 'Intro editor does not show the file field for a single file' }
+    # Step 25.8: tabs like the other editors; the sequence options and the minimized-start option.
+    if ((@($editor.FindName('Tabs').Pages | ForEach-Object Header) -join ',') -ne 'Media,When,Length,Exit,Framing') { throw 'The intro editor does not have its five tabs' }
+    if ($editor.FindName('SequenceOptions').Visibility -ne 'Collapsed' -or $editor.FindName('HiddenStartOptions').Visibility -ne 'Visible') { throw 'Intro editor shows sequence options for a file or hides the minimized-start option' }
+    $editor.DataContext.Source = 'Sequence'; Pump-For 30
+    if ($editor.FindName('SequenceOptions').Visibility -ne 'Visible' -or $editor.FindName('ListField').Visibility -ne 'Visible' -or $editor.FindName('FileField').Visibility -ne 'Collapsed') { throw 'Intro editor does not show the list and sequence options for a sequence' }
+    $editor.FindName('Tabs').ShowPage('Exit'); Pump-For 30
+    if (@($editor.FindName('ExitSelector').Items | Where-Object { "$($_.Tag)" -in @('Blur','SlideUp','SlideDown','SlideLeft','SlideRight','Wipe') }).Count -ne 6 -or $editor.FindName('FadeOutSoundToggle').IsChecked -ne $true) { throw 'The Exit tab lacks the new exits or the sound fade' }
     $editor.DataContext.Source = 'RandomFromFolder'; Pump-For 30
     if ($editor.FindName('FileField').Visibility -ne 'Collapsed' -or $editor.FindName('FolderField').Visibility -ne 'Visible') { throw 'Intro editor does not switch to the folder field' }
     if ($editor.FindName('LaunchOptions').Visibility -ne 'Visible') { throw 'Launch options are hidden for the whole-window startup intro' }
@@ -214,6 +289,7 @@ $body = @'
     $editor.DataContext.Repeat = 'OncePerSession'
     $editor.IsPageIntro = $true
     if ($editor.FindName('RepeatOnce').Content -notmatch 'this page' -or $editor.FindName('PlayOnOpenToggle').Visibility -ne 'Visible' -or $editor.FindName('LaunchOptions').Visibility -ne 'Collapsed') { throw 'Page intro editor does not use page wording' }
+    if ($editor.FindName('HiddenStartOptions').Visibility -ne 'Collapsed') { throw 'A page intro editor shows the minimized-start option' }
     [void]$view.Content.Children.Remove($editor)
     $view.ShowPages(); Pump-For 50
     $pageEditor = $view.FindName('PageIntroEditor')

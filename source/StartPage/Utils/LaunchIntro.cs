@@ -27,6 +27,8 @@ namespace LandingPage.Utils
         public static Window Window { get; private set; }
         public static Dispatcher Dispatcher { get; private set; }
         public static event Action Completed;
+        // Step 25.8: how long the launch intro may wait for Playnite to respond, whatever the intro's maximum.
+        public const int HoldForPlayniteMs = 60000;
 
         // Playnite's saved main window bounds (windowPositions.json, entry Main_V2). Empty when unknown.
         public static Rect ParseBounds(string json,out bool maximized)
@@ -225,8 +227,11 @@ namespace LandingPage.Utils
                     if (started) return; started = true;
                     try
                     {
-                        var played = await presenter.PlayAsync(options,() => PlayniteReady && DashboardReady,() => PlayniteReady);
-                        var line = $"Launch intro: played={played}; media={presenter.PlayedMedia ?? "(none)"}; elapsed={presenter.Elapsed.TotalMilliseconds:0} ms; skipped={presenter.WasSkipped}; playniteReady={PlayniteReady}.";
+                        // Step 25.8: revealing Playnite while its UI thread is still blocked shows a frozen window (the
+                        // library) for seconds; keep covering it until Playnite responds, beyond the intro's maximum, at
+                        // most HoldForPlayniteMs. Click or a key still skips it.
+                        var played = await presenter.PlayAsync(options,() => PlayniteReady && DashboardReady,() => PlayniteReady,HoldForPlayniteMs);
+                        var line = $"Launch intro: played={played}; media={presenter.PlayedMedia ?? "(none)"}; elapsed={presenter.Elapsed.TotalMilliseconds:0} ms; skipped={presenter.WasSkipped}; playniteReady={PlayniteReady}; dashboardReady={DashboardReady}; startup={StartupTrace.ElapsedMs} ms.";
                         Application.Current?.Dispatcher.BeginInvoke(new Action(() => ExtensionDiagnostics.Record(LandingPageExtension.Instance,line)));
                     }
                     catch (Exception ex) { LandingPageExtension.logger?.Warn(ex,"Launch intro playback failed."); }

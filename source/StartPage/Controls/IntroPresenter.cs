@@ -55,7 +55,9 @@ namespace LandingPage.Controls
         // Returns false when there is nothing to show (no usable media and the length depends on the media).
         // `holdUntil` (optional) keeps the intro up after its length until it returns true, bounded by the maximum:
         // the launch intro uses it so Playnite's window is ready before it is revealed.
-        public async Task<bool> PlayAsync(StartupIntroSettings settings,Func<bool> dashboardReady,Func<bool> holdUntil = null)
+        // `holdLimitMs` (optional) lets `holdUntil` keep the intro up longer than its maximum (the launch intro waiting for
+        // Playnite to respond).
+        public async Task<bool> PlayAsync(StartupIntroSettings settings,Func<bool> dashboardReady,Func<bool> holdUntil = null,int holdLimitMs = 0)
         {
             options = settings ?? throw new ArgumentNullException(nameof(settings));
             // Step 25.8: a sequence plays every file of the list in order; the intro's media "ends" after the last one.
@@ -96,7 +98,7 @@ namespace LandingPage.Controls
                 if (Hint.Visibility == Visibility.Visible) Fade(Hint,0,.75,400,1000);
                 Focus();
                 await WaitForLength(settings,animated && !settings.Media.LoopMedia,finished.Task,dashboardReady);
-                var holdLimit = Math.Max(settings.MaximumMs,settings.Length == IntroLength.FixedTime ? settings.FixedMs : 0);
+                var holdLimit = Math.Max(Math.Max(settings.MaximumMs,settings.Length == IntroLength.FixedTime ? settings.FixedMs : 0),holdLimitMs);
                 while (holdUntil != null && !skip.Task.IsCompleted && !SafeCall(holdUntil) && watch.ElapsedMilliseconds < holdLimit) await Task.WhenAny(skip.Task,Task.Delay(50));
                 RepeatsPlayed = Artwork.RepeatCount;
                 IsExiting = true;
