@@ -29,3 +29,25 @@ $sample = Join-Path (Split-Path $PSScriptRoot -Parent) 'docs/transition-presets/
 $example = [LandingPage.Models.TransitionPresets]::Import([IO.File]::ReadAllText($sample))
 if ($example.Name -ne 'Gentle slide') { throw 'Documented transition example is invalid' }
 'PASS: transition JSON round-trip, independent motion objects, validation/format/version/unknown-field/size rejection, and documented example.'
+# Step 25.8: the Random effect picks a built-in effect each switch, never the same one twice in a row, and is saved like the others.
+$nonPublicStatic = [Reflection.BindingFlags]'Static,NonPublic'
+$pick = [LandingPage.Controls.TransitionPlayer].GetMethod('PickRandomEffect',$nonPublicStatic)
+$allowed = @([LandingPage.Controls.TransitionPlayer].GetField('RandomEffects',$nonPublicStatic).GetValue($null) | ForEach-Object { "$_" })
+if (($allowed -join ',') -ne 'Fade,Slide,SlideFade,ZoomIn,ZoomOut,Wipe') { throw "Random picks from unexpected effects: $($allowed -join ',')" }
+$random = [Random]::new(7); $previous = $null; $seen = @{}
+for ($index = 0; $index -lt 200; $index++) {
+    $effect = "$($pick.Invoke($null,@($random)))"
+    if ($allowed -notcontains $effect) { throw "Random picked $effect" }
+    if ($effect -eq $previous) { throw "Random picked $effect twice in a row" }
+    $previous = $effect; $seen[$effect] = $true
+}
+if ($seen.Count -ne $allowed.Count) { throw 'Random never picked some effects' }
+$randomTransition = [LandingPage.Settings.PageTransitionSettings]::new(); $randomTransition.Transition = 'Random'
+$randomCopy = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($randomTransition),[LandingPage.Settings.PageTransitionSettings])
+if ($randomCopy.Transition -ne 'Random' -or $randomTransition.Copy().Transition -ne 'Random') { throw 'The Random transition is not saved or copied' }
+# Transition media cannot use the intro-only Sequence source (it becomes Random file from a list).
+$sequenceMedia = [LandingPage.Settings.TransitionMediaSettings]::new(); $sequenceMedia.Source = 'Sequence'
+if ($sequenceMedia.Source -ne 'RandomFromList' -or !$sequenceMedia.FadeOutSound) { throw 'Transition media accepted the Sequence source or lost its sound fade default' }
+$sequenceMedia.FadeOutSound = $false; $sequenceMedia.ResetOptions()
+if (!$sequenceMedia.FadeOutSound) { throw 'Reset options did not restore the transition sound fade' }
+'PASS: Random transition picks every built-in effect, never twice in a row, and is saved and copied; transition media keeps Sequence out and fades its sound by default.'

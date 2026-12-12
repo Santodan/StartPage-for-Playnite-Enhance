@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -57,26 +58,37 @@ namespace LandingPage.Controls
         public async Task<bool> PlayAsync(StartupIntroSettings settings,Func<bool> dashboardReady,Func<bool> holdUntil = null)
         {
             options = settings ?? throw new ArgumentNullException(nameof(settings));
-            var media = settings.ResolveMedia();
+            // Step 25.8: a sequence plays every file of the list in order; the intro's media "ends" after the last one.
+            var sequence = settings.Source == IntroMediaSource.Sequence ? settings.SequenceFiles() : null;
+            var media = sequence != null ? sequence.FirstOrDefault() : settings.ResolveMedia();
             if (media == null && settings.Length == IntroLength.UntilMediaEnds) return false;
-            IsPlaying = true; IsExiting = false; WasSkipped = false; PlayedMedia = media; RepeatsPlayed = 0;
+            IsPlaying = true; IsExiting = false; WasSkipped = false; PlayedMedia = media; RepeatsPlayed = 0; SequenceIndex = 0;
             skip = new TaskCompletionSource<bool>();
             var finished = new TaskCompletionSource<bool>();
             EventHandler onFinished = (sender,args) => finished.TrySetResult(true);
             try
             {
                 Backdrop.Fill = ParseBrush(settings.BackgroundColor);
-                Artwork.Appearance = settings.Media;
+                // Sequence items must end on their own; Loop then repeats the whole sequence.
+                Artwork.Appearance = sequence != null && settings.Media.LoopMedia ? WithoutLoop(settings.Media) : settings.Media;
                 // While the intro stays up after the clip ended (still loading, minimum time): hold or repeat a part.
                 Artwork.EndBehavior = settings.AfterEnd; Artwork.EndRepeatMs = settings.AfterEndRepeatMs;
-                Artwork.MediaFinished += onFinished;
                 var animated = false;
-                if (media != null)
+                if (sequence != null && sequence.Count > 0)
                 {
-                    var uri = new Uri(media,UriKind.Absolute);
-                    animated = BackgroundMediaFiles.IsAnimated(uri);
-                    if (animated) Artwork.MediaUri = uri;
-                    else Artwork.Source = LoadImage(uri);
+                    animated = true; // the sequence has an end even when it holds only still images
+                    _ = PlaySequenceAsync(sequence,settings,finished);
+                }
+                else
+                {
+                    Artwork.MediaFinished += onFinished;
+                    if (media != null)
+                    {
+                        var uri = new Uri(media,UriKind.Absolute);
+                        animated = BackgroundMediaFiles.IsAnimated(uri);
+                        if (animated) Artwork.MediaUri = uri;
+                        else Artwork.Source = LoadImage(uri);
+                    }
                 }
                 Hint.Visibility = settings.SkipOnInput && settings.ShowSkipHint ? Visibility.Visible : Visibility.Collapsed;
                 watch.Restart();
@@ -94,9 +106,62 @@ namespace LandingPage.Controls
             finally
             {
                 Artwork.MediaFinished -= onFinished;
-                Artwork.MediaUri = null; Artwork.Source = null;
+                Artwork.MediaUri = null; Artwork.Source = null; Artwork.BeginAnimation(OpacityProperty,null); Artwork.Opacity = 1;
                 IsPlaying = false; IsExiting = false; watch.Stop();
             }
+        }
+
+        // Index of the sequence item on screen (tests and diagnostics).
+        public int SequenceIndex { get; private set; }
+        private const double SwapOpacity = .01; // the artwork stops loading media at opacity 0
+
+        private static BackgroundAppearanceSettings WithoutLoop(BackgroundAppearanceSettings media)
+        {
+            var copy = media.Copy(); copy.LoopMedia = false; return copy;
+        }
+
+        // Shows each file in turn: GIFs and videos until they end, still images for SequenceImageMs, with a short fade
+        // between items. After the last item: start again when Loop is on, otherwise report the end and keep the last item
+        // (which then holds or repeats as chosen).
+        private async Task PlaySequenceAsync(System.Collections.Generic.List<string> items,StartupIntroSettings settings,TaskCompletionSource<bool> finished)
+        {
+            try
+            {
+                var token = skip; var first = true;
+                for (var index = 0; IsPlaying && !IsExiting && ReferenceEquals(token,skip) && !token.Task.IsCompleted; index++)
+                {
+                    if (index >= items.Count) { if (!settings.Media.LoopMedia) break; index = 0; }
+                    var uri = new Uri(items[index],UriKind.Absolute); var animated = BackgroundMediaFiles.IsAnimated(uri);
+                    if (!first) { await FadeArtwork(1,SwapOpacity,150); if (!IsPlaying || IsExiting || token.Task.IsCompleted) return; }
+                    var ended = new TaskCompletionSource<bool>();
+                    EventHandler done = (sender,args) => ended.TrySetResult(true);
+                    Artwork.MediaFinished += done;
+                    try
+                    {
+                        SequenceIndex = index; PlayedMedia = items[index];
+                        if (animated) { Artwork.Source = null; Artwork.MediaUri = uri; }
+                        else { Artwork.MediaUri = null; Artwork.Source = LoadImage(uri); }
+                        Artwork.BeginAnimation(OpacityProperty,null); Artwork.Opacity = SwapOpacity;
+                        _ = FadeArtwork(SwapOpacity,1,first ? 1 : 150); first = false;
+                        var last = index == items.Count - 1 && !settings.Media.LoopMedia;
+                        // An unplayable clip must not hold the sequence: bounded by the intro's maximum anyway.
+                        await Task.WhenAny(skip.Task,animated ? ended.Task : Task.Delay(settings.SequenceImageMs));
+                        if (last) { finished.TrySetResult(true); return; }
+                    }
+                    finally { Artwork.MediaFinished -= done; }
+                }
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex,"Startup intro sequence failed."); }
+            finally { finished.TrySetResult(true); }
+        }
+
+        private Task FadeArtwork(double from,double to,int milliseconds)
+        {
+            var done = new TaskCompletionSource<bool>();
+            var fade = new DoubleAnimation(from,to,TimeSpan.FromMilliseconds(Math.Max(1,milliseconds))) { FillBehavior = FillBehavior.HoldEnd };
+            fade.Completed += (sender,args) => done.TrySetResult(true);
+            Artwork.BeginAnimation(OpacityProperty,fade);
+            return done.Task;
         }
 
         private async Task WaitForLength(StartupIntroSettings settings,bool mediaEnds,Task finished,Func<bool> dashboardReady)

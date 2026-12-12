@@ -20,7 +20,7 @@ namespace LandingPage.Settings
         private bool enabled;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
         private IntroMediaSource source = IntroMediaSource.File;
-        public IntroMediaSource Source { get => source; set => SetValue(ref source,Enum.IsDefined(typeof(IntroMediaSource),value) ? value : IntroMediaSource.File,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile)); }
+        public IntroMediaSource Source { get => source; set => SetValue(ref source,!Enum.IsDefined(typeof(IntroMediaSource),value) ? IntroMediaSource.File : value == IntroMediaSource.Sequence ? IntroMediaSource.RandomFromList : value,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile)); }
         // Step 25.7: Random file from a list.
         private System.Collections.ObjectModel.ObservableCollection<string> mediaFiles;
         public System.Collections.ObjectModel.ObservableCollection<string> MediaFiles { get => mediaFiles ?? (mediaFiles = new System.Collections.ObjectModel.ObservableCollection<string>()); set => SetValue(ref mediaFiles,value ?? new System.Collections.ObjectModel.ObservableCollection<string>()); }

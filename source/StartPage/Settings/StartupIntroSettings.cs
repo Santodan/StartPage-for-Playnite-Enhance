@@ -6,7 +6,8 @@ using Newtonsoft.Json;
 namespace LandingPage.Settings
 {
     // Step 25.7: RandomFromList = a random file from a chosen list (never the same twice in a row).
-    public enum IntroMediaSource { File, RandomFromFolder, RandomFromList }
+    // Step 25.8: Sequence = every file of the list, one after another, in the list's order (intros only).
+    public enum IntroMediaSource { File, RandomFromFolder, RandomFromList, Sequence }
     // Whole Playnite window (sidebar and top bar included) or only the StartPage area.
     public enum IntroCoverage { PlayniteWindow, StartPageArea }
     public enum IntroLength { UntilMediaEnds, FixedTime, UntilDashboardLoaded }
@@ -29,7 +30,10 @@ namespace LandingPage.Settings
         private bool enabled;
         public bool Enabled { get => enabled; set => SetValue(ref enabled,value); }
         private IntroMediaSource source = IntroMediaSource.File;
-        public IntroMediaSource Source { get => source; set => SetValue(ref source,Enum.IsDefined(typeof(IntroMediaSource),value) ? value : IntroMediaSource.File,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile)); }
+        public IntroMediaSource Source { get => source; set => SetValue(ref source,Enum.IsDefined(typeof(IntroMediaSource),value) ? value : IntroMediaSource.File,nameof(Source),nameof(UsesFolder),nameof(UsesList),nameof(UsesFile),nameof(UsesSequence)); }
+        // Step 25.8: in a sequence, how long each still image stays before the next file.
+        private int sequenceImageMs = 2500;
+        public int SequenceImageMs { get => sequenceImageMs; set => SetValue(ref sequenceImageMs,Limit(value,300,30000)); }
         private System.Collections.ObjectModel.ObservableCollection<string> mediaFiles;
         public System.Collections.ObjectModel.ObservableCollection<string> MediaFiles { get => mediaFiles ?? (mediaFiles = new System.Collections.ObjectModel.ObservableCollection<string>()); set => SetValue(ref mediaFiles,value ?? new System.Collections.ObjectModel.ObservableCollection<string>()); }
         private string mediaPath;
@@ -99,12 +103,26 @@ namespace LandingPage.Settings
             { Fit = BackgroundFit.Fit, LoopMedia = false, PlayMedia = true, PauseMediaWhenInactive = false, VideoMuted = false, VideoVolume = .6 };
 
         [JsonIgnore] public bool UsesFolder => Source == IntroMediaSource.RandomFromFolder;
-        [JsonIgnore] public bool UsesList => Source == IntroMediaSource.RandomFromList;
+        // The file list is used by Random file from a list and by Sequence.
+        [JsonIgnore] public bool UsesList => Source == IntroMediaSource.RandomFromList || Source == IntroMediaSource.Sequence;
+        [JsonIgnore] public bool UsesSequence => Source == IntroMediaSource.Sequence;
         [JsonIgnore] public bool UsesFile => Source == IntroMediaSource.File;
         [JsonIgnore] public bool UsesFixedTime => Length == IntroLength.FixedTime;
 
         // The media file to play now: the chosen file, or a random supported file from the folder. Null when nothing usable exists.
         public string ResolveMedia(Random random = null) => ResolveMedia(Source,MediaPath,FolderPath,random,MediaFiles);
+
+        // Step 25.8: the files a sequence plays, in order (missing or unsupported files are skipped).
+        public System.Collections.Generic.List<string> SequenceFiles() => SequenceFiles(MediaFiles);
+        public static System.Collections.Generic.List<string> SequenceFiles(System.Collections.Generic.IEnumerable<string> files)
+        {
+            var result = new System.Collections.Generic.List<string>();
+            if (files == null) return result;
+            foreach (var file in files)
+                try { if (!string.IsNullOrWhiteSpace(file) && File.Exists(file) && Utils.BackgroundMediaFiles.IsSupportedFile(file)) result.Add(file); }
+                catch (Exception) { }
+            return result;
+        }
 
         // Length of the bundled logo intro and of its seamless breathing loop at the end (Resources/Intro/make_intro.py).
         public const int BundledLogoIntroMs = 4200, BundledLogoLoopMs = 2000;
@@ -128,6 +146,7 @@ namespace LandingPage.Settings
             try
             {
                 if (source == IntroMediaSource.RandomFromList) return Utils.MediaFolder.PickRandomFrom(files,random);
+                if (source == IntroMediaSource.Sequence) return SequenceFiles(files).FirstOrDefault();
                 if (source == IntroMediaSource.File) return !string.IsNullOrEmpty(mediaPath) && File.Exists(mediaPath) && Utils.BackgroundMediaFiles.IsSupportedFile(mediaPath) ? mediaPath : null;
                 if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath)) return null;
                 // Step 25.6: shared picker, which also avoids the same file twice in a row.
@@ -140,7 +159,7 @@ namespace LandingPage.Settings
         {
             Coverage = IntroCoverage.PlayniteWindow; CoverSidebar = true; CoverTopBar = true; Repeat = IntroRepeat.OncePerSession; PlayWhenStartPageOpens = false; PlayWhileLoading = true; LaunchFullScreen = false; LaunchAboveOtherApps = false; Length = IntroLength.UntilMediaEnds;
             FixedMs = 3000; MinimumMs = 1000; MaximumMs = 12000; FadeInMs = 300; Exit = IntroExit.Fade; ExitMs = 600; BackgroundColor = "#FF000000";
-            SkipOnInput = true; ShowSkipHint = true; Media = DefaultMedia(); AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
+            SkipOnInput = true; ShowSkipHint = true; FadeOutSound = true; SequenceImageMs = 2500; Media = DefaultMedia(); AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }
     }
 }

@@ -101,7 +101,8 @@ namespace LandingPage.Views.Settings
         {
             holdUntil = null;
             var media = copy.ResolveMedia();
-            var clip = media != null && BackgroundMediaFiles.IsAnimated(new Uri(media,UriKind.Absolute)) && !copy.Media.LoopMedia;
+            // Step 25.8: a sequence has an end even when it holds only still images.
+            var clip = media != null && (copy.UsesSequence || BackgroundMediaFiles.IsAnimated(new Uri(media,UriKind.Absolute))) && !copy.Media.LoopMedia;
             if (!clip) return "";
             if (copy.RepeatsAfterEnd)
             {
