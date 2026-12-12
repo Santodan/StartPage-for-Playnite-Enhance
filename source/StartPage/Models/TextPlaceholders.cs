@@ -35,11 +35,11 @@ namespace LandingPage.Models
                 {
                     case "greeting": return Greeting(now);
                     case "user": return Environment.UserName;
-                    case "time": return now.ToString(argument ?? "t",CultureInfo.CurrentCulture);
+                    case "time": return now.ToString(argument ?? "t",Utils.DisplayCulture.Current);
                     case "date": return SafeFormat(now,argument ?? "D");
-                    case "shortdate": return now.ToString("d",CultureInfo.CurrentCulture);
-                    case "weekday": return now.ToString("dddd",CultureInfo.CurrentCulture);
-                    case "month": return now.ToString("MMMM",CultureInfo.CurrentCulture);
+                    case "shortdate": return now.ToString("d",Utils.DisplayCulture.Current);
+                    case "weekday": return now.ToString("dddd",Utils.DisplayCulture.Current);
+                    case "month": return now.ToString("MMMM",Utils.DisplayCulture.Current);
                     case "year": return now.Year.ToString(CultureInfo.CurrentCulture);
                     case "days-until":
                     case "days-since":
@@ -59,7 +59,7 @@ namespace LandingPage.Models
 
         private static string SafeFormat(DateTime now,string format)
         {
-            try { return now.ToString(format,CultureInfo.CurrentCulture); } catch (FormatException) { return now.ToString("D",CultureInfo.CurrentCulture); }
+            try { return now.ToString(format,Utils.DisplayCulture.Current); } catch (FormatException) { return now.ToString("D",Utils.DisplayCulture.Current); }
         }
 
         private static LibraryCounts Counts(DateTime now)

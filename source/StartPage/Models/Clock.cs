@@ -43,7 +43,7 @@ namespace LandingPage.Models
 
         public void Start()
         {
-            if (!subscribed) { settings.PropertyChanged += SettingsChanged; subscribed = true; }
+            if (!subscribed) { settings.PropertyChanged += SettingsChanged; Utils.DisplayCulture.Changed += CultureChanged; subscribed = true; }
             UpdateTime(settings.ConvertTime(DateTime.Now), false);
             ScheduleTick();
             dispatcherTimer.Start();
@@ -53,7 +53,7 @@ namespace LandingPage.Models
         {
             dispatcherTimer.Stop();
             StopAnimation();
-            if (subscribed) settings.PropertyChanged -= SettingsChanged;
+            if (subscribed) { settings.PropertyChanged -= SettingsChanged; Utils.DisplayCulture.Changed -= CultureChanged; }
             subscribed = false;
         }
 
@@ -70,6 +70,7 @@ namespace LandingPage.Models
             LeetTime = false;
         }
 
+        private void CultureChanged(object sender, EventArgs args) => SettingsChanged(this, null);
         private void SettingsChanged(object sender, PropertyChangedEventArgs args)
         {
             StopAnimation();
@@ -162,15 +163,17 @@ namespace LandingPage.Models
         public DateTime Time { get; set; } = DateTime.Now;
         private string timeString;
         public string TimeString { get => timeString; set { timeString = value; OnPropertyChanged(nameof(TimeString)); } }
-        public string Separator => DateTimeFormatInfo.CurrentInfo.TimeSeparator;
+        // Step 25.7: dates and times in the chosen language (Utils.DisplayCulture).
+        private static CultureInfo Culture => Utils.DisplayCulture.Current;
+        public string Separator => Culture.DateTimeFormat.TimeSeparator;
         public string T
         {
             get
             {
                 if (!settings.ShowDesignator || settings.TimeFormat == ClockTimeFormat.TwentyFourHour) return string.Empty;
-                if (settings.TimeFormat == ClockTimeFormat.TwelveHour) return Time.ToString("tt");
-                var match = Regex.Match(DateTimeFormatInfo.CurrentInfo.ShortTimePattern, "t+");
-                return match.Success ? Time.ToString(match.Value.Length == 1 ? "%t" : match.Value) : string.Empty;
+                if (settings.TimeFormat == ClockTimeFormat.TwelveHour) return Time.ToString("tt", Culture);
+                var match = Regex.Match(Culture.DateTimeFormat.ShortTimePattern, "t+");
+                return match.Success ? Time.ToString(match.Value.Length == 1 ? "%t" : match.Value, Culture) : string.Empty;
             }
         }
         private string GetTimeString()
@@ -178,15 +181,15 @@ namespace LandingPage.Models
             string format;
             if (settings.TimeFormat == ClockTimeFormat.TwelveHour) format = settings.ShowSeconds ? "h:mm:ss" : "h:mm";
             else if (settings.TimeFormat == ClockTimeFormat.TwentyFourHour) format = settings.ShowSeconds ? "HH:mm:ss" : "HH:mm";
-            else format = (settings.ShowSeconds ? DateTimeFormatInfo.CurrentInfo.LongTimePattern : DateTimeFormatInfo.CurrentInfo.ShortTimePattern).Replace("t", string.Empty).Trim();
+            else format = (settings.ShowSeconds ? Culture.DateTimeFormat.LongTimePattern : Culture.DateTimeFormat.ShortTimePattern).Replace("t", string.Empty).Trim();
             if (settings.LeadingZero) format = Regex.Replace(Regex.Replace(format, "(?<!h)h(?!h)", "hh"), "(?<!H)H(?!H)", "HH");
-            return Time.ToString(format);
+            return Time.ToString(format, Culture);
         }
         public string DateString
         {
             get
             {
-                var culture = CultureInfo.CurrentCulture;
+                var culture = Culture;
                 if (settings.DateCapitalization == ClockDateCapitalization.UppercaseMonth
                     || settings.DateCapitalization == ClockDateCapitalization.CapitalizeMonth)
                 {

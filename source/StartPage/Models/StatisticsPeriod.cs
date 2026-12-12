@@ -76,7 +76,7 @@ namespace LandingPage.Models
         public string Describe(DateTime now, DayOfWeek weekStartsOn)
         {
             Resolve(now, weekStartsOn, out var start, out var end);
-            return start.ToString("d") + " \u2013 " + (end >= now ? "now" : end.AddDays(-1).ToString("d"));
+            return start.ToString("d", Utils.DisplayCulture.Current) + " \u2013 " + (end >= now ? "now" : end.AddDays(-1).ToString("d", Utils.DisplayCulture.Current));
         }
 
         public static List<StatisticsPeriod> Defaults() => new List<StatisticsPeriod>

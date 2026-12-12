@@ -137,7 +137,7 @@ namespace LandingPage.Models
                 default: current = new DateTime(now.Year,now.Month,1); break;
             }
             Func<DateTime,int,DateTime> add = (date,steps) => bucket == StatisticsTimeBucket.Day ? date.AddDays(steps) : bucket == StatisticsTimeBucket.Week ? date.AddDays(7*steps) : bucket == StatisticsTimeBucket.Year ? date.AddYears(steps) : date.AddMonths(steps);
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var culture = Utils.DisplayCulture.Current;
             var result = new List<PeriodBucket>();
             for(var i = count-1; i >= 0; i--)
             {

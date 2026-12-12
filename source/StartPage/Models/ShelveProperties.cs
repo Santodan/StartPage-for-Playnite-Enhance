@@ -646,7 +646,7 @@ namespace LandingPage.Models
         {
             if (!value.HasValue) return null;
             var date = value.Value.ToLocalTime();
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var culture = Utils.DisplayCulture.Current;
             switch (format)
             {
                 case ShelfInfoDateFormat.Long: return date.ToString("D", culture);
