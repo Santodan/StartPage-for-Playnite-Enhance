@@ -156,6 +156,27 @@ namespace LandingPage.Controls
                     Clip = new CombinedGeometry(GeometryCombineMode.Exclude,new RectangleGeometry(new Rect(size)),gap);
                     gap.BeginAnimation(RectangleGeometry.RectProperty,new RectAnimation(gap.Rect,new Rect(0,0,size.Width,size.Height),span) { EasingFunction = easing });
                     break;
+                case IntroExit.SlideUp:
+                case IntroExit.SlideDown:
+                case IntroExit.SlideLeft:
+                case IntroExit.SlideRight:
+                    // The whole intro moves out of the window to that side.
+                    var move = new TranslateTransform(); RenderTransform = move;
+                    var vertical = settings.Exit == IntroExit.SlideUp || settings.Exit == IntroExit.SlideDown;
+                    var distance = (vertical ? size.Height : size.Width) * (settings.Exit == IntroExit.SlideUp || settings.Exit == IntroExit.SlideLeft ? -1 : 1);
+                    move.BeginAnimation(vertical ? TranslateTransform.YProperty : TranslateTransform.XProperty,new DoubleAnimation(0,distance,span) { EasingFunction = easing });
+                    break;
+                case IntroExit.Wipe:
+                    // Uncovers what is underneath from left to right.
+                    var wipe = new RectangleGeometry(new Rect(size)); Clip = wipe;
+                    wipe.BeginAnimation(RectangleGeometry.RectProperty,new RectAnimation(new Rect(size),new Rect(size.Width,0,0,size.Height),span) { EasingFunction = easing });
+                    break;
+                case IntroExit.Blur:
+                    var blur = new System.Windows.Media.Effects.BlurEffect { Radius = 0, KernelType = System.Windows.Media.Effects.KernelType.Gaussian, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
+                    Effect = blur;
+                    blur.BeginAnimation(System.Windows.Media.Effects.BlurEffect.RadiusProperty,new DoubleAnimation(0,40,span) { EasingFunction = easing });
+                    Fade(this,1,0,duration);
+                    break;
                 default:
                     Fade(this,1,0,duration);
                     break;

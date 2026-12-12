@@ -10,7 +10,8 @@ namespace LandingPage.Settings
     // Whole Playnite window (sidebar and top bar included) or only the StartPage area.
     public enum IntroCoverage { PlayniteWindow, StartPageArea }
     public enum IntroLength { UntilMediaEnds, FixedTime, UntilDashboardLoaded }
-    public enum IntroExit { Fade, ZoomIn, ZoomOut, Spotlight, Curtain, Cut }
+    // Step 25.8: slides (the intro moves out to one side), Wipe (uncovers from left to right) and Blur (blurs while fading).
+    public enum IntroExit { Fade, ZoomIn, ZoomOut, Spotlight, Curtain, Cut, SlideUp, SlideDown, SlideLeft, SlideRight, Wipe, Blur }
     // Global intro: once = when Playnite starts, every = every time StartPage opens.
     // Page intro: once = first switch to the page each session, every = every switch to the page.
     public enum IntroRepeat { OncePerSession, EveryTime }
