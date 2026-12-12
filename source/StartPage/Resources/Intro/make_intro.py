@@ -3,7 +3,9 @@
     python make_intro.py          (needs Pillow and ffmpeg on PATH)
 
 1920x1080, 30 fps, 4.2 s: the house logo pops in with a gold glow pulse, then "StartPage" and "Enhanced" rise in below it
-(2.2 s), then a seamless 2 s loop where the glow and the logo breathe (repeat the last 2000 ms while Playnite loads).
+(2.2 s), then a seamless 2 s loop where the logo beats like a heart (a strong beat and a softer one), each beat sending a
+gold shock ring outwards while the glow flares and sparkles circle the logo (repeat the last 2000 ms while Playnite loads).
+The intro part already pulses gently, so it never looks static.
 """
 import math
 import os
@@ -45,6 +47,18 @@ def font(names, size):
     return ImageFont.load_default()
 
 
+def window(u, start, length):
+    """0 outside [start, start + length], a smooth sin^2 bump inside (exactly 0 at both ends, so loops stay seamless)."""
+    if u < start or u > start + length:
+        return 0.0
+    return math.sin(math.pi * (u - start) / length) ** 2
+
+
+def beat(u):
+    """Heartbeat inside the 2 s loop: a strong beat, then a softer one; 0 at the loop's start and end."""
+    return window(u, 0.05, 0.32) + 0.6 * window(u, 0.42, 0.30)
+
+
 def background():
     image = Image.new('RGB', (W, H), (8, 12, 26))
     glow = Image.new('L', (W, H), 0)
@@ -68,19 +82,46 @@ def main():
             # Gold glow pulse behind the logo.
             pulse = clamp((t - 0.35) / 0.9)
             strength = math.sin(pulse * math.pi) * 0.9 + (0.35 if t > 1.25 else 0.35 * clamp((t - 0.35) / 0.9))
-            # Breathing loop: 0 at both ends of the loop, so its last frame leads straight back into its first.
-            breathe = (1 - math.cos(2 * math.pi * (t - INTRO_SECONDS) / LOOP_SECONDS)) / 2 if t >= INTRO_SECONDS else 0
-            strength += 0.55 * breathe
+            # Heartbeat loop: every effect is 0 at both ends of the loop, so its last frame leads straight back into its first.
+            u = t - INTRO_SECONDS
+            breathe = beat(u) if t >= INTRO_SECONDS else 0.35 * window(t, 1.3, 0.8)
+            strength += 0.9 * breathe
             if strength > 0:
                 halo = Image.new('L', (W, H), 0)
-                r = (170 + 70 * pulse + 40 * breathe) * K
-                ImageDraw.Draw(halo).ellipse([W / 2 - r, 300 * K - r, W / 2 + r, 300 * K + r], fill=int(150 * min(1, strength)))
+                r = (170 + 70 * pulse + 90 * breathe) * K
+                ImageDraw.Draw(halo).ellipse([W / 2 - r, 300 * K - r, W / 2 + r, 300 * K + r], fill=int(min(255, 150 * strength)))
                 halo = halo.filter(ImageFilter.GaussianBlur(70 * K))
                 frame.paste(Image.new('RGBA', (W, H), GOLD + (255,)), (0, 0), halo)
+            if t >= INTRO_SECONDS:
+                # A gold shock ring leaves the logo on each beat and fades out before the loop ends.
+                rings = Image.new('L', (W, H), 0); ring_draw = ImageDraw.Draw(rings)
+                for start, power in ((0.12, 1.0), (0.5, 0.6)):
+                    p = (u - start) / 1.3
+                    if 0 <= p <= 1:
+                        radius = (180 + 520 * ease_out(p)) * K
+                        ring_draw.ellipse([W / 2 - radius, 300 * K - radius, W / 2 + radius, 300 * K + radius], outline=int(230 * power * (1 - p) ** 1.5), width=max(2, int(10 * K * (1 - p) + 2)))
+                if rings.getbbox():
+                    glow_rings = rings.filter(ImageFilter.GaussianBlur(10 * K))
+                    frame.paste(Image.new('RGBA', (W, H), GOLD + (255,)), (0, 0), glow_rings)
+                    frame.paste(Image.new('RGBA', (W, H), (255, 236, 180, 255)), (0, 0), rings.point(lambda v: v // 2))
+                # Sparkles orbit the logo once per loop and twinkle with the beat.
+                sparkles = Image.new('RGBA', (W, H), (0, 0, 0, 0)); spark_draw = ImageDraw.Draw(sparkles)
+                for k in range(8):
+                    angle = 2 * math.pi * (k / 8 + u / LOOP_SECONDS)
+                    orbit = (230 + 18 * math.sin(2 * math.pi * (u / LOOP_SECONDS * 2 + k / 4))) * K
+                    x, y = W / 2 + orbit * math.cos(angle), 300 * K + orbit * 0.82 * math.sin(angle)
+                    twinkle = 0.45 + 0.55 * abs(math.sin(math.pi * (u / LOOP_SECONDS * 2 + k / 8)))
+                    size = (4 + 6 * twinkle + 6 * breathe) * K
+                    alpha = int(255 * min(1, twinkle * 0.8 + breathe * 0.4))
+                    spark_draw.line([x - size * 2, y, x + size * 2, y], fill=(255, 240, 200, alpha), width=max(1, int(2 * K)))
+                    spark_draw.line([x, y - size * 2, x, y + size * 2], fill=(255, 240, 200, alpha), width=max(1, int(2 * K)))
+                    spark_draw.ellipse([x - size / 2, y - size / 2, x + size / 2, y + size / 2], fill=(255, 250, 230, alpha))
+                frame.alpha_composite(sparkles.filter(ImageFilter.GaussianBlur(1.2 * K)))
+                frame.alpha_composite(sparkles)
             # Logo pop-in.
             appear = clamp(t / 0.75)
             if appear > 0:
-                scale = (0.55 + 0.45 * ease_out_back(appear)) * (1 + 0.04 * breathe)
+                scale = (0.55 + 0.45 * ease_out_back(appear)) * (1 + 0.12 * breathe)
                 size = int(330 * K * scale)
                 icon = logo.resize((size, size), Image.LANCZOS)
                 alpha = icon.getchannel('A').point(lambda a: int(a * clamp(appear * 1.6)))
