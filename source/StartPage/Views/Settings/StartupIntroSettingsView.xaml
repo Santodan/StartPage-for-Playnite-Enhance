@@ -7,144 +7,172 @@
   <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,8,0,0"/></Style>
   <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
  </UserControl.Resources>
+ <!-- Step 25.8: underlined tabs (Media, When, Length, Exit, Framing) like the other editors, reopening on the last tab;
+      the preview stays below the tabs. -->
  <StackPanel Margin="0,4">
   <CheckBox x:Name="EnabledToggle" Content="Play a startup intro" IsChecked="{Binding Enabled}" Margin="0"/>
   <controls:SettingsHint x:Name="Summary" Text="Shows your image, GIF or video over Playnite before the dashboard appears. Widgets keep loading behind it."/>
   <Button x:Name="LogoIntroButton" Content="Use the StartPage logo intro" Click="UseLogoIntro_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0" ToolTip="Turns the intro on with the bundled StartPage Enhanced logo animation: it plays once, then its glow keeps pulsing until Playnite has loaded. Choose your own file or folder any time."/>
-  <StackPanel x:Name="IntroOptions" Visibility="{Binding Enabled, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
-   <controls:SettingsColumns>
-    <controls:SettingsField Label="Media">
-     <ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
-      <ComboBoxItem Content="A file" Tag="{x:Static settings:IntroMediaSource.File}"/>
-      <ComboBoxItem Content="Random file from a folder" Tag="{x:Static settings:IntroMediaSource.RandomFromFolder}"/>
-      <ComboBoxItem Content="Random file from a list" Tag="{x:Static settings:IntroMediaSource.RandomFromList}"/>
-     </ComboBox>
-    </controls:SettingsField>
-    <controls:SettingsField Label="Cover">
-     <ComboBox x:Name="CoverageSelector" SelectedValue="{Binding Coverage}" SelectedValuePath="Tag">
-      <ComboBoxItem Content="Whole Playnite window" Tag="{x:Static settings:IntroCoverage.PlayniteWindow}"/>
-      <ComboBoxItem Content="StartPage area only" Tag="{x:Static settings:IntroCoverage.StartPageArea}"/>
-     </ComboBox>
-    </controls:SettingsField>
-   </controls:SettingsColumns>
-   <controls:SettingsColumns x:Name="WindowCoverOptions" Margin="18,0,0,0" IsEnabled="{Binding Coverage, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:IntroCoverage.PlayniteWindow}}">
-    <CheckBox Content="Cover the sidebar" IsChecked="{Binding CoverSidebar}" ToolTip="Whole Playnite window: off leaves Playnite's sidebar visible during the intro."/>
-    <CheckBox Content="Cover the top bar" IsChecked="{Binding CoverTopBar}" ToolTip="Whole Playnite window: off leaves Playnite's top bar (menu, search, window buttons) visible during the intro."/>
-   </controls:SettingsColumns>
-   <controls:SettingsField x:Name="FileField" Label="Image, GIF or video">
-    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesFile}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
-    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBox Text="{Binding MediaPath, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center"/>
-     <Button Grid.Column="1" Content="Browse..." Click="BrowseFile_Click" Style="{StaticResource RowButton}"/>
-    </Grid>
-   </controls:SettingsField>
-   <controls:SettingsField x:Name="ListField" Label="Files (a random one plays each time, never the same twice in a row)">
-    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesList}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
-    <controls:MediaFileList x:Name="MediaFilesList" Items="{Binding MediaFiles}"/>
-   </controls:SettingsField>
-   <controls:SettingsField x:Name="FolderField" Label="Folder (a random supported file plays each time)">
-    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesFolder}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
-    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBox Text="{Binding FolderPath, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center"/>
-     <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click" Style="{StaticResource RowButton}"/>
-    </Grid>
-   </controls:SettingsField>
-   <controls:SettingsHint Text="PNG, JPEG, BMP, TIFF, WebP, GIF and Windows-supported videos (MP4, M4V, WMV, AVI, MOV, MKV, WebM with installed codecs)."/>
-   <controls:SettingsColumns>
-    <controls:SettingsField Label="Play">
-     <ComboBox x:Name="RepeatSelector" SelectedValue="{Binding Repeat}" SelectedValuePath="Tag">
-      <ComboBoxItem x:Name="RepeatOnce" Content="When Playnite starts" Tag="{x:Static settings:IntroRepeat.OncePerSession}"/>
-      <ComboBoxItem x:Name="RepeatEvery" Content="Every time StartPage opens" Tag="{x:Static settings:IntroRepeat.EveryTime}"/>
-     </ComboBox>
-    </controls:SettingsField>
-    <controls:SettingsField Label="Length">
-     <ComboBox SelectedValue="{Binding Length}" SelectedValuePath="Tag">
-      <ComboBoxItem Content="Until the video or GIF ends" Tag="{x:Static settings:IntroLength.UntilMediaEnds}"/>
-      <ComboBoxItem Content="Fixed time" Tag="{x:Static settings:IntroLength.FixedTime}"/>
-      <ComboBoxItem Content="Until the dashboard has loaded" Tag="{x:Static settings:IntroLength.UntilDashboardLoaded}"/>
-     </ComboBox>
-    </controls:SettingsField>
-   </controls:SettingsColumns>
-   <StackPanel x:Name="LaunchOptions">
-    <controls:SettingsColumns>
-     <CheckBox x:Name="PlayWhileLoadingToggle" Content="Start while Playnite is loading" IsChecked="{Binding PlayWhileLoading}"/>
-     <CheckBox Content="Full screen (otherwise where Playnite's window opens)" IsChecked="{Binding LaunchFullScreen}" IsEnabled="{Binding PlayWhileLoading}"/>
-     <CheckBox x:Name="AboveOtherAppsToggle" Content="Keep it above other apps while Playnite loads" IsChecked="{Binding LaunchAboveOtherApps}" IsEnabled="{Binding PlayWhileLoading}"/>
-    </controls:SettingsColumns>
-    <controls:SettingsHint Text="Plays in its own window as soon as StartPage loads, while Playnite opens behind it, and stays until Playnite is ready. It stays above Playnite's own windows but lets you switch to other apps meanwhile (they then stay in front when it ends), unless you keep it above other apps. Playnite shows its small banner before extensions load; to hide it, add --hidesplashscreen to your Playnite shortcut. Desktop mode only."/>
-   </StackPanel>
-   <CheckBox x:Name="PlayOnOpenToggle" Content="Also play when StartPage opens on this page (after the global intro, if any, has played this session)" IsChecked="{Binding PlayWhenStartPageOpens}" Visibility="Collapsed"/>
-   <controls:SettingsSlider Label="Fixed time (ms) - also used for images and looping media" Value="{Binding FixedMs}" Minimum="500" Maximum="30000" Step="100" Precision="0"/>
-   <controls:SettingsColumns>
-    <controls:SettingsField Label="If the GIF or video ends first">
-     <ComboBox x:Name="AfterEndSelector" SelectedValue="{Binding AfterEnd}" SelectedValuePath="Tag">
-      <ComboBoxItem Content="Hold the last frame" Tag="{x:Static settings:MediaEndBehavior.HoldLastFrame}"/>
-      <ComboBoxItem Content="Repeat its first part" Tag="{x:Static settings:MediaEndBehavior.RepeatStart}"/>
-      <ComboBoxItem Content="Repeat its last part" Tag="{x:Static settings:MediaEndBehavior.RepeatEnd}"/>
-      <ComboBoxItem Content="Play it backwards and forwards (boomerang)" Tag="{x:Static settings:MediaEndBehavior.Boomerang}"/>
-     </ComboBox>
-    </controls:SettingsField>
-    <controls:SettingsSlider x:Name="AfterEndRepeatSlider" Label="Repeated part (ms)" Value="{Binding AfterEndRepeatMs}" Minimum="1" Maximum="10000" Step="1" Precision="0" IsEnabled="{Binding UsesRepeatPart}"/>
-   </controls:SettingsColumns>
-   <controls:SettingsHint Text="When the intro stays up longer than the clip (Playnite still loading, the minimum or fixed time, until the dashboard has loaded), it keeps repeating the first or last part of that length instead of stopping on the last frame. Not used when Loop is on."/>
-   <controls:SettingsColumns>
-    <controls:SettingsSlider Label="Minimum (ms)" Value="{Binding MinimumMs}" Minimum="0" Maximum="30000" Step="100" Precision="0"/>
-    <controls:SettingsSlider Label="Maximum (ms)" Value="{Binding MaximumMs}" Minimum="1000" Maximum="60000" Step="500" Precision="0"/>
-   </controls:SettingsColumns>
-   <controls:SettingsColumns>
-    <controls:SettingsField Label="Exit">
-     <ComboBox SelectedValue="{Binding Exit}" SelectedValuePath="Tag">
-      <ComboBoxItem Content="Fade out" Tag="{x:Static settings:IntroExit.Fade}"/>
-      <ComboBoxItem Content="Zoom in and fade" Tag="{x:Static settings:IntroExit.ZoomIn}"/>
-      <ComboBoxItem Content="Zoom out and fade" Tag="{x:Static settings:IntroExit.ZoomOut}"/>
-      <ComboBoxItem Content="Spotlight (hole opens from the center)" Tag="{x:Static settings:IntroExit.Spotlight}"/>
-      <ComboBoxItem Content="Curtain (splits from the middle)" Tag="{x:Static settings:IntroExit.Curtain}"/>
-      <ComboBoxItem Content="Cut (no animation)" Tag="{x:Static settings:IntroExit.Cut}"/>
-     </ComboBox>
-    </controls:SettingsField>
-    <controls:PopupColorPicker Label="Background" ShowCustomColorOption="False" SelectedColor="{Binding BackgroundColor, Mode=TwoWay}" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
-   </controls:SettingsColumns>
-   <controls:SettingsColumns>
-    <controls:SettingsSlider Label="Fade in (ms)" Value="{Binding FadeInMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
-    <controls:SettingsSlider Label="Exit duration (ms)" Value="{Binding ExitMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
-   </controls:SettingsColumns>
-   <controls:SettingsColumns>
-    <CheckBox Content="Skip on click or key press" IsChecked="{Binding SkipOnInput}"/>
-    <CheckBox Content="Show a skip hint" IsChecked="{Binding ShowSkipHint}" IsEnabled="{Binding SkipOnInput}"/>
-   </controls:SettingsColumns>
-   <Expander Header="Framing and playback">
-    <StackPanel Margin="8,4,0,4" DataContext="{Binding Media}">
+  <StackPanel x:Name="IntroOptions" Margin="0,8,0,0" Visibility="{Binding Enabled, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
+   <controls:SettingsTabs x:Name="Tabs" Key="StartupIntro">
+    <controls:SettingsPage x:Name="MediaPage" Header="Media" Tip="A file, a random file, or several files played in order">
      <controls:SettingsColumns>
-      <controls:SettingsField Label="Fit">
-       <ComboBox SelectedValue="{Binding Fit}" SelectedValuePath="Tag">
-        <ComboBoxItem Content="Fit (show everything)" Tag="{x:Static settings:BackgroundFit.Fit}"/>
-        <ComboBoxItem Content="Fill (crop edges)" Tag="{x:Static settings:BackgroundFit.Fill}"/>
-        <ComboBoxItem Content="Stretch" Tag="{x:Static settings:BackgroundFit.Stretch}"/>
-        <ComboBoxItem Content="Original size" Tag="{x:Static settings:BackgroundFit.OriginalSize}"/>
+      <controls:SettingsField Label="Media">
+       <ComboBox x:Name="SourceSelector" SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="A file" Tag="{x:Static settings:IntroMediaSource.File}"/>
+        <ComboBoxItem Content="Random file from a folder" Tag="{x:Static settings:IntroMediaSource.RandomFromFolder}"/>
+        <ComboBoxItem Content="Random file from a list" Tag="{x:Static settings:IntroMediaSource.RandomFromList}"/>
+        <ComboBoxItem Content="Sequence (every file of a list, in order)" Tag="{x:Static settings:IntroMediaSource.Sequence}" ToolTip="Plays the files one after another, for example a logo, then a video. GIFs and videos play to their end, still images for the time set below."/>
        </ComboBox>
       </controls:SettingsField>
-      <controls:SettingsSlider Label="Zoom" Value="{Binding Zoom}" Minimum="1" Maximum="4" Step="0.05" Precision="2"/>
-      <controls:SettingsSlider Label="Horizontal position" Value="{Binding PositionX}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-      <controls:SettingsSlider Label="Vertical position" Value="{Binding PositionY}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-      <controls:SettingsSlider Label="Opacity" Value="{Binding ImageOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-      <controls:SettingsSlider Label="Playback speed" Value="{Binding PlaybackSpeed}" Minimum="0.25" Maximum="2" Step="0.05" Precision="2"/>
+      <controls:SettingsField Label="Cover">
+       <ComboBox x:Name="CoverageSelector" SelectedValue="{Binding Coverage}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Whole Playnite window" Tag="{x:Static settings:IntroCoverage.PlayniteWindow}"/>
+        <ComboBoxItem Content="StartPage area only" Tag="{x:Static settings:IntroCoverage.StartPageArea}"/>
+       </ComboBox>
+      </controls:SettingsField>
+     </controls:SettingsColumns>
+     <controls:SettingsColumns x:Name="WindowCoverOptions" Margin="18,0,0,0" IsEnabled="{Binding Coverage, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:IntroCoverage.PlayniteWindow}}">
+      <CheckBox Content="Cover the sidebar" IsChecked="{Binding CoverSidebar}" ToolTip="Whole Playnite window: off leaves Playnite's sidebar visible during the intro."/>
+      <CheckBox Content="Cover the top bar" IsChecked="{Binding CoverTopBar}" ToolTip="Whole Playnite window: off leaves Playnite's top bar (menu, search, window buttons) visible during the intro."/>
+     </controls:SettingsColumns>
+     <controls:SettingsField x:Name="FileField" Label="Image, GIF or video">
+      <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding UsesFile}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBox Text="{Binding MediaPath, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center"/>
+       <Button Grid.Column="1" Content="Browse..." Click="BrowseFile_Click" Style="{StaticResource RowButton}"/>
+      </Grid>
+     </controls:SettingsField>
+     <controls:SettingsField x:Name="ListField" Label="Files (a random one plays each time, never the same twice in a row)">
+      <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesList}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+      <controls:MediaFileList x:Name="MediaFilesList" Items="{Binding MediaFiles}"/>
+     </controls:SettingsField>
+     <StackPanel x:Name="SequenceOptions" Visibility="{Binding UsesSequence, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
+      <controls:SettingsSlider x:Name="SequenceImageSlider" Label="Each still image stays (ms)" Value="{Binding SequenceImageMs}" Minimum="300" Maximum="30000" Step="100" Precision="0"/>
+      <controls:SettingsHint Text="Plays the files from top to bottom with a short fade between them; use the arrows to change the order. With Until the video or GIF ends the intro lasts until the last file ends (at most the Maximum in Length). Loop starts the sequence again; If the GIF or video ends first applies to the last file."/>
+     </StackPanel>
+     <controls:SettingsField x:Name="FolderField" Label="Folder (a random supported file plays each time)">
+      <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding UsesFolder}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBox Text="{Binding FolderPath, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center"/>
+       <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click" Style="{StaticResource RowButton}"/>
+      </Grid>
+     </controls:SettingsField>
+     <controls:SettingsHint Text="PNG, JPEG, BMP, TIFF, WebP, GIF and Windows-supported videos (MP4, M4V, WMV, AVI, MOV, MKV, WebM with installed codecs)."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="WhenPage" Header="When" Tip="When the intro plays">
+     <controls:SettingsField Label="Play">
+      <ComboBox x:Name="RepeatSelector" SelectedValue="{Binding Repeat}" SelectedValuePath="Tag">
+       <ComboBoxItem x:Name="RepeatOnce" Content="When Playnite starts" Tag="{x:Static settings:IntroRepeat.OncePerSession}"/>
+       <ComboBoxItem x:Name="RepeatEvery" Content="Every time StartPage opens" Tag="{x:Static settings:IntroRepeat.EveryTime}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <CheckBox x:Name="PlayOnOpenToggle" Content="Also play when StartPage opens on this page (after the global intro, if any, has played this session)" IsChecked="{Binding PlayWhenStartPageOpens}" Visibility="Collapsed"/>
+     <StackPanel x:Name="LaunchOptions">
+      <controls:SettingsHeading Text="While Playnite loads"/>
+      <controls:SettingsColumns>
+       <CheckBox x:Name="PlayWhileLoadingToggle" Content="Start while Playnite is loading" IsChecked="{Binding PlayWhileLoading}"/>
+       <CheckBox Content="Full screen (otherwise where Playnite's window opens)" IsChecked="{Binding LaunchFullScreen}" IsEnabled="{Binding PlayWhileLoading}"/>
+       <CheckBox x:Name="AboveOtherAppsToggle" Content="Keep it above other apps while Playnite loads" IsChecked="{Binding LaunchAboveOtherApps}" IsEnabled="{Binding PlayWhileLoading}"/>
+      </controls:SettingsColumns>
+      <controls:SettingsHint Text="Plays in its own window as soon as StartPage loads, while Playnite opens behind it, and stays until Playnite is ready. It stays above Playnite's own windows but lets you switch to other apps meanwhile (they then stay in front when it ends), unless you keep it above other apps. Playnite shows its small banner before extensions load; to hide it, add --hidesplashscreen to your Playnite shortcut. Desktop mode only."/>
+     </StackPanel>
+     <StackPanel x:Name="HiddenStartOptions">
+      <CheckBox x:Name="PlayWhenWindowOpensToggle" Content="If Playnite starts minimized or in the tray, play it when Playnite's window first opens" IsChecked="{Binding PlayWhenWindowOpens}"
+                ToolTip="Playnite's Start minimized option, or starting with Windows closed to the tray: no intro window pops up over the desktop. On, the intro plays the first time you open Playnite's window; off, it is skipped for that session."/>
+     </StackPanel>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="LengthPage" Header="Length" Tip="How long it stays up and what a clip does when it ends first">
+     <controls:SettingsField Label="Length">
+      <ComboBox x:Name="LengthSelector" SelectedValue="{Binding Length}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Until the video or GIF ends" Tag="{x:Static settings:IntroLength.UntilMediaEnds}"/>
+       <ComboBoxItem Content="Fixed time" Tag="{x:Static settings:IntroLength.FixedTime}"/>
+       <ComboBoxItem Content="Until the dashboard has loaded" Tag="{x:Static settings:IntroLength.UntilDashboardLoaded}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:SettingsSlider Label="Fixed time (ms) - also used for images and looping media" Value="{Binding FixedMs}" Minimum="500" Maximum="30000" Step="100" Precision="0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider Label="Minimum (ms)" Value="{Binding MinimumMs}" Minimum="0" Maximum="30000" Step="100" Precision="0"/>
+      <controls:SettingsSlider Label="Maximum (ms)" Value="{Binding MaximumMs}" Minimum="1000" Maximum="60000" Step="500" Precision="0"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHeading Text="When the clip ends first"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="If the GIF or video ends first">
+       <ComboBox x:Name="AfterEndSelector" SelectedValue="{Binding AfterEnd}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Hold the last frame" Tag="{x:Static settings:MediaEndBehavior.HoldLastFrame}"/>
+        <ComboBoxItem Content="Repeat its first part" Tag="{x:Static settings:MediaEndBehavior.RepeatStart}"/>
+        <ComboBoxItem Content="Repeat its last part" Tag="{x:Static settings:MediaEndBehavior.RepeatEnd}"/>
+        <ComboBoxItem Content="Play it backwards and forwards (boomerang)" Tag="{x:Static settings:MediaEndBehavior.Boomerang}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsSlider x:Name="AfterEndRepeatSlider" Label="Repeated part (ms)" Value="{Binding AfterEndRepeatMs}" Minimum="1" Maximum="10000" Step="1" Precision="0" IsEnabled="{Binding UsesRepeatPart}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="When the intro stays up longer than the clip (Playnite still loading, the minimum or fixed time, until the dashboard has loaded), it keeps repeating the first or last part of that length instead of stopping on the last frame. Not used when Loop is on."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="ExitPage" Header="Exit" Tip="Fade in, exit effect, sound and skipping">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Exit">
+       <ComboBox x:Name="ExitSelector" SelectedValue="{Binding Exit}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Fade out" Tag="{x:Static settings:IntroExit.Fade}"/>
+        <ComboBoxItem Content="Zoom in and fade" Tag="{x:Static settings:IntroExit.ZoomIn}"/>
+        <ComboBoxItem Content="Zoom out and fade" Tag="{x:Static settings:IntroExit.ZoomOut}"/>
+        <ComboBoxItem Content="Spotlight (hole opens from the center)" Tag="{x:Static settings:IntroExit.Spotlight}"/>
+        <ComboBoxItem Content="Curtain (splits from the middle)" Tag="{x:Static settings:IntroExit.Curtain}"/>
+        <ComboBoxItem Content="Blur and fade" Tag="{x:Static settings:IntroExit.Blur}"/>
+        <ComboBoxItem Content="Slide up" Tag="{x:Static settings:IntroExit.SlideUp}"/>
+        <ComboBoxItem Content="Slide down" Tag="{x:Static settings:IntroExit.SlideDown}"/>
+        <ComboBoxItem Content="Slide left" Tag="{x:Static settings:IntroExit.SlideLeft}"/>
+        <ComboBoxItem Content="Slide right" Tag="{x:Static settings:IntroExit.SlideRight}"/>
+        <ComboBoxItem Content="Wipe (uncovers from left to right)" Tag="{x:Static settings:IntroExit.Wipe}"/>
+        <ComboBoxItem Content="Cut (no animation)" Tag="{x:Static settings:IntroExit.Cut}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:PopupColorPicker Label="Background" ShowCustomColorOption="False" SelectedColor="{Binding BackgroundColor, Mode=TwoWay}" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
      </controls:SettingsColumns>
      <controls:SettingsColumns>
-      <CheckBox Content="Loop (then Length uses the fixed time)" IsChecked="{Binding LoopMedia}"/>
-      <CheckBox Content="Mute video" IsChecked="{Binding VideoMuted}"/>
-      <CheckBox Content="Flip horizontally" IsChecked="{Binding FlipHorizontal}"/>
-      <CheckBox Content="Flip vertically" IsChecked="{Binding FlipVertical}"/>
+      <controls:SettingsSlider Label="Fade in (ms)" Value="{Binding FadeInMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+      <controls:SettingsSlider Label="Exit duration (ms)" Value="{Binding ExitMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
      </controls:SettingsColumns>
-     <controls:SettingsSlider Label="Video volume" Value="{Binding VideoVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding VideoMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>
-    </StackPanel>
-   </Expander>
+     <CheckBox x:Name="FadeOutSoundToggle" Content="Fade the sound out during the exit" IsChecked="{Binding FadeOutSound}" ToolTip="A video's sound gets quieter with the exit instead of stopping at once. Cut, or an exit duration of 0, still stops it at once."/>
+     <controls:SettingsColumns>
+      <CheckBox Content="Skip on click or key press" IsChecked="{Binding SkipOnInput}"/>
+      <CheckBox Content="Show a skip hint" IsChecked="{Binding ShowSkipHint}" IsEnabled="{Binding SkipOnInput}"/>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FramingPage" Header="Framing" Tip="Fit, zoom, position, opacity, speed, loop and sound">
+     <StackPanel DataContext="{Binding Media}">
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="Fit">
+        <ComboBox SelectedValue="{Binding Fit}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Fit (show everything)" Tag="{x:Static settings:BackgroundFit.Fit}"/>
+         <ComboBoxItem Content="Fill (crop edges)" Tag="{x:Static settings:BackgroundFit.Fill}"/>
+         <ComboBoxItem Content="Stretch" Tag="{x:Static settings:BackgroundFit.Stretch}"/>
+         <ComboBoxItem Content="Original size" Tag="{x:Static settings:BackgroundFit.OriginalSize}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsSlider Label="Zoom" Value="{Binding Zoom}" Minimum="1" Maximum="4" Step="0.05" Precision="2"/>
+       <controls:SettingsSlider Label="Horizontal position" Value="{Binding PositionX}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider Label="Vertical position" Value="{Binding PositionY}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider Label="Opacity" Value="{Binding ImageOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider Label="Playback speed" Value="{Binding PlaybackSpeed}" Minimum="0.25" Maximum="2" Step="0.05" Precision="2"/>
+      </controls:SettingsColumns>
+      <controls:SettingsColumns>
+       <CheckBox Content="Loop (then Length uses the fixed time)" IsChecked="{Binding LoopMedia}"/>
+       <CheckBox Content="Mute video" IsChecked="{Binding VideoMuted}"/>
+       <CheckBox Content="Flip horizontally" IsChecked="{Binding FlipHorizontal}"/>
+       <CheckBox Content="Flip vertically" IsChecked="{Binding FlipVertical}"/>
+      </controls:SettingsColumns>
+      <controls:SettingsSlider Label="Video volume" Value="{Binding VideoVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding VideoMuted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>
+     </StackPanel>
+    </controls:SettingsPage>
+   </controls:SettingsTabs>
    <Border x:Name="PreviewArea" Height="190" Margin="0,10,0,0" BorderThickness="1" BorderBrush="{DynamicResource NormalBorderBrush}" Background="#22000000">
     <TextBlock x:Name="PreviewPlaceholder" Text="Preview" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity=".5"/>
    </Border>
    <WrapPanel Margin="0,6,0,0">
     <Button x:Name="PreviewButton" Content="Preview intro" Click="Preview_Click" Padding="10,4" Margin="0,0,6,6"/>
     <Button Content="Stop" Click="StopPreview_Click" Padding="10,4" Margin="0,0,6,6"/>
-    <Button Content="Reset options" ToolTip="Restore every option except the chosen file or folder and whether the intro is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6"/>
+    <Button Content="Reset options" ToolTip="Restore every option except the chosen file, folder or list and whether the intro is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6"/>
    </WrapPanel>
    <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
   </StackPanel>

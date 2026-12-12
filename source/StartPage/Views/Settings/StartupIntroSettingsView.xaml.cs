@@ -46,6 +46,8 @@ namespace LandingPage.Views.Settings
             var options = Options;
             LaunchOptions.Visibility = !IsPageIntro && options != null && options.Coverage == IntroCoverage.PlayniteWindow && options.Repeat == IntroRepeat.OncePerSession
                 ? Visibility.Visible : Visibility.Collapsed;
+            // Step 25.8: only the global intro that plays when Playnite starts can meet a minimized or tray start.
+            HiddenStartOptions.Visibility = !IsPageIntro && options != null && options.Repeat == IntroRepeat.OncePerSession ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // Step 25.6: the bundled logo intro (Resources/Intro/startpage-intro.mp4, made by make_intro.py).
