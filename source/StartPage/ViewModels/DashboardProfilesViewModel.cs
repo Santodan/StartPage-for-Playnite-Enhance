@@ -159,7 +159,9 @@ namespace LandingPage.ViewModels
             }
             var starterNames = new HashSet<string>(starter.Pages.Select(page => page.Name), StringComparer.OrdinalIgnoreCase);
             var retired = new HashSet<string>(template.RetiredPages ?? new string[0], StringComparer.OrdinalIgnoreCase);
-            foreach (var page in merged.Pages.Where(page => (page.StarterKey == key && !starterNames.Contains(page.Name)) || (string.IsNullOrEmpty(page.StarterKey) && retired.Contains(page.Name))).ToList())
+            var retiredKeys = new HashSet<string>(template.RetiredKeys ?? new string[0], StringComparer.Ordinal);
+            foreach (var page in merged.Pages.Where(page => (page.StarterKey == key && !starterNames.Contains(page.Name)) || (string.IsNullOrEmpty(page.StarterKey) && retired.Contains(page.Name))
+                || (!string.IsNullOrEmpty(page.StarterKey) && retiredKeys.Contains(page.StarterKey))).ToList())
             {
                 if (merged.Pages.Count <= 1) break;
                 foreach (var node in page.Layout.Enumerate()) if (node.ViewProperties != null) merged.Shelves.Remove(node.ViewProperties.InstanceId);
@@ -173,7 +175,8 @@ namespace LandingPage.ViewModels
         {
             if (page == null) return null;
             RefreshStarterProfiles();
-            if (!string.IsNullOrEmpty(page.StarterKey)) return StarterProfiles.FirstOrDefault(template => template.Key == page.StarterKey);
+            if (!string.IsNullOrEmpty(page.StarterKey)) return StarterProfiles.FirstOrDefault(template => template.Key == page.StarterKey)
+                ?? StarterProfiles.FirstOrDefault(template => (template.RetiredKeys ?? new string[0]).Contains(page.StarterKey));
             return StarterProfiles.FirstOrDefault(template => template.Profile?.Snapshot?.Pages.Any(starterPage => string.Equals(starterPage.Name, page.Name, StringComparison.OrdinalIgnoreCase)) == true
                 || (template.RetiredPages ?? new string[0]).Contains(page.Name, StringComparer.OrdinalIgnoreCase));
         }
@@ -333,7 +336,7 @@ namespace LandingPage.ViewModels
                         SaveCurrentPage();
                     }
                     else await ReplaceDashboardAsync(DashboardProfiles.Prepare(backup, plugin.Id));
-                    ProfileStatus = "Could not apply profile. Previous dashboard restored.";
+                    ProfileStatus = "Could not apply profile (" + ex.Message + "). Previous dashboard restored.";
                 }
                 catch (Exception restoreError) { LandingPageExtension.logger?.Error(restoreError, "Dashboard backup restore failed."); ProfileStatus = "Apply failed. The saved backup profile remains available: " + backup.Name; }
                 return false;

@@ -18,13 +18,17 @@ namespace LandingPage.Models
         public DashboardProfile Profile { get; set; }
         // Page names an earlier version of this starter had; "Update my pages" removes them.
         public string[] RetiredPages { get; set; } = new string[0];
+        // Step 25.7: starters this one replaces. Pages added from them are removed by Update my pages (the old test dashboards).
+        public string[] RetiredKeys { get; set; } = new string[0];
     }
 
     public static class DashboardStarterTemplates
     {
+        // Step 25.7 (owner request): one test dashboard for the step being worked on, replacing the earlier test starters.
+        public const string TestStarterKey = "test-step";
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId)
             => new[] { Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
-                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId), Build("test-utility", context, builtinPluginId) };
+                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId), Build(TestStarterKey, context, builtinPluginId) };
 
         // Use only views advertised by one enabled provider; no dependency on its assemblies or private settings.
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId,
@@ -178,86 +182,47 @@ namespace LandingPage.Models
                 AddPage(settings, "Library insights", Stack(Orientation.Vertical, Toolbar(pluginId),
                     Split(Orientation.Horizontal, 1, Weight(counters, 1.2), Weight(chart, 2))));
             }
-            else if (key == "test-utility")
+            else if (key == TestStarterKey)
             {
-                // Step 25.6 test dashboard: every utility widget with its new options switched on, and the testing checklist in a Notes widget.
-                result.Name = "Test: step 25.6 utility widgets";
-                result.Description = "Text, clocks, image slideshow, three image dividers (GIF, PNG and a running horse), launcher grid and a Notes checklist, set up to try the step 25.6 options.";
-                result.Notes = "A test dashboard: tick the checklist as you go. Choose your own image folder and shortcuts in each widget's Appearance. Already added it? Use Update my pages to refresh it in place.";
-                result.RetiredPages = new[] { "Step 25.6 trailer" };
-                var text = widget("TextWidget"); Decorate(text, "Text: live values");
-                var textOptions = text.ViewProperties.TextSettings;
-                textOptions.Text = "{greeting}, {user}!\n{installed} of {games} games installed, {hours} hours played.\n{days-until:" + (DateTime.Today.Year + 1) + "-01-01} days until New Year.";
-                textOptions.UsePlaceholders = true; textOptions.FontSize = 20; textOptions.ShadowEnabled = true; textOptions.ShrinkToFit = true; textOptions.VerticalAlignment = VerticalAlignment.Center;
-                var digital = widget("DigitalClock"); Decorate(digital, "Clock: greeting and date left");
-                var digitalOptions = digital.ViewProperties.ClockSettings;
-                digitalOptions.TimeSize = 72; digitalOptions.ShowGreeting = true; digitalOptions.GreetingPosition = ClockGreetingPosition.Below; digitalOptions.DatePosition = ClockDatePosition.Left; digitalOptions.TextSpacing = 12; digitalOptions.TimeBold = true; digitalOptions.ShadowEnabled = true;
-                var analog = widget("DigitalClock"); Decorate(analog, "Clock: analog");
-                var analogOptions = analog.ViewProperties.ClockSettings;
-                analogOptions.Style = ClockStyle.AnalogAndDigital; analogOptions.AnalogNumbers = true; analogOptions.TimeSize = 28; analogOptions.ShowDate = false; analogOptions.TextSpacing = 6;
-                var world = widget("DigitalClock"); Decorate(world, "Clock: another time zone");
-                var worldOptions = world.ViewProperties.ClockSettings;
-                worldOptions.TimeZoneId = "Tokyo Standard Time"; worldOptions.ZoneLabel = "Tokyo"; worldOptions.TimeSize = 56; worldOptions.TimeFormat = ClockTimeFormat.TwentyFourHour;
-                var image = widget("ImageWidget"); Decorate(image, "Image: folder slideshow");
-                var imageOptions = image.ViewProperties.ImageSettings;
-                imageOptions.Source = ImageWidgetSource.Folder; imageOptions.Stretch = System.Windows.Media.Stretch.UniformToFill; imageOptions.SlideSeconds = 5; imageOptions.Shuffle = true;
-                imageOptions.CornerRadius = 12; imageOptions.ShowCaption = true; imageOptions.CaptionText = "{file} ({index}/{count})"; imageOptions.ClickAction = ImageClickAction.NextImage;
-                // Dividers with the bundled test media (Resources/TestMedia, made by make_test_media.py): an animated GIF and a still PNG on the line.
-                var gifDivider = widget("DividerWidget"); gifDivider.Size = new GridLength(56);
-                var gifOptions = gifDivider.ViewProperties.DividerSettings;
-                gifOptions.LabelText = "Text and clocks"; gifOptions.LabelCase = TextCase.Uppercase; gifOptions.LabelBold = true; gifOptions.OrnamentGap = 12;
-                gifOptions.MediaPath = TestMedia("divider-pulse.gif"); gifOptions.MediaSize = 40; gifOptions.Decoration = DividerDecoration.Line; gifOptions.LineThickness = 2;
-                var divider = widget("DividerWidget"); divider.Size = new GridLength(56);
-                var dividerOptions = divider.ViewProperties.DividerSettings;
-                dividerOptions.LabelText = "Shortcuts and notes"; dividerOptions.LabelCase = TextCase.Uppercase; dividerOptions.LabelBold = true; dividerOptions.Decoration = DividerDecoration.DoubleLine; dividerOptions.OrnamentGap = 12;
-                dividerOptions.MediaPath = TestMedia("divider-ornament.png"); dividerOptions.MediaSize = 40; dividerOptions.MediaAfterLabel = true;
-                // A galloping horse GIF running back and forth along the bottom line.
-                var horseDivider = widget("DividerWidget"); horseDivider.Size = new GridLength(76);
-                var horseOptions = horseDivider.ViewProperties.DividerSettings;
-                horseOptions.MediaPath = TestMedia("divider-horse.gif"); horseOptions.MediaSize = 64; horseOptions.MediaMotion = DividerMediaMotion.BackAndForth; horseOptions.MediaRunSeconds = 10;
-                horseOptions.Position = DividerPlacement.End; horseOptions.Inset = 8; horseOptions.LineThickness = 2; horseOptions.CutLine = false;
-                var shortcuts = widget("ShortcutWidget"); Decorate(shortcuts, "Shortcuts: launcher grid");
-                var shortcutOptions = shortcuts.ViewProperties.ShortcutSettings;
-                shortcutOptions.Layout = ShortcutLayout.Grid; shortcutOptions.Columns = 3; shortcutOptions.HoverEffect = ShortcutHover.Grow; shortcutOptions.IconAbove = true; shortcutOptions.SingleLineLabels = true; shortcutOptions.IconCornerRadius = 8;
-                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Command, Label = "Display settings", Target = "ms-settings:display", Tooltip = "A link shortcut (ms-settings:)" });
-                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Folder, Label = "Downloads", Target = "%USERPROFILE%\\Downloads" });
-                shortcutOptions.Items.Add(new ShortcutEntry { Kind = ShortcutKind.Website, Label = "Playnite", Target = "https://playnite.link", BackgroundColor = "#803A6EA5" });
-                var notes = widget("NotesWidget"); Decorate(notes, "Step 25.6 checklist");
-                var checklist = notes.ViewProperties.NotesSettings;
-                checklist.DoneHandling = NotesDoneHandling.MoveToBottom;
+                // The test dashboard of the current step (step 25.7). The playlist/motion and schedule pages were confirmed by the
+                // owner and removed (Update my pages removes them); what is left to check: Material You and readable colors,
+                // styled toolbar buttons and the Playnite window lines.
+                result.Name = "Test: step 25.7 colors, toolbar and lines";
+                result.Description = "One page: Material You panels, a shelf whose labels stay readable over the background, styled toolbar buttons and the Playnite window lines, with a checklist.";
+                result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
+                result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
+                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window" };
+                // Third page: Material You panels, readable colors and styled toolbar buttons, over a colorful background.
+                settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#203048", UsePlaylist = true,
+                    Playlist = new ObservableCollection<string>(new[] { TestMedia("divider-pulse.gif"), TestMedia("divider-ornament.png") }.Where(file => !string.IsNullOrEmpty(file))), PlaylistSeconds = 15,
+                    Motion = BackgroundMotion.SlowZoom, MotionSeconds = 40, HideSidebarSeparator = true, HideTopBarSeparator = true };
+                var styledToolbar = Toolbar(pluginId); var buttons = styledToolbar.ViewProperties.ToolbarSettings;
+                buttons.ShowLabels = true; buttons.ButtonStyle = ToolbarButtonStyle.Pill; buttons.ButtonColor = "#2B3A55"; buttons.ButtonOpacity = .8; buttons.ButtonHover = ToolbarButtonHover.Grow;
+                buttons.IconSize = 18; buttons.ButtonPaddingX = 12; buttons.UseButtonTextColor = true; buttons.ButtonTextColor = "#F4F4F6";
+                if (buttons.Items.Count > 3) { buttons.Items[3].UseColor = true; buttons.Items[3].Color = "#C0504D"; }
+                var materialShelf = Shelves(settings, pluginId, "Material You shelf", Rule("Recently played", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow));
+                var materialText = widget("TextWidget"); Decorate(materialText, "Material You text");
+                materialText.ViewProperties.TextSettings.Text = "{greeting}, {user}!\nThese panels take their colors from the background (Material You).\nThe shelf next to them keeps the theme look but its labels stay readable.";
+                materialText.ViewProperties.TextSettings.UsePlaceholders = true; materialText.ViewProperties.TextSettings.FontSize = 16; materialText.ViewProperties.TextSettings.ShrinkToFit = true;
+                var materialNotes = widget("NotesWidget"); Decorate(materialNotes, "Step 25.7 checklist: colors and toolbar");
+                materialNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
                 foreach (var step in new[] {
-                    "Open each widget's Appearance and click through every tab (it reopens on the last tab)",
-                    "Text: change the case, font and shadow; make the panel small to see Shrink to fit",
-                    "Clocks: try Digital / Analog, the face colors, date-only and another time zone",
-                    "Image: choose a folder of images, GIFs or videos; click the image for the next one",
-                    "Dividers: the top one plays a GIF, the middle one shows a PNG, the bottom horse runs back and forth; try Start/End, Behind, Repeated and Movement",
-                    "Shortcuts: add a game (show its cover), a File and a steam://open/games link",
-                    "Notes: add with Enter, double-click to rename, hover to remove, restart Playnite",
-                    "Save and apply this dashboard as a profile; everything stays" })
-                    checklist.Items.Add(new NoteItem { Text = step });
-                AddPage(settings, "Step 25.6 widgets", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    gifDivider,
-                    Split(Orientation.Horizontal, 1.3, Weight(text, 1.4), Weight(digital, 1.3), Weight(analog, 1), Weight(world, 1)),
-                    divider,
-                    Split(Orientation.Horizontal, 2, Weight(image, 1.3), Weight(shortcuts, 1), Weight(notes, 1.5)),
-                    horseDivider));
-                // Second page: widgets added during the step 25.6 review (Random game picker).
-                var anyGame = widget("RandomGame"); Decorate(anyGame, "What should I play?");
-                var unplayed = widget("RandomGame"); Decorate(unplayed, "Something new (never played)");
-                var unplayedOptions = unplayed.ViewProperties.RandomGameSettings; unplayedOptions.NeverPlayedOnly = true; unplayedOptions.Artwork = RandomGameArtwork.Background; unplayedOptions.RollText = "Another one"; unplayedOptions.RollSeconds = 2;
-                var quick = widget("RandomGame"); Decorate(quick, "Installed favorites");
-                var quickOptions = quick.ViewProperties.RandomGameSettings; quickOptions.InstalledOnly = true; quickOptions.FavoritesOnly = true; quickOptions.RollSeconds = 0; quickOptions.ShowDetails = false;
-                var newNotes = widget("NotesWidget"); Decorate(newNotes, "New widgets checklist");
-                foreach (var step in new[] {
-                    "Random game picker: it rolls through game art on load and lands on a game",
-                    "Press Roll again a few times: recent picks do not repeat",
-                    "Press Play (or Install) and click the artwork (selects the game in the library)",
-                    "Change the filters (installed, never played, favorites, hours played) in Appearance",
-                    "Try Background and Icon artwork, the name size, corners and button texts",
-                    "Turn off New pick each time the dashboard loads: the same game stays after a restart" })
-                    newNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                AddPage(settings, "Step 25.6 new widgets", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, Weight(anyGame, 1), Weight(unplayed, 1.4), Weight(quick, 1), Weight(newNotes, 1.2))));
+                    "Widget colors on Theme colors with Keep text readable on: over a dark background the shelf name and labels turn light, over a light one dark",
+                    "Turn Keep text readable off: the shelf name goes back to the theme color",
+                    "Extension settings > Background > Widget colors: Readable on any background; the shelf labels and titles switch between light and dark text",
+                    "Widget colors: Material You; plain panels get tonal surfaces in the background's color; watch them follow the playlist",
+                    "Material You: turn off Seed color from the background and pick a seed; try the Dark and Light tones and Surface opacity",
+                    "Edit Mode > Appearance > Widget colors: set one panel to Theme, another to Readable",
+                    "Manage dashboard pages > Page look: Material You look on this page, then Undo the last look change",
+                    "Toolbar: Edit Mode > Appearance > Toolbar settings > Buttons: try Flat, Filled, Outlined and Pill, the hover effects, icon size and label under the icon",
+                    "Toolbar items: give one button its own color (one is red here)",
+                    "Background > Playnite window: Hide Playnite's sidebar line and Hide Playnite's top bar line (with the shared background, in the extension settings): no line is left",
+                    "Turn on Sidebar line under Border lines: StartPage draws its own line again and the hide option turns off",
+                    "Save and apply this dashboard as a profile: the widget colors and toolbar buttons stay" })
+                    materialNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                foreach (var node in new[] { materialText, materialNotes }) node.ViewProperties.Appearance.ApplyPreset("Material You");
+                AddPage(settings, "Step 25.7 Material You and toolbar", Stack(Orientation.Vertical, styledToolbar,
+                    Split(Orientation.Horizontal, 1, Weight(materialText, 1), Weight(materialShelf, 1.6), Weight(materialNotes, 1.4))));
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;
@@ -305,6 +270,8 @@ namespace LandingPage.Models
             properties.Appearance = new PanelAppearance { Enabled = true, Title = title, Background = "#16191F", BackgroundOpacity = 0.48,
                 CornerRadius = 12, Padding = 10, Margin = 4 };
         }
+        // The Glass panel look (frosted, translucent, light border) on a decorated widget.
+        private static void Glass(GridNode node) => node.ViewProperties.Appearance.ApplyPreset("Glass");
         private static GridNode Toolbar(Guid pluginId)
         {
             var node = Widget("ToolbarWidget", pluginId); node.Size = GridLength.Auto;

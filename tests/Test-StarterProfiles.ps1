@@ -14,7 +14,7 @@ $settingsType.GetProperty('BackgroundImagePath').SetValue($context,'Z:\Private\m
 $settingsType.GetProperty('BackgroundImageUri').SetValue($context,[uri]'file:///Z:/Private/my-background.jpg')
 $builtin = [guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5'
 $templates = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin)
-if ($templates.Count -ne 8 -or (@($templates | ForEach-Object Key) -join ',') -ne 'minimal,achievements,library,spotlight,inspector,insights,achievement-cards,test-utility') { throw 'Expected eight starter templates' }
+if ($templates.Count -ne 8 -or (@($templates | ForEach-Object Key) -join ',') -ne 'minimal,achievements,library,spotlight,inspector,insights,achievement-cards,test-step') { throw 'Expected eight starter templates (one test dashboard)' }
 if ($settingsType.GetProperty('DashboardPages').GetValue($context).Count -ne 0 -or $settingsType.GetProperty('BackgroundImagePath').GetValue($context) -ne 'Z:\Private\my-background.jpg') { throw 'Generating templates changed the live dashboard' }
 $allowed = @('DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame')
 $previewHashes = [Collections.Generic.HashSet[string]]::new()
@@ -115,3 +115,17 @@ if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$vi
 $views.RemoveAt(0)
 if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 8) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'
+# Step 25.7 test dashboard: one page left (the playlist/motion and schedule pages were confirmed and retired).
+$bgStarter = $templates | Where-Object Key -eq 'test-step'
+if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 schedule and window') { throw 'The test dashboard does not retire the earlier test starters and pages' }
+$bgPages = $bgStarter.Profile.Snapshot.Pages
+if ($bgPages.Count -ne 1 -or $bgPages[0].Name -ne 'Step 25.7 Material You and toolbar') { throw 'The step 25.7 test dashboard should have only its Material You page' }
+$materialPanels = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.Appearance.ColorMode -eq 'MaterialYou' })
+if ($materialPanels.Count -ne 2) { throw 'The Material You test page lacks its Material You panels' }
+$styledButtons = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties.ToolbarSettings
+if ($styledButtons.ButtonStyle -ne 'Pill' -or !$styledButtons.Items[3].UseColor) { throw 'The test page toolbar does not show styled buttons' }
+$checklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
+if ($checklist.Count -ne 1 -or @($checklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*Keep text readable*' -or $_.Text -like "*Hide Playnite's sidebar line*" }).Count -lt 2) { throw 'The test page checklist lacks the readable text and line checks' }
+$bgCopy = [LandingPage.Models.DashboardProfiles]::Import([LandingPage.Models.DashboardProfiles]::Export($bgStarter.Profile))
+if ($bgCopy.Snapshot.Pages.Count -ne 1 -or $bgCopy.Snapshot.Pages[0].Background.Appearance.Playlist.Count -ne $bgPages[0].Background.Appearance.Playlist.Count) { throw 'The test dashboard does not survive export/import' }
+'PASS: one test dashboard (step 25.7) with its Material You page, styled toolbar, readable-text and line checks, retired earlier test starters and pages, and export/import.'

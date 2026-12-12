@@ -135,6 +135,24 @@ $body = @'
     $clockView.Resources.Remove('TextBrush')
     $clockOptions.Style = 'AnalogAndDigital'; Flush-Utility
     if($face.Visibility -ne 'Visible' -or $digits.Visibility -ne 'Visible') { throw 'Analog and digital does not show both' }
+    # Step 25.7 (owner request): where the digital time goes next to the analog face.
+    if($clockView.ShownDigitalPosition -ne 'Below' -or $clockOptions.DigitalPosition -ne 'Below') { throw 'The digital time must stay below the analog face by default' }
+    foreach($place in @('Above','Left','Right','Below')) {
+        $clockOptions.DigitalPosition = $place; Flush-Utility
+        if($clockView.ShownDigitalPosition -ne $place) { throw "The digital time is not $place of the analog face" }
+        $facePoint = $face.TransformToAncestor($clockView).Transform([Windows.Point]::new(0,0)); $digitsPoint = $digits.TransformToAncestor($clockView).Transform([Windows.Point]::new(0,0))
+        $ok = switch($place) { 'Above' { $digitsPoint.Y -lt $facePoint.Y } 'Below' { $digitsPoint.Y -gt $facePoint.Y } 'Left' { $digitsPoint.X -lt $facePoint.X } 'Right' { $digitsPoint.X -gt $facePoint.X } }
+        if(!$ok) { throw "The digital time is not drawn $place of the analog face" }
+    }
+    $digitalOnly = [LandingPage.Settings.ClockSettings]::new(); $digitalOnly.DigitalPosition = 'Left'; if($digitalOnly.ShowsBoth) { throw 'The digital position option must only apply to Analog and digital' }
+    $legacyClock = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Style":2}',[LandingPage.Settings.ClockSettings]); if($legacyClock.DigitalPosition -ne 'Below') { throw 'Older clocks must keep the digital time below' }
+    $clockOptions.ShowGreeting = $true; $clockOptions.GreetingText = 'Hello'
+    foreach($side in @('Left','Right')) {
+        $clockOptions.GreetingPosition = $side; Flush-Utility
+        $greetingBlock = $clockView.FindName('GreetingTextBlock'); $clockLayout = $clockView.FindName('ClockLayout')
+        if($clockLayout.Orientation -ne 'Horizontal' -or ($clockLayout.Children.IndexOf($greetingBlock) -eq 0) -ne ($side -eq 'Left')) { throw "The greeting is not $side of the clock" }
+    }
+    $clockOptions.GreetingPosition = 'Above'; Flush-Utility
     $clockOptions.ShowGreeting = $true; $clockOptions.GreetingPosition = 'Below'; $clockOptions.DatePosition = 'Left'; $clockOptions.ZoneLabel = 'Home'; Flush-Utility
     $layout = $clockView.FindName('ClockLayout'); $core = $layout.Children[0]
     if($layout.Children[1] -ne $greeting -or $greeting.Visibility -ne 'Visible') { throw 'Greeting is not below the clock' }
@@ -145,8 +163,34 @@ $body = @'
     $clockOptions.ShowTime = $true; $clockOptions.TimeBold = $true; $clockOptions.FontFamily = 'Georgia'; $clockOptions.ShadowEnabled = $true; Flush-Utility
     if($digits.FontWeight -ne [Windows.FontWeights]::Bold -or $digits.FontFamily.Source -ne 'Georgia' -or !$layout.Effect) { throw 'Clock bold, font or shadow are not applied' }
     Unhost $clockHost
-    'PASS: clock shows analog, digital or both, date-only, date/greeting positions, zone label, time zones, AM/PM, leading zero, greeting, font, bold and shadow.'
+    'PASS: clock shows analog, digital or both, date-only, date/greeting/digital time positions, zone label, time zones, AM/PM, leading zero, greeting, font, bold and shadow.'
+    # Step 25.7 (owner report: dates in Portuguese on an English system): the language of dates and times can be chosen.
+    $dateSettings = $settingsModel.Settings; $fixed = [datetime]'2026-12-07 09:30'
+    if((Get-Setting ([Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BlurAmount":1}',[LandingPage.LandingPageSettings])) 'DateLanguage') -ne '') { throw 'Older settings must keep the Windows regional format' }
+    Set-Setting $dateSettings 'DateLanguage' 'pt-PT'
+    if([LandingPage.Utils.DisplayCulture]::Current.Name -ne 'pt-PT') { throw 'Choosing a language does not change the date culture' }
+    $languageClock = [LandingPage.Models.Clock]::new($false); $languageOptions = [LandingPage.Settings.ClockSettings]::new(); $languageClock.Settings = $languageOptions; [void]$languageClock.GetType().GetMethod('UpdateTime',$flags).Invoke($languageClock,@($fixed,$false))
+    if($languageClock.DateString -notmatch 'dezembro') { throw "The clock date is not in Portuguese ($($languageClock.DateString))" }
+    if([LandingPage.Models.TextPlaceholders]::Expand('{month} {weekday}',$fixed) -ne 'dezembro segunda-feira') { throw "Text widget values are not in Portuguese ($([LandingPage.Models.TextPlaceholders]::Expand('{month} {weekday}',$fixed)))" }
+    Set-Setting $dateSettings 'DateLanguage' 'en-GB'; [void]$languageClock.GetType().GetMethod('UpdateTime',$flags).Invoke($languageClock,@($fixed,$false))
+    if($languageClock.DateString -notmatch 'December' -or [LandingPage.Models.TextPlaceholders]::Expand('{weekday}',$fixed) -ne 'Monday') { throw "Switching to English does not change the date ($($languageClock.DateString))" }
+    Set-Setting $dateSettings 'DateLanguage' 'windows-language'
+    if([LandingPage.Utils.DisplayCulture]::Current.TwoLetterISOLanguageName -ne [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName) { throw 'Windows display language is not used' }
+    Set-Setting $dateSettings 'DateLanguage' 'xx-NOPE'; if(![object]::ReferenceEquals([LandingPage.Utils.DisplayCulture]::Current,[Globalization.CultureInfo]::CurrentCulture)) { throw 'An unknown language must fall back to the regional format' }
+    $choices = [LandingPage.Utils.DisplayCulture]::Options; if($choices.Count -lt 50 -or $choices[0].Code -ne '' -or $choices[1].Code -ne 'windows-language' -or $choices[2].Code -ne 'playnite') { throw 'The date language choices are incomplete' }
+    Set-Setting $dateSettings 'DateLanguage' ''
+    'PASS: dates and times follow the chosen language (Portuguese, English, Windows display language), unknown ones fall back, and older settings keep the regional format.'
 
+    # Step 25.7 (review): the Divider's media and the Image widget get boomerang / pause while a game runs, like backgrounds.
+    $mediaCheck = [LandingPage.Controls.WidgetMediaView]::new(); $mediaCheck.Boomerang = $true; $mediaCheck.PauseDuringGames = $true
+    $innerMedia = $mediaCheck.GetType().GetField('media',$flags).GetValue($mediaCheck)
+    if(!$innerMedia.Boomerang -or $innerMedia.WhileGameRuns -ne 'Pause') { throw 'Widget media does not take boomerang or pause during games' }
+    $mediaCheck.PauseDuringGames = $false; if($innerMedia.WhileGameRuns -ne 'KeepPlaying') { throw 'Widget media keeps pausing during games' }
+    $imagePlayback = [LandingPage.Settings.ImageWidgetSettings]::new(); $imagePlayback.PauseDuringGames = $true; $imageMedia = [LandingPage.Settings.BackgroundAppearanceSettings]::new(); $imagePlayback.ApplyTo($imageMedia)
+    if($imageMedia.WhileGameRuns -ne 'Pause') { throw 'The Image widget does not pause during games' }
+    $oldDivider = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"MediaPath":"x.gif"}',[LandingPage.Settings.DividerWidgetSettings]); $oldImage = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"ImagePath":"x.gif"}',[LandingPage.Settings.ImageWidgetSettings])
+    if($oldDivider.MediaBoomerang -or $oldDivider.MediaPauseDuringGames -or $oldImage.PauseDuringGames) { throw 'Older widgets must keep playing as before' }
+    'PASS: Divider media and the Image widget offer boomerang and pause while a game runs; older widgets play as before.'
     # Divider / spacer: image on the line with a label, the line gap, behind and repeated media.
     $dividerView = [LandingPage.Views.DividerWidgetView]::new(); $dividerOptions = [LandingPage.Settings.DividerWidgetSettings]::new(); $dividerView.Settings = $dividerOptions
     $dividerOptions.CustomColor = $true; $dividerOptions.Color = '#FF00FF'; $dividerOptions.LineOpacity = 1; $dividerOptions.LineThickness = 4; $dividerOptions.Inset = 0
@@ -301,64 +345,59 @@ $body = @'
     if($notes.Items.Count -ne 3 -or $notes.Items[0].Id -ne $keptId -or $notes.Items[1].Text -ne 'Four' -or !$notes.Items[1].Done -or $notes.Items[2].Done) { throw 'Editor text form is not applied or loses item ids' }
     'PASS: notes widget ticks, counts, moves or hides done items, saves dashboard edits, has read-only and free-notes modes, and the editor list form keeps items.'
 
-    # Test template: its two dividers use the bundled GIF and PNG, and both show on the line.
-    $testTemplate = @([LandingPage.Models.DashboardStarterTemplates]::Create([LandingPage.LandingPageSettings]::new(),[guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5') | Where-Object Key -eq 'test-utility')[0]
-    $templateDividers = @($testTemplate.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'DividerWidget' } | ForEach-Object { $_.ViewProperties.DividerSettings })
-    $extensions = @($templateDividers | ForEach-Object { [IO.Path]::GetExtension($_.MediaPath) }) -join ','
-    if($templateDividers.Count -ne 3 -or $extensions -ne '.gif,.png,.gif' -or $templateDividers[2].MediaMotion -ne 'BackAndForth' -or @($templateDividers | Where-Object { ![IO.File]::Exists($_.MediaPath) }).Count) { throw ('Test template dividers do not use the bundled GIF and PNG: '+$extensions) }
-    foreach($templateDivider in $templateDividers) {
-        $shownDivider = [LandingPage.Views.DividerWidgetView]::new(); $shownDivider.Settings = $templateDivider; $shownHost = Host $shownDivider 500 56
-        $shownMedia = $shownDivider.GetType().GetProperty('OrnamentMedia',$flags).GetValue($shownDivider)
-        $animated = [IO.Path]::GetExtension($templateDivider.MediaPath) -eq '.gif'
-        if($templateDivider.MediaMotion -ne 'Still') { $shownMedia = $shownDivider.GetType().GetProperty('Runner',$flags).GetValue($shownDivider) }
-        if(!$shownMedia.HasMedia -or $shownMedia.IsAnimated -ne $animated -or (!$animated -and !$shownMedia.StillSource)) { throw ('Test template divider media does not show: '+$templateDivider.MediaPath) }
-        Unhost $shownHost
-    }
-    'PASS: the test template has a GIF divider, a PNG divider and a running horse divider using the media bundled with the extension.'
+    # The test dashboard has a shelf widget: give the fixture plugin its shelf registry (Test-DashboardPages sets it later).
+    if(!$plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'shelvesViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.ShelvesViewModel]]::new()) }
+    # Step 25.7: one test dashboard (the current step's) replaces the earlier test starters; its media is bundled with the extension.
+    $testTemplate = @([LandingPage.Models.DashboardStarterTemplates]::Create([LandingPage.LandingPageSettings]::new(),[guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5') | Where-Object Key -eq 'test-step')[0]
+    $templateMedia = @($testTemplate.Profile.Snapshot.Pages[0].Background.Appearance.Playlist) + @($testTemplate.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ImageWidget' } | ForEach-Object { $_.ViewProperties.ImageSettings.ImagePath })
+    if($templateMedia.Count -lt 2 -or @($templateMedia | Where-Object { ![IO.File]::Exists($_) }).Count) { throw ('Test dashboard media is missing: '+($templateMedia -join ';')) }
+    'PASS: the test dashboard uses the media bundled with the extension.'
 
     # Update my pages: refresh pages added earlier from a starter in place (including pages from before the stamp existed).
-    $vmTemplate = @($vm.StarterProfiles | Where-Object Key -eq 'test-utility')[0]
-    if($testTemplate.Profile.Snapshot.Pages.Count -ne 2 -or $vmTemplate.RetiredPages -notcontains 'Step 25.6 trailer') { throw 'The test template still has the trailer page or does not retire it' }
+    $vmTemplate = @($vm.StarterProfiles | Where-Object Key -eq 'test-step')[0]
+    if($testTemplate.Profile.Snapshot.Pages.Count -ne 1 -or $vmTemplate.RetiredPages -notcontains 'Step 25.6 trailer') { throw 'The test template still has the trailer page or does not retire it' }
     $vm.AppendProfilePages = $true
     $task = $vm.ApplyDashboardProfileAsync($vm.AddStarterProfile($vmTemplate),$true); Wait-Task $task
     if(!$task.Result) { throw 'Could not add the test starter pages' }
-    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.6 widgets')[0]
-    if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'test-utility') { throw 'Starter pages are not stamped with their starter' }
+    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.7 Material You and toolbar')[0]
+    if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'test-step') { throw 'Starter pages are not stamped with their starter' }
     # Make it look like a page added by an older build: no stamp, an older layout, plus the retired trailer page.
     $widgetsPage.StarterKey = $null; $widgetsPage.Icon = 'T'; $widgetsPage.Layout = [LandingPage.Models.DashboardPages]::CreateDefaultLayout()
     $oldTrailer = [LandingPage.Models.DashboardPage]::new(); $oldTrailer.Name = 'Step 25.6 trailer'; $vm.Pages.Add($oldTrailer)
+    # A page from an earlier test starter (retired key): removed by Update my pages of the current test dashboard.
+    $oldKeyed = [LandingPage.Models.DashboardPage]::new(); $oldKeyed.Name = 'Step 25.5 leftovers'; $oldKeyed.StarterKey = 'test-utility'; $vm.Pages.Add($oldKeyed)
     foreach($fixturePage in $vm.Pages) { if(!($fixturePage.Background.RenderScale -gt 0)) { $fixturePage.Background = [LandingPage.Models.DashboardBackground]::Capture($settingsModel.Settings) } }
-    $ownNames = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.6*' } | ForEach-Object Name) -join ','
+    $ownNames = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' } | ForEach-Object Name) -join ','
     $widgetsIndex = $vm.Pages.IndexOf($widgetsPage); $profilesBefore = $vm.Profiles.Count
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result) { throw ('Update my pages failed: '+$vm.ProfileStatus) }
-    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.6 widgets')
+    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.7 Material You and toolbar')
     if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Step 25.6 trailer').Count) { throw 'The starter page was duplicated or the retired page was kept' }
-    $updatedDividers = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'DividerWidget' })
-    if($updatedDividers.Count -ne 3 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'test-utility' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
-    if((@($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.6*' } | ForEach-Object Name) -join ',') -ne $ownNames) { throw 'Update my pages changed other pages' }
-    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '2 page\(s\) refreshed, 0 added, 1 removed') { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
+    $updatedDividers = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'NotesWidget' })
+    if($updatedDividers.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'test-step' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
+    if((@($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' } | ForEach-Object Name) -join ',') -ne $ownNames) { throw 'Update my pages changed other pages' }
+    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 2 removed' -or @($vm.Pages | Where-Object Name -eq 'Step 25.5 leftovers').Count) { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
-    if(!$task.Result -or $vm.ProfileStatus -notmatch '2 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
+    if(!$task.Result -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
     # Toolbar button: updates the starter of the page shown; a page not from a starter has nothing to update.
     if(!([LandingPage.Controls.NativeToolbarCatalog]::Discover($null,$null) | Where-Object Id -eq 'page.starter-update')) { throw 'The toolbar does not offer Update this page from its starter' }
-    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.6 widgets')[0]
+    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.7 Material You and toolbar')[0]
     $task = $vm.SwitchPageAsync($starterPage); Wait-Task $task
-    if($vm.StarterForPage($vm.SelectedPage).Key -ne 'test-utility') { throw 'The current page does not find its starter' }
+    if($vm.StarterForPage($vm.SelectedPage).Key -ne 'test-step') { throw 'The current page does not find its starter' }
     $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
     if(!$task.Result -or $vm.ProfileStatus -notmatch '\d page\(s\) refreshed') { throw ('The toolbar update did not refresh the current page: '+$vm.ProfileStatus) }
-    $ownPage = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.6*' })[0]
+    $ownPage = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' })[0]
     $task = $vm.SwitchPageAsync($ownPage); Wait-Task $task
     $pagesBefore = $vm.Pages.Count; $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
     if($task.Result -or $vm.Pages.Count -ne $pagesBefore) { throw 'The toolbar update changed a page that was not added from a starter' }
     if(!$vm.UpdateCurrentStarterCommand) { throw 'The toolbar command is missing' }
     # Shared toolbar: kept through Update my pages and full profile applies; Follow the main dashboard's toolbar reconnects it.
     $appSettings = $settingsModel.Settings
-    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.6 widgets')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
+    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.7 Material You and toolbar')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
     Set-Setting $appSettings 'SharedToolbarId' $starterToolbar.InstanceId; Set-Setting $appSettings 'UseSharedToolbar' $true
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     $sharedPage = $null; $sharedSource = [LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)
-    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.6 widgets') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
+    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.7 Material You and toolbar') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
     $savedShared = $vm.SaveDashboardProfile('Shared toolbar check')
     $task = $vm.ApplyDashboardProfileAsync($savedShared,$false); Wait-Task $task
     if(!$task.Result -or ![LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)) { throw 'Applying a profile lost the shared toolbar' }
