@@ -37,7 +37,7 @@ For the **Startup intro** (extension settings) and page intros. Choose the folde
 
 | File | What it is |
 | --- | --- |
-| `startpage-logo.mp4` | The StartPage Enhanced logo: the house pops in with a gold glow, then the name rises in, then a 2 s pulsing glow that loops seamlessly (4.2 s). Same as **Use the StartPage logo intro**; set *If the GIF or video ends first* to *Repeat its last part* with 2000 ms to keep it pulsing while Playnite loads. |
+| `startpage-logo.mp4` | The StartPage Enhanced logo: the house pops in with a gold glow, then the name rises in, then a 2 s heartbeat loop (the logo beats twice, each beat sends a gold shock ring outwards, the glow flares and sparkles circle the logo) that loops seamlessly (4.2 s). Same as **Use the StartPage logo intro**; set *If the GIF or video ends first* to *Repeat its last part* with 2000 ms to keep it pulsing while Playnite loads. |
 | `neon-horizon.mp4` | A neon grid rolls toward you, a striped sun rises over the horizon, then READY TO PLAY (3.6 s). |
 | `particle-ring.mp4` | Hundreds of particles fly in and lock into a glowing ring, then Welcome back (3.2 s). |
 | `curtain-reveal.mp4` | Dark curtains slide apart over a warm gradient, a light sweep crosses, then Let's play (2.8 s). |
@@ -66,10 +66,24 @@ Five more GIFs and five more images in every folder:
 | `transitions/` | `circle-iris` (black iris closes and opens, transparent hole), `diamonds`, `shutters` (transparent between the slats), `paint-blobs` (transparent), `confetti` (transparent, for *Over the effect*) | `loading-card`, `vignette-frame` (transparent), `gold-flash` (transparent), `checker`, `star-overlay` (transparent) - still images play for the transition's *Fixed time* |
 | `intros/` | `logo-pulse` (the StartPage logo breathing, loops), `loading-dots`, `ring-spinner`, `letters-drop`, `equalizer` | `logo-card`, `welcome-card`, `neon-card`, `minimal-card`, `night-card` - still cards for an intro with a *Fixed time* or *Until the dashboard has loaded* |
 
+## Third set (`make_extra_examples.py`): heartbeats, lightning and light
+
+Five more GIFs in every folder:
+
+| Folder | GIFs |
+| --- | --- |
+| `line/` | `ecg-pulse` (a red heart-monitor trace scrolling along the line, 240x60), `lightning-bolt` (flickering bolt with sparks), `electric-arc` (crackling arc between two nodes, 200x48), `sparkle-twinkle`, `glowing-orb` (a blue orb beating with a pulsing ring) |
+| `backgrounds/` | `thunderstorm` (rain, clouds and two lightning strikes that light up the sky), `heartbeat-monitor` (green ECG sweeping across a monitor grid), `neon-grid` (synthwave sun and a grid rolling toward you), `bubbles` (rising through deep water), `light-rays` (warm rays turning slowly) - looping, 1920x1080 |
+| `transitions/` | `lightning-flash` (a bolt strikes, the screen flashes white and fades; full frame), `glitch` (colour slices and noise, then black; full frame), `heartbeat-pulse` (transparent: a heart beats twice and sends rings out), `ripple-wave` (transparent rings), `light-sweep` (transparent band of light sweeping across) |
+| `intros/` | `heartbeat-logo` (the StartPage logo beating over an ECG line, loops), `lightning-logo` (lightning strikes, the flash reveals the logo, which keeps crackling), `neon-sign` (StartPage in neon tubes flickering on), `orbit-dots` (coloured dots with trails orbiting the logo, loops), `glitch-title` (the title glitches in, then settles) |
+
+Try `line/ecg-pulse.gif` on a divider with *Repeated along the line*, `backgrounds/thunderstorm.gif` with *Play backwards at the end* off, and the transparent transitions with *Over the effect*.
+
 ## Regenerating
 
     cd examples/media
     python make_examples.py
     python make_more_examples.py
+    python make_extra_examples.py      (or only some: python make_extra_examples.py ecg_pulse neon_sign)
 
 The horse, gold star and spinner come from `source/StartPage/Resources/TestMedia/make_test_media.py` (also used by the "Test: step 25.6 utility widgets" starter).
