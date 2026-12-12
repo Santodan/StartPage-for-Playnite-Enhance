@@ -184,45 +184,55 @@ namespace LandingPage.Models
             }
             else if (key == TestStarterKey)
             {
-                // The test dashboard of the current step (step 25.7). The playlist/motion and schedule pages were confirmed by the
-                // owner and removed (Update my pages removes them); what is left to check: Material You and readable colors,
-                // styled toolbar buttons and the Playnite window lines.
-                result.Name = "Test: step 25.7 colors, toolbar and lines";
-                result.Description = "One page: Material You panels, a shelf whose labels stay readable over the background, styled toolbar buttons and the Playnite window lines, with a checklist.";
+                // The test dashboard of the current step (step 25.8): page intros (a sequence), the Random transition with a
+                // GIF during the switch, sound fade-out and the new exits. The step 25.7 page was released and is retired.
+                result.Name = "Test: step 25.8 intros and transitions";
+                result.Description = "Two pages: one switches in with a different random effect and a GIF each time, the other opens with a three-file sequence intro that slides away. With a checklist.";
                 result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
                 result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
-                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window" };
-                // Third page: Material You panels, readable colors and styled toolbar buttons, over a colorful background.
-                settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#203048", UsePlaylist = true,
-                    Playlist = new ObservableCollection<string>(new[] { TestMedia("divider-pulse.gif"), TestMedia("divider-ornament.png") }.Where(file => !string.IsNullOrEmpty(file))), PlaylistSeconds = 15,
-                    Motion = BackgroundMotion.SlowZoom, MotionSeconds = 40, HideSidebarSeparator = true, HideTopBarSeparator = true };
-                var styledToolbar = Toolbar(pluginId); var buttons = styledToolbar.ViewProperties.ToolbarSettings;
-                buttons.ShowLabels = true; buttons.ButtonStyle = ToolbarButtonStyle.Pill; buttons.ButtonColor = "#2B3A55"; buttons.ButtonOpacity = .8; buttons.ButtonHover = ToolbarButtonHover.Grow;
-                buttons.IconSize = 18; buttons.ButtonPaddingX = 12; buttons.UseButtonTextColor = true; buttons.ButtonTextColor = "#F4F4F6";
-                if (buttons.Items.Count > 3) { buttons.Items[3].UseColor = true; buttons.Items[3].Color = "#C0504D"; }
-                var materialShelf = Shelves(settings, pluginId, "Material You shelf", Rule("Recently played", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow));
-                var materialText = widget("TextWidget"); Decorate(materialText, "Material You text");
-                materialText.ViewProperties.TextSettings.Text = "{greeting}, {user}!\nThese panels take their colors from the background (Material You).\nThe shelf next to them keeps the theme look but its labels stay readable.";
-                materialText.ViewProperties.TextSettings.UsePlaceholders = true; materialText.ViewProperties.TextSettings.FontSize = 16; materialText.ViewProperties.TextSettings.ShrinkToFit = true;
-                var materialNotes = widget("NotesWidget"); Decorate(materialNotes, "Step 25.7 checklist: colors and toolbar");
-                materialNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
+                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar" };
+                var pulse = TestMedia("divider-pulse.gif"); var ornament = TestMedia("divider-ornament.png"); var logo = StartupIntroSettings.BundledLogoIntro ?? string.Empty;
+                settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#1C2436", HideSidebarSeparator = true, HideTopBarSeparator = true };
+                // Page 1: the checklist; switching to it plays its own Random transition with a GIF revealed by the effect.
+                var notes = widget("NotesWidget"); Decorate(notes, "Step 25.8 checklist: intros and transitions"); Glass(notes);
+                notes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
                 foreach (var step in new[] {
-                    "Widget colors on Theme colors with Keep text readable on: over a dark background the shelf name and labels turn light, over a light one dark",
-                    "Turn Keep text readable off: the shelf name goes back to the theme color",
-                    "Extension settings > Background > Widget colors: Readable on any background; the shelf labels and titles switch between light and dark text",
-                    "Widget colors: Material You; plain panels get tonal surfaces in the background's color; watch them follow the playlist",
-                    "Material You: turn off Seed color from the background and pick a seed; try the Dark and Light tones and Surface opacity",
-                    "Edit Mode > Appearance > Widget colors: set one panel to Theme, another to Readable",
-                    "Manage dashboard pages > Page look: Material You look on this page, then Undo the last look change",
-                    "Toolbar: Edit Mode > Appearance > Toolbar settings > Buttons: try Flat, Filled, Outlined and Pill, the hover effects, icon size and label under the icon",
-                    "Toolbar items: give one button its own color (one is red here)",
-                    "Background > Playnite window: Hide Playnite's sidebar line and Hide Playnite's top bar line (with the shared background, in the extension settings): no line is left",
-                    "Turn on Sidebar line under Border lines: StartPage draws its own line again and the hide option turns off",
-                    "Save and apply this dashboard as a profile: the widget colors and toolbar buttons stay" })
-                    materialNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                foreach (var node in new[] { materialText, materialNotes }) node.ViewProperties.Appearance.ApplyPreset("Material You");
-                AddPage(settings, "Step 25.7 Material You and toolbar", Stack(Orientation.Vertical, styledToolbar,
-                    Split(Orientation.Horizontal, 1, Weight(materialText, 1), Weight(materialShelf, 1.6), Weight(materialNotes, 1.4))));
+                    "Use the toolbar arrows to go to Step 25.8 sequence intro: a PNG, a GIF and the logo video play in order with a short fade, then the intro slides up",
+                    "Come back here several times: each switch uses another effect (Random) with the pulse GIF, never the same effect twice in a row",
+                    "Manage dashboard pages > Dashboard transitions: pick Random for the global transition; pages without their own follow it",
+                    "Extension settings > Startup intro: the editor now has tabs (Media, When, Length, Exit, Framing) and reopens on the last one",
+                    "Startup intro > Media: Sequence (every file of a list, in order); add files, reorder them, set Each still image stays; Preview intro",
+                    "Startup intro > Exit: try Blur and fade, the four slides and Wipe with Preview intro",
+                    "Startup intro with an unmuted video: Exit > Fade the sound out during the exit on and off; the sound fades with the picture or stops at once",
+                    "Transitions > GIF or video during the transition with an unmuted video: its sound fades out with it (Fade the sound out at the end)",
+                    "Playnite settings > General > Start minimized on, restart Playnite: no intro window pops up; opening Playnite's window plays the intro",
+                    "Startup intro > When: turn off If Playnite starts minimized or in the tray..., restart minimized: no intro when the window opens",
+                    "Save and apply this dashboard as a profile: the page intro and page transition stay" })
+                    notes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                var hello = widget("TextWidget"); Decorate(hello, "Step 25.8"); Glass(hello);
+                hello.ViewProperties.TextSettings.Text = "Intros and transitions\nThis page switches in with a random effect and a GIF.\nThe next page opens with a sequence intro.";
+                hello.ViewProperties.TextSettings.FontSize = 16; hello.ViewProperties.TextSettings.ShrinkToFit = true;
+                AddPage(settings, "Step 25.8 random transition", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(hello, 1), Weight(notes, 1.8))));
+                var randomPage = settings.DashboardPages[settings.DashboardPages.Count - 1];
+                var transition = DashboardPages.UseOwnTransition(settings, randomPage);
+                transition.Transition = DashboardTransition.Random; transition.DurationMs = 450;
+                if (!string.IsNullOrEmpty(pulse))
+                {
+                    transition.Media.Enabled = true; transition.Media.Source = IntroMediaSource.File; transition.Media.MediaPath = pulse;
+                    transition.Media.Placement = TransitionMediaPlacement.RevealedByEffect; transition.Media.Length = TransitionMediaLength.FixedTime; transition.Media.FixedMs = 900;
+                }
+                // Page 2: a page intro that plays a sequence (PNG, GIF, logo video) every switch, then slides up.
+                var sequenceText = widget("TextWidget"); Decorate(sequenceText, "Sequence intro"); Glass(sequenceText);
+                sequenceText.ViewProperties.TextSettings.Text = "This page has its own intro: a sequence of three files.\nIt plays on every switch to this page and leaves with Slide up,\nfading the logo video's sound out.";
+                sequenceText.ViewProperties.TextSettings.FontSize = 16; sequenceText.ViewProperties.TextSettings.ShrinkToFit = true;
+                var sequenceShelf = Shelves(settings, pluginId, "Recently played", Rule("Recently played", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow)); Glass(sequenceShelf);
+                AddPage(settings, "Step 25.8 sequence intro", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(sequenceText, 1), Weight(sequenceShelf, 1.8))));
+                var intro = settings.DashboardPages[settings.DashboardPages.Count - 1].Intro;
+                intro.Enabled = true; intro.Source = IntroMediaSource.Sequence; intro.Repeat = IntroRepeat.EveryTime; intro.Coverage = IntroCoverage.StartPageArea;
+                foreach (var file in new[] { ornament, pulse, logo }) if (!string.IsNullOrEmpty(file)) intro.MediaFiles.Add(file);
+                intro.SequenceImageMs = 1500; intro.Length = IntroLength.UntilMediaEnds; intro.MaximumMs = 15000; intro.Exit = IntroExit.SlideUp; intro.ExitMs = 700; intro.FadeOutSound = true;
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;

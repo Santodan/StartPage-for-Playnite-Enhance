@@ -115,17 +115,18 @@ if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$vi
 $views.RemoveAt(0)
 if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 8) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'
-# Step 25.7 test dashboard: one page left (the playlist/motion and schedule pages were confirmed and retired).
+# Step 25.8 test dashboard: a Random transition page with a GIF and a sequence page intro; the 25.7 page is retired.
 $bgStarter = $templates | Where-Object Key -eq 'test-step'
-if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 schedule and window') { throw 'The test dashboard does not retire the earlier test starters and pages' }
+if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 Material You and toolbar') { throw 'The test dashboard does not retire the earlier test starters and pages' }
 $bgPages = $bgStarter.Profile.Snapshot.Pages
-if ($bgPages.Count -ne 1 -or $bgPages[0].Name -ne 'Step 25.7 Material You and toolbar') { throw 'The step 25.7 test dashboard should have only its Material You page' }
-$materialPanels = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.Appearance.ColorMode -eq 'MaterialYou' })
-if ($materialPanels.Count -ne 2) { throw 'The Material You test page lacks its Material You panels' }
-$styledButtons = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties.ToolbarSettings
-if ($styledButtons.ButtonStyle -ne 'Pill' -or !$styledButtons.Items[3].UseColor) { throw 'The test page toolbar does not show styled buttons' }
+if ($bgStarter.Name -notlike 'Test: step 25.8*' -or $bgPages.Count -ne 2 -or $bgPages[0].Name -ne 'Step 25.8 random transition' -or $bgPages[1].Name -ne 'Step 25.8 sequence intro') { throw 'The step 25.8 test dashboard should have its random transition and sequence intro pages' }
+if (!$bgPages[0].UseOwnTransition -or $bgPages[0].Transition.Transition -ne 'Random' -or !$bgPages[0].Transition.Media.Enabled -or ![IO.File]::Exists($bgPages[0].Transition.Media.MediaPath)) { throw 'The test page lacks its own Random transition with a GIF' }
+$seqIntro = $bgPages[1].Intro
+if (!$seqIntro.Enabled -or $seqIntro.Source -ne 'Sequence' -or $seqIntro.MediaFiles.Count -lt 2 -or $seqIntro.Exit -ne 'SlideUp' -or $seqIntro.Repeat -ne 'EveryTime' -or !$seqIntro.FadeOutSound) { throw 'The test page lacks its sequence intro' }
+$glassPanels = @($bgPages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object { $_.ViewProperties -and $_.ViewProperties.Appearance.Frosted })
+if ($glassPanels.Count -lt 3) { throw 'The test pages lack their Glass panels' }
 $checklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
-if ($checklist.Count -ne 1 -or @($checklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*Keep text readable*' -or $_.Text -like "*Hide Playnite's sidebar line*" }).Count -lt 2) { throw 'The test page checklist lacks the readable text and line checks' }
+if ($checklist.Count -ne 1 -or @($checklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*Sequence*' -or $_.Text -like '*Start minimized*' -or $_.Text -like '*Random*' }).Count -lt 3) { throw 'The test page checklist lacks the sequence, minimized start and random checks' }
 $bgCopy = [LandingPage.Models.DashboardProfiles]::Import([LandingPage.Models.DashboardProfiles]::Export($bgStarter.Profile))
-if ($bgCopy.Snapshot.Pages.Count -ne 1 -or $bgCopy.Snapshot.Pages[0].Background.Appearance.Playlist.Count -ne $bgPages[0].Background.Appearance.Playlist.Count) { throw 'The test dashboard does not survive export/import' }
-'PASS: one test dashboard (step 25.7) with its Material You page, styled toolbar, readable-text and line checks, retired earlier test starters and pages, and export/import.'
+if ($bgCopy.Snapshot.Pages.Count -ne 2 -or $bgCopy.Snapshot.Pages[1].Intro.MediaFiles.Count -ne $seqIntro.MediaFiles.Count -or $bgCopy.Snapshot.Pages[1].Intro.Source -ne 'Sequence' -or $bgCopy.Snapshot.Pages[0].Transition.Transition -ne 'Random') { throw 'The test dashboard does not survive export/import' }
+'PASS: one test dashboard (step 25.8) with its Random transition and sequence intro pages, Glass panels, checklist, retired earlier test starters and pages, and export/import.'
