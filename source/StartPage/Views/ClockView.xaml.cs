@@ -56,6 +56,26 @@ namespace LandingPage.Views
             if (brush != null) block.Foreground = brush; else block.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         }
 
+        private readonly StackPanel digitalPart = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        private void ArrangeTimePart(ClockSettings options)
+        {
+            var both = options.Style == ClockStyle.AnalogAndDigital;
+            var position = both ? options.DigitalPosition : ClockDigitalPosition.Below;
+            var beside = position == ClockDigitalPosition.Left || position == ClockDigitalPosition.Right;
+            var digitalFirst = position == ClockDigitalPosition.Above || position == ClockDigitalPosition.Left;
+            TimePart.Children.Clear(); digitalPart.Children.Clear();
+            digitalPart.Children.Add(ClockTextBlock); digitalPart.Children.Add(ZoneTextBlock);
+            TimePart.Orientation = beside ? Orientation.Horizontal : Orientation.Vertical;
+            AnalogFace.VerticalAlignment = VerticalAlignment.Center;
+            var gap = both ? options.TextSpacing : 0;
+            ClockTextBlock.Margin = new Thickness(0);
+            digitalPart.Margin = beside ? new Thickness(digitalFirst ? 0 : gap, 0, digitalFirst ? gap : 0, 0) : new Thickness(0, digitalFirst ? 0 : gap, 0, digitalFirst ? gap : 0);
+            if (digitalFirst) { TimePart.Children.Add(digitalPart); TimePart.Children.Add(AnalogFace); } else { TimePart.Children.Add(AnalogFace); TimePart.Children.Add(digitalPart); }
+        }
+        public ClockDigitalPosition ShownDigitalPosition => TimePart.Orientation == Orientation.Horizontal
+            ? (TimePart.Children.IndexOf(digitalPart) == 0 ? ClockDigitalPosition.Left : ClockDigitalPosition.Right)
+            : (TimePart.Children.IndexOf(digitalPart) == 0 ? ClockDigitalPosition.Above : ClockDigitalPosition.Below);
+
         // Shows, styles and arranges the parts from the clock settings.
         internal void Apply()
         {
@@ -75,7 +95,8 @@ namespace LandingPage.Views
             TimePart.Visibility = options.ShowTime ? Visibility.Visible : Visibility.Collapsed;
             DateStringTextBlock.Visibility = options.ShowDate ? Visibility.Visible : Visibility.Collapsed;
             GreetingTextBlock.Visibility = options.ShowGreeting && !string.IsNullOrWhiteSpace(options.GreetingText) ? Visibility.Visible : Visibility.Collapsed;
-            if (options.Style == ClockStyle.AnalogAndDigital) ClockTextBlock.Margin = new Thickness(0, options.TextSpacing, 0, 0); else ClockTextBlock.Margin = new Thickness(0);
+            // Step 25.7 (owner request): the digital time (and its zone label) below, above, left or right of the analog face.
+            ArrangeTimePart(options);
             ClockLayout.Effect = TextPlaceholders.Shadow(options.ShadowEnabled, options.ShadowColor, options.ShadowBlur, options.ShadowDepth, options.ShadowOpacity);
 
             // Order: greeting above or below everything; the date above, below, left or right of the time.
@@ -91,8 +112,13 @@ namespace LandingPage.Views
             TimePart.VerticalAlignment = VerticalAlignment.Center;
             if (dateFirst) { core.Children.Add(DateStringTextBlock); core.Children.Add(TimePart); } else { core.Children.Add(TimePart); core.Children.Add(DateStringTextBlock); }
             var greetingGap = GreetingTextBlock.Visibility == Visibility.Visible ? options.TextSpacing : 0;
-            GreetingTextBlock.Margin = options.GreetingPosition == ClockGreetingPosition.Above ? new Thickness(0, 0, 0, greetingGap) : new Thickness(0, greetingGap, 0, 0);
-            if (options.GreetingPosition == ClockGreetingPosition.Above) { ClockLayout.Children.Add(GreetingTextBlock); ClockLayout.Children.Add(core); }
+            // Step 25.7: the greeting above, below, left or right of the clock.
+            var greetingBeside = options.GreetingPosition == ClockGreetingPosition.Left || options.GreetingPosition == ClockGreetingPosition.Right;
+            var greetingFirst = options.GreetingPosition == ClockGreetingPosition.Above || options.GreetingPosition == ClockGreetingPosition.Left;
+            ClockLayout.Orientation = greetingBeside ? Orientation.Horizontal : Orientation.Vertical;
+            GreetingTextBlock.VerticalAlignment = VerticalAlignment.Center; core.VerticalAlignment = VerticalAlignment.Center;
+            GreetingTextBlock.Margin = greetingBeside ? new Thickness(greetingFirst ? 0 : greetingGap, 0, greetingFirst ? greetingGap : 0, 0) : new Thickness(0, greetingFirst ? 0 : greetingGap, 0, greetingFirst ? greetingGap : 0);
+            if (greetingFirst) { ClockLayout.Children.Add(GreetingTextBlock); ClockLayout.Children.Add(core); }
             else { ClockLayout.Children.Add(core); ClockLayout.Children.Add(GreetingTextBlock); }
         }
     }

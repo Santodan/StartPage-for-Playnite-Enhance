@@ -10,7 +10,10 @@ namespace LandingPage.Settings
     public enum ClockDateCapitalization { Default, UppercaseMonth, UppercaseDate, CapitalizeMonth }
     public enum ClockStyle { Digital, Analog, AnalogAndDigital }
     public enum ClockDatePosition { Below, Above, Left, Right }
-    public enum ClockGreetingPosition { Above, Below }
+    // Step 25.7 (owner request): where the digital time goes next to the analog face (Analog and digital style).
+    public enum ClockDigitalPosition { Below, Above, Left, Right }
+    // Step 25.7 (owner request): left and right too, like the date.
+    public enum ClockGreetingPosition { Above, Below, Left, Right }
     public enum ClockTicks { HoursAndMinutes, Hours, None }
 
     public class ClockSettings : ObservableObjectExt
@@ -61,7 +64,7 @@ namespace LandingPage.Settings
         private bool showTime = true;
         public bool ShowTime { get => showTime; set => SetValue(ref showTime, value); }
         private ClockStyle style;
-        public ClockStyle Style { get => style; set => SetValue(ref style, value, nameof(Style), nameof(NeedsSeconds), nameof(HasAnalog)); }
+        public ClockStyle Style { get => style; set => SetValue(ref style, value, nameof(Style), nameof(NeedsSeconds), nameof(HasAnalog), nameof(ShowsBoth)); }
         private bool timeBold, timeItalic, dateBold, dateItalic, greetingBold, greetingItalic;
         public bool TimeBold { get => timeBold; set => SetValue(ref timeBold, value); }
         public bool TimeItalic { get => timeItalic; set => SetValue(ref timeItalic, value); }
@@ -73,6 +76,8 @@ namespace LandingPage.Settings
         public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily, (value ?? string.Empty).Trim()); }
         private ClockDatePosition datePosition;
         public ClockDatePosition DatePosition { get => datePosition; set => SetValue(ref datePosition, value); }
+        private ClockDigitalPosition digitalPosition;
+        public ClockDigitalPosition DigitalPosition { get => digitalPosition; set => SetValue(ref digitalPosition, Enum.IsDefined(typeof(ClockDigitalPosition), value) ? value : ClockDigitalPosition.Below, nameof(DigitalPosition), nameof(ShowsBoth)); }
         private double textSpacing;
         public double TextSpacing { get => textSpacing; set => SetValue(ref textSpacing, Clamp(value, 0, 200)); }
         private bool showDesignator = true, leadingZero;
@@ -92,7 +97,7 @@ namespace LandingPage.Settings
         private string greetingColor = "#FFFFFF";
         public string GreetingColor { get => greetingColor; set { ValidateColor(value); SetValue(ref greetingColor, value); } }
         private ClockGreetingPosition greetingPosition;
-        public ClockGreetingPosition GreetingPosition { get => greetingPosition; set => SetValue(ref greetingPosition, value); }
+        public ClockGreetingPosition GreetingPosition { get => greetingPosition; set => SetValue(ref greetingPosition, Enum.IsDefined(typeof(ClockGreetingPosition), value) ? value : ClockGreetingPosition.Above); }
         private double analogSize = 160;
         public double AnalogSize { get => analogSize; set => SetValue(ref analogSize, Clamp(value, 40, 800)); }
         private ClockTicks analogTicks;
@@ -118,6 +123,8 @@ namespace LandingPage.Settings
         public double ShadowOpacity { get => shadowOpacity; set => SetValue(ref shadowOpacity, Clamp(value, 0, 1)); }
         [Playnite.SDK.Data.DontSerialize]
         public bool HasAnalog => Style != ClockStyle.Digital;
+        [Playnite.SDK.Data.DontSerialize]
+        public bool ShowsBoth => Style == ClockStyle.AnalogAndDigital;
         // The clock ticks every second when seconds are shown or an analog second hand moves.
         [Playnite.SDK.Data.DontSerialize]
         public bool NeedsSeconds => ShowSeconds || (Style != ClockStyle.Digital && AnalogSecondHand);

@@ -150,6 +150,14 @@
       <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
      </ComboBox>
     </controls:SettingsField>
+    <controls:SettingsField Label="Digital time (with Analog and digital)">
+     <ComboBox x:Name="DigitalPositionBox" SelectedValue="{Binding DigitalPosition}" SelectedValuePath="Tag" IsEnabled="{Binding ShowsBoth}">
+      <ComboBoxItem Content="Below the analog clock" Tag="{x:Static settings:ClockDigitalPosition.Below}"/>
+      <ComboBoxItem Content="Above the analog clock" Tag="{x:Static settings:ClockDigitalPosition.Above}"/>
+      <ComboBoxItem Content="Left of the analog clock" Tag="{x:Static settings:ClockDigitalPosition.Left}"/>
+      <ComboBoxItem Content="Right of the analog clock" Tag="{x:Static settings:ClockDigitalPosition.Right}"/>
+     </ComboBox>
+    </controls:SettingsField>
     <controls:SettingsField Label="Date position">
      <ComboBox SelectedValue="{Binding DatePosition}" SelectedValuePath="Tag">
       <ComboBoxItem Content="Below the time" Tag="{x:Static settings:ClockDatePosition.Below}"/>
@@ -162,6 +170,8 @@
      <ComboBox SelectedValue="{Binding GreetingPosition}" SelectedValuePath="Tag">
       <ComboBoxItem Content="Above" Tag="{x:Static settings:ClockGreetingPosition.Above}"/>
       <ComboBoxItem Content="Below" Tag="{x:Static settings:ClockGreetingPosition.Below}"/>
+      <ComboBoxItem Content="Left" Tag="{x:Static settings:ClockGreetingPosition.Left}"/>
+      <ComboBoxItem Content="Right" Tag="{x:Static settings:ClockGreetingPosition.Right}"/>
      </ComboBox>
     </controls:SettingsField>
    </controls:SettingsColumns>
