@@ -16,7 +16,7 @@ A page's own transition, including its GIF or video, is saved with the page, so 
 
 ## Built-in transitions
 
-Choose None, Fade, Slide, Slide and fade, Zoom in, Zoom out, or Wipe. Built-ins use the duration above the editor (50-1000 ms). Slide, Slide and fade, and Wipe use the direction selector; Automatic follows page order. All transitions honor **Follow Windows animation preference** unless you uncheck it.
+Choose None, Fade, Slide, Slide and fade, Zoom in, Zoom out, Wipe or **Random (a different effect each switch)**: Random picks one of Fade, Slide, Slide and fade, Zoom in, Zoom out and Wipe on every page switch, never the same one twice in a row (it can be the global transition or a page's own). Built-ins use the duration above the editor (50-1000 ms). Slide, Slide and fade, and Wipe use the direction selector; Automatic follows page order. All transitions honor **Follow Windows animation preference** unless you uncheck it.
 
 The outgoing dashboard stays opaque while the destination prepares. Animation starts after loading. Transitions do not reduce initial widget loading time.
 
@@ -38,6 +38,7 @@ With the transition set to **None**, the media plays as in **Instead of the effe
 - **If the GIF or video ends first**: when the media stays up longer than the clip (a fixed time longer than it), it can hold the last frame (default), keep repeating its first or last part of the chosen length, or play it backwards and forwards (boomerang). Not used when **Loop** is on. **Preview transition** plays the whole clip and then the repeated part three times, whatever the length setting.
 - **Fade in/out** is used by **Instead of the effect** and **Over the effect**. **Background** fills the area around media that does not cover the page.
 - **Skip the media on click** ends it early; the remaining effect still plays.
+- **Fade the sound out at the end** (on by default): an unmuted video gets quieter as it fades out or as the effect uncovers the new page, instead of stopping at once.
 - **Size**: **Fit (whole image)** (default) scales it to the page without cropping, with the background color around it; **Fill (crop edges)** covers the page and crops; **Stretch** fills the page and distorts the image; **Original size (centered)** keeps its own pixel size in the middle.
 - **Framing and playback** adds zoom, position, opacity, speed, loop, mute, volume and flips. Videos are muted by default.
 - The media loads, paused, while the next page builds, and starts playing when the transition starts.
