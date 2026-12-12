@@ -8,6 +8,10 @@ using System.Threading.Tasks;
 
 namespace LandingPage.Settings
 {
+    // Step 25.7 (owner request): what the game details popup shows behind the details: the trailer (Extra Metadata Loader)
+    // over the faded background image, as before, or the background image only (no video is loaded).
+    public enum ShelfPopupMedia { Trailer, BackgroundImage }
+
     public class ShelvesSettings : ObservableObject
     {
         public int TTL { get; set; } = 5;
@@ -32,6 +36,13 @@ namespace LandingPage.Settings
 
         private double trailerVolume = 0;
         public double TrailerVolume { get => trailerVolume; set { SetValue(ref trailerVolume, value); } }
+
+        private ShelfPopupMedia popupMedia = ShelfPopupMedia.Trailer;
+        public ShelfPopupMedia PopupMedia { get => popupMedia; set => SetValue(ref popupMedia, Enum.IsDefined(typeof(ShelfPopupMedia), value) ? value : ShelfPopupMedia.Trailer); }
+
+        // Opacity of the background image behind the popup's details (0.3 = the original look).
+        private double popupImageOpacity = .3;
+        public double PopupImageOpacity { get => popupImageOpacity; set => SetValue(ref popupImageOpacity, double.IsNaN(value) || double.IsInfinity(value) ? .3 : Math.Max(0, Math.Min(1, value))); }
 
         private bool showNotInstalledIndicator = false;
         public bool ShowNotInstalledIndicator { get => showNotInstalledIndicator; set => SetValue(ref showNotInstalledIndicator, value); }

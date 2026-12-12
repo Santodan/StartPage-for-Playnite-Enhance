@@ -51,7 +51,7 @@
         <Border Background="#303030" CornerRadius="7" x:Name="PopupSolidBackground"/>
         <Border Background="{StaticResource GridItemBackgroundBrush}"
                                                 CornerRadius="7"/>
-        <Image Opacity="0.3" Source="{Binding Game.BackgroundImage, Converter={StaticResource ImageStringToImageConverter}, 
+        <Image Opacity="{Binding ImageOpacity, RelativeSource={RelativeSource AncestorType=Popup}}" Source="{Binding Game.BackgroundImage, Converter={StaticResource ImageStringToImageConverter}, 
                                                                                     FallbackValue={StaticResource DefaultGameCover},
                                                                                     TargetNullValue={StaticResource DefaultGameCover}}"
                                    Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality">
@@ -66,7 +66,7 @@
         </Image>
         <!--<controls:TrailerPlayer Source="{Binding TrailerUri}" Stretch="UniformToFill" x:Name="VideoPlayer" Visibility="Collapsed"
                                           Volume="0" LoadedBehavior="Play" HorizontalAlignment="Center" VerticalAlignment="Center" IsMuted="False"/>-->
-        <Viewbox Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Viewbox x:Name="VideoHost" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center">
             <ContentControl x:Name="VideoLoaderControl_NoControls_Sound"/>
         </Viewbox>
         <local:GameDetailsView Margin="10,5" x:Name="GameDetails"/>

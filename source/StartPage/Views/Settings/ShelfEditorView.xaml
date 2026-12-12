@@ -347,7 +347,7 @@
              ToolTip="Turns off Follow Windows animation preference for this shelf."/>
     </StackPanel>
    </Border>
-   <CheckBox x:Name="HoverDetailsBox" Content="Show game details popup on hover" IsChecked="{Binding ShelveProperties.HoverShowDetails}" Margin="0"/>
+   <CheckBox x:Name="HoverDetailsBox" Content="Show game details popup on hover" IsChecked="{Binding ShelveProperties.HoverShowDetails}" Margin="0" ToolTip="For this shelf. The popup itself (on or off for the whole widget, trailer or background image, volume) is in the widget's Shelf settings, Game details popup."/>
    <controls:SettingsField Label="Effect" Margin="0,6,0,0"><ComboBox x:Name="HoverEffectBox" SelectedValue="{Binding ShelveProperties.HoverEffect}" SelectedValuePath="Tag">
     <ComboBoxItem Content="Classic (original subtle zoom)" Tag="{x:Static lpm:ShelfHoverEffect.Classic}"/>
     <ComboBoxItem Content="None" Tag="{x:Static lpm:ShelfHoverEffect.None}"/>

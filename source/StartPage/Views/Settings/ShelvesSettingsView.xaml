@@ -1,6 +1,6 @@
 ﻿<UserControl x:Class="LandingPage.Views.Settings.ShelvesSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="clr-namespace:LandingPage.ViewModels"
@@ -45,14 +45,30 @@
         <TextBlock Text="Widget options" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
         <controls:SettingsColumns x:Name="ShelfOptionColumns">
             <CheckBox Content="{DynamicResource LOC_SPG_ShelvesHorizontalLabels}" IsChecked="{Binding ShelvesSettings.HorizontalLabels}"/>
-            <CheckBox Content="{DynamicResource LOC_SPG_ShowGameDetails}" IsChecked="{Binding ShelvesSettings.ShowDetails}"/>
             <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding ShelvesSettings.ShowTitleOnCover}"/>
             <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousShelves}" IsChecked="{Binding ShelvesSettings.SkipGamesInPreviousShelves}"/>
             <CheckBox Content="{DynamicResource LOC_SPG_ShowInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowInstalledIndicator}"/>
             <CheckBox Content="{DynamicResource LOC_SPG_ShowNotInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowNotInstalledIndicator}"/>
         </controls:SettingsColumns>
         <controls:SettingsSlider x:Name="MaxCoverWidthSlider" Label="{DynamicResource LOC_SPG_MaxCoverWidth}" Value="{Binding ShelvesSettings.MaxCoverWidth}" Minimum="0" Maximum="500" Step="1" Precision="0" Margin="0,4,0,0"/>
-        <controls:SettingsSlider x:Name="TrailerVolumeSlider" Label="{DynamicResource LOC_SPG_VideoVolume}" Value="{Binding ShelvesSettings.TrailerVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+        <!-- Step 25.7 (owner request): the hover popup's options together; each shelf can also turn it off (its Hover tab). -->
+        <TextBlock Text="Game details popup" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,2"/>
+        <CheckBox x:Name="ShowDetailsBox" Content="Show the game details popup when hovering a game" IsChecked="{Binding ShelvesSettings.ShowDetails}" Foreground="{DynamicResource TextBrush}"
+                  ToolTip="For every shelf of this widget. A single shelf can turn it off in its own settings (Hover tab)."/>
+        <StackPanel IsEnabled="{Binding ShelvesSettings.ShowDetails}">
+            <controls:SettingsColumns>
+                <controls:SettingsField Label="Behind the details">
+                    <ComboBox x:Name="PopupMediaBox" SelectedValue="{Binding ShelvesSettings.PopupMedia}" SelectedValuePath="Tag">
+                        <ComboBoxItem Content="Trailer (over the background image)" Tag="{x:Static settings:ShelfPopupMedia.Trailer}"/>
+                        <ComboBoxItem Content="Background image only" Tag="{x:Static settings:ShelfPopupMedia.BackgroundImage}"/>
+                    </ComboBox>
+                </controls:SettingsField>
+                <controls:SettingsSlider x:Name="PopupImageOpacitySlider" Label="Background image opacity" Value="{Binding ShelvesSettings.PopupImageOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+            </controls:SettingsColumns>
+            <controls:SettingsSlider x:Name="TrailerVolumeSlider" Label="{DynamicResource LOC_SPG_VideoVolume}" Value="{Binding ShelvesSettings.TrailerVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"
+                                     IsEnabled="{Binding ShelvesSettings.PopupMedia, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:ShelfPopupMedia.Trailer}}"/>
+            <controls:SettingsHint Text="Trailers come from the Extra Metadata Loader extension (when it is installed and the game has one)."/>
+        </StackPanel>
         <controls:SettingsColumns Margin="0,4,0,0">
             <controls:SettingsField Label="Place the shelves">
                 <ComboBox x:Name="ShelfAlignmentBox" SelectedValue="{Binding ShelvesSettings.ShelfAlignment}" SelectedValuePath="Tag">

@@ -48,6 +48,20 @@ $body = @'
     $nameText = $shelfView.Template.FindName('ShelfNameText',$shelfView)
     if($nameText.Text -ne 'Look shelf' -or $nameText.FontWeight -ne [Windows.FontWeights]::Bold) { throw 'Default shelf name text changed' }
     'PASS: a rendered shelf keeps its earlier spacing, corners, border, cover shape, opacity and name.'
+    # Step 25.7 (owner request): the hover popup shows the trailer (as before) or the background image only, with its opacity.
+    $popupOptions = [LandingPage.Settings.ShelvesSettings]::new()
+    if($popupOptions.PopupMedia -ne 'Trailer' -or $popupOptions.PopupImageOpacity -ne .3) { throw 'The popup must keep the trailer and the faded image by default' }
+    $legacyPopup = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"ShowDetails":true,"TrailerVolume":0.4}',[LandingPage.Settings.ShelvesSettings])
+    if($legacyPopup.PopupMedia -ne 'Trailer' -or $legacyPopup.PopupImageOpacity -ne .3 -or $legacyPopup.TrailerVolume -ne .4) { throw 'Older shelf widgets do not load with the earlier popup' }
+    $popupOptions.PopupImageOpacity = 4; $popupOptions.PopupMedia = [Enum]::ToObject([LandingPage.Settings.ShelfPopupMedia],9)
+    if($popupOptions.PopupImageOpacity -ne 1 -or $popupOptions.PopupMedia -ne 'Trailer') { throw 'Popup options are not limited' }
+    $popupOptions.PopupMedia = 'BackgroundImage'; if([LandingPage.Models.DashboardProfiles]::Clone($popupOptions).PopupMedia -ne 'BackgroundImage') { throw 'The popup choice does not round-trip' }
+    $popup = $null; try { $popup = [LandingPage.Views.GameDetailsPopup]::new() } catch { 'NOTE: the details popup needs Playnite add-ons here; only its settings were checked.' }
+    if($popup) {
+        $popup.ShowTrailer = $false; if($popup.FindName('VideoHost').Visibility -ne 'Collapsed') { throw 'Background image only still shows the trailer player' }
+        $popup.ShowTrailer = $true; if($popup.FindName('VideoHost').Visibility -ne 'Visible') { throw 'The trailer player does not come back' }
+    }
+    'PASS: the details popup keeps the trailer by default, can show the background image only, limits its image opacity and loads older widgets unchanged.'
 
     $shelf.GameSpacing = 12; $shelf.CoverCornerRadius = 3; $shelf.CoverBorderWidth = 2; $shelf.CoverBorderColor = '#FF0000'
     $shelf.UseCustomAspectRatio = $true; $shelf.CoverAspectRatio = 1; $shelf.DimNotInstalled = $true; $shelf.NotInstalledOpacity = 0.4

@@ -1,6 +1,6 @@
 ﻿<UserControl x:Class="LandingPage.Views.ShelvesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:LandingPage.Views"
@@ -372,6 +372,8 @@
     <Grid>
         <local:GameDetailsPopup IsOpen="{Binding ElementName=Shelves, Path=DataContext.ShowDetails}" PlacementTarget="{Binding ElementName=Shelves, Path=DataContext.PopupTarget}" DataContext="{Binding CurrentlyHoveredGameModel}"
                                 Volume="{Binding DataContext.Shelves.TrailerVolume, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
+                                ShowTrailer="{Binding DataContext.Shelves.PopupMedia, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:ShelfPopupMedia.Trailer}}"
+                                ImageOpacity="{Binding DataContext.Shelves.PopupImageOpacity, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
                                 utils:PopupHelper.IsNotTopmost="True"/>
         <Button x:Name="AddFirstShelfButton" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{DynamicResource LOC_SPG_AddShelve}" Click="AddShelfMenu_Click"
                     ToolTip="Choose a ready-made shelf; every option can be changed afterwards."

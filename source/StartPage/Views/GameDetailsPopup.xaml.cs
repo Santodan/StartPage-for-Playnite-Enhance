@@ -26,6 +26,21 @@ namespace LandingPage.Views
 
 
 
+        // Step 25.7: trailer or background image only, and the background image opacity (set by the shelf widget).
+        public static readonly DependencyProperty ShowTrailerProperty = DependencyProperty.Register("ShowTrailer", typeof(bool), typeof(GameDetailsPopup), new PropertyMetadata(true, (s, e) => ((GameDetailsPopup)s).UpdateTrailer()));
+        public bool ShowTrailer { get => (bool)GetValue(ShowTrailerProperty); set => SetValue(ShowTrailerProperty, value); }
+        public static readonly DependencyProperty ImageOpacityProperty = DependencyProperty.Register("ImageOpacity", typeof(double), typeof(GameDetailsPopup), new PropertyMetadata(.3));
+        public double ImageOpacity { get => (double)GetValue(ImageOpacityProperty); set => SetValue(ImageOpacityProperty, value); }
+
+        // Background image only: hide the player and give it no game, so no trailer is loaded or heard.
+        private void UpdateTrailer()
+        {
+            VideoHost.Visibility = ShowTrailer ? Visibility.Visible : Visibility.Collapsed;
+            if (VideoLoaderControl_NoControls_Sound.Content is PluginUserControl control)
+                control.GameContext = ShowTrailer && DataContext is GameModel model ? model.Game : null;
+            if (!ShowTrailer && Player is MediaElement element) { element.Volume = 0; element.IsMuted = true; }
+        }
+
         public MediaElement Player { get; private set; }
 
         public GameDetailsPopup()
@@ -45,7 +60,7 @@ namespace LandingPage.Views
         {
             if (VideoLoaderControl_NoControls_Sound.Content is PluginUserControl control)
             {
-                if (DataContext is GameModel model)
+                if (DataContext is GameModel model && ShowTrailer)
                 {
                     control.GameContext = model.Game;
                 } else
@@ -73,7 +88,7 @@ namespace LandingPage.Views
 
         private void Popup_Opened(object sender, EventArgs e)
         {
-            if (Player is MediaElement element)
+            if (Player is MediaElement element && ShowTrailer)
             {
                 element.Volume = Math.Pow(Volume, 2);
                 element.IsMuted = element.Volume <= 0; 
