@@ -654,7 +654,7 @@ namespace LandingPage
         internal void UpdateGlobalBackgroundVisibility()
         {
             if (globalBackground == null) return;
-            globalBackground.Visibility = (Settings.EnableGlobalBackground || Settings.BackgroundAppearance.ShowSidebarLine || Settings.BackgroundAppearance.ShowTopBarLine)
+            globalBackground.Visibility = (Settings.EnableGlobalBackground || Settings.BackgroundAppearance.AffectsPlayniteWindow)
                 && (isViewOpen || Settings.ShowBackgroundOutsideStartPage) ? Visibility.Visible : Visibility.Collapsed;
             if (isViewOpen) globalBackground.Opacity = 1;
             else globalBackground.SetBinding(UIElement.OpacityProperty,

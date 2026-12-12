@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -31,9 +32,48 @@ namespace LandingPage.Views
         {
             if(nativeSidebarBorder == null) return;
             if(savedBorderBinding != null) BindingOperations.SetBinding(nativeSidebarBorder,Border.BorderBrushProperty,savedBorderBinding);
-            else if(savedBorderBrush == DependencyProperty.UnsetValue) nativeSidebarBorder.ClearValue(Border.BorderBrushProperty);
+            // Owner report (step 25.7): a theme sets this brush in its template (not a local value), so clearing alone kept the
+            // transparent current value; re-evaluating the property brings the theme's own brush back.
+            else if(savedBorderBrush == DependencyProperty.UnsetValue) { nativeSidebarBorder.ClearValue(Border.BorderBrushProperty); nativeSidebarBorder.InvalidateProperty(Border.BorderBrushProperty); }
             else nativeSidebarBorder.SetCurrentValue(Border.BorderBrushProperty,savedBorderBrush);
             nativeSidebarBorder = null; savedBorderBinding = null; savedBorderBrush = null;
+        }
+        // Step 25.7: the theme's top bar separator (a bottom border along the bottom of Playnite's top panel), hidden on request.
+        private sealed class HiddenBorder { public Border Border; public object Brush; public BindingBase Binding; }
+        private readonly System.Collections.Generic.List<HiddenBorder> hiddenTopBorders = new System.Collections.Generic.List<HiddenBorder>();
+        private FrameworkElement hiddenTopPanel;
+        internal int HiddenTopBorderCount => hiddenTopBorders.Count;
+        private void RestoreTopBorders()
+        {
+            foreach(var item in hiddenTopBorders) {
+                if(item.Binding != null) BindingOperations.SetBinding(item.Border,Border.BorderBrushProperty,item.Binding);
+                else if(item.Brush == DependencyProperty.UnsetValue) { item.Border.ClearValue(Border.BorderBrushProperty); item.Border.InvalidateProperty(Border.BorderBrushProperty); }
+                else item.Border.SetCurrentValue(Border.BorderBrushProperty,item.Brush);
+            }
+            hiddenTopBorders.Clear(); hiddenTopPanel = null;
+        }
+        private void HideTopBorders(FrameworkElement topPanel)
+        {
+            if(topPanel == null || !topPanel.IsVisible) { RestoreTopBorders(); return; }
+            if(ReferenceEquals(topPanel,hiddenTopPanel) && hiddenTopBorders.Count>0) return;
+            RestoreTopBorders(); hiddenTopPanel = topPanel;
+            var bottom = topPanel.ActualHeight;
+            foreach(var border in Descendants(topPanel).OfType<Border>()) {
+                var edge = border.BorderThickness;
+                if(edge.Bottom<=0 || edge.Top>0 || edge.Left>0 || edge.Right>0 || !border.IsVisible || border.ActualWidth<topPanel.ActualWidth/2) continue;
+                double end;
+                try { end = border.TransformToVisual(topPanel).TransformBounds(new Rect(border.RenderSize)).Bottom; } catch(InvalidOperationException) { continue; }
+                if(Math.Abs(end-bottom)>3) continue;
+                hiddenTopBorders.Add(new HiddenBorder { Border = border,Brush = border.ReadLocalValue(Border.BorderBrushProperty) == DependencyProperty.UnsetValue ? DependencyProperty.UnsetValue : border.GetValue(Border.BorderBrushProperty),Binding = BindingOperations.GetBindingBase(border,Border.BorderBrushProperty) });
+                border.SetCurrentValue(Border.BorderBrushProperty,Brushes.Transparent);
+            }
+        }
+        private static System.Collections.Generic.IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+        {
+            for(var index=0;index<VisualTreeHelper.GetChildrenCount(parent);index++) {
+                var child = VisualTreeHelper.GetChild(parent,index); yield return child;
+                foreach(var nested in Descendants(child)) yield return nested;
+            }
         }
         private void MountSeparatorOverlay()
         {
@@ -64,14 +104,15 @@ namespace LandingPage.Views
         {
             InitializeComponent();
             SeparatorCanvas.Children.Add(sidebarLine); SeparatorCanvas.Children.Add(topLine);
+            InitializeMotion();
             DataContextChanged += (s,e) => { if(IsLoaded) ObserveLines(); };
             SetBinding(LineAppearanceProperty,new Binding("Settings.Settings.BackgroundAppearance"));
             SetBinding(ArtworkEnabledProperty,new Binding("Settings.Settings.EnableGlobalBackground"));
             SetBinding(ExcludeSidebarProperty,new Binding("Settings.Settings.BackgroundAppearance.ExcludeSidebar"));
             SetBinding(ExcludeTopBarProperty,new Binding("Settings.Settings.BackgroundAppearance.ExcludeTopBar"));
-            IsVisibleChanged += (s,e) => { if(!IsVisible) RestoreSidebarBorder(); else { lineSidebarLookedUp = false; UpdateBackgroundBounds(); } };
+            IsVisibleChanged += (s,e) => { if(!IsVisible) { RestoreSidebarBorder(); RestoreTopBorders(); } else { lineSidebarLookedUp = false; UpdateBackgroundBounds(); } };
             Loaded += (s,e) => { MountSeparatorOverlay(); lookedUp = false; lineToolbarLookedUp = lineSidebarLookedUp = false; captionButtons = null; LayoutUpdated += LayoutChanged; ObserveLines(); };
-            Unloaded += (s,e) => { RestoreSidebarBorder(); if(IsGlobalBackground && SeparatorCanvas.Parent is Panel parent) parent.Children.Remove(SeparatorCanvas); LayoutUpdated -= LayoutChanged; if(lineSettings != null) PropertyChangedEventManager.RemoveHandler(lineSettings,LineSettingsChanged,string.Empty); lineSettings = null; captionButtons = null; hostWindow = null; hostContent = hostSidebar = lineToolbar = null; lookedUp = lineSidebarLookedUp = false; };
+            Unloaded += (s,e) => { RestoreSidebarBorder(); RestoreTopBorders(); if(IsGlobalBackground && SeparatorCanvas.Parent is Panel parent) parent.Children.Remove(SeparatorCanvas); LayoutUpdated -= LayoutChanged; if(lineSettings != null) PropertyChangedEventManager.RemoveHandler(lineSettings,LineSettingsChanged,string.Empty); lineSettings = null; captionButtons = null; hostWindow = null; hostContent = hostSidebar = lineToolbar = null; lookedUp = lineSidebarLookedUp = false; };
         }
         public static readonly DependencyProperty ArtworkEnabledProperty = DependencyProperty.Register("ArtworkEnabled",typeof(bool),typeof(BackgroundView),new PropertyMetadata(true,BoundsChanged));
         private static void BoundsChanged(DependencyObject sender,DependencyPropertyChangedEventArgs args) => ((BackgroundView)sender).UpdateBackgroundBounds();
@@ -100,6 +141,9 @@ namespace LandingPage.Views
                         var bounds = hostContent.TransformToVisual(this).TransformBounds(new Rect(hostContent.RenderSize)); bounds.Intersect(area);
                         // Step 25.6: the sidebar and the top bar are left out separately.
                         if(!bounds.IsEmpty) margin = new Thickness(ExcludeSidebar ? bounds.Left : 0,ExcludeTopBar ? bounds.Top : 0,ExcludeSidebar ? Math.Max(0,ActualWidth-bounds.Right) : 0,ExcludeSidebar ? Math.Max(0,ActualHeight-bounds.Bottom) : 0);
+                        // Step 25.7 fix (owner report: the background still showed in the top bar): Playnite's content area starts at
+                        // the top of the window, under the top bar, so its top edge is 0. Use the top bar's real bottom instead (the
+                        // same measurement as the top bar border line: window buttons, Playnite's top panel and the caption area).
                     } else if(ExcludeSidebar && hostSidebar?.IsVisible == true && hostSidebar.ActualWidth>0 && hostSidebar.ActualHeight>0) {
                         var bounds = hostSidebar.TransformToVisual(this).TransformBounds(new Rect(hostSidebar.RenderSize)); bounds.Intersect(area);
                         if(!bounds.IsEmpty) {
@@ -111,6 +155,7 @@ namespace LandingPage.Views
                             }
                         }
                     }
+                    if(ExcludeTopBar && window != null) { var top = TopBarBottom(window); if(top>0 && top<ActualHeight) margin.Top = Math.Max(margin.Top,top); }
                 } catch(InvalidOperationException) { }
             }
             var old = BackgroundViewport.Margin;
@@ -120,7 +165,7 @@ namespace LandingPage.Views
         private void UpdateLines()
         {
             if(SeparatorCanvas == null) return;
-            if(!IsLoaded || !IsVisible || !IsGlobalBackground || lineSettings == null || (!lineSettings.ShowSidebarLine && !lineSettings.ShowTopBarLine)) { RestoreSidebarBorder(); sidebarLine.Visibility = topLine.Visibility = Visibility.Collapsed; return; }
+            if(!IsLoaded || !IsVisible || !IsGlobalBackground || lineSettings == null || !lineSettings.AffectsPlayniteWindow) { RestoreSidebarBorder(); RestoreTopBorders(); sidebarLine.Visibility = topLine.Visibility = Visibility.Collapsed; return; }
             var window = Window.GetWindow(this); if(window == null) return;
             // LayoutUpdated fires constantly; walk the window tree only once (or after the sidebar unloads),
             // otherwise themes without PART_Sidebar pay a full visual-tree search on every layout pass.
@@ -128,8 +173,10 @@ namespace LandingPage.Views
             if(hostSidebar == null && !lineSidebarLookedUp) { hostSidebar = Part(window,"PART_Sidebar"); lineSidebarLookedUp = true; }
             var sidebar = hostSidebar;
             var border = sidebar == null ? null : Part(sidebar,"BorderContentHolder") as Border;
-            if(!lineSettings.ShowSidebarLine || sidebar?.IsVisible != true || border != nativeSidebarBorder) RestoreSidebarBorder();
-            if(lineSettings.ShowSidebarLine && sidebar?.IsVisible == true && border != null && nativeSidebarBorder == null) {
+            // The theme's own sidebar separator is hidden under the custom line, or on its own with Hide Playnite's sidebar line.
+            var hideNative = lineSettings.ShowSidebarLine || lineSettings.HideSidebarSeparator;
+            if(!hideNative || sidebar?.IsVisible != true || border != nativeSidebarBorder) RestoreSidebarBorder();
+            if(hideNative && sidebar?.IsVisible == true && border != null && nativeSidebarBorder == null) {
                 nativeSidebarBorder = border;
                 savedBorderBrush = border.ReadLocalValue(Border.BorderBrushProperty) == DependencyProperty.UnsetValue ? DependencyProperty.UnsetValue : border.GetValue(Border.BorderBrushProperty);
                 savedBorderBinding = BindingOperations.GetBindingBase(border,Border.BorderBrushProperty);
@@ -137,6 +184,8 @@ namespace LandingPage.Views
             }
             sidebarLine.Visibility = lineSettings.ShowSidebarLine && sidebar?.IsVisible == true && sidebar.ActualWidth>0 && sidebar.ActualHeight>0 ? Visibility.Visible : Visibility.Collapsed;
             if(!lineSettings.ShowTopBarLine) topLine.Visibility = Visibility.Collapsed;
+            if(lineSettings.HideTopBarSeparator) { if(!lineToolbarLookedUp || (lineToolbar != null && !lineToolbar.IsLoaded)) { lineToolbar = Controls.NativeToolbarCatalog.FindNativeTopPanel(window); lineToolbarLookedUp = true; } HideTopBorders(lineToolbar != null && Window.GetWindow(lineToolbar) == window ? lineToolbar : null); }
+            else RestoreTopBorders();
             var left = 0d; var right = ActualWidth;
             try {
                 if(sidebar?.IsVisible == true && sidebar.ActualWidth>0 && sidebar.ActualHeight>0) {
@@ -149,23 +198,31 @@ namespace LandingPage.Views
                     if(lineSettings.ShowSidebarLine) DrawLine(sidebarLine,rect,lineSettings.SidebarLineColor);
                 }
                 if(lineSettings.ShowTopBarLine) {
-                    if(!lineToolbarLookedUp || (lineToolbar != null && !lineToolbar.IsLoaded)) { lineToolbar = Controls.NativeToolbarCatalog.FindNativeTopPanel(window); lineToolbarLookedUp = true; }
-                    var toolbar = lineToolbar;
-                    var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(window);
-                    var y = chrome == null ? 0 : Math.Max(32,chrome.CaptionHeight);
-                    if(captionButtons == null) captionButtons = new[] { Part(window,"PART_ButtonClose"),Part(window,"PART_ButtonMaximize"),Part(window,"PART_ButtonMinimize") };
-                    // CaptionHeight describes the drag area, not the painted theme buttons.
-                    // Use the visible buttons' actual bounds so the separator cannot cross them.
-                    foreach(var button in captionButtons) {
-                        if(button?.IsVisible == true && button.ActualWidth>0 && button.ActualHeight>0)
-                            y = Math.Max(y,button.TransformToVisual(this).TransformBounds(new Rect(button.RenderSize)).Bottom);
-                    }
-                    if(toolbar?.IsVisible == true && Window.GetWindow(toolbar) == window && toolbar.ActualHeight>0 && toolbar.ActualHeight<=160)
-                        y = Math.Max(y,toolbar.TransformToVisual(this).TransformBounds(new Rect(toolbar.RenderSize)).Bottom);
+                    var y = TopBarBottom(window);
                     if(y<=0 || y>=ActualHeight || right<=left) topLine.Visibility = Visibility.Collapsed;
                     else DrawLine(topLine,new Rect(left,y,right-left,lineSettings.TopBarLineThickness),lineSettings.TopBarLineColor);
                 }
             } catch(InvalidOperationException) { }
+        }
+        // Bottom of Playnite's top bar in this view's coordinates (0 when there is none). Shared by the top bar line and
+        // "Keep background out of Playnite top bar".
+        internal double TopBarBottom(Window window)
+        {
+            if(window == null) return 0;
+            if(!lineToolbarLookedUp || (lineToolbar != null && !lineToolbar.IsLoaded)) { lineToolbar = Controls.NativeToolbarCatalog.FindNativeTopPanel(window); lineToolbarLookedUp = true; }
+            var toolbar = lineToolbar;
+            var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(window);
+            var y = chrome == null ? 0 : Math.Max(32,chrome.CaptionHeight);
+            if(captionButtons == null || Array.Exists(captionButtons,button => button != null && !button.IsLoaded)) captionButtons = new[] { Part(window,"PART_ButtonClose"),Part(window,"PART_ButtonMaximize"),Part(window,"PART_ButtonMinimize") };
+            // CaptionHeight describes the drag area, not the painted theme buttons.
+            // Use the visible buttons' actual bounds so nothing crosses them.
+            foreach(var button in captionButtons) {
+                if(button?.IsVisible == true && button.ActualWidth>0 && button.ActualHeight>0)
+                    y = Math.Max(y,button.TransformToVisual(this).TransformBounds(new Rect(button.RenderSize)).Bottom);
+            }
+            if(toolbar?.IsVisible == true && Window.GetWindow(toolbar) == window && toolbar.ActualHeight>0 && toolbar.ActualHeight<=160)
+                y = Math.Max(y,toolbar.TransformToVisual(this).TransformBounds(new Rect(toolbar.RenderSize)).Bottom);
+            return y;
         }
         private void DrawLine(System.Windows.Shapes.Rectangle line,Rect bounds,string color)
         {
