@@ -38,6 +38,14 @@ namespace LandingPage.Views
             Loaded += (sender, args) =>
             {
                 Utils.StartupTrace.Step("dashboard view loaded");
+                // Step 25.8: when the first frame with the dashboard is drawn (startup timeline only).
+                if (!firstFrameTraced)
+                {
+                    firstFrameTraced = true;
+                    EventHandler rendered = null;
+                    rendered = (s, a) => { CompositionTarget.Rendering -= rendered; Utils.StartupTrace.Step("dashboard first frame drawn"); };
+                    CompositionTarget.Rendering += rendered;
+                }
                 insetWindow = Window.GetWindow(this);
                 insetToolbar = Controls.NativeToolbarCatalog.FindNativeTopPanel(insetWindow);
                 if (insetToolbar != null && Window.GetWindow(insetToolbar) != insetWindow) insetToolbar = null;
@@ -51,6 +59,7 @@ namespace LandingPage.Views
             HookEditing();
         }
 
+        private static bool firstFrameTraced;
         private Window insetWindow;
         private FrameworkElement insetToolbar;
         private void UpdateDashboardTopInset()
