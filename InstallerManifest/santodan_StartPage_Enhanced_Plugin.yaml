@@ -1,5 +1,21 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.8
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-14
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.8/santodan_StartPage_Enhanced_Plugin_0_25_8.pext
+    Changelog:
+      - Added intro sequences that play several images, GIFs or videos one after another.
+      - Added Blur, Slide up, Slide down, Slide left, Slide right and Wipe exits for startup and page intros.
+      - Added a Random page transition that picks a different effect on every switch.
+      - Added a sound fade-out for intro and transition videos instead of cutting the sound.
+      - Added tabs (Media, When, Length, Exit, Framing) to the startup and page intro editor.
+      - Added a stronger heartbeat pulse with shock rings and sparkles to the StartPage logo intro.
+      - Added 20 more example GIFs (heartbeat, lightning, light effects) for dividers, backgrounds, transitions and intros.
+      - Added a startup timeline to the debug log to find what slows Playnite's start.
+      - Improved startup time: StartPage opens much faster because rarely used editors and the font list are only built when needed.
+      - Fixed the launch intro popping up over the desktop when Playnite starts minimized or in the tray; it now plays when the window first opens.
+      - Fixed the launch intro ending while Playnite was still frozen, which showed the library before StartPage.
   - Version: 0.25.7
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-12
