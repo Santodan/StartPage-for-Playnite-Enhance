@@ -412,6 +412,27 @@ namespace LandingPage.Views
 
         private IInputElement appearancePreviousFocus;
 
+        // Step 25.8 (owner report: slow start): building the Appearance editor took seconds and blocked Playnite every time
+        // StartPage opened, although it is hidden until Edit Mode > Appearance. It is now created on first use; the name
+        // "AppearanceEditor" is registered so FindName keeps working once it exists.
+        private PanelAppearanceView appearanceEditor;
+        internal bool HasAppearanceEditor => appearanceEditor != null;
+        internal PanelAppearanceView AppearanceEditor
+        {
+            get
+            {
+                if (appearanceEditor != null) return appearanceEditor;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                appearanceEditor = new PanelAppearanceView();
+                Grid.SetRow(appearanceEditor, 1);
+                appearanceEditor.Done += CloseAppearance_Click;
+                AppearanceEditorHost.Children.Add(appearanceEditor);
+                RegisterName("AppearanceEditor", appearanceEditor);
+                ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Appearance editor created on first use: {watch.ElapsedMilliseconds} ms.");
+                return appearanceEditor;
+            }
+        }
+
         internal void ShowAppearance(ViewModels.Layout.GridNodeViewModel model)
         {
             appearancePreviousFocus = Keyboard.FocusedElement;
@@ -445,7 +466,7 @@ namespace LandingPage.Views
             var wasOpen = AppearanceOverlay.Visibility == Visibility.Visible;
             AppearanceOverlay.Focus();
             AppearanceOverlay.Visibility = Visibility.Collapsed;
-            AppearanceEditor.DataContext = null;
+            if (appearanceEditor != null) appearanceEditor.DataContext = null;
             if (wasOpen) EndEditorSession();
             if (appearancePreviousFocus != null) Keyboard.Focus(appearancePreviousFocus);
             appearancePreviousFocus = null;

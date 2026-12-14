@@ -58,65 +58,95 @@
                                             <Expander x:Name="ProviderSettingsSection" Header="Widget settings" IsExpanded="True" Visibility="Collapsed" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
                                                 <ContentControl x:Name="ProviderSettingsHost" HorizontalContentAlignment="Stretch"/>
                                             </Expander>
-                                            <Expander Header="Divider / spacer settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Divider / spacer settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="DividerWidget"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <StackPanel><settingsViews:DividerWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.DividerSettings}"/><Button Content="Reset divider / spacer settings" Click="ResetDivider_Click" Margin="0,8,0,0"/></StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel><settingsViews:DividerWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.DividerSettings}"/><Button Content="Reset divider / spacer settings" Click="ResetDivider_Click" Margin="0,8,0,0"/></StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Shortcut settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Shortcut settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="ShortcutWidget"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <StackPanel><settingsViews:ShortcutWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ShortcutSettings}"/><Button Content="Reset shortcut settings" Click="ResetShortcuts_Click" Margin="0,8,0,0"/></StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel><settingsViews:ShortcutWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ShortcutSettings}"/><Button Content="Reset shortcut settings" Click="ResetShortcuts_Click" Margin="0,8,0,0"/></StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Random game picker settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Random game picker settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="RandomGame"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <settingsViews:RandomGameSettingsView DataContext="{Binding GridNode.ViewProperties.RandomGameSettings}"/>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:RandomGameSettingsView DataContext="{Binding GridNode.ViewProperties.RandomGameSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Notes / checklist settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Notes / checklist settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="NotesWidget"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <settingsViews:NotesWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.NotesSettings}"/>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:NotesWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.NotesSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Achievement widget settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Achievement widget settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.IsAchievementWidget}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <settingsViews:AchievementWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.AchievementSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:AchievementWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.AchievementSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Library chart settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Library chart settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="LibraryChart"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <StackPanel><settingsViews:LibraryStatisticsSettingsView ChartOnly="True" DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library chart settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel><settingsViews:LibraryStatisticsSettingsView ChartOnly="True" DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library chart settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Library statistics settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Library statistics settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="LibraryStatistics"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
-                                                <StackPanel><settingsViews:LibraryStatisticsSettingsView DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library statistics settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel><settingsViews:LibraryStatisticsSettingsView DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library statistics settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Game detail settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Game detail settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
                                                     <Setter Property="Visibility" Value="Collapsed"/>
                                                     <Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.IsGameDetailWidget}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                                 </Style></Expander.Style>
-                                                <StackPanel>
-                                                    <settingsViews:GameDetailSettingsView DataContext="{Binding GridNode.ViewProperties.GameDetailSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
-                                                    <Button Content="Reset game detail settings" Click="ResetGameDetail_Click" Margin="0,8,0,0"/>
-                                                </StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel>
+                                                     <settingsViews:GameDetailSettingsView DataContext="{Binding GridNode.ViewProperties.GameDetailSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
+                                                     <Button Content="Reset game detail settings" Click="ResetGameDetail_Click" Margin="0,8,0,0"/>
+                                                 </StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Featured game settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Featured game settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
                                                     <Setter Property="Visibility" Value="Collapsed"/>
                                                     <Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="FeaturedGame"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                                 </Style></Expander.Style>
-                                                <StackPanel><settingsViews:FeaturedGameSettingsView DataContext="{Binding GridNode.ViewProperties.FeaturedGameSettings}"/>
-                                                <Button Content="Reset featured game settings" Click="ResetFeaturedGame_Click" Margin="0,8,0,0"/></StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel><settingsViews:FeaturedGameSettingsView DataContext="{Binding GridNode.ViewProperties.FeaturedGameSettings}"/>
+                                                 <Button Content="Reset featured game settings" Click="ResetFeaturedGame_Click" Margin="0,8,0,0"/></StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander Header="Toolbar settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander Header="Toolbar settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style>
                                                     <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                         <Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="ToolbarWidget"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                                     </Style>
                                                 </Expander.Style>
-                                                <StackPanel>
-                                                    <controls:SharedToolbarEditor x:Name="ToolbarEditorHost" OwnSettings="{Binding GridNode.ViewProperties.ToolbarSettings}" InstanceId="{Binding GridNode.ViewProperties.InstanceId}"/>
-                                                    <Button Content="Reset toolbar settings" Click="ResetToolbar_Click" Margin="0,8,0,0"/>
-                                                </StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel>
+                                                     <controls:SharedToolbarEditor x:Name="ToolbarEditorHost" OwnSettings="{Binding GridNode.ViewProperties.ToolbarSettings}" InstanceId="{Binding GridNode.ViewProperties.InstanceId}"/>
+                                                     <Button Content="Reset toolbar settings" Click="ResetToolbar_Click" Margin="0,8,0,0"/>
+                                                 </StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Header>
                                                     <TextBlock Text="Image settings" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/>
                                                 </Expander.Header>
@@ -128,12 +158,15 @@
                                                         </DataTrigger></Style.Triggers>
                                                     </Style>
                                                 </Expander.Style>
-                                                <StackPanel>
-                                                    <settingsViews:ImageWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ImageSettings}"/>
-                                                    <Button Content="Reset image settings" Click="ResetImage_Click" Margin="0,8,0,0"/>
-                                                </StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel>
+                                                     <settingsViews:ImageWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ImageSettings}"/>
+                                                     <Button Content="Reset image settings" Click="ResetImage_Click" Margin="0,8,0,0"/>
+                                                 </StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Header>
                                                     <TextBlock Text="Text settings" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/>
                                                 </Expander.Header>
@@ -145,12 +178,15 @@
                                                         </DataTrigger></Style.Triggers>
                                                     </Style>
                                                 </Expander.Style>
-                                                <StackPanel>
-                                                    <settingsViews:TextWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.TextSettings}"/>
-                                                    <Button Content="Reset text settings" Click="ResetText_Click" Margin="0,8,0,0"/>
-                                                </StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel>
+                                                     <settingsViews:TextWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.TextSettings}"/>
+                                                     <Button Content="Reset text settings" Click="ResetText_Click" Margin="0,8,0,0"/>
+                                                 </StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
-                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
+                                            <Expander IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Header>
                                                     <TextBlock Text="Clock settings" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/>
                                                 </Expander.Header>
@@ -162,10 +198,13 @@
                                                         </DataTrigger></Style.Triggers>
                                                     </Style>
                                                 </Expander.Style>
-                                                <StackPanel>
-                                                    <settingsViews:ClockSettingsView DataContext="{Binding GridNode.ViewProperties.ClockSettings}"/>
-                                                    <Button Content="Reset clock settings" Click="ResetClock_Click" Margin="0,8,0,0"/>
-                                                </StackPanel>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <StackPanel>
+                                                     <settingsViews:ClockSettingsView DataContext="{Binding GridNode.ViewProperties.ClockSettings}"/>
+                                                     <Button Content="Reset clock settings" Click="ResetClock_Click" Margin="0,8,0,0"/>
+                                                 </StackPanel>
+                                                </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
                                         </StackPanel>
                                         <StackPanel x:Name="AppearancePage">

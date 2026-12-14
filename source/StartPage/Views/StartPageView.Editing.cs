@@ -425,7 +425,7 @@ namespace LandingPage.Views
             var mark = editorMark;
             AppearanceOverlay.Focus();
             AppearanceOverlay.Visibility = Visibility.Collapsed;
-            AppearanceEditor.DataContext = null;
+            if (appearanceEditor != null) appearanceEditor.DataContext = null;
             var history = (DataContext as StartPageViewModel)?.LayoutHistory;
             if (history != null) history.Paused = false;
             if (history?.Root != null && mark != null) history.RevertTo(mark);

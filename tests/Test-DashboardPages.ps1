@@ -387,6 +387,8 @@ try {
     [void]$app.Resources.Add('NullToVisibilityConverter',[Windows.Controls.BooleanToVisibilityConverter]::new())
     try { $view = [LandingPage.Views.StartPageView]::new() }
     catch { $detail = $_.Exception; while ($detail.InnerException) { $detail = $detail.InnerException }; throw $detail.Message }
+    # Step 25.8 (owner report: slow start): the Appearance editor is built when first opened, not with StartPage.
+    if ($view.GetType().GetProperty('HasAppearanceEditor',$flags).GetValue($view) -or $view.FindName('AppearanceEditor')) { throw 'StartPage built the Appearance editor before it was opened' }
     $view.DataContext = $vm
     $view.Measure([Windows.Size]::new(1000,800)); $view.Arrange([Windows.Rect]::new(0,0,1000,800))
     $view.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)

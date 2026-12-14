@@ -1021,7 +1021,8 @@
               PreviewKeyDown="AppearanceOverlay_PreviewKeyDown" MouseDown="AppearanceOverlay_MouseDown">
             <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="460" MaxWidth="{Binding ActualWidth, ElementName=AppearanceOverlay}"
                     Margin="16,64,16,24" Padding="8" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
-                <Grid>
+                <!-- Step 25.8: the editor (PanelAppearanceView, seconds to build) is created the first time it opens (AppearanceEditor). -->
+                <Grid x:Name="AppearanceEditorHost">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel Margin="8">
                         <Button Content="Close" DockPanel.Dock="Right" Click="CloseAppearance_Click" MinWidth="64"/>
@@ -1029,7 +1030,6 @@
                                 ToolTip="Undo every change made in this editor since it opened (Edit Mode only). Closing keeps the changes as one undo step."/>
                         <TextBlock Text="Widget settings" FontSize="20" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <local:PanelAppearanceView x:Name="AppearanceEditor" Grid.Row="1" Done="CloseAppearance_Click"/>
                 </Grid>
             </Border>
         </Grid>
