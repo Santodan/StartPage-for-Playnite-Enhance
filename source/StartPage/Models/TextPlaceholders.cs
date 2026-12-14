@@ -102,8 +102,22 @@ namespace LandingPage.Models
         // Font from a family name; null keeps the theme font.
         public static FontFamily Font(string name) => string.IsNullOrWhiteSpace(name) ? null : new FontFamily(name.Trim());
         private static string[] fontNames;
-        // Font names for the editors' font boxes (blank = theme font).
-        public static string[] FontNames => fontNames ?? (fontNames = Fonts.SystemFontFamilies.Select(f => f.Source).Distinct().OrderBy(f => f,StringComparer.CurrentCultureIgnoreCase).ToArray());
+        private static readonly object fontGate = new object();
+        // Font names for the editors' font boxes (blank = theme font). Reading them can take seconds with many fonts installed:
+        // font boxes ask only when opened (Controls.FontList), and WarmFontNames reads them in the background after startup.
+        public static string[] FontNames
+        {
+            get
+            {
+                if (fontNames != null) return fontNames;
+                lock (fontGate) return fontNames ?? (fontNames = Fonts.SystemFontFamilies.Select(f => f.Source).Distinct().OrderBy(f => f,StringComparer.CurrentCultureIgnoreCase).ToArray());
+            }
+        }
+        public static void WarmFontNames()
+        {
+            if (fontNames != null) return;
+            System.Threading.Tasks.Task.Run(() => { try { var names = FontNames; } catch (Exception) { } });
+        }
     }
 
     public enum TextCase { AsTyped, Uppercase, Lowercase, TitleCase }

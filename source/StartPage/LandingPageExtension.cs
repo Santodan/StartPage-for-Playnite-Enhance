@@ -253,7 +253,7 @@ namespace LandingPage
                 Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
                 {
                     // async void lambda: a failure must not reach Playnite's dispatcher.
-                    try { Utils.StartupTrace.Step("initializing the widgets"); await startPageViewModel.Inititalize(); Utils.StartupTrace.Step("widgets initialized and opened"); }
+                    try { Utils.StartupTrace.Step("initializing the widgets"); await startPageViewModel.Inititalize(); Utils.StartupTrace.Step("widgets initialized and opened"); Models.TextPlaceholders.WarmFontNames(); }
                     catch (Exception ex) { logger.Error(ex, "StartPage dashboard initialization failed."); }
                 }), System.Windows.Threading.DispatcherPriority.Background);
 

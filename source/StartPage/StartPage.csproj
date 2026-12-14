@@ -349,6 +349,7 @@
     </Compile>
     <Compile Include="Utils\IntroHost.cs" />
     <Compile Include="Utils\StartupTrace.cs" />
+    <Compile Include="Controls\LazyFontList.cs" />
     <Compile Include="Utils\LaunchIntro.cs" />
     <Compile Include="Utils\WindowSizer.cs" />
     <Compile Include="Utils\PlayniteRestart.cs" />

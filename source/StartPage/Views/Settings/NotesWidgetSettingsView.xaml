@@ -64,7 +64,7 @@
   </controls:SettingsPage>
   <controls:SettingsPage Header="Look" Tip="Font, size, color and spacing">
    <controls:SettingsField Label="Font (blank = theme font)">
-    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static models:TextPlaceholders.FontNames}"/>
+    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
    </controls:SettingsField>
    <controls:SettingsField Label="Size, style and color">
     <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="72" Bold="{Binding Bold}" Italic="{Binding Italic}" Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>

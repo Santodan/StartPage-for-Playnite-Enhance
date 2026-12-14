@@ -115,3 +115,11 @@ if (!$preset.Enabled -or !$preset.BorderGradient -or $preset.IdleAnimation -ne '
 $preset.ApplyPreset('Minimal')
 if ($preset.BorderGradient -or $preset.IdleAnimation -ne 'None' -or $preset.HoverGlow) { throw 'A later preset kept effects from the previous one' }
 'PASS: presets enable the look, replace each other cleanly and keep title and text colors.'
+# Step 25.8 (owner report: slow start): font boxes read the installed fonts only when opened, keeping the typed text.
+$fontBox = [Windows.Controls.ComboBox]::new(); $fontBox.IsEditable = $true; $fontBox.Text = 'My Font'
+[LandingPage.Controls.FontList]::SetLazy($fontBox,$true)
+if ($fontBox.ItemsSource -ne $null) { throw 'A lazy font box read the fonts before it was opened' }
+$fill = [LandingPage.Controls.FontList].GetMethod('Fill',[Reflection.BindingFlags]'NonPublic,Static')
+[void]$fill.Invoke($null,@($fontBox,[EventArgs]::Empty))
+if (@($fontBox.ItemsSource).Count -lt 1 -or $fontBox.Text -ne 'My Font') { throw 'Opening a lazy font box did not list the fonts or lost its text' }
+'PASS: font boxes list the installed fonts only when opened and keep their text.'
