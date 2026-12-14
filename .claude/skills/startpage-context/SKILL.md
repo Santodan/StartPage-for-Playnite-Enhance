@@ -25,6 +25,10 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
   Commits show only the owner (the repo's configured git user). Check before committing:
   `git log -1 --format='%an <%ae>%n%B' | grep -iE 'claude|anthropic|co-authored|generated with|\bai\b'`
   must print nothing.
+- **Current step arrow** (owner rule, 2026-12-14): in `CUSTOMIZATION-ROADMAP.md` the sub-step being worked on is marked
+  `- [ ] ➡️ **25.X ...**` (only the emoji, no extra text) - exactly one arrow in the file. When a new step starts, move the arrow to it in the
+  same pass as the version bump; when a step is released, tick it (`[x]`) and move the arrow to the next step being worked on.
+  Start every answer about roadmap work with a line `➡️ Current step: 25.X <name>` so the owner always knows where we are.
 - **The version follows the roadmap step being worked on and changes when a new step STARTS**: the first pass
   of a new step (e.g. "move to step 25.4") also sets `source/StartPage/extension.yaml` and `Properties/AssemblyInfo.cs`
   to that step's version (25.4 -> `0.25.4`; whole steps before 25 were `0.<step>.0`). Say so in the summary.

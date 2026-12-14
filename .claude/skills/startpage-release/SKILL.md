@@ -16,6 +16,8 @@ description: Release checklist for StartPage-for-Playnite-Enhance - which files 
   that `extension.yaml`/`AssemblyInfo.cs` match the step.
 - Fixes released after a step's release and before the next step starts: ask the owner (the next patch number
   belongs to the next substep).
+- Release: tick the released step (`[x]`) and move the `➡️` arrow in `CUSTOMIZATION-ROADMAP.md` to the step
+  worked on next (rule in `startpage-context`).
 - Never reuse or skip back: if a version already exists as a tag/release, bump the patch.
 - `1.0.0` is the first stable release (owner decides when); after it, use normal semantic versioning.
 - Tags are `vX.Y.Z`; the package is `santodan_StartPage_Enhanced_Plugin_X_Y_Z.pext`.
