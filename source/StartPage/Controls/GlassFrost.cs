@@ -202,6 +202,10 @@ namespace LandingPage.Controls
         private BitmapSource snapshot;
 
         internal FrostLayer(Border border) { this.border = border; }
+        // Step 25.10: where the fill and frost are painted: the panel's plate behind its content (PanelAppearanceFrame), or
+        // the border itself. Positions are always measured on the border (the plate sits in the same place).
+        internal Border Target { get; set; }
+        private Border Painted => Target ?? border;
 
         // True while the border paints a frosted snapshot (tests).
         public bool HasFrost => snapshot != null && active;
@@ -212,7 +216,7 @@ namespace LandingPage.Controls
             tint = tintBrush;
             var wanted = appearance?.Enabled == true && appearance.Frosted && border.IsLoaded;
             blur = appearance?.FrostBlur ?? 24;
-            if (!wanted) { Stop(); border.Background = tint; return; }
+            if (!wanted) { Stop(); Painted.Background = tint; return; }
             if (!active) { active = true; border.LayoutUpdated += LayoutChanged; }
             Attach(GlassFrost.SourceFor(GlassFrost.FindBackground(border)));
             Rebuild(true);
@@ -247,7 +251,7 @@ namespace LandingPage.Controls
             if (!active) return;
             var viewport = source?.Viewport;
             if (source == null || viewport == null || !border.IsVisible || border.ActualWidth <= 0 || !viewport.IsLoaded)
-            { if (force) { snapshot = null; border.Background = tint; } return; }
+            { if (force) { snapshot = null; Painted.Background = tint; } return; }
             Point at; Size area = new Size(viewport.ActualWidth, viewport.ActualHeight);
             try
             {
@@ -258,7 +262,7 @@ namespace LandingPage.Controls
             if (!force && Math.Abs(at.X - offset.X) < .5 && Math.Abs(at.Y - offset.Y) < .5 && area == size && border.RenderSize == lastBorderSize) return;
             offset = at; size = area; lastBorderSize = border.RenderSize;
             snapshot = source.Get(blur);
-            if (snapshot == null) { border.Background = tint; return; }
+            if (snapshot == null) { Painted.Background = tint; return; }
             // The snapshot covers the whole background; place it so the part behind this border shows here.
             var frost = new ImageBrush(snapshot) { Stretch = Stretch.Fill, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(-at.X, -at.Y, area.Width, area.Height), AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
             frost.Freeze();
@@ -266,7 +270,7 @@ namespace LandingPage.Controls
             var group = new DrawingGroup();
             group.Children.Add(new GeometryDrawing(frost, null, bounds));
             if (tint != null) group.Children.Add(new GeometryDrawing(tint, null, bounds));
-            border.Background = new DrawingBrush(group) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds.Rect, ViewportUnits = BrushMappingMode.Absolute, Viewport = bounds.Rect };
+            Painted.Background = new DrawingBrush(group) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds.Rect, ViewportUnits = BrushMappingMode.Absolute, Viewport = bounds.Rect };
         }
         private Size lastBorderSize;
     }

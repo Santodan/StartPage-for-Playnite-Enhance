@@ -37,6 +37,8 @@ namespace LandingPage.Controls
         internal static bool IsHovered(Border border) => ((Controller)border.GetValue(ControllerProperty))?.Hovered == true;
         internal static bool HasMaterialSurface(Border border) => ((Controller)border.GetValue(ControllerProperty))?.MaterialSurface == true;
         internal static bool IsFrosted(Border border) => ((Controller)border.GetValue(ControllerProperty))?.Frost.HasFrost == true;
+        // Step 25.10: the plate behind the panel (fill, frost and shadow), or null when the panel draws them itself.
+        internal static Border Plate(Border border) => ((Controller)border.GetValue(ControllerProperty))?.PlateElement;
         internal static void SimulateHover(Border border, bool hovered) => ((Controller)border.GetValue(ControllerProperty))?.SetHover(hovered);
         internal static Func<bool> SystemAnimationsEnabled = () => SystemParameters.ClientAreaAnimation;
 
@@ -117,7 +119,7 @@ namespace LandingPage.Controls
             {
                 this.border = border; Frost = new FrostLayer(border);
                 border.Loaded += (sender, args) => { Subscribe(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged; Apply(); };
-                border.Unloaded += (sender, args) => { Unsubscribe(); StopIdle(); Frost.Stop(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
+                border.Unloaded += (sender, args) => { Unsubscribe(); StopIdle(); Frost.Stop(); RemovePlate(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
                 border.IsVisibleChanged += (sender, args) => { if (border.IsVisible) StartIdle(); else StopIdle(); };
                 border.MouseEnter += (sender, args) => SetHover(true);
                 border.MouseLeave += (sender, args) => SetHover(false);
@@ -155,7 +157,7 @@ namespace LandingPage.Controls
                 if (usesPalette) AdaptiveColors.Watch(border); else AdaptiveColors.Unwatch(border);
                 if (!Active)
                 {
-                    Frost.Stop(); ApplyFont(null);
+                    Frost.Stop(); RemovePlate(); ApplyFont(null);
                     foreach (var property in new DependencyProperty[] { Border.BackgroundProperty, Border.BorderBrushProperty, Border.BorderThicknessProperty, Border.CornerRadiusProperty,
                         Border.PaddingProperty, FrameworkElement.MarginProperty, UIElement.EffectProperty, UIElement.RenderTransformProperty, UIElement.RenderTransformOriginProperty })
                         border.ClearValue(property);
@@ -178,13 +180,28 @@ namespace LandingPage.Controls
                         : new LinearGradientBrush(palette.Surface, AdaptiveColors.Over(palette.PrimaryContainer, .35, palette.Surface), 90) { Opacity = a.BackgroundOpacity };
                     MaterialSurface = true;
                 }
+                // Step 25.10 (owner report: a slow dashboard with a video background and soft, blurry text): the shadow used to
+                // sit on the panel border, so the widget's whole content was drawn through the effect (text without
+                // ClearType) and, as WPF does not cache effects, drawn again with its shadow on every frame of the video
+                // behind it. The fill, frost and shadow now sit on a plate behind the content, cached as a bitmap; the
+                // content is drawn directly. Panels outside a layout panel keep drawing everything on the border.
+                var plate = Plate();
+                Frost.Target = plate;
                 Frost.Apply(a, background);
                 border.BorderBrush = borderBrush = CreateBorderBrush(a);
                 border.BorderThickness = new Thickness(a.BorderWidth);
                 border.CornerRadius = new CornerRadius(a.CornerRadius);
                 border.Padding = new Thickness(a.Padding);
                 border.Margin = new Thickness(a.Margin);
-                border.Effect = effect = CreateShadow(a);
+                if (plate != null)
+                {
+                    border.Background = Brushes.Transparent; // still takes the mouse for hover effects
+                    border.ClearValue(UIElement.EffectProperty);
+                    plate.CornerRadius = new CornerRadius(a.CornerRadius);
+                    plateHost.Margin = new Thickness(a.Margin);
+                    plate.Effect = effect = CreateShadow(a);
+                }
+                else border.Effect = effect = CreateShadow(a);
                 var animated = a.HasHoverEffect || a.IdleAnimation != PanelIdleAnimation.None;
                 if (animated)
                 {
@@ -192,10 +209,45 @@ namespace LandingPage.Controls
                     var group = new TransformGroup();
                     foreach (var transform in new Transform[] { idleScale, hoverScale, idleRotate, idleMove, hoverMove }) group.Children.Add(transform);
                     border.RenderTransformOrigin = new Point(.5, .5); border.RenderTransform = group;
+                    if (plateHost != null) { plateHost.RenderTransformOrigin = new Point(.5, .5); plateHost.RenderTransform = group; }
                 }
-                else { border.ClearValue(UIElement.RenderTransformProperty); border.ClearValue(UIElement.RenderTransformOriginProperty); }
+                else
+                {
+                    border.ClearValue(UIElement.RenderTransformProperty); border.ClearValue(UIElement.RenderTransformOriginProperty);
+                    plateHost?.ClearValue(UIElement.RenderTransformProperty);
+                }
                 if (Hovered && a.HasHoverEffect) AnimateHover(true, TimeSpan.Zero);
                 StartIdle();
+            }
+
+            // ---- Step 25.10: the plate behind the panel ----
+            private Border plate, plateHost;
+            internal Border PlateElement => plate;
+
+            // The plate in the panel's layout cell, just under the panel; null when the panel is not in a layout panel.
+            private Border Plate()
+            {
+                if (!(border.Parent is Panel parent)) { RemovePlate(); return null; }
+                if (plateHost != null && ReferenceEquals(plateHost.Parent, parent)) return plate;
+                RemovePlate();
+                plate = new Border { SnapsToDevicePixels = true };
+                plateHost = new Border { Child = plate, IsHitTestVisible = false, Focusable = false };
+                double scale = 1; try { scale = Math.Max(1, VisualTreeHelper.GetDpi(border).DpiScaleX); } catch (Exception) { }
+                plateHost.CacheMode = new BitmapCache { RenderAtScale = scale, SnapsToDevicePixels = true };
+                Grid.SetRow(plateHost, Grid.GetRow(border)); Grid.SetColumn(plateHost, Grid.GetColumn(border));
+                Grid.SetRowSpan(plateHost, Grid.GetRowSpan(border)); Grid.SetColumnSpan(plateHost, Grid.GetColumnSpan(border));
+                Panel.SetZIndex(plateHost, Panel.GetZIndex(border));
+                plateHost.HorizontalAlignment = border.HorizontalAlignment; plateHost.VerticalAlignment = border.VerticalAlignment;
+                plateHost.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(UIElement.Visibility)) { Source = border });
+                plateHost.SetBinding(UIElement.OpacityProperty, new System.Windows.Data.Binding(nameof(UIElement.Opacity)) { Source = border });
+                parent.Children.Insert(parent.Children.IndexOf(border), plateHost);
+                return plate;
+            }
+
+            private void RemovePlate()
+            {
+                if (plateHost?.Parent is Panel parent) parent.Children.Remove(plateHost);
+                plateHost = null; plate = null; Frost.Target = null;
             }
 
             // Step 25.7 (review: only six widgets could choose a font): themes style text through the "FontFamily" resource,

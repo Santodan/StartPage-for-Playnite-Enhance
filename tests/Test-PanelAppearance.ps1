@@ -123,3 +123,23 @@ $fill = [LandingPage.Controls.FontList].GetMethod('Fill',[Reflection.BindingFlag
 [void]$fill.Invoke($null,@($fontBox,[EventArgs]::Empty))
 if (@($fontBox.ItemsSource).Count -lt 1 -or $fontBox.Text -ne 'My Font') { throw 'Opening a lazy font box did not list the fonts or lost its text' }
 'PASS: font boxes list the installed fonts only when opened and keep their text.'
+
+# Step 25.10 (owner report: a slow dashboard with a video background, blurry text): a panel in a layout cell draws its fill
+# and shadow on a cached plate behind its content, so the content (text) is not drawn through the shadow effect.
+$window = [Windows.Window]::new(); $window.Width = 400; $window.Height = 300; $window.Left = -2000; $window.Top = -2000; $window.ShowInTaskbar = $false; $window.ShowActivated = $false
+$cell = [Windows.Controls.Grid]::new(); $border = [Windows.Controls.Border]::new(); $border.Child = [Windows.Controls.TextBlock]::new(); [void]$cell.Children.Add($border); $window.Content = $cell
+$panel = [LandingPage.Models.Layout.PanelAppearance]::new(); $panel.Enabled = $true; $panel.Shadow = $true; $panel.ShadowColor = '#112233'; $panel.CornerRadius = 12; $panel.Margin = 6
+$frameType::SetAppearance($border,$panel); $window.Show(); Pump
+$plateOf = $frameType.GetMethod('Plate',[Reflection.BindingFlags]'Static,NonPublic')
+try {
+    $plate = $plateOf.Invoke($null,@($border))
+    if (!$plate -or $border.Effect -or $plate.Effect.Color.ToString() -ne '#FF112233' -or $plate.Background -isnot [Windows.Media.SolidColorBrush] -or $border.Background -ne [Windows.Media.Brushes]::Transparent) { throw 'The fill and shadow are not on the plate (or the content still has the effect)' }
+    if ($cell.Children[0] -ne $plate.Parent -or $plate.Parent.IsHitTestVisible -or $plate.Parent.CacheMode -isnot [Windows.Media.BitmapCache] -or $plate.Parent.Margin.Left -ne 6 -or $plate.CornerRadius.TopLeft -ne 12) { throw 'The plate is not a cached, non-clickable layer under the panel, matching it' }
+    $panel.BackgroundFill = 'LinearGradient'; Pump; if ($plate.Background -isnot [Windows.Media.LinearGradientBrush]) { throw 'The plate does not follow appearance changes' }
+    $panel.HoverLift = 8; $panel.HoverDuration = 60; Pump
+    if ($plate.Parent.RenderTransform -ne $border.RenderTransform -or $border.RenderTransform -isnot [Windows.Media.TransformGroup]) { throw 'Hover effects do not move the plate with the panel' }
+    $border.Visibility = 'Collapsed'; Pump; if ($plate.Parent.Visibility -ne 'Collapsed') { throw 'A hidden panel left its plate visible' }
+    $border.Visibility = 'Visible'; $panel.Enabled = $false; Pump
+    if ($plateOf.Invoke($null,@($border)) -or $cell.Children.Count -ne 1 -or $border.ReadLocalValue([Windows.Controls.Border]::BackgroundProperty) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'Turning the look off left the plate or the fill' }
+    'PASS: a panel in a layout cell draws fill and shadow on a cached plate behind its content (no effect on the text), follows changes, hover and visibility, and turning the look off removes it.'
+} finally { $window.Close() }

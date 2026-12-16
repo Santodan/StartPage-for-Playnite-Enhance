@@ -217,20 +217,27 @@ $body = @'
     [void]$view.Content.Children.Add($glassHost); Flush-Layout
     [LandingPage.Controls.PanelAppearanceFrame]::SetAppearance($panel,$glass); Flush-Layout; Pump-For 300
     $isFrosted = [LandingPage.Controls.PanelAppearanceFrame].GetMethod('IsFrosted',[Reflection.BindingFlags]'Static,NonPublic')
+    # Step 25.10 (owner report: slow with a video background, blurry text): the fill, frost and shadow sit on a cached plate
+    # behind the panel; the panel's content is not drawn through an effect.
+    $plateOf = [LandingPage.Controls.PanelAppearanceFrame].GetMethod('Plate',[Reflection.BindingFlags]'Static,NonPublic')
+    $plate = $plateOf.Invoke($null,@($panel))
+    if(!$plate -or $panel.Effect -or $panel.Background -ne [Windows.Media.Brushes]::Transparent -or !$plate.Parent.CacheMode -or $glassHost.Children.IndexOf($plate.Parent) -ne $glassHost.Children.IndexOf($panel) - 1) { throw 'The panel does not draw its fill and shadow on a cached plate behind its content' }
+    if($plate.Parent.Margin -ne $panel.Margin -or $plate.CornerRadius -ne $panel.CornerRadius) { throw 'The plate does not match the panel' }
     if(![LandingPage.Controls.GlassFrost]::FindBackground($panel)) { throw 'A frosted panel does not find the background behind it' }
-    if(!$isFrosted.Invoke($null,@($panel)) -or $panel.Background -isnot [Windows.Media.DrawingBrush]) { throw 'The Glass panel is not frosted' }
+    if(!$isFrosted.Invoke($null,@($panel)) -or $plate.Background -isnot [Windows.Media.DrawingBrush]) { throw 'The Glass panel is not frosted' }
     $snapshot = [LandingPage.Controls.GlassFrost]::Render($frostBg.Viewport,20)
     if(!$snapshot -or $snapshot.PixelWidth -ne [Math]::Round($frostBg.Viewport.ActualWidth * .25) -or !$snapshot.IsFrozen) { throw 'The frost snapshot is not a small frozen bitmap of the background' }
     $before = [LandingPage.Controls.GlassFrost]::SnapshotCount; $panel.Margin = [Windows.Thickness]::new(80,60,0,0); Flush-Layout
-    $frost = $panel.Background.Drawing.Children[0].Brush
+    $frost = $plate.Background.Drawing.Children[0].Brush
     $behind = [LandingPage.Controls.GlassFrost]::FindBackground($panel).Viewport; $expected = $panel.TransformToVisual($behind).Transform([Windows.Point]::new(0,0))
     if([Math]::Abs($frost.Viewport.X + $expected.X) -gt 1 -or [Math]::Abs($frost.Viewport.Y + $expected.Y) -gt 1) { throw "The frost does not follow the panel position ($($frost.Viewport) vs $expected)" }
     $glass.Frosted = $false; Flush-Layout
-    if($isFrosted.Invoke($null,@($panel)) -or $panel.Background -is [Windows.Media.DrawingBrush]) { throw 'Turning the frost off leaves it on the panel' }
+    if($isFrosted.Invoke($null,@($panel)) -or $plate.Background -is [Windows.Media.DrawingBrush]) { throw 'Turning the frost off leaves it on the panel' }
     $glass.Frosted = $true; Flush-Layout; if(!$isFrosted.Invoke($null,@($panel))) { throw 'Turning the frost back on does not frost the panel' }
     [void]$view.Content.Children.Remove($glassHost); Flush-Layout
     if($isFrosted.Invoke($null,@($panel))) { throw 'An unloaded panel keeps its frost subscription' }
-    'PASS: the Glass preset is frosted, older panels are not, frosted panels paint a small blurred snapshot of the background behind them, follow their position, turn off and release when unloaded.'
+    if($glassHost.Children.Contains($plate.Parent) -or $plateOf.Invoke($null,@($panel))) { throw 'An unloaded panel left its plate behind' }
+    'PASS: the Glass preset is frosted, older panels are not, frosted panels paint a small blurred snapshot of the background behind them on a cached plate behind their content (no effect on the content), follow their position, turn off and release when unloaded.'
     $lookPage = $vm.SelectedPage; $looksBefore = @($lookPage.Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId } | ForEach-Object { $_.ViewProperties.Appearance.HistoryKey() })
     $profilesBefore = $vm.Profiles.Count
     $changed = $vm.ApplyLook('Glass',$false)

@@ -79,6 +79,61 @@
                                                  <settingsViews:RandomGameSettingsView DataContext="{Binding GridNode.ViewProperties.RandomGameSettings}"/>
                                                 </DataTemplate></Expander.ContentTemplate>
                                             </Expander>
+                                            <Expander Header="Extension element settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="ExtensionElement"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:ExtensionElementSettingsView DataContext="{Binding GridNode.ViewProperties.ExtensionElementSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Playnite Wrapped settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="PlayniteWrapped"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:WrappedWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.WrappedSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Steam news settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="SteamNews"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:SteamNewsWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.SteamNewsSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="HowLongToBeat times settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="HowLongToBeatTimes"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:HowLongToBeatWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.HowLongToBeatSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Screenshots settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameScreenshots"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:ScreenshotsWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ScreenshotsSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Trailer settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameTrailer"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:TrailerWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.TrailerSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Game logo settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameLogo"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:LogoWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.LogoSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
+                                            <Expander Header="Music now playing settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
+                                                <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="MusicNowPlaying"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+                                                <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
+                                                <Expander.ContentTemplate><DataTemplate>
+                                                 <settingsViews:NowPlayingWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.NowPlayingSettings}"/>
+                                                </DataTemplate></Expander.ContentTemplate>
+                                            </Expander>
                                             <Expander Header="Notes / checklist settings" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Content="{Binding}">
                                                 <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="NotesWidget"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
                                                 <!-- Step 25.8: built only when this expander is shown (the editor was built for every widget and slowed StartPage). -->
