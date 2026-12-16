@@ -1,6 +1,8 @@
 ﻿# Run -STA. Step 25.2 second pass: renders the real shelf and Most Played views and checks the new look options
 # (spacing, corners, border, own cover shape, fading, buttons, shelf name, empty shelves, Most Played headings/badges/hover).
 # Reuses the in-memory API/window fixture of Test-DashboardPages.ps1 for the theme resources and the plugin instance.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $fixture = Get-Content (Join-Path $PSScriptRoot 'Test-DashboardPages.ps1') -Raw
 $marker = '    $window.Show()'
 $prefix = $fixture.Substring(0,$fixture.IndexOf($marker)+$marker.Length)

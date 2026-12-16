@@ -2,6 +2,8 @@
 # (Screenshot Utilities, Steam Store Screenshots Viewer), Trailer and Game logo (Extra Metadata Loader, ImageRotater),
 # Music now playing (UniPlaySong), Steam news and Playnite Wrapped, plus ImageRotater and screenshots in the Image widget
 # and ImageRotater artwork in the Featured game. The data readers run against a temporary copy of the extensions' folders.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

@@ -1,4 +1,6 @@
 # Offline fixtures: no installed settings or network writes.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source\StartPage\bin\Release'
 Add-Type -AssemblyName System.Net.Http

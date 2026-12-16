@@ -1,4 +1,6 @@
 param([string]$PlayniteDirectory = 'E:\Programs\Playnite')
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 if ([Environment]::Is64BitProcess) {
     & "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -STA -File $PSCommandPath -PlayniteDirectory $PlayniteDirectory

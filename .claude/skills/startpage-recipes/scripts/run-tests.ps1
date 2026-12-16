@@ -10,11 +10,13 @@
 #   -ShowTail     lines of output to print for each failing script (default 6)
 #   -StallMinutes stop a test that prints nothing for this long and report it as STALLED (default 4, 0 = never)
 #   -StatusSeconds interval for the one-line progress status (default 30, 0 = off)
+#   -VisibleWindows show the test windows and let them take the focus as before (default: they are invisible and never take
+#                 the focus; tests/TestWindows.ps1)
 # Prints one line per failure plus a summary; exit code = number of failing scripts.
 # While running it shows a progress bar (interactive consoles) and periodic status lines:
 #   [12/40 done, running DashboardPages 20/58, Shortcuts 3/9] 3:10 elapsed, ~2:40 left
 # Progress counts the tests' PASS lines; durations are remembered in %TEMP%\StartPageTests\timings.json.
-param([switch]$Build, [string[]]$Only, [int]$Parallel = 2, [int]$ShowTail = 6, [double]$StallMinutes = 4, [int]$StatusSeconds = 30)
+param([switch]$Build, [string[]]$Only, [int]$Parallel = 2, [int]$ShowTail = 6, [double]$StallMinutes = 4, [int]$StatusSeconds = 30, [switch]$VisibleWindows, [switch]$NoTaskbar)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 if ($Build) {
@@ -52,6 +54,13 @@ function Start-Test($test) {
     # Tests load net462 assemblies: they MUST run under Windows PowerShell 5.1, never pwsh 7. No console window.
     $info = [Diagnostics.ProcessStartInfo]::new('powershell.exe',"-NoProfile -ExecutionPolicy Bypass -STA -File `"$($test.FullName)`"")
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true; $info.WorkingDirectory = $repo
+    # Owner request (2026-12-16): test windows are invisible (cloaked) and never take the focus (tests/TestWindows.ps1); the
+    # run's own taskbar entry shows the progress. Not for "Run alone" tests: they check focus and window order.
+    # -VisibleWindows keeps the old behaviour.
+    if (!$VisibleWindows -and !$alone[$test.FullName]) {
+        $info.EnvironmentVariables['STARTPAGE_TEST_WINDOWS'] = Join-Path $repo 'tests\TestWindows.ps1'
+        $info.EnvironmentVariables['STARTPAGE_TEST_NAME'] = ($test.BaseName -replace '^Test-','')
+    } else { [void]$info.EnvironmentVariables.Remove('STARTPAGE_TEST_WINDOWS') }
     $proc = [Diagnostics.Process]::Start($info)
     [pscustomobject]@{
         Test = $test; Name = ($test.BaseName -replace '^Test-',''); Process = $proc

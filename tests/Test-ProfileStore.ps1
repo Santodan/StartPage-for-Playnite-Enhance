@@ -2,6 +2,8 @@
 # backups) move from config.json to profiles.json. Covers the move from older configs, one shared list for every settings
 # object (copies and rollbacks), saving on changes, reloading, merging profiles an older StartPage left in config.json, and
 # staying in config.json when profiles.json cannot be written.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

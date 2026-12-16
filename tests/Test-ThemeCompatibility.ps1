@@ -1,6 +1,8 @@
 # Run -STA. Step 25.10: compatibility with themes that restyle or paint over StartPage (owner reports with Glassnite Desktop):
 # the theme's own whole-window background is hidden while StartPage's shared background shows, and Edit Mode's split bars
 # keep their size under a theme Button style that sets MinWidth = ActualHeight.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

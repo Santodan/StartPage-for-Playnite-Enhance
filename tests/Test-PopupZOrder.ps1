@@ -1,6 +1,8 @@
 # Run alone: checks window order or the active window, which another test window running beside it would disturb.
 # Run -STA. Shelf popups (PopupHelper.IsNotTopmost) must never change the z-order of Playnite's window:
 # not sink it behind every app, not raise it above the app that covers it.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

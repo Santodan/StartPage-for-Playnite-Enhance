@@ -1,4 +1,6 @@
 # Run -STA against temporary settings and cached in-memory widgets only.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $fixture = Get-Content (Join-Path $PSScriptRoot 'Test-DashboardPages.ps1') -Raw
 $marker = '    $window.Show()'
 $prefix = $fixture.Substring(0,$fixture.IndexOf($marker)+$marker.Length)

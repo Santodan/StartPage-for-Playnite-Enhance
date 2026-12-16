@@ -2,6 +2,8 @@
 # (hosts another extension's theme element for the hovered/selected/last played game; a compiled stand-in extension
 # plays the other extension), the UniPlaySong bridge (pauses its music while a StartPage video with sound plays) and
 # the Extensions settings page with one tab per extension.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

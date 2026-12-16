@@ -1,5 +1,7 @@
 # Run -STA. "If the GIF or video ends first" for startup intros and transition media: hold the last frame (default),
 # repeat the first part or repeat the last part of X ms while the intro/transition is still shown. Needs ffmpeg.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

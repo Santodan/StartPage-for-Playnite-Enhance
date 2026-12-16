@@ -1,6 +1,8 @@
 # Run -STA. Notifications panel opened from the StartPage toolbar closes like a flyout: outside clicks, Dismiss all and
 # dismissing the last notification close it; clicks inside it or on either toggle do not; detaching stops it.
 # The closer is attached before the toggle is in a window (as the toolbar does) and follows the toggle's checked state.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

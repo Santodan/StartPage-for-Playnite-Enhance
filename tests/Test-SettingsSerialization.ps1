@@ -1,6 +1,8 @@
 # Use Playnite's actual serializer/resolver, rather than Json.NET defaults.
 # powershell.exe -STA -File tests/Test-SettingsSerialization.ps1
 param([string]$PlayniteDirectory = 'E:\Programs\Playnite')
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 # Playnite's desktop assembly targets x86. Use a matching process for this test.
 if ([Environment]::Is64BitProcess) {

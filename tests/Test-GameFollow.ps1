@@ -1,6 +1,8 @@
 # Run -STA. Step 25.10 (owner request): the dashboard default for which game game widgets follow (General > Game
 # widgets): settings and older configs, Featured/game detail/achievement/extension widgets on Dashboard default, live
 # changes, keeping the last hovered game, and "Use the dashboard default on every game widget".
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

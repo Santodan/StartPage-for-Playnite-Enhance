@@ -1,4 +1,6 @@
 ﻿# powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File tests/Test-AchievementWidgets.ps1
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $build = Join-Path $root 'source\StartPage\bin\Release'

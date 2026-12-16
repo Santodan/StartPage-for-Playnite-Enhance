@@ -2,6 +2,8 @@
 # reset), the launch coordinator with a stand-in Splash Plus window (window title SplashAddonPlusSplashScreen):
 # media held and released, intros stopped, running background, cancelled starts, every-launch and never modes, the
 # splash shown before the game event, custom titles, the launch effect and returning after the game, and the editor.
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase

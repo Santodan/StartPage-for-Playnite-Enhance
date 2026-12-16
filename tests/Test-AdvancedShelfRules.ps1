@@ -1,4 +1,6 @@
 # Run after a Release build using Windows PowerShell: powershell.exe -STA -File tests/Test-AdvancedShelfRules.ps1
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $buildDir = Join-Path $projectRoot 'source\StartPage\bin\Release'

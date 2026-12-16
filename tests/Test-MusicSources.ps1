@@ -1,6 +1,8 @@
 # Run -STA. Step 25.10: the Music now playing sources: Windows media controls (live check when something plays), Winamp
 # captions, Last.fm and Spotify answers, Spotify's PKCE sign-in through the loopback address (a stand-in Spotify),
 # the encrypted sign-in file, and MusicHub's Automatic choice (preferred source, playing before paused, app filter).
+# Runner only (run-tests.ps1): keep this test's windows behind your work, see tests/TestWindows.ps1.
+if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }
 $ErrorActionPreference = 'Stop'
 $build = Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/bin/Release'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Net.Http
