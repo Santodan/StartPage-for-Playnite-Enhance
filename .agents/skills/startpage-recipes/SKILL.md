@@ -36,6 +36,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage
   instead of ~9. Each test is its own process with its own temp folder. A test whose first lines contain `# Run alone`
   (window order, active-window or mouse-capture checks: LaunchIntroOrder, PopupZOrder, BackgroundMedia, FloatingPanels) runs last, with nothing beside
   it; add that marker to any new test that checks z-order, focus, the active window or drags with mouse capture.
+- Test windows stay out of the way (owner request): the runner sets `STARTPAGE_TEST_WINDOWS`, and each test's first
+  lines load `tests/TestWindows.ps1`, so its windows are cloaked (invisible, still laid out and rendered) and never take
+  the focus. The runner itself has one minimized taskbar entry with the taskbar progress bar (red after a failure) and
+  "StartPage tests 23/52, ~2:10 left" as its title (`-NoTaskbar` turns it off). Start every new test with the two lines
+  (after `param(...)`): `# Runner only ...` and `if ($env:STARTPAGE_TEST_WINDOWS) { . $env:STARTPAGE_TEST_WINDOWS }`.
+  "Run alone" tests do not get it; `-VisibleWindows` turns it off for a run.
 - The runner shows a progress bar plus a status line every 30 s (`[23/40 done, running DashboardPages 50/58, ...]
   3:31 elapsed, ~0:14 left`), counting each test's `PASS:` lines; durations are remembered in
   `%TEMP%\StartPageTests	imings.json` for the estimate and the start order. A test silent for `-StallMinutes`

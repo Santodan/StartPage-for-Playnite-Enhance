@@ -12,6 +12,7 @@
 #   -StatusSeconds interval for the one-line progress status (default 30, 0 = off)
 #   -VisibleWindows show the test windows and let them take the focus as before (default: they are invisible and never take
 #                 the focus; tests/TestWindows.ps1)
+#   -NoTaskbar    no taskbar entry (default: one minimized entry with the taskbar progress bar, tests done and time left)
 # Prints one line per failure plus a summary; exit code = number of failing scripts.
 # While running it shows a progress bar (interactive consoles) and periodic status lines:
 #   [12/40 done, running DashboardPages 20/58, Shortcuts 3/9] 3:10 elapsed, ~2:40 left
@@ -105,6 +106,66 @@ function Finish-Test($job) {
     $result
 }
 
+# Owner request (2026-12-16): one minimized taskbar entry for the run, with the taskbar's progress bar (red once a test
+# failed) and the tests done and time left in its title, since the test windows themselves are invisible.
+$taskbar = $null
+if (!$NoTaskbar) {
+    try {
+        if (-not ('StartPageTestTaskbar' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public sealed class StartPageTestTaskbar : IDisposable
+{
+    [ComImport, Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ITaskbarList3
+    {
+        void HrInit(); void AddTab(IntPtr hwnd); void DeleteTab(IntPtr hwnd); void ActivateTab(IntPtr hwnd); void SetActiveAlt(IntPtr hwnd);
+        void MarkFullscreenWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool fullscreen);
+        void SetProgressValue(IntPtr hwnd, ulong completed, ulong total); void SetProgressState(IntPtr hwnd, int state);
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateWindowEx(uint exStyle, string cls, string title, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetWindowText(IntPtr hwnd, string text);
+    [DllImport("user32.dll")] private static extern bool PeekMessage(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
+    [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG msg);
+    [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG msg);
+    [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
+    private const int TBPF_NORMAL = 2, TBPF_ERROR = 4, SW_SHOWMINNOACTIVE = 7;
+    private readonly IntPtr window; private readonly ITaskbarList3 taskbar; private string title;
+
+    public StartPageTestTaskbar(string text)
+    {
+        window = CreateWindowEx(0x00040000 /* WS_EX_APPWINDOW */, "STATIC", text, 0x00CF0000 /* WS_OVERLAPPEDWINDOW */, 0, 0, 480, 90, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (window == IntPtr.Zero) throw new InvalidOperationException("No taskbar window.");
+        ShowWindow(window, SW_SHOWMINNOACTIVE); title = text;
+        taskbar = (ITaskbarList3)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("56FDF344-FD6D-11d0-958A-006097C9A090")));
+        taskbar.HrInit(); Pump();
+    }
+
+    // Called every loop: the taskbar button appears a moment after the window, so the progress is set again each time.
+    public void Update(string text, double fraction, bool failed)
+    {
+        if (text != title) { SetWindowText(window, text); title = text; }
+        try
+        {
+            taskbar.SetProgressState(window, failed ? TBPF_ERROR : TBPF_NORMAL);
+            taskbar.SetProgressValue(window, (ulong)Math.Round(Math.Max(0, Math.Min(1, fraction)) * 1000), 1000);
+        }
+        catch (COMException) { }
+        Pump();
+    }
+
+    private void Pump() { MSG msg; while (PeekMessage(out msg, IntPtr.Zero, 0, 0, 1)) { TranslateMessage(ref msg); DispatchMessage(ref msg); } }
+    public void Dispose() { DestroyWindow(window); Pump(); }
+}
+'@
+        }
+        $taskbar = [StartPageTestTaskbar]::new("StartPage tests 0/$($tests.Count), starting")
+    } catch { $taskbar = $null }
+}
+
 $failed = 0; $next = 0; $finished = 0; $running = [Collections.Generic.List[object]]::new()
 $startedAll = [DateTime]::UtcNow; $lastStatus = $startedAll
 while ($next -lt $tests.Count -or $running.Count -gt 0) {
@@ -129,10 +190,15 @@ while ($next -lt $tests.Count -or $running.Count -gt 0) {
     $active = ($running | ForEach-Object { "$($_.Name) $([Math]::Min($_.Passes,$_.Expected))/$($_.Expected)" }) -join ', '
     $status = "[$finished/$($tests.Count) done$(if ($active) { ", running $active" })] $(Format-Span $elapsed) elapsed, ~$(Format-Span $left) left"
     Write-Progress -Activity "StartPage tests ($Parallel at a time)" -Status $status -PercentComplete ([int](100 * $finished / [Math]::Max(1,$tests.Count)))
+    if ($taskbar) {
+        $fraction = [Math]::Max($finished / [Math]::Max(1,$tests.Count), $elapsed / [Math]::Max(1,$elapsed + $left))
+        try { $taskbar.Update("StartPage tests $finished/$($tests.Count), ~$(Format-Span $left) left$(if ($failed) { ", $failed failed" })", $fraction, $failed -gt 0) } catch { }
+    }
     if ($StatusSeconds -gt 0 -and ($now - $lastStatus).TotalSeconds -ge $StatusSeconds -and $running.Count) { $status; $lastStatus = $now }
     if ($running.Count) { Start-Sleep -Milliseconds 200 }
 }
 Write-Progress -Activity 'StartPage tests' -Completed
+if ($taskbar) { try { $taskbar.Dispose() } catch { } }
 try { New-Item -ItemType Directory -Force $timingDir | Out-Null; $timings | ConvertTo-Json | Set-Content $timingFile -Encoding UTF8 } catch { }
 "passed $($tests.Count - $failed) / $($tests.Count) in $(Format-Span ([DateTime]::UtcNow - $startedAll).TotalSeconds)"
 exit $failed
