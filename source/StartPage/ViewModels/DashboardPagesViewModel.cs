@@ -456,6 +456,26 @@ namespace LandingPage.ViewModels
             }
         }
 
+        private async Task OpenDestinationAsync(DashboardPage page, GridNodeViewModel root, System.Diagnostics.Stopwatch switchWatch)
+        {
+            if (initializedPages.Contains(page.Id))
+            {
+                if (isPageVisible) await OpenPageAsync();
+                return;
+            }
+            await root.InititalizeGrid();
+            ExtensionDiagnostics.Record(plugin, $"Destination layout initialized: {switchWatch.ElapsedMilliseconds} ms.");
+            await InitializeAndOpenViews();
+            initializedPages.Add(page.Id);
+            if (!isPageVisible) await HidePageAsync();
+        }
+
+        private async Task FinishTransitionAsync()
+        {
+            if (PageTransitionFinishing != null)
+                foreach (Func<Task> finish in PageTransitionFinishing.GetInvocationList()) await finish();
+        }
+
         public async Task SwitchPageAsync(DashboardPage page, bool? forward = null)
         {
             ResetRotation();
@@ -492,18 +512,10 @@ namespace LandingPage.ViewModels
                 RootNodeViewModel = root;
                 OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
                 ExtensionDiagnostics.Record(plugin, $"Destination layout attached: {switchWatch.ElapsedMilliseconds} ms.");
-                if (initializedPages.Contains(page.Id))
-                {
-                    if (isPageVisible) await OpenPageAsync();
-                }
-                else
-                {
-                    await root.InititalizeGrid();
-                    ExtensionDiagnostics.Record(plugin, $"Destination layout initialized: {switchWatch.ElapsedMilliseconds} ms.");
-                    await InitializeAndOpenViews();
-                    initializedPages.Add(page.Id);
-                    if (!isPageVisible) await HidePageAsync();
-                }
+                // Step 25.10: the transition already plays (it started with PageTransitionStarting); let it draw a frame
+                // before building the new page, which holds the dispatcher.
+                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Input);
+                await OpenDestinationAsync(page, root, switchWatch);
                 if (PageLayoutReady != null)
                     foreach (Func<Task> arrange in PageLayoutReady.GetInvocationList()) await arrange();
                 // Let the destination render before serializing profiles/settings;
@@ -526,11 +538,7 @@ namespace LandingPage.ViewModels
             }
             finally
             {
-                try
-                {
-                    if (PageTransitionFinishing != null)
-                        foreach (Func<Task> finish in PageTransitionFinishing.GetInvocationList()) await finish();
-                }
+                try { await FinishTransitionAsync(); }
                 finally
                 {
                     IsLoading = false; IsSwitchingPage = false;

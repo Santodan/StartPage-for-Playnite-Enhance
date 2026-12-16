@@ -160,7 +160,8 @@ public class DashboardTestWidget : Border, IStartPageControl, StartPage.SDK.Asyn
     public int OpenCount, CloseCount, ShownAsyncCount, HiddenAsyncCount;
     public Action BeforeHidden;
     public System.Threading.Tasks.Task InitializeAsync() { return System.Threading.Tasks.Task.FromResult(0); }
-    public System.Threading.Tasks.Task OnViewShownAsync() { ++ShownAsyncCount; return System.Threading.Tasks.Task.FromResult(0); }
+    public System.Threading.Tasks.Task ShownDelay;
+    public System.Threading.Tasks.Task OnViewShownAsync() { ++ShownAsyncCount; return ShownDelay ?? System.Threading.Tasks.Task.FromResult(0); }
     public System.Threading.Tasks.Task OnViewHiddenAsync() { if (BeforeHidden != null) BeforeHidden(); ++HiddenAsyncCount; return System.Threading.Tasks.Task.FromResult(0); }
     public System.Threading.Tasks.Task OnDayChangedAsync(DateTime time) { return System.Threading.Tasks.Task.FromResult(0); }
     public void OnStartPageOpened() { ++OpenCount; }
@@ -346,6 +347,20 @@ try {
     if ($probe.OpenCount -ne 2 -or ![object]::ReferenceEquals($vm.RootNodeViewModel,$rootModel) -or $pageB.Background.Blur -ne 7 -or (Get-Setting $settingsModel.Settings 'BlurAmount') -ne 19) { throw 'Cached page/widget/background isolation failed' }
     Wait-Task ($vm.SwitchPageAsync($pageB))
     if ((Get-Setting $settingsModel.Settings 'BlurAmount') -ne 7) { throw 'Edited inactive background was lost' }
+    # Step 25.10 (owner report: a still picture of the old page while the next one loads): the transition plays from the
+    # start (view check further down); the page is revealed (PageTransitionFinishing) only once its widgets have opened.
+    $counts = @($probe.OpenCount,$probe.CloseCount,$probe.ShownAsyncCount,$probe.HiddenAsyncCount)
+    $slowOpen = [System.Threading.Tasks.TaskCompletionSource[bool]]::new(); $probe.ShownDelay = $slowOpen.Task; $script:transitionStarted = $false
+    $startTransition = [Func[System.Threading.Tasks.Task]]{ $script:transitionStarted = $true; [System.Threading.Tasks.Task]::FromResult(0) }
+    $vm.add_PageTransitionFinishing($startTransition)
+    $slowSwitch = $vm.SwitchPageAsync($pageA); $until = [datetime]::UtcNow.AddSeconds(5)
+    $until = [datetime]::UtcNow.AddMilliseconds(600)
+    while (!$script:transitionStarted -and [datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); Start-Sleep -Milliseconds 10 }
+    if ($script:transitionStarted) { throw 'The page was revealed before a slow widget had opened' }
+    if ($slowSwitch.IsCompleted -or !$vm.IsSwitchingPage) { throw 'The switch finished before the slow widget opened' }
+    $slowOpen.SetResult($true); Wait-Task $slowSwitch; if (!$script:transitionStarted) { throw 'The page was not revealed after its widgets opened' } $probe.ShownDelay = $null; $vm.remove_PageTransitionFinishing($startTransition)
+    Wait-Task ($vm.SwitchPageAsync($pageB))
+    $probe.OpenCount,$probe.CloseCount,$probe.ShownAsyncCount,$probe.HiddenAsyncCount = $counts
     $vm.MovePageUpCommand.Execute($null)
     if ($vm.Pages[0].Id -ne $pageB.Id) { throw 'Move page command failed' }
     $vm.RequestDeletePageCommand.Execute($null); $vm.DeletePageCommand.Execute($null)
@@ -1079,6 +1094,22 @@ try {
         Wait-Task $switch
         if ($snapshotImage.Source -or !$scene.IsHitTestVisible -or $vm.IsSwitchingPage -or $scene.RenderTransform -ne [Windows.Media.Transform]::Identity) { throw 'Transition completion did not release snapshot/transform/navigation' }
     }
+    # Step 25.10 (owner report): the effect plays while the next page loads; its widgets stay hidden until they are ready.
+    Set-Setting $settingsModel.Settings 'DashboardTransition' ([LandingPage.DashboardTransition]::Fade)
+    $script:loadingRelease = [System.Threading.Tasks.TaskCompletionSource[bool]]::new()
+    $slowLayout = [Func[System.Threading.Tasks.Task]]{ $script:loadingRelease.Task }
+    $vm.add_PageLayoutReady($slowLayout)
+    $content = $view.FindName('StartPageScrollViewer')
+    $target = if ($vm.SelectedPage -eq $vm.Pages[0]) { $vm.Pages[1] } else { $vm.Pages[0] }
+    $switch = $vm.SwitchPageAsync($target); $until = [datetime]::UtcNow.AddSeconds(5)
+    while ($snapshotImage.Source -and [datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); Start-Sleep -Milliseconds 10 }
+    if ($snapshotImage.Source) { throw 'The transition did not play while the next page was loading' }
+    if ($switch.IsCompleted -or !$view.WidgetsHiddenWhileLoading -or $content.Opacity -ne 0) { throw "The loading page showed its widgets before they were ready (done $($switch.IsCompleted), hidden $($view.WidgetsHiddenWhileLoading), opacity $($content.Opacity), switching $($vm.IsSwitchingPage))" }
+    $script:loadingRelease.SetResult($true); Wait-Task $switch; $vm.remove_PageLayoutReady($slowLayout)
+    $until = [datetime]::UtcNow.AddSeconds(3)
+    while ($content.Opacity -lt 1 -and [datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); Start-Sleep -Milliseconds 10 }
+    if ($view.WidgetsHiddenWhileLoading -or $content.Opacity -ne 1) { throw 'The widgets did not appear once the page was ready' }
+    'PASS: the transition plays while the next page loads, and its widgets appear once ready.'
     foreach ($mode in @('SlideFade','ZoomIn','ZoomOut','Wipe','Custom')) {
         Set-Setting $settingsModel.Settings 'DashboardTransition' ([Enum]::Parse([LandingPage.DashboardTransition],$mode))
         $customMotion = Get-Setting $settingsModel.Settings 'DashboardCustomTransition'; $customMotion.DurationMs = 60

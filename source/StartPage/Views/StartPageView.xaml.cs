@@ -232,6 +232,13 @@ namespace LandingPage.Views
 
         private void ResetDashboardTransition()
         {
+            ClearDashboardTransition();
+            ShowLoadedWidgets(false);
+        }
+
+        // Ends the effect (snapshot, media, transforms); the new page's widgets may still be loading behind it.
+        private void ClearDashboardTransition()
+        {
             ++transitionGeneration;
             Player.Reset();
             DashboardTransitionImage.Source = null;
@@ -241,10 +248,29 @@ namespace LandingPage.Views
             completion?.TrySetResult(true);
         }
 
+        // Step 25.10 (owner report: a still picture of the old page while the next one loads): the transition plays from
+        // the moment the button is pressed. Behind it the new page shows its background only; its widgets appear once
+        // they are ready, so the effect never uncovers half-built widgets.
+        private Task transitionPlayback;
+        public bool WidgetsHiddenWhileLoading { get; private set; }
+        private void HideWidgetsWhileLoading()
+        {
+            WidgetsHiddenWhileLoading = true;
+            StartPageScrollViewer.BeginAnimation(OpacityProperty, null); StartPageScrollViewer.Opacity = 0;
+        }
+        private void ShowLoadedWidgets(bool fade)
+        {
+            if (!WidgetsHiddenWhileLoading) return;
+            WidgetsHiddenWhileLoading = false;
+            if (fade) _ = Controls.TransitionPlayer.FadeTo(StartPageScrollViewer, 0, 1, 200);
+            else { StartPageScrollViewer.BeginAnimation(OpacityProperty, null); StartPageScrollViewer.Opacity = 1; }
+        }
+
         private void BeginDashboardTransition(object sender, ViewModels.DashboardTransitionEventArgs args)
         {
             CancelStartupAnimation();
             ResetDashboardTransition();
+            transitionPlayback = null;
             var settings = observedPageModel?.Settings.Settings;
             if (!IsLoaded || settings == null) return;
             // The destination page's own transition when it has one, else the global transition (previews pass the edited one).
@@ -287,6 +313,8 @@ namespace LandingPage.Views
                 DashboardTransitionImage.Source = bitmap;
                 DashboardTransitionImage.Visibility = Visibility.Visible;
                 DashboardScene.IsHitTestVisible = false;
+                HideWidgetsWhileLoading();
+                transitionPlayback = PlayDashboardTransition();
             }
             catch (Exception ex)
             {
@@ -295,22 +323,30 @@ namespace LandingPage.Views
             }
         }
 
-        private async Task CompleteDashboardTransition()
+        private async Task PlayDashboardTransition()
         {
-            if (DashboardTransitionImage.Source == null) return;
             var generation = transitionGeneration;
-            var presentationWatch = System.Diagnostics.Stopwatch.StartNew();
-            // Let layout/Loaded work run without waiting for the dispatcher to become idle.
-            await Dispatcher.Yield(DispatcherPriority.Loaded);
-            ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Transition presentation wait: {presentationWatch.ElapsedMilliseconds} ms.");
-            if (generation != transitionGeneration) return;
-            if (!IsLoaded || DashboardTransitionImage.Source == null) { ResetDashboardTransition(); return; }
             transitionCompletion = new TaskCompletionSource<bool>();
             var aborted = transitionCompletion.Task;
+            // Let the snapshot take the old page's place on screen before the switch does its work.
+            await Dispatcher.Yield(DispatcherPriority.Input);
+            if (generation != transitionGeneration) return;
+            if (!IsLoaded || DashboardTransitionImage.Source == null) { ResetDashboardTransition(); return; }
             try { await Player.PlayAsync(aborted, () => generation != transitionGeneration); }
             catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Dashboard transition failed; showing the page."); }
             // A newer switch (or leaving StartPage) already reset everything and owns the scene.
-            if (generation == transitionGeneration) ResetDashboardTransition();
+            if (generation == transitionGeneration) ClearDashboardTransition();
+        }
+
+        // The new page is ready: show its widgets, then let the transition finish.
+        private async Task CompleteDashboardTransition()
+        {
+            var playback = transitionPlayback; transitionPlayback = null;
+            ShowLoadedWidgets(playback != null && DashboardTransitionImage.Source == null);
+            if (playback == null) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            await playback;
+            ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Transition finished {watch.ElapsedMilliseconds} ms after the page was ready.");
         }
 
         private void PageModelChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
