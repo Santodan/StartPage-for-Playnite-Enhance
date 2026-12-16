@@ -892,6 +892,26 @@ try {
     $vm.DeleteDashboardProfileCommand.Execute($null)
     if ($vm.Profiles.Count -ne $countBeforeDelete - 2 -or $vm.Pages.Count -ne $pagesBeforeDelete -or ![object]::ReferenceEquals($rootBeforeDelete,$vm.RootNodeViewModel)) { throw 'Bulk deletion failed or changed the active dashboard' }
     foreach ($profile in $deleteTargets) { if ($vm.Profiles.Contains($profile)) { throw 'A selected profile was not deleted' } }
+    # Step 25.10 (owner request): delete all automatic backups, or every profile no dashboard page uses.
+    $oldBackup = $vm.SaveDashboardProfile('Before the Glass look')
+    $keptProfile = $vm.SaveDashboardProfile('Kept profile')
+    $unusedProfile = $vm.SaveDashboardProfile('Unused profile'); foreach ($page in $unusedProfile.Snapshot.Pages) { $page.Name = 'Gone ' + [guid]::NewGuid() }
+    $stampedProfile = $vm.SaveDashboardProfile('Stamped profile'); foreach ($page in $stampedProfile.Snapshot.Pages) { $page.Name = 'Renamed ' + [guid]::NewGuid() }
+    $vm.Pages[0].SourceProfileId = $stampedProfile.Id
+    if (!@($vm.Profiles | Where-Object { $_.Name -like 'Before applying*' -and $_.IsBackup }).Count) { throw 'Automatic backups are not marked as backups' }
+    if (!$oldBackup.IsAutomaticBackup -or $keptProfile.IsAutomaticBackup) { throw 'Older backups are not recognised by name, or a saved profile counts as a backup' }
+    $vm.RequestDeleteBackupsCommand.Execute($null)
+    if (!$vm.ConfirmCleanup -or $vm.CleanupQuestion -notmatch 'automatic backup') { throw 'Deleting backups does not ask first' }
+    $vm.CancelCleanupCommand.Execute($null); if ($vm.ConfirmCleanup -or !$vm.Profiles.Contains($oldBackup)) { throw 'Cancel did not keep the backups' }
+    $vm.RequestDeleteBackupsCommand.Execute($null); $vm.ConfirmCleanupCommand.Execute($null)
+    if (@($vm.Profiles | Where-Object IsAutomaticBackup).Count -or !$vm.Profiles.Contains($keptProfile) -or !$vm.Profiles.Contains($unusedProfile)) { throw 'Deleting backups removed the wrong profiles' }
+    $backupNow = $vm.SaveDashboardProfile('Before applying Something', $true)
+    $vm.RequestDeleteUnusedCommand.Execute($null); $vm.ConfirmCleanupCommand.Execute($null)
+    if ($vm.Profiles.Contains($unusedProfile) -or $vm.Profiles.Contains($backupNow)) { throw 'Profiles not in use (or a backup) were kept' }
+    if (!$vm.Profiles.Contains($keptProfile) -or !$vm.Profiles.Contains($stampedProfile)) { throw 'A profile in use (same pages, or pages applied from it) was deleted' }
+    if ($vm.Pages.Count -ne $pagesBeforeDelete -or ![object]::ReferenceEquals($rootBeforeDelete,$vm.RootNodeViewModel)) { throw 'Cleaning profiles changed the dashboard' }
+    $vm.Pages[0].SourceProfileId = $null
+    'PASS: delete all backups (marked, or older ones by name) and delete profiles not in use (keeps profiles whose pages are on the dashboard), both asking first.'
     'PASS: append default/command, existing controls/pages/settings preserved, repeated independent append, page navigation, and multi-select deletion through the real list.'
     $refreshShelf = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@([LandingPage.Models.ShelveProperties]::new(),[LandingPage.Settings.ShelvesSettings]::new(),$api,[Collections.ObjectModel.ObservableCollection[LandingPage.ViewModels.ShelveViewModel]]::new(),$null))
     $filterSet = [Collections.Generic.HashSet[guid]]::new()

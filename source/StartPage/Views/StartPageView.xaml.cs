@@ -432,6 +432,7 @@ namespace LandingPage.Views
             if (DataContext is ViewModels.StartPageViewModel model)
             {
                 model.ConfirmDeleteProfile = false;
+                model.RequestCleanup(ViewModels.StartPageViewModel.ProfileCleanup.None);
                 if (model.CanChangePages) model.SaveCurrentPage();
             }
         }

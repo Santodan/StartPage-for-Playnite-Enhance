@@ -19,6 +19,12 @@ namespace LandingPage.Models
         private string name = "Dashboard";
         public string Name { get => name; set => SetValue(ref name, string.IsNullOrWhiteSpace(value) ? "Dashboard" : value.Trim()); }
         public DashboardSnapshot Snapshot { get; set; }
+        // Step 25.10: automatic backups ("Before applying ...", "Before the ... look"); older ones are known by their name.
+        public bool IsBackup { get; set; }
+        public bool ShouldSerializeIsBackup() => IsBackup;
+        [JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public bool IsAutomaticBackup => IsBackup || Name.StartsWith("Before applying ", StringComparison.Ordinal)
+            || Name.StartsWith("Before the ", StringComparison.Ordinal) && (Name.EndsWith(" look", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(Name, @" look \(\d+\)$"));
     }
 
     public class DashboardSnapshot

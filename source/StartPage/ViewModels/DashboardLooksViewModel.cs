@@ -84,7 +84,7 @@ namespace LandingPage.ViewModels
 
         private string SafeBackup(string name)
         {
-            try { return SaveDashboardProfile(name)?.Name; }
+            try { return SaveDashboardProfile(name, true)?.Name; }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Could not save a backup before changing the look."); return null; }
         }
     }

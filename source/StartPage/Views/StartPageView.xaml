@@ -906,6 +906,19 @@
                                             <Button Content="Cancel" Command="{Binding CancelDeleteProfileCommand}"/>
                                         </WrapPanel>
                                     </StackPanel>
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button Content="Delete all backups..." Command="{Binding RequestDeleteBackupsCommand}" Margin="0,0,6,6"
+                                                ToolTip="Deletes the automatic &quot;Before applying ...&quot; and &quot;Before the ... look&quot; profiles."/>
+                                        <Button Content="Delete profiles not in use..." Command="{Binding RequestDeleteUnusedCommand}" Margin="0,0,0,6"
+                                                ToolTip="Keeps only the profiles your dashboard pages came from; everything else, backups included, is deleted."/>
+                                    </WrapPanel>
+                                    <StackPanel Visibility="{Binding ConfirmCleanup, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,2,0,0">
+                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding CleanupQuestion}" TextWrapping="Wrap"/>
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <Button Content="Delete" Command="{Binding ConfirmCleanupCommand}" Margin="0,0,6,0"/>
+                                            <Button Content="Cancel" Command="{Binding CancelCleanupCommand}"/>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

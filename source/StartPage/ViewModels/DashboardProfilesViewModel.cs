@@ -106,6 +106,65 @@ namespace LandingPage.ViewModels
                 ConfirmDeleteProfile = false;
                 SaveCurrentPage(); ProfileStatus = "Deleted " + removed.Length + " saved profile(s). Current dashboard unchanged.";
             }), () => CanChangePages && SelectedProfiles.Count > 0 && ConfirmDeleteProfile);
+            RequestDeleteBackupsCommand = new RelayCommand(() => RequestCleanup(ProfileCleanup.Backups), () => CanChangePages && Profiles.Any(profile => profile.IsAutomaticBackup));
+            RequestDeleteUnusedCommand = new RelayCommand(() => RequestCleanup(ProfileCleanup.Unused), () => CanChangePages && Profiles.Count > 0);
+            ConfirmCleanupCommand = new RelayCommand(() => ProfileAction(() => DeleteProfiles(pendingCleanup)), () => CanChangePages && pendingCleanup != ProfileCleanup.None);
+            CancelCleanupCommand = new RelayCommand(() => RequestCleanup(ProfileCleanup.None));
+        }
+
+        // Step 25.10 (owner request): delete every automatic backup at once, or every profile no dashboard page uses.
+        public enum ProfileCleanup { None, Backups, Unused }
+        private ProfileCleanup pendingCleanup;
+        public bool ConfirmCleanup => pendingCleanup != ProfileCleanup.None;
+        private string cleanupQuestion;
+        public string CleanupQuestion { get => cleanupQuestion; private set => SetValue(ref cleanupQuestion, value); }
+        public ICommand RequestDeleteBackupsCommand { get; private set; }
+        public ICommand RequestDeleteUnusedCommand { get; private set; }
+        public ICommand ConfirmCleanupCommand { get; private set; }
+        public ICommand CancelCleanupCommand { get; private set; }
+
+        // A profile is in use when a dashboard page was applied from it, or (pages applied before this was remembered, and
+        // profiles saved from the dashboard) when it holds a page with the same name and starter as a current page. Automatic
+        // backups count only through the first rule: they always hold copies of the current pages.
+        public bool IsProfileInUse(DashboardProfile profile)
+        {
+            var pages = Settings.Settings.DashboardPages; if (profile == null || pages == null) return false;
+            if (pages.Any(page => page.SourceProfileId == profile.Id)) return true;
+            if (profile.IsAutomaticBackup) return false;
+            return profile.Snapshot?.Pages?.Any(saved => pages.Any(page => string.Equals(page.Name, saved.Name, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(page.StarterKey ?? "", saved.StarterKey ?? "", StringComparison.Ordinal))) == true;
+        }
+
+        public IList<DashboardProfile> ProfilesToClean(ProfileCleanup cleanup) =>
+            cleanup == ProfileCleanup.Backups ? Profiles.Where(profile => profile.IsAutomaticBackup).ToList()
+            : cleanup == ProfileCleanup.Unused ? Profiles.Where(profile => !IsProfileInUse(profile)).ToList()
+            : new List<DashboardProfile>();
+
+        public void RequestCleanup(ProfileCleanup cleanup)
+        {
+            var doomed = ProfilesToClean(cleanup);
+            if (cleanup != ProfileCleanup.None && doomed.Count == 0)
+            {
+                ProfileStatus = cleanup == ProfileCleanup.Backups ? "There are no automatic backups to delete." : "Every saved profile is used by a dashboard page.";
+                cleanup = ProfileCleanup.None;
+            }
+            pendingCleanup = cleanup;
+            var names = string.Join(", ", doomed.Take(5).Select(profile => profile.Name)) + (doomed.Count > 5 ? " and " + (doomed.Count - 5) + " more" : "");
+            CleanupQuestion = cleanup == ProfileCleanup.Backups ? "Delete " + doomed.Count + " automatic backup(s)? " + names + ". Your dashboard and other profiles are kept."
+                : cleanup == ProfileCleanup.Unused ? "Delete " + doomed.Count + " profile(s) that no dashboard page uses (backups included)? " + names + ". " + (Profiles.Count - doomed.Count) + " profile(s) in use are kept."
+                : null;
+            OnPropertyChanged(nameof(ConfirmCleanup)); CommandManager.InvalidateRequerySuggested();
+        }
+
+        public int DeleteProfiles(ProfileCleanup cleanup)
+        {
+            var doomed = ProfilesToClean(cleanup);
+            foreach (var profile in doomed) Profiles.Remove(profile);
+            SelectedProfiles.Clear(); if (!Profiles.Contains(SelectedProfile)) SelectedProfile = Profiles.FirstOrDefault();
+            RequestCleanup(ProfileCleanup.None);
+            if (doomed.Count > 0) SaveCurrentPage();
+            ProfileStatus = "Deleted " + doomed.Count + " saved profile(s). Current dashboard unchanged.";
+            return doomed.Count;
         }
         public void RefreshStarterProfiles()
         {
@@ -213,10 +272,12 @@ namespace LandingPage.ViewModels
             try { action(); }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Dashboard profile operation failed."); ProfileStatus = "Profile operation failed: " + ex.Message; }
         }
-        public DashboardProfile SaveDashboardProfile(string name)
+        public DashboardProfile SaveDashboardProfile(string name) => SaveDashboardProfile(name, false);
+        public DashboardProfile SaveDashboardProfile(string name, bool backup)
         {
             CaptureCurrentPage();
             var profile = DashboardProfiles.Capture(Settings.Settings, UniqueProfileName(name));
+            profile.IsBackup = backup;
             Profiles.Add(profile); SelectedProfile = profile;
             SaveCurrentPage(); ProfileStatus = "Saved an independent snapshot: " + profile.Name + ".";
             return profile;
@@ -292,8 +353,10 @@ namespace LandingPage.ViewModels
             try { prepared = DashboardProfiles.Prepare(profile, plugin.Id); }
             catch (Exception ex) { ProfileStatus = "Cannot apply profile: " + ex.Message; return false; }
             // Persist a full backup before releasing controls or replacing dashboard data.
-            var backup = SaveDashboardProfile("Before applying " + profile.Name);
+            var backup = SaveDashboardProfile("Before applying " + profile.Name, true);
             SelectedProfile = profile;
+            // Remember which saved profile the pages came from (restoring a backup keeps the pages' own marks).
+            if (Profiles.Contains(profile) && !profile.IsAutomaticBackup) foreach (var page in prepared.Pages) page.SourceProfileId = profile.Id;
             var previousShelves = Settings.Settings.ShelveInstanceSettings == null ? null
                 : new Dictionary<Guid, ShelvesSettings>(Settings.Settings.ShelveInstanceSettings);
             IsSwitchingPage = true; IsLoading = true;
