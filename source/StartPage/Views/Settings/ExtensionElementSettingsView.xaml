@@ -1,0 +1,44 @@
+<UserControl x:Class="LandingPage.Views.Settings.ExtensionElementSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/>
+   <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+ </UserControl.Resources>
+ <!-- Step 25.10: Extension element widget: another extension's theme element for a game. -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsTabs x:Name="Tabs" Key="ExtensionElement">
+   <controls:SettingsPage x:Name="ElementPage" Header="Element" Tip="Which extension and which of its elements">
+    <controls:SettingsField Label="Extension">
+     <ComboBox x:Name="ExtensionSelector" DisplayMemberPath="Name" SelectionChanged="Extension_SelectionChanged"/>
+    </controls:SettingsField>
+    <TextBlock x:Name="ExtensionStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+    <controls:SettingsField Label="Element">
+     <ComboBox x:Name="ElementSelector" IsEditable="True" DisplayMemberPath="Title" TextSearch.TextPath="Title" SelectionChanged="Element_SelectionChanged" LostFocus="Element_LostFocus"/>
+    </controls:SettingsField>
+    <TextBlock x:Name="ElementDescription" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+    <controls:SettingsHint Text="Elements are the parts an extension offers to Playnite themes. For an extension that is not listed, choose it under Other installed extensions and type the element name from its documentation."/>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="GamePage" Header="Game" Tip="Which game the element shows">
+    <controls:SettingsField Label="Show the element for">
+     <ComboBox x:Name="SourceSelector" SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Dashboard default" ToolTip="Follows Extension settings &gt; General &gt; Game widgets" Tag="{x:Static settings:ExtensionGameSource.DashboardDefault}"/>
+      <ComboBoxItem Content="The hovered game, else the selected game" Tag="{x:Static settings:ExtensionGameSource.HoveredOrSelected}"/>
+      <ComboBoxItem Content="The selected game" Tag="{x:Static settings:ExtensionGameSource.Selected}"/>
+      <ComboBoxItem Content="The hovered game" Tag="{x:Static settings:ExtensionGameSource.Hovered}"/>
+      <ComboBoxItem Content="The last played game" Tag="{x:Static settings:ExtensionGameSource.LastPlayed}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider x:Name="HoverDelaySlider" Label="Hover delay (ms)" Value="{Binding HoverDelayMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+    <CheckBox x:Name="KeepLastToggle" Content="Keep the last hovered game when the mouse leaves" IsChecked="{Binding KeepLastHovered}"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="LookPage" Header="Look" Tip="Size and messages">
+    <controls:SettingsSlider x:Name="ZoomSlider" Label="Zoom" Value="{Binding Zoom}" Minimum="0.5" Maximum="3" Step="0.05" Precision="2"/>
+    <CheckBox x:Name="StretchToggle" Content="Fill the panel (off: centered at its own size)" IsChecked="{Binding Stretch}"/>
+    <CheckBox x:Name="GameNameToggle" Content="Show the game's name above it" IsChecked="{Binding ShowGameName}"/>
+    <CheckBox x:Name="MessagesToggle" Content="Show messages (no game, extension not installed)" IsChecked="{Binding ShowMessages}"/>
+    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" ToolTip="Restore every option except the extension and element"/>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+ </StackPanel>
+</UserControl>

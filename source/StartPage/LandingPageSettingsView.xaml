@@ -386,6 +386,53 @@
                 <settingsViews:StartupIntroSettingsView x:Name="StartupIntroEditor" DataContext="{Binding Settings.StartupIntro}" MaxWidth="900" HorizontalAlignment="Left"/>
             </ScrollViewer>
         </TabItem>
+        <!-- Step 25.9: Extensions: one sub-tab per extension StartPage works together with (Splash Plus first; the
+             step 25.10 extensions get their own sub-tabs here). -->
+        <TabItem x:Name="ExtensionsTab" Header="Extensions" Tag="Integrations">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="ExtensionSettings" MaxWidth="900" HorizontalAlignment="Left">
+                    <controls:SettingsHint Margin="0,0,0,6" Text="How StartPage works together with other Playnite extensions. Each one has its own tab with what StartPage uses from it; StartPage works the same when an extension is not installed. Most of them can also be placed on the dashboard with the Extension element widget."/>
+                    <controls:SettingsTabs x:Name="ExtensionTabs" Key="Extensions" Pills="True">
+                        <controls:SettingsPage x:Name="SplashPlusPage" Header="Splash Plus" Tip="Splash Plus by Ad1Bb: launch splash screens. Game launch hand-over, launch effect and after the game.">
+                            <settingsViews:GameLaunchSettingsView x:Name="GameLaunchEditor" DataContext="{Binding Settings.GameLaunch}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="ExtraMetadataPage" Header="Extra Metadata" Tip="Extra Metadata Loader by darklinkpower: logos and trailers">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.ExtraMetadataLoaderId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="HowLongToBeatPage" Header="HowLongToBeat" Tip="HowLongToBeat by Lacro59: game times">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.HowLongToBeatId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="NewsViewerPage" Header="Steam News" Tip="Steam News and Players Viewer by darklinkpower">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.NewsViewerId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="ScreenshotUtilitiesPage" Header="Screenshot Utilities" Tip="Screenshot Utilities by HerrKnarz">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.ScreenshotUtilitiesId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="SteamScreenshotsPage" Header="Steam Screenshots" Tip="Steam Store Screenshots Viewer by darklinkpower">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.SteamScreenshotsId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="ImageRotaterPage" Header="ImageRotater" Tip="ImageRotater by Huddini x Mike Aniki: rotating artwork">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.ImageRotaterId}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="UniPlaySongPage" Header="UniPlaySong" Tip="UniPlaySong by Huddini: game music">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.UniPlaySongId}">
+                          <CheckBox x:Name="UniPlaySongPauseToggle" Style="{StaticResource SettingCheck}" Content="Pause its music while a StartPage video with sound plays" IsChecked="{Binding Settings.Extensions.PauseUniPlaySongForVideos}"
+                                    ToolTip="Background videos, the Image widget, Featured game trailers, intros and transition media. UniPlaySong pauses itself for trailers it can find, but not for StartPage's videos."/>
+                          <controls:SettingsSlider x:Name="UniPlaySongResumeSlider" Label="Music comes back after (ms)" Value="{Binding Settings.Extensions.UniPlaySongResumeDelayMs}" Minimum="0" Maximum="10000" Step="100" Precision="0" IsEnabled="{Binding Settings.Extensions.PauseUniPlaySongForVideos}"/>
+                          <controls:SettingsSlider x:Name="UniPlaySongVolumeSlider" Label="A video counts as sound from volume" Value="{Binding Settings.Extensions.UniPlaySongMinimumVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding Settings.Extensions.PauseUniPlaySongForVideos}"/>
+                          <controls:SettingsHint Text="Muted videos and GIFs never pause the music. While a game starts, UniPlaySong's own game-start option and Extensions &gt; Splash Plus decide what plays."/>
+                         </controls:ExtensionInfoView>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="MusicPage" Header="Music" Tip="Music players on this PC and online accounts for the Music now playing widget">
+                         <settingsViews:MusicSettingsView x:Name="MusicEditor" DataContext="{Binding Settings.Music}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="WrappedPage" Header="Wrapped" Tip="Playnite Wrapped by MatisAgr: yearly summary">
+                         <controls:ExtensionInfoView ExtensionId="{x:Static utils:ExtensionCatalog.PlayniteWrappedId}"/>
+                        </controls:SettingsPage>
+                    </controls:SettingsTabs>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
         <!-- Updates and tools: update checks, import from the original StartPage, debug logging. -->
         <TabItem x:Name="ToolsTab" Header="Updates and tools" Tag="Maintenance">
             <ScrollViewer Style="{StaticResource TabScroll}">

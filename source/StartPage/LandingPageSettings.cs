@@ -131,6 +131,9 @@ namespace LandingPage
         public Settings.StartupAnimationSettings StartupAnimation { get => startupAnimation ?? (startupAnimation = new Settings.StartupAnimationSettings()); set => SetValue(ref startupAnimation, value ?? new Settings.StartupAnimationSettings()); }
 
         // Step 25.9: starting games from StartPage together with splash screen add-ons such as Splash Plus.
+        // Step 25.10: options for other extensions (UniPlaySong and the others on the Extensions page).
+        private Settings.ExtensionIntegrationSettings extensions;
+        public Settings.ExtensionIntegrationSettings Extensions { get => extensions ?? (extensions = new Settings.ExtensionIntegrationSettings()); set => SetValue(ref extensions, value ?? new Settings.ExtensionIntegrationSettings()); }
         private Settings.GameLaunchSettings gameLaunch;
         public Settings.GameLaunchSettings GameLaunch { get => gameLaunch ?? (gameLaunch = new Settings.GameLaunchSettings()); set => SetValue(ref gameLaunch, value ?? new Settings.GameLaunchSettings()); }
         private ObservableCollection<DashboardProfile> dashboardProfiles = new ObservableCollection<DashboardProfile>();

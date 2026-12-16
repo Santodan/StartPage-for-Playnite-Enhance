@@ -33,10 +33,13 @@ $body = @'
     [void]$view.Content.Children.Add($settingsHost); $window.UpdateLayout(); Pump-For 100
     $tabs = $settingsView.FindName('SettingsTabs')
     $names = @($tabs.Items | ForEach-Object Name)
-    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,TransitionsTab,IntroTab,ToolsTab') { throw "Settings pages are not the expected ten: $($names -join ',')" }
+    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,TransitionsTab,IntroTab,ExtensionsTab,ToolsTab') { throw "Settings pages are not the expected eleven: $($names -join ',')" }
     if ($tabs.Tag -ne 'Narrow') { throw 'At 560px the page list should move above the content' }
     $groups = @($tabs.Items | Where-Object { $_.Tag } | ForEach-Object { $_.Name + '=' + $_.Tag }) -join ','
-    if ($groups -ne 'GeneralTab=Behaviour,CoversTab=Look and feel,ToolsTab=Maintenance') { throw "Settings page groups are wrong: $groups" }
+    if ($groups -ne 'GeneralTab=Behaviour,CoversTab=Look and feel,ExtensionsTab=Integrations,ToolsTab=Maintenance') { throw "Settings page groups are wrong: $groups" }
+    # Step 25.9: the Extensions page has one tab per extension (pills), Splash Plus first, holding the game launch editor.
+    $extensionTabs = $settingsView.FindName('ExtensionTabs')
+    if (!$extensionTabs -or !$extensionTabs.Pills -or (@($extensionTabs.Pages | ForEach-Object Header) -join ',') -ne 'Splash Plus,Extra Metadata,HowLongToBeat,Steam News,Screenshot Utilities,Steam Screenshots,ImageRotater,UniPlaySong,Music,Wrapped' -or @($extensionTabs.Pages | Select-Object -Skip 1 | Where-Object { $_.Header -ne 'Music' -and !($_.Children[0] -is [LandingPage.Controls.ExtensionInfoView]) }).Count -or !($settingsView.FindName('MusicEditor') -is [LandingPage.Views.Settings.MusicSettingsView]) -or !$settingsView.FindName('GameFollowSelector') -or !$settingsView.FindName('UseGameFollowEverywhereButton') -or !($extensionTabs.Pages[0].Children[0] -is [LandingPage.Views.Settings.GameLaunchSettingsView])) { throw 'The Extensions page does not have one tab per extension (Splash Plus with the game launch editor, the others with their information)' }
     $paths = [Collections.Generic.HashSet[string]]::new()
     foreach ($tab in $tabs.Items) {
         $tabs.SelectedItem = $tab; Pump-For 120
@@ -56,14 +59,14 @@ $body = @'
         'EnableNotifications','MinimizeNotificationsOnLaunch','ShowNotificationButtons','EnableTagCreation','SelectedAchievementsProvider',
         'CoverAspectRatio','DownScaleCovers','HideScrollbarInShelves','MaxCoverWidth','ShowTitleOnCover','ShowDetails','SkipGamesInPreviousShelves',
         'EnableGlobalBackground','ShowBackgroundOutsideStartPage','GlobalBackgroundOpacity','BackgroundImageSource','BackgroundImagePath','BackgroundRefreshInterval','AnimationDuration',
-        'BlurAmount','OverlayOpacity','NoiseOpacity','BackgroundGameInfoOpacity','ShowCurrentlyPlayedBackground','DisableBlurForCurrentlyPlayed','BackgroundAppearance','StartupIntro','GlobalTransition','DashboardRespectWindowsAnimations',
+        'BlurAmount','OverlayOpacity','NoiseOpacity','BackgroundGameInfoOpacity','ShowCurrentlyPlayedBackground','DisableBlurForCurrentlyPlayed','BackgroundAppearance','StartupIntro','GameLaunch','GlobalTransition','DashboardRespectWindowsAnimations',
         'CheckForUpdatesAutomatically','EnableDashboardDiagnostics'
     $missing = @($required | Where-Object { !$paths.Contains('Settings.' + $_) })
     if ($missing.Count) { throw "Settings without a control: $($missing -join ', ')" }
     foreach ($other in @('OriginalSettingsPath','OriginalImportStatus','DebugLogPath')) { if (!$paths.Contains($other)) { throw "Settings window lost the $other binding" } }
     $dead = @('NumberOfGames','ShowClock','ShowMostPlayedGames','EnableGameActivity','ShowRecentAchievements','KeepInMemory') | Where-Object { $paths.Contains('Settings.' + $_) }
     if ($dead.Count) { throw "Options that no longer affect the dashboard are shown: $($dead -join ', ')" }
-    'PASS: ten pages in three groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'
+    'PASS: eleven pages in four groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'
 
     # Wide: the pages sit in a left column (like PlayniteAchievements) and the content still fits.
     $settingsHost.Width = 1000; $window.UpdateLayout(); Pump-For 120
