@@ -1,5 +1,33 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.10
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-16
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.10/santodan_StartPage_Enhanced_Plugin_0_25_10.pext
+    Changelog:
+      - Added game launch hand-over to Splash Plus: StartPage media pauses, mutes or lowers its volume, intros and transitions end, and the running game's background can show early.
+      - Added an optional launch effect (fade, blur, zoom or the game's artwork) for games started from StartPage, and returning to StartPage or the launch page after the game.
+      - Added an Extensions settings page with one tab per supported extension: status, author, link, what StartPage uses and its elements.
+      - Added the Extension element widget, which shows a part another extension offers to themes for the hovered, selected or last played game.
+      - Added a HowLongToBeat times widget with your playtime as progress.
+      - Added a Screenshots widget (Screenshot Utilities and the Steam store) as a slideshow with arrows, a strip or a grid, with a large view.
+      - Added Trailer and Game logo widgets (Extra Metadata Loader, Steam trailers, ImageRotater).
+      - Added a Steam news widget with header pictures, cards and whole articles.
+      - Added a Music now playing widget for UniPlaySong, foobar2000 (Remote Mirror or beefweb), Winamp, Windows media sessions, Spotify, ListenBrainz and Last.fm.
+      - Added a Playnite Wrapped widget.
+      - Added ImageRotater pictures and screenshots of a game to the Image widget and Featured game.
+      - Added a dashboard default game that game widgets follow, set in one place.
+      - Added a shared progress bar look editor for the widgets with progress bars.
+      - Added an option to hide a theme's own window background behind StartPage (Glassnite Desktop).
+      - Added buttons to delete all automatic profile backups, or every profile no dashboard page uses.
+      - Improved page switches: the transition starts at once and plays while the next page loads.
+      - Improved panels with frosted glass or shadows: faster over video backgrounds and with sharp text.
+      - Improved leaving the settings: dashboard profiles are kept in their own file.
+      - Fixed covers, achievement icons and game icons turning into solid shapes with Readable or Material You widget colors.
+      - Fixed list column headers staying dark with Readable widget colors (Glassnite Desktop).
+      - Fixed red error boxes on valid numbers in settings.
+      - Fixed odd boxes on the Edit Mode split bars with some themes.
+      - Fixed StartPage following game starts when its launch options are set to Never.
   - Version: 0.25.8
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-14
