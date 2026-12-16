@@ -804,6 +804,11 @@ namespace LandingPage
             if (globalBackground == null) return;
             globalBackground.Visibility = (Settings.EnableGlobalBackground || Settings.BackgroundAppearance.AffectsPlayniteWindow)
                 && (isViewOpen || Settings.ShowBackgroundOutsideStartPage) ? Visibility.Visible : Visibility.Collapsed;
+            // Step 25.10: a theme's own whole-window background (Glassnite Desktop) is hidden while StartPage's shows.
+            // The theme's glass pane under the view (Glassnite Desktop) is hidden while StartPage is open (owner report: it
+            // cost a lot of performance under StartPage's animations, and StartPage covers it anyway).
+            try { Utils.ThemeWindowBackground.Apply(Window.GetWindow(globalBackground) ?? Utils.PlayniteWindowArea.MainWindow(),Settings.HideThemeWindowBackground && globalBackground.Visibility == Visibility.Visible,Settings.HideThemeWindowBackground && isViewOpen); }
+            catch (Exception ex) { logger.Debug(ex,"Hiding the theme's window background failed."); }
             if (isViewOpen) globalBackground.Opacity = 1;
             else globalBackground.SetBinding(UIElement.OpacityProperty,
                 new Binding("Settings.GlobalBackgroundOpacity") { Source = SettingsViewModel });

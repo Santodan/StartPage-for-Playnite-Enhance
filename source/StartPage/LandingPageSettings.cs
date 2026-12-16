@@ -142,6 +142,7 @@ namespace LandingPage
         public Settings.ExtensionIntegrationSettings Extensions { get => extensions ?? (extensions = new Settings.ExtensionIntegrationSettings()); set => SetValue(ref extensions, value ?? new Settings.ExtensionIntegrationSettings()); }
         private Settings.GameLaunchSettings gameLaunch;
         public Settings.GameLaunchSettings GameLaunch { get => gameLaunch ?? (gameLaunch = new Settings.GameLaunchSettings()); set => SetValue(ref gameLaunch, value ?? new Settings.GameLaunchSettings()); }
+
         private ObservableCollection<DashboardProfile> dashboardProfiles = new ObservableCollection<DashboardProfile>();
         public ObservableCollection<DashboardProfile> DashboardProfiles { get => dashboardProfiles; set => SetValue(ref dashboardProfiles, value ?? new ObservableCollection<DashboardProfile>()); }
         private ObservableCollection<DashboardPage> dashboardPages = new ObservableCollection<DashboardPage>();
@@ -382,6 +383,11 @@ namespace LandingPage
         private bool randomizeBackgroundOnPageSwitch = false;
         public bool RandomizeBackgroundOnPageSwitch { get => randomizeBackgroundOnPageSwitch; set => SetValue(ref randomizeBackgroundOnPageSwitch, value); }
         public Models.DashboardBackground GlobalDashboardBackground { get; set; }
+
+        // Step 25.10 (owner report, Glassnite Desktop): hide a theme's own whole-window background while StartPage's shared
+        // background shows, so the theme does not paint over it. On by default; older settings load with it on.
+        private bool hideThemeWindowBackground = true;
+        public bool HideThemeWindowBackground { get => hideThemeWindowBackground; set => SetValue(ref hideThemeWindowBackground, value); }
 
         private bool showBackgroundOutsideStartPage;
         public bool ShowBackgroundOutsideStartPage { get => showBackgroundOutsideStartPage; set => SetValue(ref showBackgroundOutsideStartPage, value); }
@@ -626,6 +632,8 @@ namespace LandingPage
                 }
                 plugin.SavePluginSettings(Settings);
                 SettingsChanged?.Invoke(this, Settings);
+                // Step 25.10: the shared background's visibility and the theme background option apply at once.
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => plugin.UpdateGlobalBackgroundVisibility()));
             }
             else LandingPageExtension.logger.Debug("Settings accepted unchanged; preserving live dashboard and caches.");
             editingClone = null; editingSnapshot = null;

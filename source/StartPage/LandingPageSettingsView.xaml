@@ -334,6 +334,10 @@
                               IsChecked="{Binding Settings.ShowBackgroundOutsideStartPage}" IsEnabled="{Binding Settings.EnableGlobalBackground}"
                               ToolTip="Off by default. Other views keep their own backgrounds when you leave StartPage."/>
                     <controls:SettingsSlider Margin="24,0,0,0" Label="{DynamicResource LOC_SPG_GlobalBackgroundOpacity}" Value="{Binding Settings.GlobalBackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding Settings.EnableGlobalBackground}"/>
+                    <CheckBox x:Name="HideThemeBackgroundCheck" Style="{StaticResource SettingCheck}" Content="Hide the theme's own window background and glass behind StartPage"
+                              IsChecked="{Binding Settings.HideThemeWindowBackground}"
+                              ToolTip="Some themes (Glassnite Desktop) paint their own background over the whole window, on top of StartPage's shared background."/>
+                    <controls:SettingsHint Text="For themes that paint their own background over the whole Playnite window and a glass pane under each view (Glassnite Desktop). The background is hidden while StartPage's shared background shows, the glass pane while StartPage is open: it is covered by StartPage anyway, and its effect slowed StartPage down. Both come back when StartPage closes (the background stays hidden if StartPage's background is also shown outside it). The theme's sidebar glass then tints StartPage's background instead of blurring the game's picture."/>
 
                     <TextBlock Text="Background" Style="{StaticResource SectionHeader}"/>
                     <settingsViews:BackgroundEditorView x:Name="BackgroundEditor" DataContext="{Binding Settings}"/>
