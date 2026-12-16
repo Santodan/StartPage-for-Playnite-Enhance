@@ -144,7 +144,15 @@ namespace LandingPage
         public Settings.GameLaunchSettings GameLaunch { get => gameLaunch ?? (gameLaunch = new Settings.GameLaunchSettings()); set => SetValue(ref gameLaunch, value ?? new Settings.GameLaunchSettings()); }
 
         private ObservableCollection<DashboardProfile> dashboardProfiles = new ObservableCollection<DashboardProfile>();
-        public ObservableCollection<DashboardProfile> DashboardProfiles { get => dashboardProfiles; set => SetValue(ref dashboardProfiles, value ?? new ObservableCollection<DashboardProfile>()); }
+        // Step 25.10 (owner report: leaving the settings was very slow with 43 MB of profiles in config.json): once the
+        // profile store is open, the profiles live in profiles.json and every settings object (also copies) shows that one
+        // list; config.json no longer carries them. Older configs still load their profiles here (then moved over).
+        public ObservableCollection<DashboardProfile> DashboardProfiles
+        {
+            get => Utils.ProfileStore.Active ? Utils.ProfileStore.Profiles : dashboardProfiles;
+            set { if (Utils.ProfileStore.Active) return; SetValue(ref dashboardProfiles, value ?? new ObservableCollection<DashboardProfile>()); }
+        }
+        public bool ShouldSerializeDashboardProfiles() => !Utils.ProfileStore.Active;
         private ObservableCollection<DashboardPage> dashboardPages = new ObservableCollection<DashboardPage>();
         public ObservableCollection<DashboardPage> DashboardPages { get => dashboardPages; set => SetValue(ref dashboardPages, value); }
         private Guid activeDashboardPageId;
@@ -565,6 +573,9 @@ namespace LandingPage
 
             // Serialized model getters must not access the plugin while LoadPluginSettings is running.
             LandingPage.Settings.AchievementWidgetSettings.MigrateLegacy(Settings);
+            // Step 25.10: profiles move to their own file (profiles.json); the settings file stops carrying them.
+            try { Utils.ProfileStore.Open(plugin.GetPluginUserDataPath(), Settings.DashboardProfiles); }
+            catch (Exception ex) { LandingPageExtension.logger.Error(ex, "Opening the dashboard profile store failed."); }
 
             if (Settings.ShelveProperties == null)
             {
@@ -631,6 +642,7 @@ namespace LandingPage
                     }
                 }
                 plugin.SavePluginSettings(Settings);
+                Utils.ProfileStore.SaveNow(); // renamed or edited profiles
                 SettingsChanged?.Invoke(this, Settings);
                 // Step 25.10: the shared background's visibility and the theme background option apply at once.
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => plugin.UpdateGlobalBackgroundVisibility()));
