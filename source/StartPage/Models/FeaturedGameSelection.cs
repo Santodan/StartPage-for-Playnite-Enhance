@@ -15,9 +15,10 @@ namespace LandingPage.Models
         {
             if (settings.Source == FeaturedGameSource.Pinned) return library.FirstOrDefault(game => game.Id == settings.PinnedGameId);
             var candidates = library.Where(game => (settings.IncludeHidden || !game.Hidden) && (!settings.InstalledOnly || game.IsInstalled));
-            if (settings.Source == FeaturedGameSource.HoveredGame) return candidates.FirstOrDefault(game => game.Id == hoveredId);
-            if (settings.Source == FeaturedGameSource.HoveredOrSelectedGame) return candidates.FirstOrDefault(game => game.Id == hoveredId) ?? candidates.FirstOrDefault(game => game.Id == selectedId);
-            if (settings.Source == FeaturedGameSource.SelectedGame) return candidates.FirstOrDefault(game => game.Id == selectedId);
+            var source = settings.EffectiveSource;
+            if (source == FeaturedGameSource.HoveredGame) return candidates.FirstOrDefault(game => game.Id == hoveredId);
+            if (source == FeaturedGameSource.HoveredOrSelectedGame) return candidates.FirstOrDefault(game => game.Id == hoveredId) ?? candidates.FirstOrDefault(game => game.Id == selectedId);
+            if (source == FeaturedGameSource.SelectedGame) return candidates.FirstOrDefault(game => game.Id == selectedId);
             if (settings.FavoritesOnly) candidates = candidates.Where(game => game.Favorite);
             if (settings.IsSortedSource)
             {

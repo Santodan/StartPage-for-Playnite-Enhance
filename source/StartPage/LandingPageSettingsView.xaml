@@ -153,6 +153,22 @@
                     <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_ShowNotificationButtons}" IsChecked="{Binding Settings.ShowNotificationButtons}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
 
 
+                    <!-- Step 25.10 (owner request): the game that game widgets follow by default, changed in one place. -->
+                    <TextBlock Text="Game widgets" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsField Label="By default, game widgets show" HorizontalAlignment="Left" MinWidth="320">
+                        <ComboBox x:Name="GameFollowSelector" SelectedValue="{Binding Settings.GameFollow.Mode}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="The hovered game, else the selected game" Tag="{x:Static settings:GameFollowMode.HoveredOrSelected}"/>
+                            <ComboBoxItem Content="The selected game" Tag="{x:Static settings:GameFollowMode.Selected}"/>
+                            <ComboBoxItem Content="The hovered game" Tag="{x:Static settings:GameFollowMode.Hovered}"/>
+                        </ComboBox>
+                    </controls:SettingsField>
+                    <CheckBox x:Name="GameFollowKeepLastToggle" Style="{StaticResource SettingCheck}" Content="Keep the last hovered game when the mouse leaves the games (instead of going back to the selected game)" IsChecked="{Binding Settings.GameFollow.KeepLastHovered}"/>
+                    <controls:SettingsSlider x:Name="GameFollowDelaySlider" Label="Hover delay (ms)" Value="{Binding Settings.GameFollow.HoverDelayMs}" Minimum="0" Maximum="3000" Step="50" Precision="0" HorizontalAlignment="Left" MinWidth="320"/>
+                    <controls:SettingsHint Text="Used by every Featured game, game detail, achievement and extension widget whose game source is Dashboard default (the default for new game detail and extension widgets). A widget can still choose its own source in its settings."/>
+                    <Button x:Name="UseGameFollowEverywhereButton" Content="Use the dashboard default on every game widget" Click="UseGameFollowEverywhere_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0"
+                            ToolTip="Switches every widget on every dashboard page that follows the hovered or selected game to Dashboard default. Pinned, last played, random and other sources stay. Cancel undoes it."/>
+                    <TextBlock x:Name="GameFollowStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+
                     <TextBlock Text="Library and achievements" Style="{StaticResource SectionHeader}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
                     <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">

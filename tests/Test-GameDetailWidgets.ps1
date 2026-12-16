@@ -8,7 +8,7 @@ foreach ($definition in $definitions) {
     # The dashboard assigns ViewId to FrameworkElement.Name during creation.
     $element = [Windows.Controls.Border]::new(); $element.Name = $definition.Id
     $properties = [LandingPage.Models.Layout.ViewProperties]::new(); $properties.ViewId = $definition.Id
-    if (!$properties.IsGameDetailWidget -or $properties.GameDetailSettings.Source -ne [LandingPage.Settings.FeaturedGameSource]::HoveredOrSelectedGame -or $properties.GameDetailSettings.ShowArtwork -ne $definition.IsArtwork) { throw ('Invalid defaults for ' + $definition.Id) }
+    if (!$properties.IsGameDetailWidget -or $properties.GameDetailSettings.Source -ne [LandingPage.Settings.FeaturedGameSource]::DashboardDefault -or $properties.GameDetailSettings.ShowArtwork -ne $definition.IsArtwork) { throw ('Invalid defaults for ' + $definition.Id) }
     if (!$definition.IsArtwork -and $properties.GameDetailSettings.UseCustomSectionLayout) { throw 'Independent widgets must use dashboard layout rather than internal section layout' }
     if ($definition.Section -eq [LandingPage.Settings.FeaturedGameSection]::Description -and !$properties.GameDetailSettings.ShowDescriptionImages) { throw 'New Description widget should display description images by default' }
     $properties.GameDetailSettings.TextSize = 27; $properties.GameDetailSettings.HoverDelayMilliseconds = 75

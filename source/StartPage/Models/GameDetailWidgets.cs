@@ -32,7 +32,7 @@ namespace LandingPage.Models
         {
             var artwork = Find(id)?.IsArtwork == true;
             return new FeaturedGameSettings {
-                Source = FeaturedGameSource.HoveredOrSelectedGame, IncludeHidden = true,
+                Source = FeaturedGameSource.DashboardDefault, IncludeHidden = true,
                 ShowArtwork = artwork, UseCoverArtwork = artwork, OverlayOpacity = 0,
                 ArtworkSizing = FeaturedArtworkSizing.Fit,
                 ShowGameDetails = true, ShowLibraryDetails = true, ShowScores = true, ShowLinks = true,

@@ -25,6 +25,15 @@ namespace LandingPage
                 settings.CoverAspectRatio = ratio;
         }
 
+        // Step 25.10: every widget following the hovered or selected game uses the dashboard default.
+        private void UseGameFollowEverywhere_Click(object sender, RoutedEventArgs e)
+        {
+            var settings = (DataContext as LandingPageSettingsViewModel)?.Settings; if (settings == null) return;
+            var count = Models.GameFollowApply.UseDashboardDefaultEverywhere(settings);
+            LandingPage.Settings.GameFollowDefaults.Raise();
+            GameFollowStatus.Text = count == 0 ? "Every game widget already uses the dashboard default (or a source that does not follow a game)." : count + " game widget(s) now use the dashboard default. Save to keep it; Cancel undoes it.";
+        }
+
         private void ResetShortcuts_Click(object sender, RoutedEventArgs e)
         {
             ((DataContext as LandingPageSettingsViewModel)?.Settings?.Shortcuts)?.Reset();

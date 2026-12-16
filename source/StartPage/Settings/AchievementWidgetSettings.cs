@@ -11,7 +11,9 @@ namespace LandingPage.Settings
     public enum RecentAchievementGrouping { Game, UnlockDay, Source, Platform, None }
     public enum AchievementListFilter { All, Locked, Unlocked }
     public enum AchievementListOrder { ProviderOrder, Name, RecentUnlock, LockedFirst, UnlockedFirst, RarestFirst, MostCommonFirst, OldestUnlock, ClosestToUnlock }
-    public enum AchievementGoalSource { PinnedGames, SelectedGame, HoveredGame, HoveredOrSelectedGame }
+    public enum AchievementGoalSource { PinnedGames, SelectedGame, HoveredGame, HoveredOrSelectedGame,
+        // Step 25.10: follow the dashboard default.
+        DashboardDefault }
     public enum AchievementCardLayout { Rows, Cards }
     public enum AchievementProgressStyle { Bar, Ring, Both, None }
     public enum AchievementGameOrder { ProgressDescending, RemainingAscending, Name, LastPlayed, ProgressAscending, MostAchievements, MostRemaining }
@@ -93,8 +95,10 @@ namespace LandingPage.Settings
         public AchievementGoalSource GameSource { get => gameSource; set => SetValue(ref gameSource,value); }
         private double targetPercent = 100;
         public double TargetPercent { get => targetPercent; set => SetValue(ref targetPercent,Clamp(value,1,100)); }
-        public Guid? ResolveGoalGame(Guid? selected, Guid? hovered) => GameSource == AchievementGoalSource.HoveredOrSelectedGame ? hovered ?? selected
-            : GameSource == AchievementGoalSource.HoveredGame ? hovered : GameSource == AchievementGoalSource.SelectedGame ? selected : null;
+        public Guid? ResolveGoalGame(Guid? selected, Guid? hovered) => EffectiveGameSource == AchievementGoalSource.HoveredOrSelectedGame ? hovered ?? selected
+            : EffectiveGameSource == AchievementGoalSource.HoveredGame ? hovered : EffectiveGameSource == AchievementGoalSource.SelectedGame ? selected : null;
+        [Newtonsoft.Json.JsonIgnore] public AchievementGoalSource EffectiveGameSource => GameSource == AchievementGoalSource.DashboardDefault ? GameFollowDefaults.ToAchievement(GameFollowDefaults.Current.Mode) : GameSource;
+        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => GameSource == AchievementGoalSource.DashboardDefault ? GameFollowDefaults.Current.KeepLastHovered : KeepLastHoveredGame;
         private AchievementCardLayout layout;
         public AchievementCardLayout Layout { get => layout; set => SetValue(ref layout,value); }
         private AchievementProgressStyle progressStyle;

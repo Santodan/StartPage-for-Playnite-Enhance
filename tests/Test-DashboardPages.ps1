@@ -1698,6 +1698,8 @@ try {
         if (@($availableDetails | Where-Object ViewId -eq $definition.Id).Count -ne 1) { throw ('Detail widget missing from Add menu: ' + $definition.Id) }
         $detailId = [guid]::NewGuid(); $detailWidget = $plugin.GetStartPageView($definition.Id,$detailId)
         $detailProps = [LandingPage.Models.Layout.ViewProperties]::new(); $detailProps.ViewId = $definition.Id; $detailProps.InstanceId = $detailId
+        # Step 25.10: an own source (not Dashboard default) so the widget's own 0 ms delay applies.
+        $detailProps.GameDetailSettings.Source = [LandingPage.Settings.FeaturedGameSource]::HoveredOrSelectedGame
         $detailProps.GameDetailSettings.HoverDelayMilliseconds = 0
         $detailNode = [LandingPage.Models.Layout.GridNode]::new(); $detailNode.ViewProperties = $detailProps
         $detailModel = [LandingPage.ViewModels.Layout.GridNodeViewModel]::new($detailNode); $detailModel.IsLeaf = $true; $detailModel.HasView = $true

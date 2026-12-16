@@ -61,6 +61,9 @@
     <Compile Include="Settings\RandomGameSettings.cs" />
     <Compile Include="Settings\ExtensionElementSettings.cs" />
     <Compile Include="Settings\ExtensionIntegrationSettings.cs" />
+    <Compile Include="Utils\GameFollower.cs" />
+    <Compile Include="Settings\GameFollowSettings.cs" />
+    <Compile Include="Models\GameFollowApply.cs" />
     <Compile Include="Controls\ExtensionInfoView.cs" />
     <Compile Include="Utils\ExtensionCatalog.cs" />
     <Compile Include="Views\ExtensionElementView.cs" />

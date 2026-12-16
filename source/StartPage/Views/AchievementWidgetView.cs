@@ -104,8 +104,8 @@ namespace LandingPage.Views
         private Guid? ResolveContextGame(LandingPageExtension plugin)
         {
             var hovered = plugin?.FeaturedHoveredGame;
-            if (hovered == null && Settings.KeepLastHoveredGame
-                && (Settings.GameSource == AchievementGoalSource.HoveredGame || Settings.GameSource == AchievementGoalSource.HoveredOrSelectedGame))
+            if (hovered == null && Settings.EffectiveKeepLastHoveredGame
+                && (Settings.EffectiveGameSource == AchievementGoalSource.HoveredGame || Settings.EffectiveGameSource == AchievementGoalSource.HoveredOrSelectedGame))
                 hovered = plugin?.LastFeaturedHoveredGame;
             return Settings.ResolveGoalGame(plugin?.FeaturedSelectedGame?.Id ?? plugin?.PlayniteApi.MainView?.SelectedGames?.FirstOrDefault()?.Id,hovered?.Id);
         }

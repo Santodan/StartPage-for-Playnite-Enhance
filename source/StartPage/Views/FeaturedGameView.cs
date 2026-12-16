@@ -51,7 +51,7 @@ namespace LandingPage.Views
         private Game game;
         private string artworkPath;
         private readonly System.Windows.Threading.DispatcherTimer hoverTimer;
-        private bool UsesHover => Settings.Source == FeaturedGameSource.HoveredGame || Settings.Source == FeaturedGameSource.HoveredOrSelectedGame;
+        private bool UsesHover => Settings.EffectiveSource == FeaturedGameSource.HoveredGame || Settings.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame;
         private Task refreshTask = Task.CompletedTask;
         public Game FeaturedGame => game;
         private IPlayniteAPI Api => LandingPageExtension.Instance.PlayniteApi;
@@ -131,6 +131,7 @@ namespace LandingPage.Views
             LandingPageExtension.Instance.FeaturedSelectionChanged += SelectionChanged;
             LandingPageExtension.Instance.FeaturedHoverChanged += HoverChanged;
             LandingPageExtension.Instance.FeaturedFallbackChanged += FallbackChanged;
+            GameFollowDefaults.Changed -= DefaultFollowChanged; GameFollowDefaults.Changed += DefaultFollowChanged;
         }
         private void GamesUpdated(object sender, ItemUpdatedEventArgs<Game> args)
         {
@@ -148,7 +149,7 @@ namespace LandingPage.Views
         private void SelectionChanged(object sender, EventArgs args)
         {
             if(DeferToDispatcher(() => SelectionChanged(sender,args))) return;
-            if (Settings.Source == FeaturedGameSource.SelectedGame || Settings.Source == FeaturedGameSource.HoveredOrSelectedGame)
+            if (Settings.EffectiveSource == FeaturedGameSource.SelectedGame || Settings.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame)
             { previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp(); dirty = true; if (!hoverTimer.IsEnabled) QueueRefresh(); }
         }
         private void HoverChanged(object sender, EventArgs args)
@@ -158,13 +159,20 @@ namespace LandingPage.Views
             previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             dirty = true; hoverTimer.Stop();
             if (!visible || closed) return;
-            if (Settings.HoverDelayMilliseconds == 0) QueueRefresh();
-            else { hoverTimer.Interval = TimeSpan.FromMilliseconds(Settings.HoverDelayMilliseconds); hoverTimer.Start(); }
+            if (Settings.EffectiveHoverDelay == 0) QueueRefresh();
+            else { hoverTimer.Interval = TimeSpan.FromMilliseconds(Settings.EffectiveHoverDelay); hoverTimer.Start(); }
+        }
+        // Step 25.10: the dashboard default changed: widgets that follow it pick their game again.
+        private void DefaultFollowChanged(object sender,EventArgs args)
+        {
+            if(DeferToDispatcher(() => DefaultFollowChanged(sender,args))) return;
+            if(Settings?.FollowsDashboard != true) return;
+            previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp(); dirty = true; QueueRefresh();
         }
         private void FallbackChanged(object sender,EventArgs args)
         {
             if(DeferToDispatcher(() => FallbackChanged(sender,args))) return;
-            if(Settings.Source == FeaturedGameSource.Pinned || (!usingFallback && !UsesHover && Settings.Source != FeaturedGameSource.SelectedGame)) return;
+            if(Settings.Source == FeaturedGameSource.Pinned || (!usingFallback && !UsesHover && Settings.EffectiveSource != FeaturedGameSource.SelectedGame)) return;
             dirty = true; QueueRefresh();
         }
         private void QueueRefresh()
@@ -200,11 +208,12 @@ namespace LandingPage.Views
                 var options = Settings;
                 var selectedId = LandingPageExtension.Instance.FeaturedSelectedGame?.Id ?? Api.MainView?.SelectedGames?.FirstOrDefault()?.Id;
                 var hoverGame = LandingPageExtension.Instance.FeaturedHoveredGame;
-                if (hoverGame == null && options.Source == FeaturedGameSource.HoveredGame && options.KeepLastHoveredGame) hoverGame = LandingPageExtension.Instance.LastFeaturedHoveredGame;
+                // Step 25.10: the dashboard default can keep the last hovered game also for "hovered, else selected".
+                if (hoverGame == null && options.EffectiveKeepLastHoveredGame && (options.EffectiveSource == FeaturedGameSource.HoveredGame || (options.FollowsDashboard && options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame))) hoverGame = LandingPageExtension.Instance.LastFeaturedHoveredGame;
                 var hoveredId = hoverGame?.Id;
                 Game next;
                 if (options.Source == FeaturedGameSource.Pinned) next = Api.Database.Games.Get(options.PinnedGameId);
-                else if (options.Source == FeaturedGameSource.SelectedGame || options.Source == FeaturedGameSource.HoveredGame || options.Source == FeaturedGameSource.HoveredOrSelectedGame)
+                else if (options.EffectiveSource == FeaturedGameSource.SelectedGame || options.EffectiveSource == FeaturedGameSource.HoveredGame || options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame)
                 {
                     // These are indexed in-memory lookups. Keep them on the dispatcher:
                     // cloning every setting and scheduling a worker adds latency per widget.
@@ -692,6 +701,7 @@ namespace LandingPage.Views
                 LandingPageExtension.Instance.FeaturedSelectionChanged -= SelectionChanged;
                 LandingPageExtension.Instance.FeaturedHoverChanged -= HoverChanged;
                 LandingPageExtension.Instance.FeaturedFallbackChanged -= FallbackChanged;
+                GameFollowDefaults.Changed -= DefaultFollowChanged;
                 subscribed = false;
             }
         }

@@ -37,6 +37,8 @@ namespace LandingPage.Converters
             ["AchievementListOrder.LockedFirst"] = "Locked first",
             ["AchievementListOrder.UnlockedFirst"] = "Unlocked first",
             ["AchievementGoalSource.PinnedGames"] = "Pinned games",
+            ["AchievementGoalSource.DashboardDefault"] = "Dashboard default",
+            ["FeaturedGameSource.DashboardDefault"] = "Dashboard default",
             ["AchievementGoalSource.SelectedGame"] = "Selected game",
             ["AchievementGoalSource.HoveredGame"] = "Game under the mouse",
             ["AchievementGoalSource.HoveredOrSelectedGame"] = "Game under the mouse, else the selected game",

@@ -137,6 +137,7 @@ namespace LandingPage.Views.Settings
             var source = Group(games,"goals","list"); Heading(source,"Game source",true);
             var sources = new ComboBox { SelectedValuePath = "Tag", Name = "GoalGameSource" };
             foreach (var option in new[] {
+                new { Name = "Dashboard default", Value = AchievementGoalSource.DashboardDefault },
                 new { Name = "Selected library game", Value = AchievementGoalSource.SelectedGame },
                 new { Name = "Hovered StartPage game", Value = AchievementGoalSource.HoveredGame },
                 new { Name = "Hovered game, otherwise selected game", Value = AchievementGoalSource.HoveredOrSelectedGame },

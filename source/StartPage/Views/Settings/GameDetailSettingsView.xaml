@@ -43,6 +43,7 @@
   <StackPanel x:Name="GamePage" Tag="GamePage">
    <Expander Header="Game source" IsExpanded="True"><StackPanel Margin="8,6,0,8">
     <ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Dashboard default" ToolTip="Follows Extension settings &gt; General &gt; Game widgets" Tag="{x:Static settings:FeaturedGameSource.DashboardDefault}"/>
      <ComboBoxItem Content="Selected library game" Tag="{x:Static settings:FeaturedGameSource.SelectedGame}"/>
      <ComboBoxItem Content="Hovered StartPage game" Tag="{x:Static settings:FeaturedGameSource.HoveredGame}"/>
      <ComboBoxItem Content="Hovered game, otherwise selected game" Tag="{x:Static settings:FeaturedGameSource.HoveredOrSelectedGame}"/>

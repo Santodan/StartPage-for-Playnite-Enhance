@@ -132,6 +132,9 @@ namespace LandingPage
 
         // Step 25.9: starting games from StartPage together with splash screen add-ons such as Splash Plus.
         // Step 25.10: options for other extensions (UniPlaySong and the others on the Extensions page).
+        // Step 25.10: the game that game widgets follow by default (General > Game widgets).
+        private Settings.GameFollowSettings gameFollow;
+        public Settings.GameFollowSettings GameFollow { get => gameFollow ?? (gameFollow = new Settings.GameFollowSettings()); set { SetValue(ref gameFollow, value ?? new Settings.GameFollowSettings()); Settings.GameFollowDefaults.Raise(); } }
         private Settings.ExtensionIntegrationSettings extensions;
         public Settings.ExtensionIntegrationSettings Extensions { get => extensions ?? (extensions = new Settings.ExtensionIntegrationSettings()); set => SetValue(ref extensions, value ?? new Settings.ExtensionIntegrationSettings()); }
         private Settings.GameLaunchSettings gameLaunch;

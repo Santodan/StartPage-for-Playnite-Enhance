@@ -8,7 +8,9 @@ namespace LandingPage.Settings
 {
     public enum FeaturedGameSource { Pinned, LastPlayed, LastAdded, Random, RandomFavorite, SelectedGame, HoveredGame, HoveredOrSelectedGame,
         // Step 25.3 (appended: saved as numbers).
-        MostPlayed, TopRated, RecentlyUpdated, RandomUnplayed }
+        MostPlayed, TopRated, RecentlyUpdated, RandomUnplayed,
+        // Step 25.10: follow the dashboard default (Extension settings > General > Game widgets).
+        DashboardDefault }
     public enum FeaturedArtworkSizing { Fill, Fit, FitWithoutEnlarging, Stretch, OriginalSize }
     public enum FeaturedGameSection { Title, Description, Activity, GameDetails, LibraryInformation, Scores, Links, Actions, SimilarGames }
     public class FeaturedSectionLayout : ObservableObjectExt
@@ -62,6 +64,11 @@ namespace LandingPage.Settings
         }
         private FeaturedGameSource source = FeaturedGameSource.LastPlayed;
         public FeaturedGameSource Source { get => source; set => SetValue(ref source, value); }
+        // Step 25.10: the source in use (the dashboard default resolved), its keep-last-hovered and hover delay.
+        [Newtonsoft.Json.JsonIgnore] public bool FollowsDashboard => source == FeaturedGameSource.DashboardDefault;
+        [Newtonsoft.Json.JsonIgnore] public FeaturedGameSource EffectiveSource => FollowsDashboard ? GameFollowDefaults.ToFeatured(GameFollowDefaults.Current.Mode) : source;
+        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => FollowsDashboard ? GameFollowDefaults.Current.KeepLastHovered : KeepLastHoveredGame;
+        [Newtonsoft.Json.JsonIgnore] public int EffectiveHoverDelay => FollowsDashboard ? GameFollowDefaults.Current.HoverDelayMs : HoverDelayMilliseconds;
         private int hoverDelayMilliseconds = 150;
         public int HoverDelayMilliseconds { get => hoverDelayMilliseconds; set => SetValue(ref hoverDelayMilliseconds,Math.Max(0,Math.Min(1000,value))); }
         private bool keepLastHoveredGame = true;
