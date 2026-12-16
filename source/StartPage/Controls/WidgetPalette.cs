@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using LandingPage.Models.Layout;
@@ -20,6 +21,13 @@ namespace LandingPage.Controls
             "PreserveTextColor", typeof(bool), typeof(WidgetPalette), new PropertyMetadata(false));
         public static bool GetPreserveTextColor(DependencyObject target) => (bool)target.GetValue(PreserveTextColorProperty);
         public static void SetPreserveTextColor(DependencyObject target, bool value) => target.SetValue(PreserveTextColorProperty, value);
+        // Step 25.10 (owner report: Wrapped's covers turned into solid shapes with Readable / Material You colors): small,
+        // square-ish images are taken for icons and tinted in the text color. Inside an element marked KeepImageColors
+        // (widgets whose images are covers and pictures) images keep their own colors; text still follows the color mode.
+        public static readonly DependencyProperty KeepImageColorsProperty = DependencyProperty.RegisterAttached(
+            "KeepImageColors", typeof(bool), typeof(WidgetPalette), new PropertyMetadata(false));
+        public static bool GetKeepImageColors(DependencyObject target) => (bool)target.GetValue(KeepImageColorsProperty);
+        public static void SetKeepImageColors(DependencyObject target, bool value) => target.SetValue(KeepImageColorsProperty, value);
         public static readonly DependencyProperty AppearanceProperty = DependencyProperty.RegisterAttached(
             "Appearance", typeof(PanelAppearance), typeof(WidgetPalette), new PropertyMetadata(null, Changed));
         private static readonly DependencyProperty ControllerProperty = DependencyProperty.RegisterAttached(
@@ -56,6 +64,7 @@ namespace LandingPage.Controls
         private sealed class IconTint
         {
             public ImageSource Tinted;
+            public ImageSource Original;
         }
 
         private sealed class Controller
@@ -220,6 +229,11 @@ namespace LandingPage.Controls
                 if (image.Source == null || image.ActualWidth <= 0 || image.ActualHeight <= 0
                     || image.ActualWidth > 64 || image.ActualHeight > 64
                     || image.ActualWidth / image.ActualHeight < 0.5 || image.ActualWidth / image.ActualHeight > 2) return;
+                // Step 25.10 (owner report: covers, achievement icons and game icons turned into solid shapes in shelves in
+                // list mode, the achievement widgets and Wrapped): size alone cannot tell an icon from a small picture. Only
+                // glyphs (one-color symbols on a transparent background, and drawn vector icons) take the text color.
+                var shown = iconTints.TryGetValue(image, out var known) && image.Source == known.Tinted ? known.Original : image.Source;
+                if (!IsGlyph(shown)) return;
                 if (!iconTints.TryGetValue(image, out var tint) || image.Source != tint.Tinted)
                 {
                     var source = image.Source;
@@ -230,13 +244,56 @@ namespace LandingPage.Controls
                     // Owner report (step 25.7): some icons use an image that cannot be frozen (still loading, animated); leave them.
                     if (!drawing.CanFreeze) return;
                     drawing.Freeze();
-                    tint = new IconTint { Tinted = new DrawingImage(drawing) };
+                    tint = new IconTint { Tinted = new DrawingImage(drawing), Original = source };
                     tint.Tinted.Freeze();
                     iconTints[image] = tint;
                     // A recycled image may have received a new source binding since the last scan.
                     if (saved.TryGetValue(Tuple.Create((DependencyObject)image, Image.SourceProperty), out var previous)) previous.Value = source;
                 }
                 Paint(image, Image.SourceProperty, tint.Tinted);
+            }
+
+            // Step 25.10: a glyph is a drawn (vector) icon, or a bitmap with a transparent background whose visible pixels are
+            // close to one color (little saturation, even brightness). Pictures (covers, achievement icons, game icons) are
+            // colorful or opaque. Measured once per bitmap on a small copy.
+            private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, object> glyphs = new System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, object>();
+            internal static bool IsGlyph(ImageSource source)
+            {
+                if (source is DrawingImage) return true;
+                if (!(source is BitmapSource bitmap)) return false;
+                if (bitmap is BitmapImage loading && loading.IsDownloading) return false;
+                if (glyphs.TryGetValue(bitmap, out var known)) return (bool)known;
+                var result = MeasureGlyph(bitmap);
+                try { glyphs.Add(bitmap, result); } catch (ArgumentException) { }
+                return result;
+            }
+
+            private static bool MeasureGlyph(BitmapSource bitmap)
+            {
+                try
+                {
+                    if (bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0) return false;
+                    var scale = Math.Min(1, 32.0 / Math.Max(bitmap.PixelWidth, bitmap.PixelHeight));
+                    BitmapSource small = scale < 1 ? new TransformedBitmap(bitmap, new ScaleTransform(scale, scale)) : bitmap;
+                    var converted = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+                    int width = converted.PixelWidth, height = converted.PixelHeight; var pixels = new byte[width * height * 4];
+                    converted.CopyPixels(pixels, width * 4, 0);
+                    int total = width * height, visible = 0, clear = 0; double chroma = 0, sum = 0, squares = 0;
+                    for (var i = 0; i < pixels.Length; i += 4)
+                    {
+                        var alpha = pixels[i + 3];
+                        if (alpha < 32) { clear++; continue; }
+                        if (alpha < 160) continue; // soft edges say little about the color
+                        int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
+                        var max = Math.Max(r, Math.Max(g, b)); var min = Math.Min(r, Math.Min(g, b));
+                        var light = .299 * r + .587 * g + .114 * b;
+                        chroma += max - min; sum += light; squares += light * light; visible++;
+                    }
+                    if (visible == 0) return clear > 0;
+                    var mean = sum / visible; var spread = Math.Sqrt(Math.Max(0, squares / visible - mean * mean));
+                    return clear >= total * .1 && chroma / visible < 30 && spread < 45;
+                }
+                catch (Exception) { return false; }
             }
 
             private void PaintThemeHighlight(FrameworkElement element)
@@ -269,7 +326,10 @@ namespace LandingPage.Controls
             // inside the widget (an info card, an overlay bar, a row), layered on what is behind it.
             private Color? LocalSurface(DependencyObject element, Color? under)
             {
-                var property = element is Panel ? Panel.BackgroundProperty : element is Border ? Border.BackgroundProperty : element is Control ? Control.BackgroundProperty : null;
+                // Step 25.10 (owner report: Library statistics column headers stayed dark under Glassnite): a control's own
+                // Background is only what its template may draw; Glassnite's header template ignores the Windows default (an
+                // almost white gradient). The template's Border or Panel that really draws it is visited and counted instead.
+                var property = element is Panel ? Panel.BackgroundProperty : element is Border ? Border.BackgroundProperty : null;
                 if (property == null) return under;
                 var brush = (saved.TryGetValue(Tuple.Create(element, property), out var previous) ? previous.Value : element.GetValue(property)) as Brush;
                 if (brush == null) return under;
@@ -298,7 +358,7 @@ namespace LandingPage.Controls
             private void Visit(DependencyObject element, bool inChart, bool customContentColor, bool inImageWidget, Color? local)
             {
                 local = LocalSurface(element, local);
-                inImageWidget |= element is Views.ImageWidgetView;
+                inImageWidget |= element is Views.ImageWidgetView || GetKeepImageColors(element);
                 var type = element.GetType();
                 inChart |= type.Name.IndexOf("Chart", StringComparison.OrdinalIgnoreCase) >= 0
                     || type.Name == "GameActivityView" || type.Namespace?.IndexOf("LiveCharts", StringComparison.OrdinalIgnoreCase) >= 0;

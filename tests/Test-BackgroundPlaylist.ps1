@@ -289,7 +289,42 @@ $body = @'
     $looseIcon = [Windows.Controls.Image]::new(); $looseIcon.Width = 24; $looseIcon.Height = 24
     $looseIcon.Source = [Windows.Media.DrawingImage]::new([Windows.Media.GeometryDrawing]::new($bound,$null,[Windows.Media.RectangleGeometry]::new([Windows.Rect]::new(0,0,24,24))))
     $looseSource = $looseIcon.Source; [void]$overlayWidget.Children.Add($looseIcon)
+    # Owner report: Wrapped's covers (about 36 x 49) turned into solid shapes. Images inside an element marked
+    # KeepImageColors keep their colors; a plain small icon is still tinted.
+    $coverPixels = [byte[]]::new(36*49*4); for($i = 0; $i -lt $coverPixels.Length; $i += 4) { $coverPixels[$i] = 40; $coverPixels[$i+1] = 120; $coverPixels[$i+2] = 200; $coverPixels[$i+3] = 255 }
+    $coverBitmap = [Windows.Media.Imaging.BitmapSource]::Create(36,49,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$coverPixels,36*4); $coverBitmap.Freeze()
+    $coverPanel = [Windows.Controls.StackPanel]::new(); [LandingPage.Controls.WidgetPalette]::SetKeepImageColors($coverPanel,$true)
+    $cover = [Windows.Controls.Image]::new(); $cover.Width = 36; $cover.Height = 49; $cover.Source = $coverBitmap; [void]$coverPanel.Children.Add($cover); [void]$overlayWidget.Children.Add($coverPanel)
+    # Step 25.10 (owner report: covers and achievement icons painted solid in shelves and achievement widgets): only glyphs
+    # (one color on a transparent background) are tinted; a small colorful picture anywhere keeps its colors.
+    $glyphPixels = [byte[]]::new(24*24*4); for($y = 0; $y -lt 24; $y++) { for($x = 0; $x -lt 24; $x++) { if([Math]::Abs($x - 12) + [Math]::Abs($y - 12) -lt 9) { $i = ($y * 24 + $x) * 4; $glyphPixels[$i] = 255; $glyphPixels[$i+1] = 255; $glyphPixels[$i+2] = 255; $glyphPixels[$i+3] = 255 } } }
+    $iconBitmap = [Windows.Media.Imaging.BitmapSource]::Create(24,24,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$glyphPixels,24*4); $iconBitmap.Freeze()
+    $plainIcon = [Windows.Controls.Image]::new(); $plainIcon.Width = 24; $plainIcon.Height = 24; $plainIcon.Source = $iconBitmap; [void]$overlayWidget.Children.Add($plainIcon)
+    $photoPixels = [byte[]]::new(32*32*4); for($i = 0; $i -lt $photoPixels.Length; $i += 4) { $k = $i / 4; $photoPixels[$i] = ($k * 7) % 256; $photoPixels[$i+1] = ($k * 13) % 256; $photoPixels[$i+2] = 200 - ($k % 150); $photoPixels[$i+3] = 255 }
+    $photoBitmap = [Windows.Media.Imaging.BitmapSource]::Create(32,32,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$photoPixels,32*4); $photoBitmap.Freeze()
+    $smallPicture = [Windows.Controls.Image]::new(); $smallPicture.Width = 32; $smallPicture.Height = 32; $smallPicture.Source = $photoBitmap; [void]$overlayWidget.Children.Add($smallPicture)
+    # Owner report (Glassnite, DuplicateHider's Library statistics): column headers stayed dark while all other text was light.
+    # (Mirrored here: light headers over a light background.) The theme's header template binds its TextBlock to the header's Foreground (TemplateBinding).
+    $listXaml = '
+<ListView xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Height="80" Background="Transparent">
+  <ListView.Resources>
+    <Style TargetType="GridViewColumnHeader">
+      <Setter Property="Foreground" Value="#FFF0F0F0" />
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="GridViewColumnHeader">
+          <Border Padding="8,5" Background="Transparent">
+            <TextBlock Foreground="{TemplateBinding Foreground}"><ContentPresenter VerticalAlignment="Center" /></TextBlock>
+          </Border>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFFFFFFF" /></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+  </ListView.Resources>
+  <ListView.View><GridView><GridViewColumn Header="Platform" Width="90" /><GridViewColumn Header="Games" Width="60" /></GridView></ListView.View>
+</ListView>'
+    $statsList = [Windows.Markup.XamlReader]::Parse($listXaml); [void]$overlayWidget.Children.Add($statsList)
     [void]$view.Content.Children.Add($overlayHost); Flush-Layout
+    function Header-Texts($root) { $found = @(); $stack = [Collections.Stack]::new(); $stack.Push($root); while($stack.Count) { $node = $stack.Pop(); if($node -is [Windows.Controls.TextBlock] -and $node.Text -in @('Platform','Games')) { $found += $node }; for($c = 0; $c -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); $c++) { $stack.Push([Windows.Media.VisualTreeHelper]::GetChild($node,$c)) } }; $found }
     foreach($colorMode in @('Readable','MaterialYou')) {
         Set-Setting $settings 'WidgetColorMode' ([Enum]::Parse([LandingPage.Controls.DashboardColorMode],$colorMode))
         [LandingPage.Controls.WidgetPalette]::SetAppearance($overlayWidget,[LandingPage.Models.Layout.PanelAppearance]::new()); [LandingPage.Controls.AdaptiveColors]::NotifyChanged(); Flush-Layout; Pump-For 3000
@@ -297,10 +332,16 @@ $body = @'
         if([LandingPage.Controls.AdaptiveColors]::Contrast($onOverlay,[Windows.Media.Color]::FromRgb(0,0,0)) -lt 3) { throw "$colorMode text on a dark overlay is not readable ($onOverlay)" }
         $behindWidget = [LandingPage.Controls.AdaptiveColors]::BackgroundBehind($overlayWidget); if($behindWidget -and $colorMode -eq 'Readable' -and [LandingPage.Controls.AdaptiveColors]::Contrast($plainText.Foreground.Color,[Windows.Media.Color]$behindWidget) -lt 3) { throw "$colorMode text on the background is not readable ($($plainText.Foreground.Color) on $behindWidget)" }
         if(![object]::ReferenceEquals($looseIcon.Source,$looseSource)) { throw "$colorMode recolored an icon that cannot be frozen" }
+        if(![object]::ReferenceEquals($cover.Source,$coverBitmap)) { throw "$colorMode tinted a cover in a widget that keeps image colors" }
+        if([object]::ReferenceEquals($plainIcon.Source,$iconBitmap)) { throw "$colorMode did not tint a one-color icon (glyph)" }
+        if(![object]::ReferenceEquals($smallPicture.Source,$photoBitmap)) { throw "$colorMode tinted a small colorful picture (cover / achievement icon)" }
+        $headers = @(Header-Texts $statsList); if($headers.Count -lt 2) { throw "The list headers were not found ($($headers.Count))" }
+        $textColor = $plainText.Foreground.Color
+        foreach($header in $headers) { $shown = $header.Foreground.Color; if($shown -ne $textColor) { throw "$colorMode left a list column header '$($header.Text)' in $shown while other text is $textColor" } }
         [LandingPage.Controls.WidgetPalette]::SetAppearance($overlayWidget,$null); Flush-Layout
     }
     Set-Setting $settings 'WidgetColorMode' ([LandingPage.Controls.DashboardColorMode]::Theme); [void]$view.Content.Children.Remove($overlayHost); Flush-Layout
-    'PASS: Readable and Material You keep text readable on dark overlays inside a widget, and leave icons that cannot be recolored instead of crashing.'
+    'PASS: Readable and Material You keep text readable on dark overlays inside a widget, leave icons that cannot be recolored instead of crashing, keep the colors of covers in widgets marked KeepImageColors, and tint only one-color glyphs (small colorful pictures anywhere keep their colors).'
 
     # ---- One line choice per edge: theme line, no line, or StartPage's own line ----
     $edges = $appearanceType::new(); $edges.ShowSidebarLine = $true; $edges.HideSidebarSeparator = $true
