@@ -19,7 +19,10 @@ namespace LandingPage.Controls
             try
             {
                 var native = (FrameworkElement)Activator.CreateInstance(type);
-                var wrapper = new ContentControl { Content = native, FontSize = size, FontFamily = family, Margin = new Thickness(0,0,0,10), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top, VerticalAlignment = VerticalAlignment.Top };
+                var wrapper = new ContentControl { Content = native, FontSize = size, Margin = new Thickness(0,0,0,10), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top, VerticalAlignment = VerticalAlignment.Top };
+                // No family (Steam news): keep the inherited one. Setting null threw "'' is not a valid value for FontFamily"
+                // inside Playnite, and the article fell back to plain text without pictures or bold (owner report).
+                if (family != null) wrapper.FontFamily = family;
                 wrapper.SetResourceReference(Control.ForegroundProperty,"TextBrush");
                 if (color != null) wrapper.Foreground = color;
                 BindingOperations.SetBinding(native,(DependencyProperty)type.GetField("HtmlFontSizeProperty").GetValue(null),new Binding("FontSize") { Source = wrapper });

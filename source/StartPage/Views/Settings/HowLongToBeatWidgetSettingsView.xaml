@@ -1,0 +1,74 @@
+<UserControl x:Class="LandingPage.Views.Settings.HowLongToBeatWidgetSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:models="clr-namespace:LandingPage.Models"
+ xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.10: HowLongToBeat times widget. -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsTabs x:Name="Tabs" Key="HowLongToBeatWidget">
+   <controls:SettingsPage Header="Times" Tip="Which times and figures">
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Figures">
+      <ComboBox x:Name="KindSelector" SelectedValue="{Binding TimeKind}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="As set in HowLongToBeat" Tag="{x:Static models:HltbTimeKind.FollowHowLongToBeat}"/>
+       <ComboBoxItem Content="Classic" Tag="{x:Static models:HltbTimeKind.Classic}"/>
+       <ComboBoxItem Content="Median" Tag="{x:Static models:HltbTimeKind.Median}"/>
+       <ComboBoxItem Content="Average" Tag="{x:Static models:HltbTimeKind.Average}"/>
+       <ComboBoxItem Content="Rushed" Tag="{x:Static models:HltbTimeKind.Rushed}"/>
+       <ComboBoxItem Content="Leisure" Tag="{x:Static models:HltbTimeKind.Leisure}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Time format">
+      <ComboBox SelectedValue="{Binding TimeFormat}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="12h 30m" Tag="{x:Static settings:HltbTimeFormat.HoursMinutes}"/>
+       <ComboBoxItem Content="13 h" Tag="{x:Static settings:HltbTimeFormat.Hours}"/>
+       <ComboBoxItem Content="12.5 h" Tag="{x:Static settings:HltbTimeFormat.HoursDecimal}"/>
+      </ComboBox>
+     </controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsColumns>
+     <CheckBox x:Name="MainStoryToggle" Content="Main story" IsChecked="{Binding ShowMainStory}"/>
+     <TextBox Text="{Binding MainStoryLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+     <CheckBox Content="Main + extras" IsChecked="{Binding ShowMainExtra}"/>
+     <TextBox Text="{Binding MainExtraLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+     <CheckBox Content="Completionist" IsChecked="{Binding ShowCompletionist}"/>
+     <TextBox Text="{Binding CompletionistLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+     <CheckBox Content="Solo" IsChecked="{Binding ShowSolo}"/>
+     <TextBox Text="{Binding SoloLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+     <CheckBox Content="Co-op" IsChecked="{Binding ShowCoOp}"/>
+     <TextBox Text="{Binding CoOpLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+     <CheckBox Content="Versus" IsChecked="{Binding ShowVs}"/>
+     <TextBox Text="{Binding VsLabel, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" ToolTip="Label"/>
+    </controls:SettingsColumns>
+    <CheckBox Content="Hide times HowLongToBeat does not have" IsChecked="{Binding HideEmptyTimes}"/>
+    <CheckBox Content="Click opens the game on HowLongToBeat" IsChecked="{Binding OpenOnClick}"/>
+    <controls:SettingsField Label="When the game has no data">
+     <TextBox Text="{Binding EmptyText, UpdateSourceTrigger=LostFocus}"/>
+    </controls:SettingsField>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Look" Tip="Layout, your playtime and the bars">
+    <controls:SettingsField Label="Layout">
+     <ComboBox x:Name="LayoutSelector" SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Rows with bars" Tag="{x:Static settings:HltbLayout.Rows}"/>
+      <ComboBoxItem Content="One compact line" Tag="{x:Static settings:HltbLayout.Compact}"/>
+      <ComboBoxItem Content="Tiles" Tag="{x:Static settings:HltbLayout.Tiles}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Tile columns" Value="{Binding TileColumns}" Minimum="1" Maximum="6" Step="1" Precision="0"/>
+    <CheckBox Content="Show the percentage" IsChecked="{Binding ShowPercent}"/>
+    <CheckBox Content="Show your playtime" IsChecked="{Binding ShowPlaytime}"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Progress" Tip="Your playtime against each time">
+    <CheckBox Content="Show your playtime against each time" IsChecked="{Binding ShowProgress}"/>
+    <TextBlock Text="Progress look" FontWeight="SemiBold" Margin="0,10,0,0"/>
+    <settingsViews:ProgressLookEditor x:Name="LookEditor" DataContext="{Binding ProgressLook}" Margin="0,4,0,4"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Game" Tip="Which game it shows">
+    <settingsViews:ExtensionGameSourceEditor/>
+    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+ </StackPanel>
+</UserControl>

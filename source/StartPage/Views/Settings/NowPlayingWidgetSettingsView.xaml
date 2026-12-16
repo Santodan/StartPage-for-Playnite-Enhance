@@ -1,0 +1,166 @@
+<UserControl x:Class="LandingPage.Views.Settings.NowPlayingWidgetSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" xmlns:media="clr-namespace:System.Windows.Media;assembly=PresentationCore" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <!-- Step 25.10 (owner request: text options like other widgets): one line's own style. -->
+  <DataTemplate x:Key="TextStyleTemplate">
+   <StackPanel Margin="0,0,0,6">
+    <CheckBox Content="Own style for this line" IsChecked="{Binding Custom}"/>
+    <StackPanel IsEnabled="{Binding Custom}">
+     <controls:SettingsSlider Label="Size" Value="{Binding Size}" Minimum="6" Maximum="72" Step="1" Precision="0"/>
+     <WrapPanel>
+      <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,6,12,0"/>
+      <CheckBox Content="Italic" IsChecked="{Binding Italic}" Margin="0,6,12,0"/>
+      <CheckBox Content="Own color" IsChecked="{Binding UseColor}" Margin="0,6,8,0"/>
+      <controls:PopupColorPicker ShowCustomColorOption="False" SelectedColor="{Binding Color, Mode=TwoWay}" IsEnabled="{Binding UseColor}" Margin="0,2,0,0"/>
+     </WrapPanel>
+    </StackPanel>
+   </StackPanel>
+  </DataTemplate>
+ </UserControl.Resources>
+ <!-- Step 25.10 (owner request: the same tabbed layout as the other widget editors, only options that make sense here). -->
+ <controls:SettingsTabs x:Name="Tabs" Key="NowPlayingWidget" Margin="0,4">
+  <controls:SettingsPage Header="Music" Tip="Where the music comes from">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Show music from">
+     <ComboBox x:Name="SourceSelector" SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Automatic (whatever plays)" Tag="{x:Static settings:MusicSourceKind.Automatic}"/>
+      <ComboBoxItem Content="UniPlaySong" Tag="{x:Static settings:MusicSourceKind.UniPlaySong}"/>
+      <ComboBoxItem Content="An app in Windows media controls (foobar2000, MusicBee, Spotify app, browsers...)" Tag="{x:Static settings:MusicSourceKind.WindowsMedia}"/>
+      <ComboBoxItem Content="Winamp" Tag="{x:Static settings:MusicSourceKind.Winamp}"/>
+      <ComboBoxItem Content="Spotify (online, any device)" Tag="{x:Static settings:MusicSourceKind.Spotify}"/>
+      <ComboBoxItem Content="ListenBrainz (online, free, read-only)" Tag="{x:Static settings:MusicSourceKind.ListenBrainz}"/>
+      <ComboBoxItem Content="Last.fm (online, read-only, needs Last.fm Pro)" Tag="{x:Static settings:MusicSourceKind.LastFm}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="When several play, prefer" IsEnabled="{Binding Source, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:MusicSourceKind.Automatic}}">
+     <ComboBox x:Name="PreferSelector" SelectedValue="{Binding Prefer}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="UniPlaySong" Tag="{x:Static settings:MusicSourceKind.UniPlaySong}"/>
+      <ComboBoxItem Content="An app in Windows media controls (foobar2000, MusicBee, Spotify app, browsers...)" Tag="{x:Static settings:MusicSourceKind.WindowsMedia}"/>
+      <ComboBoxItem Content="Winamp" Tag="{x:Static settings:MusicSourceKind.Winamp}"/>
+      <ComboBoxItem Content="Spotify (online, any device)" Tag="{x:Static settings:MusicSourceKind.Spotify}"/>
+      <ComboBoxItem Content="ListenBrainz (online, free, read-only)" Tag="{x:Static settings:MusicSourceKind.ListenBrainz}"/>
+      <ComboBoxItem Content="Last.fm (online, read-only, needs Last.fm Pro)" Tag="{x:Static settings:MusicSourceKind.LastFm}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <controls:SettingsField Label="Only this app in Windows media controls (empty = any; for example foobar2000, MusicBee, Spotify, Chrome)">
+    <ComboBox x:Name="WindowsAppBox" IsEditable="True" Text="{Binding WindowsApp, UpdateSourceTrigger=LostFocus}" DropDownOpened="WindowsApps_DropDownOpened"/>
+   </controls:SettingsField>
+   <controls:SettingsField Label="When nothing plays">
+    <TextBox Text="{Binding SilentText, UpdateSourceTrigger=LostFocus}"/>
+   </controls:SettingsField>
+   <CheckBox Content="Hide everything when nothing plays" IsChecked="{Binding HideWhenSilent}"/>
+   <controls:SettingsHint Text="Automatic shows what plays now, trying the preferred place first; with nothing playing, a paused song. Online accounts, which local players Automatic uses and foobar2000's song time (Remote Mirror, beefweb) are set in Extension settings &gt; Extensions &gt; Music."/>
+   <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Layout" Tip="Row or card, the cover and which lines show">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Layout">
+     <ComboBox x:Name="LayoutSelector" SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Row (cover on the left)" Tag="{x:Static settings:NowPlayingLayout.Row}"/>
+      <ComboBoxItem Content="Card (cover on top)" Tag="{x:Static settings:NowPlayingLayout.Card}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <CheckBox Content="Card: text centered under the cover" IsChecked="{Binding CenterCardText}" VerticalAlignment="Bottom"/>
+   </controls:SettingsColumns>
+   <TextBlock Text="Cover" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Cover art" IsChecked="{Binding ShowCover}"/>
+    <CheckBox Content="The track's own cover (else the game's)" IsChecked="{Binding UseTrackArt}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Cover size" Value="{Binding CoverSize}" Minimum="24" Maximum="300" Step="2" Precision="0"/>
+   <TextBlock Text="Lines" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsColumns>
+    <CheckBox Content="Artist" IsChecked="{Binding ShowArtist}"/>
+    <CheckBox Content="Album" IsChecked="{Binding ShowAlbum}"/>
+    <CheckBox Content="Player name (foobar2000, Spotify...)" IsChecked="{Binding ShowSourceName}"/>
+    <CheckBox Content="The game (UniPlaySong)" IsChecked="{Binding ShowGame}"/>
+   </controls:SettingsColumns>
+   <TextBlock Text="Order" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <Grid Margin="0,2,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <ListBox x:Name="OrderList" Height="190" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+    <StackPanel Grid.Column="1" Margin="6,0,0,0">
+     <Button x:Name="OrderUpButton" Content="&#x25B2;" Click="OrderUp_Click" Padding="8,2" ToolTip="Move up" AutomationProperties.Name="Move line up"/>
+     <Button x:Name="OrderDownButton" Content="&#x25BC;" Click="OrderDown_Click" Padding="8,2" Margin="0,4,0,0" ToolTip="Move down" AutomationProperties.Name="Move line down"/>
+     <Button Content="Default" Click="OrderReset_Click" Padding="8,2" Margin="0,4,0,0" ToolTip="The default order"/>
+    </StackPanel>
+   </Grid>
+   <controls:SettingsHint Text="Top to bottom (in a row, beside the cover). Lines that are turned off or empty take no room. With Times beside the progress, the times go with the progress."/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Text" Tip="Font, sizes, long text and each line's style">
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Font (empty = the theme's)">
+     <ComboBox x:Name="FontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Text size" Value="{Binding TextSize}" Minimum="8" Maximum="48" Step="1" Precision="0"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Long text">
+     <ComboBox x:Name="OverflowSelector" SelectedValue="{Binding TextOverflow}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Cut it with ..." Tag="{x:Static settings:WidgetTextOverflow.Trim}"/>
+      <ComboBoxItem Content="Wrap onto more lines" Tag="{x:Static settings:WidgetTextOverflow.Wrap}"/>
+      <ComboBoxItem Content="Scroll it sideways" Tag="{x:Static settings:WidgetTextOverflow.Scroll}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsSlider Label="Scroll speed (pixels a second)" Value="{Binding ScrollSpeed}" Minimum="5" Maximum="200" Step="5" Precision="0"
+     IsEnabled="{Binding TextOverflow, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:WidgetTextOverflow.Scroll}}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Text formatting">
+     <ComboBox SelectedValue="{Binding TextFormatting}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Smooth (Ideal, best for larger text)" Tag="{x:Static media:TextFormattingMode.Ideal}"/>
+      <ComboBoxItem Content="Sharp (Display, best for small text)" Tag="{x:Static media:TextFormattingMode.Display}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="Text rendering">
+     <ComboBox SelectedValue="{Binding TextRendering}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Automatic" Tag="{x:Static media:TextRenderingMode.Auto}"/>
+      <ComboBoxItem Content="ClearType" Tag="{x:Static media:TextRenderingMode.ClearType}"/>
+      <ComboBoxItem Content="Grayscale" Tag="{x:Static media:TextRenderingMode.Grayscale}"/>
+      <ComboBoxItem Content="Aliased" Tag="{x:Static media:TextRenderingMode.Aliased}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsColumns>
+   <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <ContentControl x:Name="TitleStyleEditor" Content="{Binding TitleStyle}" ContentTemplate="{StaticResource TextStyleTemplate}"/>
+   <TextBlock Text="Artist and album" FontWeight="SemiBold" Margin="0,6,0,0"/>
+   <ContentControl Content="{Binding ArtistStyle}" ContentTemplate="{StaticResource TextStyleTemplate}"/>
+   <TextBlock Text="Game (UniPlaySong)" FontWeight="SemiBold" Margin="0,6,0,0"/>
+   <ContentControl Content="{Binding GameStyle}" ContentTemplate="{StaticResource TextStyleTemplate}"/>
+   <TextBlock Text="Player name" FontWeight="SemiBold" Margin="0,6,0,0"/>
+   <ContentControl Content="{Binding SourceStyle}" ContentTemplate="{StaticResource TextStyleTemplate}"/>
+   <TextBlock Text="Times" FontWeight="SemiBold" Margin="0,6,0,0"/>
+   <ContentControl Content="{Binding TimeStyle}" ContentTemplate="{StaticResource TextStyleTemplate}"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Progress" Tip="The song's progress and times">
+   <controls:SettingsColumns>
+    <CheckBox Content="Progress" IsChecked="{Binding ShowProgress}"/>
+    <CheckBox Content="Times" IsChecked="{Binding ShowTimes}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsColumns>
+    <controls:SettingsField Label="Times" IsEnabled="{Binding ShowTimes}">
+     <ComboBox x:Name="TimeFormatSelector" SelectedValue="{Binding TimeFormat}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="1:23 / 4:05 (current / total)" Tag="{x:Static settings:NowPlayingTimeFormat.CurrentAndTotal}"/>
+      <ComboBoxItem Content="1:23 (current)" Tag="{x:Static settings:NowPlayingTimeFormat.Current}"/>
+      <ComboBoxItem Content="&#x2212;2:42 (time left)" Tag="{x:Static settings:NowPlayingTimeFormat.Remaining}"/>
+      <ComboBoxItem Content="1:23 / 4:05 (&#x2212;2:42)" Tag="{x:Static settings:NowPlayingTimeFormat.CurrentTotalAndRemaining}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <CheckBox Content="Times beside the progress" IsChecked="{Binding TimesBesideBar}" VerticalAlignment="Bottom"/>
+   </controls:SettingsColumns>
+   <TextBlock Text="Progress look" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <settingsViews:ProgressLookEditor x:Name="LookEditor" DataContext="{Binding ProgressLook}" Margin="0,4,0,4"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Buttons" Tip="Previous, play/pause and next">
+   <controls:SettingsColumns>
+    <CheckBox Content="Play/pause and next" IsChecked="{Binding ShowButtons}"/>
+    <CheckBox Content="Previous" IsChecked="{Binding ShowPrevious}" IsEnabled="{Binding ShowButtons}"/>
+   </controls:SettingsColumns>
+   <controls:SettingsSlider Label="Icon size" Value="{Binding ButtonSize}" Minimum="8" Maximum="48" Step="1" Precision="0" IsEnabled="{Binding ShowButtons}"/>
+   <controls:SettingsHint Text="Buttons show only when the player takes them (online sources like ListenBrainz and Last.fm have none)."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
+</UserControl>

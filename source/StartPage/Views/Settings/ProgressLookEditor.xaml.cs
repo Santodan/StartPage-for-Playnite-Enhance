@@ -25,6 +25,30 @@ namespace LandingPage.Views.Settings
             if (BarPositionBox != null) BarPositionBox.ItemsSource = AllowSideBars ? CardBarPositions : BarPositions;
             if (SideOptions != null) SideOptions.Visibility = AllowSideBars ? Visibility.Visible : Visibility.Collapsed;
         }
+        // Step 25.10 (owner review: "why would the music progress have trophy and text options"): a progress that is not an
+        // achievement count (a song, playtime against HowLongToBeat, Wrapped's top games) has no text, trophy, bar position
+        // or hide rules here: only graphics without text, the bar and the ring. AllowComplete false also drops the
+        // completed color (a song is never "completed").
+        public static readonly DependencyProperty PlainProgressProperty = DependencyProperty.Register(nameof(PlainProgress), typeof(bool), typeof(ProgressLookEditor), new PropertyMetadata(false, (d, e) => ((ProgressLookEditor)d).UpdatePlain()));
+        public bool PlainProgress { get => (bool)GetValue(PlainProgressProperty); set => SetValue(PlainProgressProperty, value); }
+        public static readonly DependencyProperty AllowCompleteProperty = DependencyProperty.Register(nameof(AllowComplete), typeof(bool), typeof(ProgressLookEditor), new PropertyMetadata(true, (d, e) => ((ProgressLookEditor)d).UpdatePlain()));
+        public bool AllowComplete { get => (bool)GetValue(AllowCompleteProperty); set => SetValue(AllowCompleteProperty, value); }
+        public static readonly ShelfAchievementStyle[] PlainGraphics = { ShelfAchievementStyle.BarOnly, ShelfAchievementStyle.Ring, ShelfAchievementStyle.RingAndBar, ShelfAchievementStyle.Gauge,
+            ShelfAchievementStyle.GaugeAndBar, ShelfAchievementStyle.Stars, ShelfAchievementStyle.StarsAndBar };
+        private void UpdatePlain()
+        {
+            if (StyleBox == null) return;
+            var plain = PlainProgress;
+            StyleBox.ItemsSource = plain ? PlainGraphics : ProgressStyles.Graphics;
+            var hidden = plain ? Visibility.Collapsed : Visibility.Visible;
+            TextTab.Visibility = hidden; TextTab.IsEnabled = !plain;
+            if (BarPositionBox.Parent is FrameworkElement position) position.Visibility = hidden;
+            if (BarGapSlider != null) BarGapSlider.Visibility = hidden;
+            TrophyOptions.Visibility = hidden;
+            CompleteOptions.Visibility = plain && !AllowComplete ? Visibility.Collapsed : Visibility.Visible;
+            if (plain && CurrentPage == "TextPage") ShowPage("GraphicPage");
+        }
+
         /// <summary>Creates the default look for Reset; null = a new object of the edited type.</summary>
         public Func<object> Defaults { get; set; }
 
@@ -44,7 +68,7 @@ namespace LandingPage.Views.Settings
             if (Presets == null) Presets = AchievementPresets; else BuildPresets();
             DataContextChanged += (s, e) => { Watch(e.OldValue, e.NewValue); UpdateForTarget(); };
             Loaded += (s, e) => Watch(null, DataContext); Unloaded += (s, e) => Watch(DataContext, null);
-            UpdateHint(); UpdateForTarget(); UpdateSections(); ShowPage(LastPage);
+            UpdateHint(); UpdateForTarget(); UpdateSections(); ShowPage(LastPage); UpdatePlain();
         }
 
         private void UpdateForTarget()

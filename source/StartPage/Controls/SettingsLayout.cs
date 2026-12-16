@@ -72,6 +72,8 @@ namespace LandingPage.Controls
         public static IValueConverter Visible { get; } = new ToVisibility();
         // True when the value equals the ConverterParameter (enables a field for one choice of a drop-down).
         public static IValueConverter IsValue { get; } = new IsEqual();
+        // True when the value's name is one of the comma-separated names in the parameter.
+        public static IValueConverter IsAnyOf { get; } = new AnyOf();
         // True for a number above zero (enables a color only used when a width is set).
         public static IValueConverter IsPositive { get; } = new Positive();
         private sealed class Positive : IValueConverter
@@ -82,6 +84,12 @@ namespace LandingPage.Controls
         private sealed class IsEqual : IValueConverter
         {
             public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => object.Equals(value,parameter);
+            public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => Binding.DoNothing;
+        }
+        private sealed class AnyOf : IValueConverter
+        {
+            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture)
+                => value != null && (parameter as string ?? string.Empty).Split(',').Any(name => string.Equals(name.Trim(),value.ToString(),StringComparison.Ordinal));
             public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => Binding.DoNothing;
         }
         private sealed class Negate : IValueConverter

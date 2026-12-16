@@ -1,0 +1,44 @@
+<UserControl x:Class="LandingPage.Views.Settings.TrailerWidgetSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.10: Trailer widget (Extra Metadata Loader). -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsTabs x:Name="Tabs" Key="TrailerWidget">
+   <controls:SettingsPage Header="Trailer" Tip="Which video and how it plays">
+    <CheckBox Content="Prefer the micro trailer" IsChecked="{Binding PreferMicro}"/>
+    <CheckBox Content="Without a trailer file, play the game's Steam trailer (streamed, like Extra Metadata Loader's on-demand videos)" IsChecked="{Binding FromSteam}"/>
+    <StackPanel Margin="20,0,0,0" IsEnabled="{Binding FromSteam}">
+     <CheckBox Content="Download it (kept in StartPage's cache)" IsChecked="{Binding DownloadFromSteam}"/>
+     <CheckBox Content="High quality" IsChecked="{Binding SteamHighQuality}"/>
+    </StackPanel>
+    <CheckBox x:Name="MutedToggle" Content="Muted" IsChecked="{Binding Muted}"/>
+    <controls:SettingsSlider Label="Volume" Value="{Binding Volume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding Muted, Converter={x:Static controls:SettingsLayoutConverters.Not}}"/>
+    <CheckBox Content="Loop" IsChecked="{Binding Loop}"/>
+    <controls:SettingsSlider Label="Start after (ms on the same game)" Value="{Binding StartDelayMs}" Minimum="0" Maximum="5000" Step="50" Precision="0"/>
+    <CheckBox Content="Video controls (play, seek, volume) when the mouse is over it" IsChecked="{Binding ShowControls}"/>
+    <CheckBox Content="Volume in the controls" IsChecked="{Binding ControlsVolume}" IsEnabled="{Binding ShowControls}" Margin="18,6,0,0"/>
+    <controls:SettingsField Label="Without a trailer, show">
+     <ComboBox x:Name="FallbackSelector" SelectedValue="{Binding Fallback}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="The game's background" Tag="{x:Static settings:TrailerFallback.Background}"/>
+      <ComboBoxItem Content="An ImageRotater background (rotates), else the background" Tag="{x:Static settings:TrailerFallback.ImageRotaterBackground}"/>
+      <ComboBoxItem Content="The game's cover" Tag="{x:Static settings:TrailerFallback.Cover}"/>
+      <ComboBoxItem Content="Nothing" Tag="{x:Static settings:TrailerFallback.Nothing}"/>
+     </ComboBox>
+    </controls:SettingsField>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Look" Tip="Size, opacity and corners">
+    <CheckBox Content="Fill the panel (off: whole video)" IsChecked="{Binding Fill}"/>
+    <controls:SettingsSlider Label="Opacity" Value="{Binding Opacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+    <controls:SettingsSlider Label="Corners" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Game" Tip="Which game it shows">
+    <settingsViews:ExtensionGameSourceEditor/>
+    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+ </StackPanel>
+</UserControl>

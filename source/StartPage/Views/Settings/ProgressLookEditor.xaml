@@ -130,14 +130,17 @@
   </StackPanel></StackPanel>
   <StackPanel x:Name="MorePage" Tag="MorePage">
    <TextBlock Text="Completed and animations" FontWeight="SemiBold" Margin="0,0,0,0"/>
+   <StackPanel x:Name="CompleteOptions">
    <controls:SettingsColumns>
     <CheckBox Content="Another color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
     <controls:PopupColorPicker Label="Completed color" ShowCustomColorOption="False" SelectedColor="{Binding AchievementCompleteColor, Mode=TwoWay}" IsEnabled="{Binding AchievementHighlightComplete}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
+   </StackPanel>
    <CheckBox x:Name="WindowsAnimationsBox" Content="Follow the Windows animation preference" IsChecked="{Binding RespectWindowsAnimations}"/>
    <controls:SettingsHint x:Name="AnimationHint" Text="Pulse and shimmer keep redrawing while shown, which costs a little CPU."/>
 
+   <StackPanel x:Name="TrophyOptions">
    <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
    <controls:SettingsColumns>
     <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShowAchievementTrophy}"/>
@@ -146,6 +149,7 @@
     <CheckBox Content="Hide at 0%" IsChecked="{Binding AchievementHideWhenNone}"/>
     <CheckBox Content="Hide when complete" IsChecked="{Binding AchievementHideWhenComplete}"/>
    </controls:SettingsColumns>
+   </StackPanel>
    <Button x:Name="ResetButton" Content="Reset progress look" Click="Reset_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
   </StackPanel>
   </StackPanel>

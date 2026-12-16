@@ -25,7 +25,12 @@ namespace LandingPage.Settings
         [Description("Icon")] Icon,
         [Description("Logo (Extra Metadata Loader)")] Logo,
         [Description("Trailer video (Extra Metadata Loader)")] Trailer,
-        [Description("Slideshow (background, cover and description images)")] Slideshow
+        [Description("Slideshow (background, cover and description images)")] Slideshow,
+        // Step 25.10 (owner request: ImageRotater as an option in the widgets): appended so saved layouts keep their choice.
+        [Description("ImageRotater background (the next one each time)")] ImageRotaterBackground,
+        [Description("ImageRotater cover (the next one each time)")] ImageRotaterCover,
+        [Description("ImageRotater logo")] ImageRotaterLogo,
+        [Description("Slideshow of the ImageRotater backgrounds")] ImageRotaterSlideshow
     }
 
     [TypeConverter(typeof(EnumDescriptionTypeConverter))]

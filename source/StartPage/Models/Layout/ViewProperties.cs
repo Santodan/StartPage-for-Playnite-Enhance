@@ -45,6 +45,32 @@ namespace LandingPage.Models.Layout
         private Settings.RandomGameSettings randomGameSettings;
         public Settings.RandomGameSettings RandomGameSettings { get => randomGameSettings ?? (randomGameSettings = new Settings.RandomGameSettings()); set => SetValue(ref randomGameSettings,value ?? new Settings.RandomGameSettings()); }
         public bool ShouldSerializeRandomGameSettings() => ViewId == "RandomGame";
+        // Step 25.10: Extension element widget.
+        private Settings.ExtensionElementSettings extensionElementSettings;
+        public Settings.ExtensionElementSettings ExtensionElementSettings { get => extensionElementSettings ?? (extensionElementSettings = new Settings.ExtensionElementSettings()); set => SetValue(ref extensionElementSettings,value ?? new Settings.ExtensionElementSettings()); }
+        public bool ShouldSerializeExtensionElementSettings() => ViewId == "ExtensionElement";
+        // Step 25.10: StartPage widgets built on other extensions' data.
+        private Settings.HowLongToBeatWidgetSettings howLongToBeatSettings;
+        public Settings.HowLongToBeatWidgetSettings HowLongToBeatSettings { get => howLongToBeatSettings ?? (howLongToBeatSettings = new Settings.HowLongToBeatWidgetSettings()); set => SetValue(ref howLongToBeatSettings,value ?? new Settings.HowLongToBeatWidgetSettings()); }
+        public bool ShouldSerializeHowLongToBeatSettings() => ViewId == "HowLongToBeatTimes";
+        private Settings.ScreenshotsWidgetSettings screenshotsSettings;
+        public Settings.ScreenshotsWidgetSettings ScreenshotsSettings { get => screenshotsSettings ?? (screenshotsSettings = new Settings.ScreenshotsWidgetSettings()); set => SetValue(ref screenshotsSettings,value ?? new Settings.ScreenshotsWidgetSettings()); }
+        public bool ShouldSerializeScreenshotsSettings() => ViewId == "GameScreenshots";
+        private Settings.TrailerWidgetSettings trailerSettings;
+        public Settings.TrailerWidgetSettings TrailerSettings { get => trailerSettings ?? (trailerSettings = new Settings.TrailerWidgetSettings()); set => SetValue(ref trailerSettings,value ?? new Settings.TrailerWidgetSettings()); }
+        public bool ShouldSerializeTrailerSettings() => ViewId == "GameTrailer";
+        private Settings.LogoWidgetSettings logoSettings;
+        public Settings.LogoWidgetSettings LogoSettings { get => logoSettings ?? (logoSettings = new Settings.LogoWidgetSettings()); set => SetValue(ref logoSettings,value ?? new Settings.LogoWidgetSettings()); }
+        public bool ShouldSerializeLogoSettings() => ViewId == "GameLogo";
+        private Settings.NowPlayingWidgetSettings nowPlayingSettings;
+        public Settings.NowPlayingWidgetSettings NowPlayingSettings { get => nowPlayingSettings ?? (nowPlayingSettings = new Settings.NowPlayingWidgetSettings()); set => SetValue(ref nowPlayingSettings,value ?? new Settings.NowPlayingWidgetSettings()); }
+        public bool ShouldSerializeNowPlayingSettings() => ViewId == "MusicNowPlaying";
+        private Settings.SteamNewsWidgetSettings steamNewsSettings;
+        public Settings.SteamNewsWidgetSettings SteamNewsSettings { get => steamNewsSettings ?? (steamNewsSettings = new Settings.SteamNewsWidgetSettings()); set => SetValue(ref steamNewsSettings,value ?? new Settings.SteamNewsWidgetSettings()); }
+        public bool ShouldSerializeSteamNewsSettings() => ViewId == "SteamNews";
+        private Settings.WrappedWidgetSettings wrappedSettings;
+        public Settings.WrappedWidgetSettings WrappedSettings { get => wrappedSettings ?? (wrappedSettings = new Settings.WrappedWidgetSettings()); set => SetValue(ref wrappedSettings,value ?? new Settings.WrappedWidgetSettings()); }
+        public bool ShouldSerializeWrappedSettings() => ViewId == "PlayniteWrapped";
         private Settings.ImageWidgetSettings imageSettings = new Settings.ImageWidgetSettings();
         public Settings.ImageWidgetSettings ImageSettings { get => imageSettings; set => SetValue(ref imageSettings, value ?? new Settings.ImageWidgetSettings()); }
         private Settings.FeaturedGameSettings gameDetailSettings;

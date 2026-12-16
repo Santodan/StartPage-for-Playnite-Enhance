@@ -1,0 +1,83 @@
+<UserControl x:Class="LandingPage.Views.Settings.MusicSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/>
+   <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+ </UserControl.Resources>
+ <!-- Step 25.10: music players and online accounts for the Music now playing widget (DataContext: MusicSettings). -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsHint Margin="0,0,0,6" Text="Where the Music now playing widget finds music. Each widget chooses one of these or Automatic (whatever plays) in its own settings."/>
+  <controls:SettingsTabs x:Name="Tabs" Key="MusicSources">
+   <controls:SettingsPage Header="On this PC" Tip="UniPlaySong, apps in Windows media controls and Winamp">
+    <CheckBox x:Name="WindowsMediaToggle" Content="Apps in Windows media controls: foobar2000 2.x, MusicBee, Spotify, Apple Music, Tidal, Deezer, VLC, Media Player and browsers (YouTube, YouTube Music, SoundCloud...)" IsChecked="{Binding UseWindowsMedia}"/>
+    <CheckBox x:Name="WinampToggle" Content="Winamp (and WACUP), read from its window" IsChecked="{Binding UseWinamp}"/>
+    <TextBlock Text="foobar2000 song time" FontWeight="SemiBold" Margin="0,12,0,0"/>
+    <controls:SettingsHint Text="foobar2000 2.x tells Windows the song but not its time or length, so there is no progress bar on its own. With Remote Mirror 1.1.0 or later (foo_remote_mirror) installed, StartPage reads the exact time and length from it without anything else to set up (it does not need sharing to be started). Otherwise install the beefweb component (foo_beefweb) and StartPage reads the time from it. Without it, StartPage counts the time since the song began (no length, no bar)."/>
+    <CheckBox Content="Read the time from Remote Mirror (foo_remote_mirror)" IsChecked="{Binding UseRemoteMirror}"/>
+    <controls:SettingsColumns>
+     <CheckBox x:Name="BeefwebToggle" Content="Read the time from beefweb" IsChecked="{Binding UseBeefweb}"/>
+     <controls:SettingsField Label="beefweb port"><TextBox Text="{Binding BeefwebPort, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+    </controls:SettingsColumns>
+    <CheckBox Content="Otherwise count the time since the song began" IsChecked="{Binding CountUnknownTime}"/>
+    <controls:SettingsHint Text="Used by Automatic. A widget set to one of them always reads it. UniPlaySong is read while it is installed."/>
+    <WrapPanel Margin="0,8,0,0">
+     <Button x:Name="DetectButton" Content="Show what plays now" Click="Detect_Click" Padding="10,4" Margin="0,0,6,6"/>
+    </WrapPanel>
+    <TextBlock x:Name="DetectText" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" Opacity=".85"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Spotify" Tip="Spotify online: what plays on any of your devices, with buttons (Premium)">
+    <controls:SettingsHint Text="1. Open developer.spotify.com/dashboard, sign in and create an app (any name; Web API). 2. Add the redirect URI below to the app. 3. Paste the app's Client ID here and press Sign in. Play/pause, next and previous need Spotify Premium; reading what plays works with any account. Spotify on this PC also shows through Windows media controls without this."/>
+    <controls:SettingsField Label="Client ID of your Spotify app">
+     <TextBox x:Name="SpotifyClientBox" Text="{Binding SpotifyClientId, UpdateSourceTrigger=PropertyChanged}"/>
+    </controls:SettingsField>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Port">
+      <TextBox x:Name="SpotifyPortBox" Text="{Binding SpotifyPort, UpdateSourceTrigger=LostFocus}"/>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Redirect URI (add it to your Spotify app)">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBox x:Name="SpotifyRedirectBox" Text="{Binding SpotifyRedirectUri, Mode=OneWay}" IsReadOnly="True"/>
+       <Button Grid.Column="1" Content="Copy" Click="CopyRedirect_Click" Padding="8,2" Margin="6,0,0,0"/>
+      </Grid>
+     </controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Check every (seconds)" Value="{Binding SpotifyPollSeconds}" Minimum="2" Maximum="120" Step="1" Precision="0"/>
+    <WrapPanel Margin="0,8,0,0">
+     <Button x:Name="SpotifySignInButton" Content="Sign in to Spotify" Click="SpotifySignIn_Click" Padding="10,4" Margin="0,0,6,6"/>
+     <Button x:Name="SpotifySignOutButton" Content="Sign out" Click="SpotifySignOut_Click" Padding="10,4" Margin="0,0,6,6"/>
+    </WrapPanel>
+    <TextBlock x:Name="SpotifyStatus" TextWrapping="Wrap" Opacity=".85"/>
+    <controls:SettingsHint Text="The sign-in is kept encrypted for your Windows account in StartPage's data folder, not in its settings file, and is not part of dashboard profiles."/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="ListenBrainz" Tip="ListenBrainz (free): what your account is playing now, from any device">
+    <controls:SettingsHint Text="ListenBrainz (listenbrainz.org) is a free, open scrobbling service. Scrobble to it from your phone (Pano Scrobbler, Web Scrobbler, Spotify connection), foobar2000 (foo_listenbrainz2), MusicBee and others, and the widget shows what plays. It can also import your Last.fm history. Only your user name is needed; add your free user token (listenbrainz.org/settings) if ListenBrainz asks for a browser check. Read-only: no buttons."/>
+    <controls:SettingsField Label="ListenBrainz user name"><TextBox x:Name="ListenBrainzUserBox" Text="{Binding ListenBrainzUser, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+    <controls:SettingsField Label="User token (optional)">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <PasswordBox x:Name="ListenBrainzTokenBox"/>
+      <Button Grid.Column="1" Content="Save token" Click="SaveListenBrainzToken_Click" Padding="8,2" Margin="6,0,0,0"/>
+      <Button Grid.Column="2" Content="Forget" Click="ForgetListenBrainzToken_Click" Padding="8,2" Margin="6,0,0,0"/>
+     </Grid>
+    </controls:SettingsField>
+    <TextBlock x:Name="ListenBrainzTokenStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+    <controls:SettingsSlider Label="Check every (seconds)" Value="{Binding ListenBrainzPollSeconds}" Minimum="5" Maximum="300" Step="5" Precision="0"/>
+    <CheckBox Content="When nothing plays, show the last listen (marked last played)" IsChecked="{Binding ListenBrainzShowRecent}"/>
+    <WrapPanel Margin="0,8,0,0"><Button Content="Test ListenBrainz" Click="TestListenBrainz_Click" Padding="10,4" Margin="0,0,6,6"/></WrapPanel>
+    <TextBlock x:Name="ListenBrainzStatus" TextWrapping="Wrap" Opacity=".85"/>
+    <controls:SettingsHint Text="The token is kept encrypted for your Windows account."/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Last.fm" Tip="Last.fm: what your account is scrobbling now (needs a Last.fm API key, which now needs Last.fm Pro)">
+    <controls:SettingsHint Text="Shows the track your Last.fm account is scrobbling now. Since 1 December 2026 Last.fm keeps only scrobbling free (sending plays, with the browser sign-in that foobar2000's foo_scrobble and other scrobblers use); reading plays back (what StartPage needs) and new API keys need Last.fm Pro. So this tab is for Pro users with their own API key. Without Pro: foobar2000 on this PC already shows through Windows media controls (On this PC), and for other devices use ListenBrainz (free; foo_listenbrainz2 can send foobar2000's plays to it next to Last.fm). Read-only: no buttons."/>
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="Last.fm user name"><TextBox x:Name="LastFmUserBox" Text="{Binding LastFmUser, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+     <controls:SettingsField Label="API key"><TextBox x:Name="LastFmKeyBox" Text="{Binding LastFmApiKey, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="Check every (seconds)" Value="{Binding LastFmPollSeconds}" Minimum="5" Maximum="300" Step="5" Precision="0"/>
+    <CheckBox Content="When nothing plays, show the last scrobbled track (marked last played)" IsChecked="{Binding LastFmShowRecent}"/>
+    <WrapPanel Margin="0,8,0,0"><Button Content="Test Last.fm" Click="TestLastFm_Click" Padding="10,4" Margin="0,0,6,6"/></WrapPanel>
+    <TextBlock x:Name="LastFmStatus" TextWrapping="Wrap" Opacity=".85"/>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+ </StackPanel>
+</UserControl>

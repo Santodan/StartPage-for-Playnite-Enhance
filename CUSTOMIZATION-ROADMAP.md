@@ -1018,6 +1018,320 @@ Testing in Playnite:
 
 Tests: StartupIntro (sequences in order, missing files, looping and with a GIF; new exits; sound fade; minimized/tray detection; waiting for a shown, restored window; defaults, round-trip and reset; editor tabs, sequence and minimized-start options), TransitionPresets (Random never twice in a row, covers every effect, saved and copied; Sequence kept out of transition media; sound fade default and reset), StarterProfiles, UtilityWidgets and DashboardPages (the 25.8 test dashboard and its two gallery previews). Full suite: 45/45 passed.
 
+## Step 25.10 findings: compatibility with other extensions (released in 0.25.10)
+
+All nine extensions are installed here; each was checked in its source and its data on disk. What each offers and what
+was found:
+
+- **Extra Metadata Loader** 1.87 (darklinkpower): logos and trailers in `ExtraMetadata\games\<game id>` (Logo.png,
+  VideoTrailer.mp4, VideoMicrotrailer.mp4); the folder is fixed (its own code uses the same path, there is no setting to
+  move it), so StartPage's existing reads stay correct. 1428 of 1503 games here have a logo, none a trailer. Theme
+  elements: six video player variants, LogoLoaderControl (two). No conflict.
+- **HowLongToBeat** 3.13 (Lacro59): already a StartPage extension (`IStartPageExtension`, widget HltbChartStats in Add
+  view). Data per game in `ExtensionsData\e08cd51f-...\HowLongToBeat\<game id>.json` (`Items[0].GameHltbData`:
+  MainStory/MainExtra/Completionist/Solo/CoOp/Vs, each Classic/Median/Average/Rushed/Leisure, in seconds; which one is
+  shown follows its UseHtltb* settings). No data fetched here yet. Theme elements: PluginButton, PluginProgressBar,
+  PluginViewItem.
+- **Steam News and Players Viewer** 1.39 (darklinkpower): no stored data (downloads on demand); a Steam News sidebar
+  button (already offered by the StartPage toolbar as Sidebar items); elements NewsViewerControl,
+  PlayersInGameViewerControl.
+- **Screenshot Utilities** 0.9.1 + Steam provider 0.7.0 (HerrKnarz): one JSON per game and provider
+  (`ExtensionsData\485d682f-...\<game id>\<provider id>\<provider id>.json`) with screenshot and thumbnail URLs (not
+  downloaded files); elements ScreenshotViewerControl, ButtonControl.
+- **Steam Store Screenshots Viewer** 1.17 (darklinkpower): `appdetails\<steam id>_appdetails.json` and a thumbnail cache
+  keyed by file name (Steam games only); element SteamScreenshotsViewControl.
+- **Splash Plus** 2.3: step 25.9.
+- **ImageRotater** 1.6.4 (Huddini x Mike Aniki): since 1.6 it draws its rotation into Playnite's own background, cover and
+  logo elements and no longer rewrites `Game.BackgroundImage`/`CoverImage` (older writes are restored at startup), so
+  StartPage and ImageRotater never change the same image. Its images: `ExtensionsData\72b7d457-...\Images\<game
+  id>\backgrounds|covers|logos`. With StartPage's shared background shown outside StartPage, StartPage's background is
+  drawn over Playnite's (and so over ImageRotater's) in the library: expected, the option is off by default. Elements
+  Background, Cover, Logo.
+- **UniPlaySong** 1.9.7 (Huddini): **conflict**: its *Pause on trailer* watches Playnite's MediaElements only; StartPage
+  plays video with MediaPlayer, so the music and a StartPage video's sound played together. It exposes
+  `Settings.ThemeOverlayActive` (themes set it for their own overlays; it pauses the music). 16 elements (music control,
+  now playing, media controllers, visualizers, recent tracks).
+- **Playnite Wrapped** 1.2.1 (MatisAgr): a sidebar button and main/game menu items to open Wrapped; elements
+  PluginButton, PluginPanel. No stored summary to read (it computes from the library).
+- Common to all but Splash Plus: Playnite theme **custom elements**. Any extension's element can be created with
+  `Plugin.GetGameViewControl(name)` and given a game through `PluginUserControl.GameContext`, which the SDK StartPage builds
+  against supports.
+
+Built (version 0.25.10):
+
+- **Extensions page**: one tab per extension (Splash Plus, Extra Metadata, HowLongToBeat, Steam News, Screenshot
+  Utilities, Steam Screenshots, ImageRotater, UniPlaySong, Wrapped) with installed status and version, author and link,
+  what StartPage uses from it, notes and its elements (`Utils/ExtensionCatalog.cs`, `Controls/ExtensionInfoView.cs`).
+- **Extension element widget** (`ExtensionElement`): hosts any extension's theme element for the hovered or selected
+  game (or the last played one), with hover delay, keep last hovered, zoom, fill or centered, the game's name and
+  messages for a missing extension, an unknown element or an error. Known extensions and their elements are listed;
+  **Other installed extensions** take a typed element name.
+- **UniPlaySong**: **Pause its music while a StartPage video with sound plays** (on), **Music comes back after** (600 ms)
+  and **A video counts as sound from volume** (0.02) (`Utils/UniPlaySongBridge.cs`, fed by every StartPage video player).
+  Only a pause StartPage made is cleared; released when Playnite closes.
+- **StartPage widgets on the extensions' data** (owner request: widgets of our own compatible with these extensions, not
+  only their theme elements), each following the hovered/selected/last played game with a hover delay, the game's name and
+  messages (`Views/ExtensionGameWidgetView.cs`, readers in `Models/ExtensionData.cs`):
+  - **HowLongToBeat times**: the six times read from HowLongToBeat's data (its own Classic/Median/... choice or a fixed
+    one), your playtime as bars and percentages, rows/compact/tiles, three time formats, labels and colors, click opens
+    HowLongToBeat.
+  - **Screenshots**: Screenshot Utilities (every provider) and Steam Store Screenshots Viewer (with its cached thumbnails),
+    duplicates shown once; slideshow, strip or grid; click opens them large over Playnite (arrows, wheel, Esc).
+  - **Trailer**: Extra Metadata Loader's micro or full trailer with StartPage's video controls and a start delay; without
+    one, the background, an ImageRotater background, the cover or nothing.
+  - **Game logo**: ImageRotater's logos first (optionally rotating), then Extra Metadata Loader's, else the name or cover.
+  - **Music now playing**: UniPlaySong's song, game, cover, progress and play/pause/next (its public GetPlaybackService()).
+- **Music now playing from other players and online** (owner request; the owner uses foobar2000): sources UniPlaySong,
+  **Windows media controls** (WinRT through reflection, no extra files: foobar2000 2.x, MusicBee, Spotify/Apple Music apps,
+  Tidal, Deezer, VLC, Media Player, browsers; checked live here with foobar2000 2.24.5: title, artist, cover art and
+  previous/next, no song position), **Winamp** (window messages and caption), **Spotify** online (PKCE sign-in through
+  127.0.0.1, encrypted for the Windows user, Premium for buttons) and **Last.fm** (read-only). The widget has **Automatic**
+  with **When several play, prefer** (answering the owner's question: yes, choose UniPlaySong or an app first), a single
+  source, **Only this app**, track art, artist/album, player name and Previous. **Extensions > Music** tab with the accounts
+  and **Show what plays now** (`Utils/MusicHub.cs`, `WindowsMediaSessions.cs`, `WinampPlayer.cs`, `OnlineMusic.cs`).
+- **Dashboard default for game widgets** (owner request: changing hover/selected in every widget was tedious): General >
+  Game widgets (hovered else selected, selected, hovered; keep last hovered; hover delay), a **Dashboard default** source in
+  Featured, game detail, achievement and extension widgets (new detail and extension widgets use it) and **Use the dashboard
+  default on every game widget** for every page (`Settings/GameFollowSettings.cs`, `Models/GameFollowApply.cs`).
+- The step 25.9 page is removed from the test dashboard (owner request).
+- **Owner report: the new widgets were not in Edit Mode's add menu**: they were listed among the General widgets; they now have
+  their own **Extensions** group (Extension element, HowLongToBeat times, Screenshots, Trailer, Game logo, Music now playing,
+  Steam news).
+- **Owner report: a widget moved onto another panel kept asking to choose an extension**: a moved panel's view is briefly out of
+  the dashboard and its settings binding then falls back to a blank placeholder; the Extension element rebuilt itself from
+  it and lost its element. The extension widgets now ignore that placeholder once they have shown real settings (test in
+  ExtensionIntegration).
+- **Steam news like the Steam News Hub** (owner request with a screenshot): Steam News and Players Viewer shows only the article
+  text (its cover picture, the RSS enclosure, is not shown). New **Steam news** widget on the same Steam feed
+  (`Models/SteamNews.cs`, `Views/SteamNewsWidgetView.cs`): picture, title, date and summary or the whole article with its
+  pictures, Hub/Card/List, previous/next, click to read. Checked live with The First Descendant's feed (10 items, covers).
+- **Steam news without images** (owner report): the news element renders HTML with Playnite's HtmlRenderer; reproduced with a
+  real Steam news item: the image address (`.../english.png`) answers 404, the working one is in `data-fallback-src`, and the
+  renderer's own file loader then throws (`ImageLoadHandler.LoadImageFromFile`). `Utils/HtmlImageLoader.cs` handles the
+  renderer's bubbling ImageLoad event on the Extension element host (found by reflection), downloads the address or the
+  fallback, caches it and calls back; checked with the same item: the picture shows. Test in ExtensionIntegration.
+- **Last.fm needs Pro now** (owner report: an API key is subscription-only): since 1 December 2026 Last.fm gives API keys only
+  to Last.fm Pro subscribers. On 26 November it kept scrobbling free for existing keys (track.scrobble,
+  track.updateNowPlaying, auth): that is why foo_scrobble keeps working after its browser sign-in (its own old key). Reading
+  (user.getRecentTracks) needs Pro for every key, so a browser sign-in in StartPage would not help, and the old keyless
+  feeds (ws.audioscrobbler.com/1.0 recenttracks) answer 404 (checked). Using another program's key was rejected. Scraping
+  the public profile page was not done (against Last.fm's terms and fragile). Free replacement: **ListenBrainz** (free and open, imports Last.fm history, scrobblers for
+  phones, browsers, foobar2000 and MusicBee): `/1/user/<name>/playing-now` and the last listen, an optional user token
+  (stored with DPAPI) for its browser check, Cover Art Archive covers (`ListenBrainzClient` in `Utils/OnlineMusic.cs`,
+  Extensions > Music > ListenBrainz, source in the widget and Automatic). The Last.fm tab says Pro is needed.
+- **Playnite Wrapped widget** (owner request): Wrapped keeps no file, so `Utils/WrappedBridge.cs` calls its public parts by
+  reflection (History(), Period.Containing/Previous, WrappedCalculator.Calculate, OpenWrapped(Period?),
+  OpenGameWrapped), checked against the installed PlayniteWrapped.dll (Period is a struct; the report has TotalTime,
+  PreviousTotalTime, SessionCount, ActiveDays, AverageSession, LongestSession, TopGames). Widget `PlayniteWrapped`
+  (`Views/WrappedWidgetView.cs`): this or the last week/month/year, total against the period before, sessions/days/average,
+  longest session, top games with covers and bars, click to the game's story or library, Open Wrapped.
+- **Steam news header pictures** (owner report, second time): the covers loaded and laid out in tests with the live feed of
+  The First Descendant, and the settings saved in Playnite were right, but inside Playnite they did not show. They were
+  the only web pictures left to WPF's own download (BitmapImage.UriSource); the article's pictures, which show in Playnite,
+  come through `Utils/HtmlImageLoader.cs` (HttpClient, TLS 1.2, a browser User-Agent, decoded and cached). Covers and list
+  pictures now use that loader in the background (a picture that fails hides its frame and is logged), and so do the Image
+  widget's web pictures.
+- **Steam news "whole article" was plain text** (owner report: no pictures, no bold): the log showed the HTML renderer
+  failing with "'' is not a valid value for property 'FontFamily'": the widget passes no font and the renderer set it
+  anyway. It now keeps the inherited font when none is given (checked with Playnite's own HtmlTextView and SDK in a
+  32-bit host). The **Card** picture's height is now a share of the panel (owner request), and it can fill its frame.
+- **Music now playing** (owner requests): foobar2000 2.x reports no time to Windows media controls (checked live: no
+  position, no length). `Utils/PlaybackTimeline.cs` reads beefweb (`/api/player`: position, duration, state) when the
+  component is installed, else counts the time since the song began (stops while paused). Time formats (current/total,
+  current, left, both), times beside the bar, centered Card text, a font and per-line styles (`Settings/WidgetTextStyle.cs`).
+- **Owner reports, third pass**: (1) a Steam news article drew its text over itself: reproduced in a 32-bit host with
+  Playnite's own HtmlTextView: Steam's `bb_table` div tables with stray `<colgroup>/<col>` (and a YouTube iframe with
+  `position:absolute`) broke the renderer; `SteamNewsItem.CleanArticle` makes real tables, a YouTube thumbnail link and
+  drops iframes, scripts and positioning (checked: no overlap). (2) The Trailer widget played nothing: Extra Metadata Loader
+  is set to stream Steam videos on demand (no files); the widget now plays the Steam trailer like the Featured game.
+  (3) Music now playing: long text cut, wrapped or scrolled (`Controls/MarqueeHost.cs`), smooth text (Ideal) and drawn icons
+  (the theme's Display mode under the panel's effect looked blocky), and the shared progress look; HowLongToBeat and
+  Wrapped bars use it too (owner: similar things get the same options everywhere). (4) The Extension element widget offers
+  other extensions only when Playnite's list of registered elements (ExtensionFactory.CustomElementList) has some, with
+  their element names.
+- **foobar2000 time without beefweb** (owner request: use the owner's own component, Remote Mirror, instead of a second
+  one): foo_remote_mirror 1.1.0 (`E:\Things\Programas\foobar2000\RemoteMirror`, `component/now_playing.h`) publishes
+  foobar2000's state (playing/paused/stopped, position, length, title, artist, album, path, update time) as JSON in the
+  read-only shared memory `Local\foo_remote_mirror_nowplaying` (magic RMNP, layout 1, seqlock counter) on playback events
+  and every second; StartPage reads it first (`PlaybackTimeline`, Extensions > Music > foobar2000 song time). Built
+  against the SDK; tested from StartPage with the same block written by the test, not yet run inside foobar2000.
+- **Owner reports, fourth pass**: (1) long titles did not scroll: this PC has Windows animations off and the scrolling stood
+  still then; it now scrolls whenever Scroll is chosen (checked in the widget). (2) Red rectangles around valid numbers in
+  many editors: WPF's error marker on the Gu.Wpf.NumericInput boxes (the theme's boxes are rounded); not reproduced outside
+  Playnite. `Controls/NumberBoxRepair.cs` (class handlers for every number box) clears a stale error when the box shows a
+  valid number in its range, puts invalid text back to the value when the box is left, and logs the first error
+  ("Number box error: ...") to find the cause. (3) The Remote Mirror time was missing because the PlayniteAchievements
+  package had been installed instead of StartPage (Playnite log); the component's block was checked live.
+- **Owner reports, fifth pass**: (1) the red marks stayed: the log line showed the cause ("value between 40 and 600",
+  text '0'): boxes checked on their placeholder 0 were not checked again when the real value came after the first
+  second; `NumberBoxRepair` now re-checks on every text change (test with that exact case). (2) No album for foobar2000:
+  it sends Windows media controls no album (checked live); Remote Mirror's album (and artist if missing) fill it.
+  (3) Editor review: Music now playing in tabs (Music, Layout, Text, Progress, Buttons), HowLongToBeat with a Progress
+  tab, Wrapped in tabs (Period, Content, Text, Progress); `ProgressLookEditor.PlainProgress` hides the text tab, text
+  graphics, bar position, bar-to-text gap and trophy options for progress that is not an achievement count
+  (AllowComplete false also hides the completed color: songs and Wrapped).
+- **Music now playing line order** (owner request): Layout > Order lists title, artist, album, game, player name, progress,
+  times and buttons with move up/down and Default (`LineOrder`, older widgets get the default order); the album is its own
+  line now (was "artist · album") so it can be moved; times beside the progress go with the progress.
+- **Glassnite Desktop theme** (owner reports): (1) its own background (`GdWindowBackground`: gradient, dots, the game's
+  picture, dim) sits at the back of the main window over StartPage's shared background, with no theme option to turn it
+  off (Window background: Sharp, Satin or Blurred) and Playnite's "background image on the main window" only removes the
+  picture. New **Hide the theme's own window background while StartPage's background shows** (Background tab, on;
+  `Utils/ThemeWindowBackground.cs`): the known layer is hidden while the shared background shows and given back as it
+  was. (2) "Strange windows in the middle of widgets in Edit Mode": the theme's Button style sets MinWidth = ActualHeight,
+  so the 8 px vertical split bar became a square glass box as wide as the panel is high; the split bars use their own
+  template (`SplitBarButton`). The theme's other general styles only set small minimums StartPage already meets.
+  Test: ThemeCompatibility (new).
+- **Readable colors painted covers solid everywhere** (owner report: shelves in list mode, achievement widgets, Library
+  statistics): the color modes took every image up to 64 px, roughly square, for an icon. They now tint only glyphs:
+  drawn (vector) icons, or bitmaps with a transparent background whose visible pixels are close to one color (measured
+  once per bitmap on a 32 px copy). Covers, achievement icons and game icons keep their colors anywhere.
+- **Library statistics column headers stayed dark with Readable colors** (owner report, Glassnite): the theme's header
+  style never sets a background, so the Windows default (an almost white gradient) stayed on the header control although
+  its template never draws it. The color modes read it as a light surface and chose dark text. A control's own Background
+  is no longer counted; the template's Border or Panel that really draws it is. Test: BackgroundPlaylist (list headers).
+- **Pause between pressing a page button and the transition** (owner report): the transition held a still picture of the
+  old page until the slowest widget on the new page had opened (achievement widgets: 1.2 s; switches logged 0.75-2 s).
+  The effect, GIF or video now starts when the button is pressed and plays while the page loads behind it; the new page
+  shows only its background until its widgets are ready, then they fade in. Test: DashboardPages (transition while loading).
+- **Delete all backups / Delete profiles not in use** (owner request; Manage profiles > Delete saved profiles): both ask
+  first and list what goes. Automatic backups are now marked (`DashboardProfile.IsBackup`); older ones are known by their
+  "Before applying ..." / "Before the ... look" names. A profile is in use when a dashboard page was applied from it
+  (`DashboardPage.SourceProfileId`, set on apply) or it holds a page with the same name and starter as a current page;
+  backups count only through the first rule. Test: DashboardPages (profile cleanup).
+- **Screenshots: no buttons to change images** (owner report): the slideshow now has previous/next arrows (Look tab:
+  on hover by default, always, or hidden), and the large view has on-screen arrows too. Found on the way: every render
+  after the first (another game, a changed setting) failed, because the reused image and counter were still inside the
+  previous frames; they are now taken out first. Test: ExtensionWidgets (arrows, re-render).
+- **Glassnite and page switches** (owner report: much quicker with other themes): Glassnite's sidebar and top bar are
+  painted from a blurred live copy of the window background (`GdWindowBlurSource`, VisualBrush + BlurEffect), and
+  several of its controls use drop shadows. Not measured inside Playnite; StartPage already hides the theme background
+  and view glass while it is shown.
+- **Game launch options set to Never, yet StartPage followed a launch** (owner report, The First Descendant with Splash
+  Plus): with Never nothing was applied (Engage checks it), but the launch and its splash screen were still tracked and
+  logged. Never now ignores game starts completely, and choosing Never mid-launch ends the followed launch. The media
+  pause the owner saw came from the background's "Pause media when Playnite is not active" (the splash took focus).
+  Test: GameLaunch (Never).
+- **Leaving the settings was very slow** (owner report): config.json was 75 MB, 43 MB of it 34 dashboard profiles
+  (automatic "Before applying ..." and "Before the Glass/Material You look" backups, 1.6-2.5 MB each). Opening the
+  settings cloned them, leaving parsed and compared ~45 MB twice, and saving wrote them again. They now live in
+  `profiles.json` (`Utils/ProfileStore.cs`), written only when the list changes; every settings object shows the one stored
+  list (copies and rollbacks cannot lose them); older configs move over on the first start, and the settings keep them
+  if the file cannot be written. Test: ProfileStore (new).
+- **Main dashboard slow, text blurry** (owner report with a screenshot): the Main page shows the shared video background
+  (aurora.mp4) behind 8 panels, each with a drop shadow (blur 28) and glass. The shadow was the panel border's Effect, so
+  each widget's whole content was drawn through it: text lost ClearType (soft), and as WPF does not cache effects, every
+  video frame re-drew all 8 panels with their shadows. Panels in a layout cell now draw fill, frost and shadow on a plate
+  behind their content (`PanelAppearanceFrame` plate: non-clickable, in a BitmapCache at the screen's DPI, following the
+  panel's margin, corners, visibility, opacity and hover/idle transforms); the content has no effect. The glass frost does
+  no work over a video (video frames are not captured). The theme only adds a frost layer while a dialog is open; its
+  text mode is the standard Ideal. Tests: PanelAppearance (plate), BackgroundPlaylist (frost on the plate).
+- **Glassnite Desktop slows StartPage down** (owner report): the theme puts a window-sized glass pane (`GdViewGlass`, a
+  DropShadowEffect plus a blurred copy of its background and a tint) under every view except the library, so also between
+  StartPage's shared background and its widgets. WPF does not cache effect results, so every repaint around it
+  (animated backgrounds, trailers, scrolling text, hover effects, transitions) ran the shadow again; StartPage covers the
+  pane anyway and its tint dulled the shared background. The theme option now also hides `GdViewGlass` while StartPage is
+  open, giving back no value of its own afterwards so the theme's triggers (collapsed in the library) keep working. The
+  theme's base text and control styles carry no effects; its list-row blur is library-only. Not measured inside Playnite.
+- **Covers turned into shapes with Readable / Material You** (owner report, Wrapped): the widget color modes tint small,
+  square-ish images (up to 64 px) as icons in the text color; Wrapped's covers (about 36 x 49) and the music cover were
+  taken for icons. New `WidgetPalette.KeepImageColors` on Wrapped, Music now playing and the extension game widgets: their
+  images keep their colors, text still follows the mode (test in BackgroundPlaylist). Note: DashboardPages' Recent
+  Achievements check failed twice when run in parallel with other tests (passes alone, in the full suite and in later
+  parallel runs).
+- **Other extensions inside existing widgets** (owner request: ImageRotater in the Image widget like the screenshots): Image
+  widget **Pictures of a game** (ImageRotater backgrounds/covers/logos, screenshots, Steam store, Playnite background or
+  cover, Extra Metadata logo) as a slideshow of the followed game (`Utils/GameFollower.cs`, dashboard default included in
+  Use everywhere), web pictures allowed; Featured game and game detail **ImageRotater background/cover/logo/background
+  slideshow** artwork (appended enum values).
+- Docs: `docs/EXTENSIONS.md` (with **Where each integration is**). Tests: ExtensionIntegration, ExtensionWidgets,
+  MusicSources and GameFollow (new).
+
+Still open in step 25.10 (later passes):
+
+- HowLongToBeat in shelves (badges, sorting/filters) and statistics.
+- Screenshots and ImageRotater's images as a dashboard background source.
+- Steam players natively (the extension keeps no data; the Extension element shows them today).
+
+Testing in Playnite:
+
+- Add or update **Test: step 25.10 extensions and 25.9 game launch** (Update my pages; the step 25.9 page stays as the
+  second page until that step is tested) and tick both checklists.
+- Hover games in its shelf: the trailer, HowLongToBeat bar, players, now playing, news and screenshots follow.
+- Add a **Playnite Wrapped** widget (Add view > Extensions) and an **Image** widget on **Pictures of a game** >
+  ImageRotater backgrounds; set a Featured game's artwork to **ImageRotater background**.
+- Extensions > Music > ListenBrainz: your user name, **Test ListenBrainz**, then a Music now playing widget on ListenBrainz.
+- Extension settings > Extensions: click through the nine tabs.
+- UniPlaySong music with a StartPage video with sound (unmuted background video or a Featured game trailer).
+
+## Step 25.9 findings: game launch with Splash Plus (released in 0.25.10)
+
+Checked against the Splash Plus 2.3 source (github.com/Ad1Bb/Splash-Plus): on `OnGameStarting` it opens a borderless,
+always-on-top, activated window titled `SplashAddonPlusSplashScreen` (full screen, or in Desktop mode 75%/50% of the screen
+or exactly over the Playnite window), and closes it when the game's window appears (after a short delay), after a fixed
+time, on `OnGameStopped`, on a cancelled start, on Esc/click/B, or after its maximum wait (60 s). It ignores windows of
+Playnite's own process when looking for the game, so StartPage's windows cannot close it early. Its preview (menu and
+settings) uses the same window. Found in StartPage:
+
+- **StartPage did nothing until `OnGameStarted`**: the background GIF/video (and its sound), Image and Divider media,
+  Featured game trailers and a running intro or page transition kept playing under the splash screen, and the running
+  game's background only switched once the game ran. `OnGameStarting` was empty.
+- **No cancelled-start handling**: the SDK StartPage builds against (6.1.0) has no `OnGameStartupCancelled`.
+- Every widget started games with its own `PlayniteApi.StartGame` call (shelves and Most Played through `GameModel`,
+  Featured game twice, Random game, achievement cards, shortcuts), so there was no place for a launch hand-over.
+- Window order and focus: no conflict found. Splash Plus is always on top and activates itself; StartPage's launch intro
+  is no longer always on top since 25.8 and plays only while Playnite starts; StartPage never activates Playnite's window
+  on game events. Playnite's own *After launching a game* option still decides whether its window minimizes.
+
+Built (new **Extension settings > Extensions** page, Integrations group, with one tab per extension; Splash Plus is the
+first, and the step 25.10 extensions get their own tabs there; `docs/GAME-LAUNCH.md`):
+
+- **Splash screen recognition** (`GameLaunchCoordinator`): each Playnite window is checked once, by title, when first
+  laid out (a `SizeChanged` class handler: WPF does not pass a Window's `Loaded` to class handlers). The titles are
+  editable (**Splash screens** tab) for other splash add-ons. Works when the splash appears before or after StartPage's
+  `OnGameStarting`, and for Splash Plus' preview. Nothing runs between launches.
+- **Use these options**: When a splash screen is shown (default, so nothing changes without Splash Plus), Every time a
+  game starts, or Never.
+- **During the launch**: StartPage GIFs and videos **Pause** (default), **Mute**, **Lower their volume** or **Keep
+  playing**, with a sound fade, coming back **when the splash screen closes** or **when the game closes**
+  (`BackgroundMediaArtwork.SetLaunchMedia`, applied on top of each background's *While a game runs*). **End intros, page
+  transitions and the dashboard reveal** when a game starts. **Show the running game's background as soon as the game
+  starts** (under the splash screen; a cancelled start restores the previous one).
+- **Cancelled starts**: detected from the game's `IsLaunching` flag being cleared without `IsRunning` (database update
+  events, only while a launch is followed); plus **Stop waiting for a game after** (120 s) for starts that never run.
+- **Launch effect** for games started from StartPage (every widget now starts games through
+  `GameLaunchCoordinator.StartFromStartPage`): Fade to a color, Blur, Zoom into the dashboard or The game's artwork, over
+  the whole window or the StartPage area, with length, color, strength, blur, zoom, a text (`{name}`, `{platform}`,
+  `{source}`), the game's cover, **Start the game when the effect has finished** (the splash fades in over it), **Only
+  when Splash Plus is installed**, staying until the splash closes or until the game closes, fade out, click to close,
+  removed if the game does not start, and **Preview launch effect** on a sample dashboard.
+- **After the game**: **Open StartPage when the game closes**, **Go back to the dashboard page the game was started
+  from** and **Play the dashboard reveal again**, once Playnite's window is back (Desktop mode).
+- **Last launches** on the Splash screens tab (and the StartPage debug log) list what happened in each launch.
+- Old configurations load with the defaults; StartPage keeps working without Splash Plus (status line on the page).
+
+Testing in Playnite:
+
+- Install Splash Plus and restart Playnite. Add or update **Test: step 25.9 game launch** (Update my pages replaces the
+  step 25.8 pages) and tick its checklist.
+- Start games from its shelf and the Random game picker: the GIF stops under the splash screen and plays again after it.
+  Try a video background with sound for the fade.
+- Extensions > Splash Plus > Launch effect: each effect with **Preview launch effect**, then real launches from a shelf, a Featured game
+  Play button and a shortcut; Start the game when the effect has finished on and off.
+- Background > Show the running game's background on: it switches under the splash; close a launcher before the game
+  starts: the old background comes back.
+- Start a game while a page transition or an intro plays: they end at once.
+- After the game: start a game from the library with Open StartPage when the game closes; start one from the second page
+  with Go back to the dashboard page, then switch pages while it runs.
+- Turn Splash Plus off: launches behave as before; then try Every time a game starts.
+
+Tests: GameLaunch (new: settings defaults, older configs, limits, round-trip and reset; launch media volume math; a
+stand-in Splash Plus window: media paused and resumed, sound fade, intros stopped, running background, cancelled start,
+early updates ignored, resume when the game closes, every-launch and never modes, the splash before the game event,
+previews, custom titles; launch effects before the game starts, start at once, until the game closes, only with Splash
+Plus, never, click to close; the editor), SettingsWindow (eleven pages, the Extensions page with its Splash Plus tab), StarterProfiles, UtilityWidgets and
+DashboardPages (the 25.9 test dashboard and the gallery).
+
 ## Step 25.12 findings: extension settings navigation (awaiting user testing)
 
 Added from the owner's request: the General tab had grown too long. Step 25.12 stays open for the rest of the settings and editor review.

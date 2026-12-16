@@ -16,10 +16,11 @@
     <ComboBox x:Name="SourceSelector" SelectedValue="{Binding Source}" SelectedValuePath="Tag">
      <ComboBoxItem Content="One image, GIF or video" Tag="{x:Static settings:ImageWidgetSource.File}"/>
      <ComboBoxItem Content="Slideshow of a folder" Tag="{x:Static settings:ImageWidgetSource.Folder}"/>
+     <ComboBoxItem Content="Pictures of a game (ImageRotater, screenshots, artwork)" Tag="{x:Static settings:ImageWidgetSource.GameArtwork}"/>
     </ComboBox>
    </controls:SettingsField>
    <controls:SettingsField x:Name="FileField" Label="Local image">
-    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.Folder}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
+    <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.File}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <TextBox Text="{Binding ImagePath}" VerticalContentAlignment="Center"/>
@@ -29,8 +30,39 @@
     <controls:SettingsHint Text="PNG, JPEG, BMP, TIFF, WebP and ICO images; animated GIFs; and Windows-supported videos (MP4, M4V, WMV, AVI, MOV, MKV, WebM with installed codecs)."/>
    </controls:SettingsField>
    <StackPanel x:Name="FolderFields">
-    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.Folder}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.File}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+    <!-- Step 25.10: pictures of the followed game from ImageRotater, Screenshot Utilities, the Steam store or Playnite. -->
+    <StackPanel x:Name="GameArtworkFields">
+     <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.GameArtwork}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Pictures">
+       <ComboBox x:Name="ArtworkSelector" SelectedValue="{Binding Artwork}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="ImageRotater backgrounds" Tag="{x:Static settings:ImageGameArtwork.ImageRotaterBackgrounds}"/>
+        <ComboBoxItem Content="ImageRotater covers" Tag="{x:Static settings:ImageGameArtwork.ImageRotaterCovers}"/>
+        <ComboBoxItem Content="ImageRotater logos" Tag="{x:Static settings:ImageGameArtwork.ImageRotaterLogos}"/>
+        <ComboBoxItem Content="Screenshots (yours, else the Steam store's)" Tag="{x:Static settings:ImageGameArtwork.Screenshots}"/>
+        <ComboBoxItem Content="Screenshot Utilities (your screenshots)" Tag="{x:Static settings:ImageGameArtwork.ScreenshotUtilities}"/>
+        <ComboBoxItem Content="Steam store screenshots" Tag="{x:Static settings:ImageGameArtwork.SteamStoreScreenshots}"/>
+        <ComboBoxItem Content="Playnite background" Tag="{x:Static settings:ImageGameArtwork.Background}"/>
+        <ComboBoxItem Content="Playnite cover" Tag="{x:Static settings:ImageGameArtwork.Cover}"/>
+        <ComboBoxItem Content="Logo (Extra Metadata Loader)" Tag="{x:Static settings:ImageGameArtwork.Logo}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsField Label="Game">
+       <ComboBox x:Name="GameSourceSelector" SelectedValue="{Binding GameSource}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Dashboard default" ToolTip="Follows Extension settings &gt; General &gt; Game widgets" Tag="{x:Static settings:ExtensionGameSource.DashboardDefault}"/>
+        <ComboBoxItem Content="The hovered game, else the selected game" Tag="{x:Static settings:ExtensionGameSource.HoveredOrSelected}"/>
+        <ComboBoxItem Content="The selected game" Tag="{x:Static settings:ExtensionGameSource.Selected}"/>
+        <ComboBoxItem Content="The hovered game" Tag="{x:Static settings:ExtensionGameSource.Hovered}"/>
+        <ComboBoxItem Content="The last played game" Tag="{x:Static settings:ExtensionGameSource.LastPlayed}"/>
+       </ComboBox>
+      </controls:SettingsField>
+     </controls:SettingsColumns>
+     <CheckBox Content="With no such picture, show the game's Playnite background (or cover)" IsChecked="{Binding ArtworkFallback}"/>
+     <controls:SettingsHint Text="ImageRotater keeps several backgrounds, covers and logos per game; each one becomes a slide. The slideshow options below apply."/>
+    </StackPanel>
     <controls:SettingsField Label="Folder">
+     <controls:SettingsField.Style><Style TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Source}" Value="{x:Static settings:ImageWidgetSource.Folder}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></controls:SettingsField.Style>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBox Text="{Binding FolderPath}" VerticalContentAlignment="Center"/>
@@ -38,7 +70,7 @@
      </Grid>
     </controls:SettingsField>
     <controls:SettingsColumns>
-     <CheckBox Content="One random file each load (no slideshow)" IsChecked="{Binding OnePerLoad}" ToolTip="Shows a different random image, GIF or video from the folder each time the dashboard loads."/>
+     <CheckBox Content="One random file each load (no slideshow)" IsChecked="{Binding OnePerLoad}" ToolTip="Shows a different random image, GIF or video from the folder (or of the game) each time the dashboard loads."/>
      <CheckBox Content="Include subfolders" IsChecked="{Binding IncludeSubfolders}"/>
      <CheckBox Content="Random order" IsChecked="{Binding Shuffle}"/>
      <CheckBox Content="Fade between images" IsChecked="{Binding FadeSlides}"/>

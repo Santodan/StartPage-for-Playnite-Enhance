@@ -57,6 +57,13 @@ namespace LandingPage.Views
         public IReadOnlyList<string> Slides => slides;
         // True while a still image or an animated file is shown (the link only opens on content).
         public bool HasDisplayedMedia => ImageSource != null || WidgetMedia?.MediaUri != null;
+        // Step 25.10: Game artwork follows a game like the game widgets (dashboard default by default).
+        public GameFollower Follower { get; }
+        // Test hook: web pictures.
+        public Func<string, System.Threading.Tasks.Task<BitmapSource>> WebPictures { get; set; } = address => HtmlImageLoader.LoadAsync(address, null);
+        public Func<string, string> ResolvePath { get; set; } = path => { try { return string.IsNullOrEmpty(path) ? null : path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : LandingPageExtension.Instance?.PlayniteApi?.Database?.GetFullFilePath(path) ?? path; } catch (Exception) { return null; } };
+        private bool quietFollow;
+        private bool IsSlideshow => Settings?.Source == ImageWidgetSource.Folder || Settings?.Source == ImageWidgetSource.GameArtwork;
         public ImageWidgetView()
         {
             Settings = new ImageWidgetSettings();
@@ -68,8 +75,9 @@ namespace LandingPage.Views
                 FallbackValue = Settings, TargetNullValue = Settings
             });
             slideTimer.Tick += (s, e) => Advance(1);
-            Loaded += (sender, args) => { Subscribe(); ReloadImage(); };
-            Unloaded += (sender, args) => { slideTimer.Stop(); Unsubscribe(Settings); };
+            Follower = new GameFollower(this, () => Settings?.GameSource ?? ExtensionGameSource.DashboardDefault, game => { if (!quietFollow && Settings?.Source == ImageWidgetSource.GameArtwork) ReloadImage(); });
+            Loaded += (sender, args) => { Subscribe(); Follower.Start(); quietFollow = true; try { Follower.Update(false); } finally { quietFollow = false; } ReloadImage(); };
+            Unloaded += (sender, args) => { slideTimer.Stop(); Follower.Stop(); Unsubscribe(Settings); };
         }
 
         private void Subscribe()
@@ -96,7 +104,9 @@ namespace LandingPage.Views
             switch (args.PropertyName)
             {
                 case nameof(ImageWidgetSettings.ImagePath): case nameof(ImageWidgetSettings.Source): case nameof(ImageWidgetSettings.FolderPath):
-                case nameof(ImageWidgetSettings.IncludeSubfolders): case nameof(ImageWidgetSettings.Shuffle): case nameof(ImageWidgetSettings.OnePerLoad): ReloadImage(); break;
+                case nameof(ImageWidgetSettings.IncludeSubfolders): case nameof(ImageWidgetSettings.Shuffle): case nameof(ImageWidgetSettings.OnePerLoad):
+                case nameof(ImageWidgetSettings.Artwork): case nameof(ImageWidgetSettings.ArtworkFallback): ReloadImage(); break;
+                case nameof(ImageWidgetSettings.GameSource): quietFollow = true; try { Follower.Update(false); } finally { quietFollow = false; } ReloadImage(); break;
                 case nameof(ImageWidgetSettings.SlideSeconds): ScheduleSlide(); break;
                 case nameof(ImageWidgetSettings.NextImage): Advance(1); break;
                 case nameof(ImageWidgetSettings.RestartMedia): media.RestartMedia(); break;
@@ -112,7 +122,7 @@ namespace LandingPage.Views
             ImageFrame.RenderTransform = options.FlipHorizontal || options.FlipVertical ? new ScaleTransform(options.FlipHorizontal ? -1 : 1, options.FlipVertical ? -1 : 1) : null;
             ImageFrame.Effect = options.Blur > 0 ? new BlurEffect { Radius = options.Blur, RenderingBias = RenderingBias.Performance } : null;
             HasLink = !string.IsNullOrEmpty(options.Link);
-            IsClickable = options.ClickAction == ImageClickAction.OpenLink ? HasLink : options.ClickAction == ImageClickAction.NextImage ? options.Source == ImageWidgetSource.Folder : options.ClickAction == ImageClickAction.OpenFile;
+            IsClickable = options.ClickAction == ImageClickAction.OpenLink ? HasLink : options.ClickAction == ImageClickAction.NextImage ? IsSlideshow : options.ClickAction == ImageClickAction.OpenFile;
             ClickTip = options.ClickAction == ImageClickAction.OpenLink ? options.Link : options.ClickAction == ImageClickAction.NextImage ? "Next image" : options.ClickAction == ImageClickAction.OpenFile ? "Open " + Path.GetFileName(CurrentPath) : null;
             var caption = options.ShowCaption && HasDisplayedMedia ? CaptionFor(options) : string.Empty;
             CaptionBar.Visibility = string.IsNullOrWhiteSpace(caption) ? Visibility.Collapsed : Visibility.Visible;
@@ -124,8 +134,10 @@ namespace LandingPage.Views
 
         private string CaptionFor(ImageWidgetSettings options)
         {
-            var name = string.IsNullOrEmpty(CurrentPath) ? string.Empty : Path.GetFileNameWithoutExtension(CurrentPath);
-            var text = (options.CaptionText ?? string.Empty).Replace("{file}", name).Replace("{folder}", Path.GetFileName(Path.GetDirectoryName(CurrentPath ?? string.Empty) ?? string.Empty))
+            string name = string.Empty, folder = string.Empty;
+            try { name = string.IsNullOrEmpty(CurrentPath) ? string.Empty : Path.GetFileNameWithoutExtension(CurrentPath); folder = Path.GetFileName(Path.GetDirectoryName(CurrentPath ?? string.Empty) ?? string.Empty); }
+            catch (ArgumentException) { }
+            var text = (options.CaptionText ?? string.Empty).Replace("{game}", Follower?.Game?.Name ?? string.Empty).Replace("{file}", name).Replace("{folder}", folder)
                 .Replace("{index}", (slideIndex + 1).ToString()).Replace("{count}", Math.Max(1, slides.Count).ToString());
             return TextPlaceholders.Expand(text, DateTime.Now);
         }
@@ -158,20 +170,79 @@ namespace LandingPage.Views
                 if (options.Shuffle) slides = slides.OrderBy(path => random.Next()).ToList();
                 slideIndex = 0; Show(slides[0], null); ScheduleSlide(); return;
             }
+            if (options?.Source == ImageWidgetSource.GameArtwork)
+            {
+                var game = Follower.Game;
+                if (game == null) { Show(string.Empty, Follower.Effective == ExtensionGameSource.LastPlayed ? "No game has been played yet." : "Select or hover a game."); return; }
+                slides = GameArtworkSlides(game, options, ResolvePath);
+                if (slides.Count == 0) { Show(string.Empty, "No " + ArtworkName(options.Artwork) + " for " + game.Name + "."); return; }
+                if (options.OnePerLoad) { slideIndex = random.Next(slides.Count); Show(slides[slideIndex], null); return; }
+                if (options.Shuffle) slides = slides.OrderBy(path => random.Next()).ToList();
+                slideIndex = 0; Show(slides[0], null); ScheduleSlide(); return;
+            }
             Show(options?.ImagePath ?? string.Empty, null);
+        }
+
+        // Step 25.10: the game's pictures for the chosen artwork (files or Steam store addresses), with the Playnite
+        // background (else cover) as the fallback when that is on.
+        public static List<string> GameArtworkSlides(Playnite.SDK.Models.Game game, ImageWidgetSettings options, Func<string, string> resolve)
+        {
+            var result = new List<string>();
+            if (game == null || options == null) return result;
+            try
+            {
+                switch (options.Artwork)
+                {
+                    case ImageGameArtwork.ImageRotaterBackgrounds: result.AddRange(ExtensionData.ImageRotater(game.Id, ImageRotaterKind.Backgrounds)); break;
+                    case ImageGameArtwork.ImageRotaterCovers: result.AddRange(ExtensionData.ImageRotater(game.Id, ImageRotaterKind.Covers)); break;
+                    case ImageGameArtwork.ImageRotaterLogos: result.AddRange(ExtensionData.ImageRotater(game.Id, ImageRotaterKind.Logos)); break;
+                    case ImageGameArtwork.ScreenshotUtilities: result.AddRange(ExtensionData.ScreenshotUtilities(game.Id).Select(item => item.Full)); break;
+                    case ImageGameArtwork.SteamStoreScreenshots: result.AddRange(ExtensionData.SteamStore(game).Select(item => item.Full)); break;
+                    case ImageGameArtwork.Screenshots:
+                        var own = ExtensionData.ScreenshotUtilities(game.Id);
+                        result.AddRange((own.Count > 0 ? own : ExtensionData.SteamStore(game)).Select(item => item.Full)); break;
+                    case ImageGameArtwork.Background: result.Add(resolve?.Invoke(game.BackgroundImage)); break;
+                    case ImageGameArtwork.Cover: result.Add(resolve?.Invoke(game.CoverImage)); break;
+                    case ImageGameArtwork.Logo: result.Add(ExtensionData.Logo(game.Id)); break;
+                }
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Reading game artwork for the Image widget failed."); }
+            result = result.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (result.Count == 0 && options.ArtworkFallback && options.Artwork != ImageGameArtwork.Background)
+            {
+                var fallback = resolve?.Invoke(game.BackgroundImage) ?? resolve?.Invoke(game.CoverImage);
+                if (!string.IsNullOrWhiteSpace(fallback)) result.Add(fallback);
+            }
+            return result;
+        }
+
+        private static string ArtworkName(ImageGameArtwork artwork)
+        {
+            switch (artwork)
+            {
+                case ImageGameArtwork.ImageRotaterBackgrounds: return "ImageRotater backgrounds";
+                case ImageGameArtwork.ImageRotaterCovers: return "ImageRotater covers";
+                case ImageGameArtwork.ImageRotaterLogos: return "ImageRotater logos";
+                case ImageGameArtwork.ScreenshotUtilities: return "Screenshot Utilities screenshots";
+                case ImageGameArtwork.SteamStoreScreenshots: return "Steam store screenshots";
+                case ImageGameArtwork.Screenshots: return "screenshots";
+                case ImageGameArtwork.Background: return "background";
+                case ImageGameArtwork.Cover: return "cover";
+                default: return "logo";
+            }
         }
 
         private void ScheduleSlide()
         {
             slideTimer.Stop();
-            if (Settings?.Source != ImageWidgetSource.Folder || Settings.OnePerLoad || slides.Count < 2 || !IsLoaded) return;
+            if (!IsSlideshow || Settings.OnePerLoad || slides.Count < 2 || !IsLoaded) return;
             slideTimer.Interval = TimeSpan.FromSeconds(Settings.SlideSeconds); slideTimer.Start();
         }
 
         // Moves the slideshow by one image (with a fade when on).
         internal void Advance(int step)
         {
-            if (Settings?.Source != ImageWidgetSource.Folder || slides.Count == 0) return;
+            if (!IsSlideshow || slides.Count == 0) return;
             slideIndex = ((slideIndex + step) % slides.Count + slides.Count) % slides.Count;
             var next = slides[slideIndex];
             var fade = Settings.FadeSlides && Settings.FadeMs > 0 && IsLoaded && SystemParameters.ClientAreaAnimation;
@@ -191,6 +262,21 @@ namespace LandingPage.Views
             try
             {
                 if (string.IsNullOrWhiteSpace(path)) return;
+                // Step 25.10: Steam store screenshots are web addresses: downloaded through StartPage's HTTP client and cached
+                // (WPF's own download of web pictures failed inside Playnite for Steam news pictures).
+                if (Uri.TryCreate(path, UriKind.Absolute, out var web) && (web.Scheme == Uri.UriSchemeHttp || web.Scheme == Uri.UriSchemeHttps))
+                {
+                    Status = string.Empty;
+                    var wanted = path;
+                    WebPictures(path).ContinueWith(task => Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!string.Equals(CurrentPath, wanted, StringComparison.Ordinal)) return;
+                        var picture = task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? task.Result : null;
+                        if (picture != null) ImageSource = picture; else Status = "This picture could not be downloaded.";
+                        ApplyLook();
+                    })));
+                    return;
+                }
                 if (!File.Exists(path)) { Status = "Image file not found."; return; }
                 // GIFs and videos play through the shared media player (same engine as animated backgrounds).
                 if (Uri.TryCreate(Path.GetFullPath(path), UriKind.Absolute, out var mediaUri) && BackgroundMediaFiles.IsAnimated(mediaUri) && WidgetMedia != null)

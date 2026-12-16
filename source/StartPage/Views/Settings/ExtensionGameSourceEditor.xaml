@@ -1,0 +1,21 @@
+<UserControl x:Class="LandingPage.Views.Settings.ExtensionGameSourceEditor"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" Foreground="{DynamicResource TextBrush}">
+ <!-- Step 25.10: the Game tab of the extension widgets (DataContext: an ExtensionGameWidgetSettings). -->
+ <StackPanel>
+  <controls:SettingsField Label="Show it for">
+   <ComboBox x:Name="SourceSelector" SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+    <ComboBoxItem Content="Dashboard default" ToolTip="Follows Extension settings &gt; General &gt; Game widgets" Tag="{x:Static settings:ExtensionGameSource.DashboardDefault}"/>
+    <ComboBoxItem Content="The hovered game, else the selected game" Tag="{x:Static settings:ExtensionGameSource.HoveredOrSelected}"/>
+    <ComboBoxItem Content="The selected game" Tag="{x:Static settings:ExtensionGameSource.Selected}"/>
+    <ComboBoxItem Content="The hovered game" Tag="{x:Static settings:ExtensionGameSource.Hovered}"/>
+    <ComboBoxItem Content="The last played game" Tag="{x:Static settings:ExtensionGameSource.LastPlayed}"/>
+   </ComboBox>
+  </controls:SettingsField>
+  <controls:SettingsSlider Label="Hover delay (ms)" Value="{Binding HoverDelayMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+  <CheckBox Content="Keep the last hovered game when the mouse leaves" IsChecked="{Binding KeepLastHovered}" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/>
+  <CheckBox Content="Show the game's name on top" IsChecked="{Binding ShowGameName}" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/>
+  <CheckBox Content="Show messages (no game, no data, extension not installed)" IsChecked="{Binding ShowMessages}" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/>
+  <controls:SettingsSlider Label="Text size" Value="{Binding TextSize}" Minimum="8" Maximum="48" Step="1" Precision="0"/>
+ </StackPanel>
+</UserControl>

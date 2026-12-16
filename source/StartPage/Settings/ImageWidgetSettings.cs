@@ -3,7 +3,9 @@ using System.Windows.Media;
 
 namespace LandingPage.Settings
 {
-    public enum ImageWidgetSource { File, Folder }
+    public enum ImageWidgetSource { File, Folder, GameArtwork }
+    // Step 25.10 (owner request: ImageRotater and screenshots in the Image widget): pictures of the followed game.
+    public enum ImageGameArtwork { ImageRotaterBackgrounds, ImageRotaterCovers, ImageRotaterLogos, Screenshots, ScreenshotUtilities, SteamStoreScreenshots, Background, Cover, Logo }
     public enum ImageClickAction { OpenLink, NextImage, OpenFile, Nothing }
     public class ImageWidgetSettings : ObservableObjectExt
     {
@@ -67,6 +69,14 @@ namespace LandingPage.Settings
         // earlier look (centered, square corners, no caption, the link opens on click).
         private ImageWidgetSource source;
         public ImageWidgetSource Source { get => source; set => SetValue(ref source, value); }
+        // Step 25.10: Game artwork: which pictures of which game. Every picture of the game becomes a slide (the folder
+        // slideshow options apply); with no picture, the game's Playnite background (or cover) when that is on.
+        private ImageGameArtwork artwork = ImageGameArtwork.ImageRotaterBackgrounds;
+        public ImageGameArtwork Artwork { get => artwork; set => SetValue(ref artwork, Enum.IsDefined(typeof(ImageGameArtwork), value) ? value : ImageGameArtwork.ImageRotaterBackgrounds); }
+        private ExtensionGameSource gameSource = ExtensionGameSource.DashboardDefault;
+        public ExtensionGameSource GameSource { get => gameSource; set => SetValue(ref gameSource, Enum.IsDefined(typeof(ExtensionGameSource), value) ? value : ExtensionGameSource.DashboardDefault); }
+        private bool artworkFallback = true;
+        public bool ArtworkFallback { get => artworkFallback; set => SetValue(ref artworkFallback, value); }
         private string folderPath = string.Empty;
         public string FolderPath { get => folderPath; set => SetValue(ref folderPath, (value ?? string.Empty).Trim()); }
         private bool includeSubfolders, shuffle, fadeSlides = true;

@@ -320,7 +320,7 @@
      <controls:SettingsSlider Label="Start the trailer after (seconds)" Value="{Binding TrailerDelaySeconds}" Minimum="0" Maximum="60" Step="0.5" Precision="1"/>
     </controls:SettingsColumns>
    </StackPanel>
-   <StackPanel IsEnabled="{Binding ArtworkType, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedArtworkType.Slideshow}}">
+   <StackPanel IsEnabled="{Binding ArtworkType, Converter={x:Static controls:SettingsLayoutConverters.IsAnyOf}, ConverterParameter='Slideshow,ImageRotaterSlideshow'}">
     <controls:SettingsColumns>
      <controls:SettingsSlider Label="Next image after (seconds)" Value="{Binding SlideshowSeconds}" Minimum="2" Maximum="120" Step="1" Precision="0"/>
      <CheckBox Content="Include the cover in the slideshow" IsChecked="{Binding SlideshowIncludeCover}" VerticalAlignment="Center"/>

@@ -213,12 +213,14 @@ namespace LandingPage.Controls
                 var volume = userVolume ?? options.VideoVolume; player.Volume = LaunchAdjustedVolume(game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume) * volumeScale;
                 player.SpeedRatio = options.PlaybackSpeed;
                 if(next && !reversing) player.Play(); else player.Pause();
+                // Step 25.10: UniPlaySong cannot see MediaPlayer sound; tell it while this video is audible.
+                UniPlaySongBridge.SetAudible(this,next && !reversing && natural.Width>0 && UniPlaySongBridge.IsAudible(player.IsMuted,player.Volume));
             }
             if(changed) LandingPageExtension.logger?.Debug("Background media "+(next ? "playing" : "paused")+".");
         }
         private void CloseMedia()
         {
-            generation++; playing = false; loading = false;
+            generation++; playing = false; loading = false; UniPlaySongBridge.SetAudible(this,false);
             segmentTimer?.Stop(); reverseTimer?.Stop(); reversing = false; finishedRaised = false; IsRepeatingPart = false; Volatile.Write(ref repeatCount,0);
             cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;
             if(player != null) { player.MediaOpened -= VideoOpened; player.MediaEnded -= VideoEnded; player.MediaFailed -= VideoFailed; player.Close(); player = null; }

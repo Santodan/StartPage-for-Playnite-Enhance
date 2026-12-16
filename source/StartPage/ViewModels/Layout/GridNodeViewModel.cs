@@ -236,7 +236,7 @@ namespace LandingPage.ViewModels.Layout
                 foreach (var provider in owner.AllAvailableViews) {
                     var folder = new WidgetMenuEntry { Name = provider.Key };
                     foreach (var group in provider.Value.GroupBy(args => args.PluginId == owner.Id ? WidgetCategory(args.ViewId) : "")
-                        .OrderBy(group => group.Key == "General" ? 0 : group.Key == "Achievements" ? 1 : group.Key == "Library" ? 2 : 3)) {
+                        .OrderBy(group => group.Key == "General" ? 0 : group.Key == "Achievements" ? 1 : group.Key == "Library" ? 2 : group.Key == "Extensions" ? 4 : 3)) {
                         var items = group.Select(args => new WidgetMenuEntry { Name = args.Name, View = new AvailableView(this,args) }).ToList();
                         if (string.IsNullOrEmpty(group.Key)) folder.Children.AddRange(items);
                         else folder.Children.Add(new WidgetMenuEntry { Name = group.Key, Children = items });
@@ -247,6 +247,8 @@ namespace LandingPage.ViewModels.Layout
         }
         private static string WidgetCategory(string id)
         {
+            // Step 25.10: widgets built on other extensions (and music players) in their own group.
+            if (id == "ExtensionElement" || id == "HowLongToBeatTimes" || id == "GameScreenshots" || id == "GameTrailer" || id == "GameLogo" || id == "MusicNowPlaying" || id == "SteamNews" || id == "PlayniteWrapped") return "Extensions";
             if (id == "RecentAchivements" || Settings.AchievementWidgetSettings.IsWidget(id)) return "Achievements";
             if (id == "FeaturedGame" || Models.GameDetailWidgets.Find(id) != null) return "Game details";
             if (id == "GameShelves" || id == "LibraryStatistics" || id == "LibraryChart" || id == "MostPlayed" || id == "WeeklyActivity") return "Library";

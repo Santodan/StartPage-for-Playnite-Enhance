@@ -880,6 +880,7 @@ namespace LandingPage
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStopped");
+            Utils.UniPlaySongBridge.Release();
             try { Utils.WindowBackdrop.Restore(Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain")); } catch (Exception ex) { logger.Warn(ex, "Window backdrop could not be removed."); }
             StopUpdateChecks();
             hostWindowDiagnostics?.Dispose(); hostWindowDiagnostics = null;
@@ -1028,6 +1029,15 @@ namespace LandingPage
             views.Add(new StartPageViewArgsBase { ViewId = "DividerWidget", Name = "Divider / spacer", Description = "Configurable horizontal or vertical separator lines and empty space.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "ShortcutWidget", Name = "Shortcuts", Description = "Game, application, folder, file, website and link buttons, or a launcher grid, with configurable labels and icons.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "RandomGame", Name = "Random game picker", Description = "What should I play? Rolls through your games and lands on one, with filters, Roll again and Play.", AllowMultipleInstances = true });
+            // Step 25.10: another extension's theme element (trailer, HowLongToBeat, Steam news, screenshots, music player...) for a game.
+            views.Add(new StartPageViewArgsBase { ViewId = "ExtensionElement", Name = "Extension element", Description = "Shows a part another extension offers to themes, for the hovered, selected or last played game: Extra Metadata Loader trailers, HowLongToBeat times, Steam news and players, screenshots, UniPlaySong players, ImageRotater artwork and more.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "HowLongToBeatTimes", Name = "HowLongToBeat times", Description = "How long the hovered or selected game takes to beat (main story, extras, completionist...) from HowLongToBeat, with your playtime as progress.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "GameScreenshots", Name = "Screenshots", Description = "The game's screenshots from Screenshot Utilities and Steam Store Screenshots Viewer, as a slideshow, strip or grid; click to view them large.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "GameTrailer", Name = "Trailer", Description = "The game's trailer or micro trailer from Extra Metadata Loader, with video controls; its background without one.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "GameLogo", Name = "Game logo", Description = "The game's logo from Extra Metadata Loader or ImageRotater, else its name.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "MusicNowPlaying", Name = "Music now playing", Description = "What UniPlaySong is playing, with the game, progress and play/pause/next.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "SteamNews", Name = "Steam news", Description = "The hovered or selected game's Steam news with its pictures, like the Steam News Hub: picture, title, date and summary or the whole article, previous/next, click to read it.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "PlayniteWrapped", Name = "Playnite Wrapped", Description = "Your week, month or year in games as Playnite Wrapped counts it: total time against the period before, sessions, the longest session and the top games; opens Wrapped's story.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "NotesWidget", Name = "Notes / checklist", Description = "A checklist or free notes you edit right on the dashboard (backlog, to-do, reminders).", AllowMultipleInstances = true });
             foreach (var entry in new[] { new[] { "AchievementProgress", "Achievement progress cards" }, new[] { "AchievementFinishNext", "Achievement finish next" }, new[] { "AchievementGoals", "Achievement goals" }, new[] { "GameAchievementList", "Game achievements list" } })
                 views.Add(new StartPageViewArgsBase { ViewId = entry[0], Name = entry[1], Description = entry[0] == "GameAchievementList" ? "Individual achievements for the selected, hovered or pinned game. Configure in Appearance." : "Customizable achievement cards, rings, bars and game targets. Configure in Appearance.", AllowMultipleInstances = true });
@@ -1089,6 +1099,14 @@ namespace LandingPage
             if (id == "ShortcutWidget") return new ShortcutWidgetView();
             if (id == "NotesWidget") return new NotesWidgetView();
             if (id == "RandomGame") return new RandomGameView();
+            if (id == "ExtensionElement") return new ExtensionElementView();
+            if (id == "HowLongToBeatTimes") return new HowLongToBeatWidgetView();
+            if (id == "GameScreenshots") return new ScreenshotsWidgetView();
+            if (id == "GameTrailer") return new TrailerWidgetView();
+            if (id == "GameLogo") return new LogoWidgetView();
+            if (id == "MusicNowPlaying") return new NowPlayingWidgetView();
+            if (id == "SteamNews") return new SteamNewsWidgetView();
+            if (id == "PlayniteWrapped") return new WrappedWidgetView();
             if (id == "ImageWidget")
             {
                 return new ImageWidgetView();

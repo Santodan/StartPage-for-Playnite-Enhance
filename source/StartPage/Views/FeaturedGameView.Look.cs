@@ -165,6 +165,11 @@ namespace LandingPage.Views
                 case FeaturedArtworkType.Cover: return game.CoverImage;
                 case FeaturedArtworkType.Icon: return string.IsNullOrWhiteSpace(game.Icon) ? game.CoverImage : game.Icon;
                 case FeaturedArtworkType.Logo: return ExtraMetadataFile(game,"Logo.png") ?? game.CoverImage;
+                // Step 25.10: ImageRotater's pictures of the game, else Playnite's own.
+                case FeaturedArtworkType.ImageRotaterBackground: case FeaturedArtworkType.ImageRotaterSlideshow:
+                    return ExtensionData.ImageRotaterPick(game.Id,ImageRotaterKind.Backgrounds,Settings.ArtworkType == FeaturedArtworkType.ImageRotaterBackground) ?? (string.IsNullOrWhiteSpace(game.BackgroundImage) ? game.CoverImage : game.BackgroundImage);
+                case FeaturedArtworkType.ImageRotaterCover: return ExtensionData.ImageRotaterPick(game.Id,ImageRotaterKind.Covers,true) ?? game.CoverImage;
+                case FeaturedArtworkType.ImageRotaterLogo: return ExtensionData.ImageRotaterPick(game.Id,ImageRotaterKind.Logos,false) ?? ExtraMetadataFile(game,"Logo.png") ?? game.CoverImage;
                 default: return string.IsNullOrWhiteSpace(game.BackgroundImage) ? game.CoverImage : game.BackgroundImage;
             }
         }
@@ -178,6 +183,8 @@ namespace LandingPage.Views
             if (!showArtwork) { ClearArtwork(); return; }
             var type = Settings.ArtworkType;
             var key = game.Id + "|" + type + "|" + Settings.ArtworkGrayscale + "|" + Settings.SlideshowIncludeCover + "|" + Settings.PreferMicroTrailer + "|" + Settings.ShowDescriptionImages + "|" + Settings.TrailerFromSteam + "|" + Settings.TrailerDownloadFromSteam + "|" + Settings.TrailerSteamHighQuality;
+            // ImageRotater pictures move on only when the game or the choice changes, not on every refresh.
+            if (key == artworkKey && (type == FeaturedArtworkType.ImageRotaterBackground || type == FeaturedArtworkType.ImageRotaterCover)) return;
             var path = StillArtworkPath();
             if (key == artworkKey && path == artworkPath) return;
             artworkKey = key; artworkPath = path; slideImage.BeginAnimation(UIElement.OpacityProperty,null); slideImage.Opacity = 0; slideImage.Source = null;
@@ -191,6 +198,11 @@ namespace LandingPage.Views
                 foreach (var part in FeaturedDescription.Parse(game.Description,0,true).Where(part => part.ImageUri != null))
                     slides.Add(part.ImageUri.AbsoluteUri);
                 slides = slides.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (slides.Count > 0 && slides[0] != path) { slides.Remove(path); slides.Insert(0,path); }
+            }
+            else if (type == FeaturedArtworkType.ImageRotaterSlideshow)
+            {
+                slides = ExtensionData.ImageRotater(game.Id,ImageRotaterKind.Backgrounds);
                 if (slides.Count > 0 && slides[0] != path) { slides.Remove(path); slides.Insert(0,path); }
             }
             StopTrailer();

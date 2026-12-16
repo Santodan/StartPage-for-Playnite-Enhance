@@ -2429,7 +2429,7 @@ try {
     try {
         $window.UpdateLayout(); $picker = $pickerHost.FindName('WidgetPicker')
         $providerMenu = $picker.Items[0]
-        if ((@($providerMenu.Children | ForEach-Object Name) -join ',') -ne 'General,Achievements,Library,Game details') { throw 'StartPage widget folders are missing or out of order' }
+        if ((@($providerMenu.Children | ForEach-Object Name) -join ',') -ne 'General,Achievements,Library,Game details,Extensions') { throw 'StartPage widget folders are missing or out of order' }
         $foreignMenu = $picker.Items[1]
         if ($foreignMenu.Children.Count -ne 1 -or $foreignMenu.Children[0].Name -ne 'External entry' -or !$foreignMenu.Children[0].View) { throw 'External provider entries were unexpectedly regrouped' }
         # Exercise the actual WPF leaf style without relying on native popup focus/capture.
@@ -2595,9 +2595,15 @@ try {
             $options = [LandingPage.Settings.AchievementWidgetSettings]::Create('RecentAchivements')
             $feedArgs = [object[]]::new(4); $feedArgs[0] = $gameList; $feedArgs[1] = $results; $feedArgs[2] = $summary; $feedArgs[3] = $options
             $setFeed = $legacyView.GetType().GetMethod('SetFeed',$flags); [void]$setFeed.Invoke($legacyView,$feedArgs)
-            $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
-            $title = [ToolbarTestVisuals]::Named($legacyView,'AchievementTitle'); $description = [ToolbarTestVisuals]::Named($legacyView,'Description')
-            $icon = [ToolbarTestVisuals]::Named($legacyView,'AchievementIcon'); $bar = [ToolbarTestVisuals]::Named($legacyView,'AchievementsProgress')
+            # The rows are generated after a layout pass; under load (tests running in parallel) that can take a moment.
+            $rowsUntil = [datetime]::UtcNow.AddSeconds(3)
+            do {
+                $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
+                $title = [ToolbarTestVisuals]::Named($legacyView,'AchievementTitle'); $description = [ToolbarTestVisuals]::Named($legacyView,'Description')
+                $icon = [ToolbarTestVisuals]::Named($legacyView,'AchievementIcon'); $bar = [ToolbarTestVisuals]::Named($legacyView,'AchievementsProgress')
+                if ($title -and $description -and $icon -and $bar -and [ToolbarTestVisuals]::Named($legacyView,'Toggle')) { break }
+                Start-Sleep -Milliseconds 50
+            } while ([datetime]::UtcNow -lt $rowsUntil)
             if (!$title -or $title.Text -ne 'Original achievement' -or !$description -or $icon.Width -ne 35 -or !$bar -or ![ToolbarTestVisuals]::Named($legacyView,'Toggle')) { throw 'Original compact row/icon/description/progress/toggle template was not preserved' }
             if ($legacyView.DataContext.Inner.LatestAchievementsView.Groups[0].Name.GameName -ne 'Original game' -or $legacyView.DataContext.Inner.LatestAchievementsView.Groups[0].Name.Progress -ne .8) { throw 'Original game grouping/progress was not preserved' }
             $options.ShowDescription = $false; $options.ShowArtwork = $false; $window.UpdateLayout()

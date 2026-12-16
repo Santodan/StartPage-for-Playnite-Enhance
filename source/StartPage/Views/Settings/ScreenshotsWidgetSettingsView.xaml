@@ -1,0 +1,67 @@
+<UserControl x:Class="LandingPage.Views.Settings.ScreenshotsWidgetSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.10: Screenshots widget. -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsTabs x:Name="Tabs" Key="ScreenshotsWidget">
+   <controls:SettingsPage Header="Screenshots" Tip="Where they come from and how many">
+    <controls:SettingsColumns>
+     <controls:SettingsField Label="From">
+      <ComboBox x:Name="SourcesSelector" SelectedValue="{Binding Sources}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Screenshot Utilities and Steam store" Tag="{x:Static settings:ScreenshotSources.All}"/>
+       <ComboBoxItem Content="Screenshot Utilities only" Tag="{x:Static settings:ScreenshotSources.ScreenshotUtilities}"/>
+       <ComboBoxItem Content="Steam Store Screenshots Viewer only" Tag="{x:Static settings:ScreenshotSources.SteamStore}"/>
+      </ComboBox>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Show them as">
+      <ComboBox x:Name="LayoutSelector" SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Slideshow" Tag="{x:Static settings:ScreenshotLayout.Slideshow}"/>
+       <ComboBoxItem Content="Strip (scrolls sideways)" Tag="{x:Static settings:ScreenshotLayout.Strip}"/>
+       <ComboBoxItem Content="Grid" Tag="{x:Static settings:ScreenshotLayout.Grid}"/>
+      </ComboBox>
+     </controls:SettingsField>
+    </controls:SettingsColumns>
+    <controls:SettingsSlider Label="At most" Value="{Binding MaxImages}" Minimum="1" Maximum="100" Step="1" Precision="0"/>
+    <CheckBox Content="Shuffle" IsChecked="{Binding Shuffle}"/>
+    <controls:SettingsField Label="Click">
+     <ComboBox SelectedValue="{Binding ClickAction}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Opens it large (arrows, wheel, Esc)" Tag="{x:Static settings:ScreenshotClick.OpenLarge}"/>
+      <ComboBoxItem Content="Shows the next one" Tag="{x:Static settings:ScreenshotClick.NextImage}"/>
+      <ComboBoxItem Content="Nothing" Tag="{x:Static settings:ScreenshotClick.None}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <controls:SettingsField Label="When the game has none">
+     <TextBox Text="{Binding EmptyText, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"/>
+    </controls:SettingsField>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Look" Tip="Slideshow timing, sizes and corners">
+    <controls:SettingsColumns>
+     <controls:SettingsSlider Label="Next image after (s, 0 = by hand)" Value="{Binding SlideSeconds}" Minimum="0" Maximum="120" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Fade (ms)" Value="{Binding FadeMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+     <controls:SettingsSlider Label="Thumbnail height" Value="{Binding ThumbnailHeight}" Minimum="30" Maximum="400" Step="5" Precision="0"/>
+     <controls:SettingsSlider Label="Grid columns" Value="{Binding GridColumns}" Minimum="1" Maximum="8" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Corners" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Spacing" Value="{Binding Spacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    </controls:SettingsColumns>
+    <controls:SettingsField Label="Previous / next arrows (slideshow)">
+     <ComboBox SelectedValue="{Binding Arrows}" SelectedValuePath="Tag">
+      <ComboBoxItem Content="When the mouse is over it" Tag="{x:Static settings:ScreenshotArrows.OnHover}"/>
+      <ComboBoxItem Content="Always" Tag="{x:Static settings:ScreenshotArrows.Always}"/>
+      <ComboBoxItem Content="Hidden" Tag="{x:Static settings:ScreenshotArrows.Hidden}"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <CheckBox Content="Fill the panel (off: whole image)" IsChecked="{Binding Fill}"/>
+    <CheckBox Content="Show the counter (3 / 12)" IsChecked="{Binding ShowCounter}"/>
+    <CheckBox Content="Pause the slideshow while the mouse is over it" IsChecked="{Binding PauseOnHover}"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Game" Tip="Which game it shows">
+    <settingsViews:ExtensionGameSourceEditor/>
+    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+ </StackPanel>
+</UserControl>
