@@ -126,6 +126,7 @@ namespace LandingPage
         public LandingPageExtension(IPlayniteAPI api) : base(api)
         {
             Instance = this;
+            Controls.NumberBoxRepair.Register();
             SettingsViewModel = new LandingPageSettingsViewModel(this);
             Properties = new GenericPluginProperties
             {

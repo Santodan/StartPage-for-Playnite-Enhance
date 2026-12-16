@@ -76,6 +76,7 @@
     <Compile Include="Utils\GameFollower.cs" />
     <Compile Include="Utils\PlaybackTimeline.cs" />
     <Compile Include="Controls\MarqueeHost.cs" />
+    <Compile Include="Controls\NumberBoxRepair.cs" />
     <Compile Include="Settings\WidgetTextStyle.cs" />
     <Compile Include="Views\Settings\MusicSettingsView.xaml.cs"><DependentUpon>MusicSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Settings\GameFollowSettings.cs" />
