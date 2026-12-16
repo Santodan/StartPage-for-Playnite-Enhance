@@ -65,6 +65,11 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `StartPageViewModel`, `DashboardPagesViewModel`, `DashboardProfilesViewModel` | LayoutEditing, DashboardProfiles, StartupIntro, ToolbarSizeAndSharing | yes |
 | Other `StartPageView` parts (`StartPageView.xaml/.cs`) | LayoutEditing, StartupAnimation, StartupIntro, ToolbarSizeAndSharing | yes |
 | Startup animation (`StartupAnimator`, `StartPageView.Startup`, settings) | StartupAnimation, StartupIntro | no |
+| Extensions page and Extension element widget (`ExtensionCatalog`, `ExtensionInfoView`, `ExtensionElementView`/`Settings`/editor, `ExtensionIntegrationSettings`, `UniPlaySongBridge`) | ExtensionIntegration, SettingsWindow, SettingsSerialization | no |
+| Extension data widgets (`ExtensionData`, `ExtensionWidgetSettings`, `UniPlaySongPlayer`, HowLongToBeat/Screenshots/Trailer/Logo/Now playing views and editors) | ExtensionWidgets, SettingsSerialization | no |
+| Music sources (`MusicSettings`, `WindowsMediaSessions`, `WinampPlayer`, `OnlineMusic` (Last.fm, Spotify), `MusicHub`, `MusicSettingsView`) | MusicSources, ExtensionWidgets, SettingsWindow, SettingsSerialization | no |
+| Dashboard default for game widgets (`GameFollowSettings`, `GameFollowApply`) | GameFollow, FeaturedGame, GameDetailWidgets, AchievementWidgets, ExtensionWidgets, SettingsWindow, SettingsSerialization | no |
+| Game launch / Splash Plus (`GameLaunchSettings`, `GameLaunchCoordinator`, `LaunchEffectOverlay`, `GameLaunchSettingsView`) | GameLaunch, SettingsWindow, SettingsSerialization | no |
 | Startup intros (`IntroHost`, `LaunchIntro`, `IntroPresenter`, `StartPageView.Intro`, settings/editor) | StartupIntro, LaunchIntroOrder, MediaEndRepeat, SettingsLayout | no |
 | Page transitions (`TransitionPlayer`, `StartPageView.PageTransition`, `TransitionSettingsView`) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
 | Transition presets / `PageTransitionSettings` | TransitionPresets, SettingsSerialization, TransitionMediaFit | yes |
