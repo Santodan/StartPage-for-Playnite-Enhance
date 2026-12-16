@@ -1,4 +1,5 @@
-﻿using System;
+﻿using LandingPage.Utils;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -184,55 +185,69 @@ namespace LandingPage.Models
             }
             else if (key == TestStarterKey)
             {
-                // The test dashboard of the current step (step 25.8): page intros (a sequence), the Random transition with a
-                // GIF during the switch, sound fade-out and the new exits. The step 25.7 page was released and is retired.
-                result.Name = "Test: step 25.8 intros and transitions";
-                result.Description = "Two pages: one switches in with a different random effect and a GIF each time, the other opens with a three-file sequence intro that slides away. With a checklist.";
+                // The test dashboard of the current step (step 25.10): the extension widgets and Extension elements. Extension
+                // options are extension settings (not part of a profile), so the checklist says where to set them. The step 25.8
+                // pages and the step 25.9 page (owner request) are retired.
+                result.Name = "Test: step 25.10 extensions";
+                result.Description = "The extension widgets (HowLongToBeat times, Screenshots, Trailer, Game logo, Music now playing and Extension elements) following the hovered game, with a checklist.";
                 result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
                 result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
-                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar" };
-                var pulse = TestMedia("divider-pulse.gif"); var ornament = TestMedia("divider-ornament.png"); var logo = StartupIntroSettings.BundledLogoIntro ?? string.Empty;
+                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar",
+                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch" };
                 settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#1C2436", HideSidebarSeparator = true, HideTopBarSeparator = true };
-                // Page 1: the checklist; switching to it plays its own Random transition with a GIF revealed by the effect.
-                var notes = widget("NotesWidget"); Decorate(notes, "Step 25.8 checklist: intros and transitions"); Glass(notes);
-                notes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
-                foreach (var step in new[] {
-                    "Use the toolbar arrows to go to Step 25.8 sequence intro: a PNG, a GIF and the logo video play in order with a short fade, then the intro slides up",
-                    "Come back here several times: each switch uses another effect (Random) with the pulse GIF, never the same effect twice in a row",
-                    "Manage dashboard pages > Dashboard transitions: pick Random for the global transition; pages without their own follow it",
-                    "Extension settings > Startup intro: the editor now has tabs (Media, When, Length, Exit, Framing) and reopens on the last one",
-                    "Startup intro > Media: Sequence (every file of a list, in order); add files, reorder them, set Each still image stays; Preview intro",
-                    "Startup intro > Exit: try Blur and fade, the four slides and Wipe with Preview intro",
-                    "Startup intro with an unmuted video: Exit > Fade the sound out during the exit on and off; the sound fades with the picture or stops at once",
-                    "Transitions > GIF or video during the transition with an unmuted video: its sound fades out with it (Fade the sound out at the end)",
-                    "Playnite settings > General > Start minimized on, restart Playnite: no intro window pops up; opening Playnite's window plays the intro",
-                    "Startup intro > When: turn off If Playnite starts minimized or in the tray..., restart minimized: no intro when the window opens",
-                    "Save and apply this dashboard as a profile: the page intro and page transition stay" })
-                    notes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                var hello = widget("TextWidget"); Decorate(hello, "Step 25.8"); Glass(hello);
-                hello.ViewProperties.TextSettings.Text = "Intros and transitions\nThis page switches in with a random effect and a GIF.\nThe next page opens with a sequence intro.";
-                hello.ViewProperties.TextSettings.FontSize = 16; hello.ViewProperties.TextSettings.ShrinkToFit = true;
-                AddPage(settings, "Step 25.8 random transition", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, Weight(hello, 1), Weight(notes, 1.8))));
-                var randomPage = settings.DashboardPages[settings.DashboardPages.Count - 1];
-                var transition = DashboardPages.UseOwnTransition(settings, randomPage);
-                transition.Transition = DashboardTransition.Random; transition.DurationMs = 450;
-                if (!string.IsNullOrEmpty(pulse))
+                // Page 1 (step 25.10): one Extension element per extension, following the game hovered in the shelf.
+                Func<string, Guid, string, ExtensionGameSource, GridNode> element = (title, extension, name, source) =>
                 {
-                    transition.Media.Enabled = true; transition.Media.Source = IntroMediaSource.File; transition.Media.MediaPath = pulse;
-                    transition.Media.Placement = TransitionMediaPlacement.RevealedByEffect; transition.Media.Length = TransitionMediaLength.FixedTime; transition.Media.FixedMs = 900;
-                }
-                // Page 2: a page intro that plays a sequence (PNG, GIF, logo video) every switch, then slides up.
-                var sequenceText = widget("TextWidget"); Decorate(sequenceText, "Sequence intro"); Glass(sequenceText);
-                sequenceText.ViewProperties.TextSettings.Text = "This page has its own intro: a sequence of three files.\nIt plays on every switch to this page and leaves with Slide up,\nfading the logo video's sound out.";
-                sequenceText.ViewProperties.TextSettings.FontSize = 16; sequenceText.ViewProperties.TextSettings.ShrinkToFit = true;
-                var sequenceShelf = Shelves(settings, pluginId, "Recently played", Rule("Recently played", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow)); Glass(sequenceShelf);
-                AddPage(settings, "Step 25.8 sequence intro", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, Weight(sequenceText, 1), Weight(sequenceShelf, 1.8))));
-                var intro = settings.DashboardPages[settings.DashboardPages.Count - 1].Intro;
-                intro.Enabled = true; intro.Source = IntroMediaSource.Sequence; intro.Repeat = IntroRepeat.EveryTime; intro.Coverage = IntroCoverage.StartPageArea;
-                foreach (var file in new[] { ornament, pulse, logo }) if (!string.IsNullOrEmpty(file)) intro.MediaFiles.Add(file);
-                intro.SequenceImageMs = 1500; intro.Length = IntroLength.UntilMediaEnds; intro.MaximumMs = 15000; intro.Exit = IntroExit.SlideUp; intro.ExitMs = 700; intro.FadeOutSound = true;
+                    var node = widget("ExtensionElement"); Decorate(node, title); Glass(node);
+                    var options = node.ViewProperties.ExtensionElementSettings; options.ExtensionId = extension; options.ElementName = name; options.Source = source; options.ShowGameName = name == "VideoLoaderControl_NoControls_Sound";
+                    return node;
+                };
+                var extNotes = widget("NotesWidget"); Decorate(extNotes, "Step 25.10 checklist: extensions"); Glass(extNotes);
+                extNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
+                foreach (var step in new[] {
+                    "Hover games in the shelf: the logo, trailer, HowLongToBeat times, screenshots and the two Extension elements (Steam news, players) follow the hovered game after a short delay",
+                    "Edit Mode > each new widget's gear: HowLongToBeat (figures, layouts, bars), Screenshots (slideshow, strip, grid, click to open large), Trailer (micro, sound, fallback), Logo (ImageRotater, fallback), Now playing (layout)",
+                    "Screenshots: click one to open it large, use the arrows or the wheel, Esc closes",
+                    "Steam news: hover a Steam game: its news with the picture, title, date and summary like the Steam News Hub; previous/next, click to read; try Card, List and the whole article",
+                    "Move a widget onto another panel (drag in Edit Mode): it keeps its settings and keeps working (an Extension element too)",
+                    "Edit Mode > Add view > StartPage > Extensions: the extension widgets have their own group",
+                    "Now playing (Automatic): play a song in foobar2000, MusicBee, Spotify or a browser: title, artist, cover art and previous/play/next follow it; with UniPlaySong music it shows the game",
+                    "Now playing settings: Show music from a single place, When several play, prefer, and Only this app (open the list to see the apps Windows sees)",
+                    "Extensions > Music: Show what plays now; Spotify (Client ID, redirect URI, Sign in) and ListenBrainz (free: user name, Test ListenBrainz), then set a widget to them; Last.fm now needs Last.fm Pro",
+                    "Playnite Wrapped widget: your year in games as Wrapped counts it (total, against last year, sessions, longest, top games); try Month/Week and The last one; click a top game (its story) and Open Wrapped",
+                    "Image widget on Pictures of a game > ImageRotater backgrounds: hover games, each one's ImageRotater backgrounds play as a slideshow (else its Playnite background); try Screenshots and ImageRotater logos",
+                    "Featured game or a game detail widget > Artwork: ImageRotater background, cover, logo and the ImageRotater background slideshow",
+                    "General > Game widgets: change By default, game widgets show and Keep the last hovered game; every widget on Dashboard default follows at once",
+                    "General > Use the dashboard default on every game widget: the count of switched widgets is shown; Cancel undoes it",
+                    "A panel of an extension that is not installed says so; install it, restart Playnite and the panel shows the element",
+                    "Edit Mode > a panel's gear > Extension element settings: change the extension and element, Game (hovered, selected, last played), Zoom and Show the game's name",
+                    "Extension element > Other installed extensions: pick another extension and type an element name from its documentation",
+                    "Extension settings > Extensions: one tab per extension with installed status, author link, what StartPage uses and its elements",
+                    "UniPlaySong playing music: turn on a background video with sound (Background > unmute) or play a Featured game trailer; the music pauses and comes back about half a second after",
+                    "Extensions > UniPlaySong: turn Pause its music off; both play together again. Try the resume delay and the volume threshold",
+                    "HowLongToBeat: its own StartPage widget is in Add view > HowLongToBeat; get its data for a game (its game menu) and the bar fills",
+                    "Toolbar: add Sidebar: Wrapped and Sidebar: Steam News from the toolbar settings; both open from the dashboard",
+                    "ImageRotater with background rotation on: the library background rotates; StartPage's own background is unchanged (it never rewrites game images since 1.6)" })
+                    extNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                var extShelf = Shelves(settings, pluginId, "Hover a game", Rule("Hover a game", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow)); Glass(extShelf);
+                Func<string, string, GridNode> native = (id, title) => { var node = widget(id); Decorate(node, title); Glass(node); return node; };
+                var hltb = native("HowLongToBeatTimes", "HowLongToBeat");
+                var shots = native("GameScreenshots", "Screenshots");
+                var trailer = native("GameTrailer", "Trailer");
+                var logo = native("GameLogo", "Logo"); logo.ViewProperties.Appearance.Enabled = false;
+                var music = native("MusicNowPlaying", "Now playing");
+                var wrapped = native("PlayniteWrapped", "Playnite Wrapped");
+                var rotater = native("ImageWidget", "Image: ImageRotater backgrounds");
+                rotater.ViewProperties.ImageSettings = new ImageWidgetSettings { Source = ImageWidgetSource.GameArtwork, Artwork = ImageGameArtwork.ImageRotaterBackgrounds, Stretch = System.Windows.Media.Stretch.UniformToFill, CornerRadius = 8, SlideSeconds = 6 };
+                AddPage(settings, "Step 25.10 extensions", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(extShelf, 2.2), Weight(extNotes, 1.4)),
+                    Split(Orientation.Horizontal, 1.5,
+                        Weight(Stack(Orientation.Vertical, Weight(logo, .6), Weight(trailer, 1.4)), 1.5),
+                        Weight(Stack(Orientation.Vertical, hltb, music, wrapped), 1),
+                        Weight(Stack(Orientation.Vertical, shots, rotater), 1.4),
+                        Weight(Stack(Orientation.Vertical,
+                            native("SteamNews", "Steam news"),
+                            element("Players in game (Extension element)", ExtensionCatalog.NewsViewerId, "PlayersInGameViewerControl", ExtensionGameSource.HoveredOrSelected)), 1))));
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;

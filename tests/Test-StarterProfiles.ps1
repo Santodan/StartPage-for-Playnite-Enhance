@@ -16,7 +16,7 @@ $builtin = [guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5'
 $templates = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin)
 if ($templates.Count -ne 8 -or (@($templates | ForEach-Object Key) -join ',') -ne 'minimal,achievements,library,spotlight,inspector,insights,achievement-cards,test-step') { throw 'Expected eight starter templates (one test dashboard)' }
 if ($settingsType.GetProperty('DashboardPages').GetValue($context).Count -ne 0 -or $settingsType.GetProperty('BackgroundImagePath').GetValue($context) -ne 'Z:\Private\my-background.jpg') { throw 'Generating templates changed the live dashboard' }
-$allowed = @('DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame')
+$allowed = @('DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame','ExtensionElement','HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped')
 $previewHashes = [Collections.Generic.HashSet[string]]::new()
 $output = Join-Path $env:TEMP ('StartPage-starter-previews-' + [guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($output)
@@ -73,7 +73,7 @@ $feature = @($spotlight.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Obj
 if ($feature.ViewProperties.FeaturedGameSettings.Source -ne [LandingPage.Settings.FeaturedGameSource]::HoveredOrSelectedGame) { throw 'Spotlight does not follow hover/selection' }
 $inspector = $templates | Where-Object Key -eq 'inspector'
 $details = @($inspector.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -like 'GameDetail*' })
-if ($details.Count -ne 5 -or @($details | Where-Object { $_.ViewProperties.GameDetailSettings.Source -ne [LandingPage.Settings.FeaturedGameSource]::HoveredOrSelectedGame }).Count) { throw 'Inspector sections do not follow the same game' }
+if ($details.Count -ne 5 -or @($details | Where-Object { $_.ViewProperties.GameDetailSettings.Source -ne [LandingPage.Settings.FeaturedGameSource]::DashboardDefault }).Count) { throw 'Inspector sections do not follow the same game' }
 $description = @($details | Where-Object { $_.ViewProperties.ViewId -eq 'GameDetailDescription' })[0]
 if ($description.ViewProperties.GameDetailSettings.DescriptionLength -ne 0 -or !$description.ViewProperties.GameDetailSettings.ShowDescriptionImages) { throw 'Inspector is missing full HTML description/images' }
 $insights = $templates | Where-Object Key -eq 'insights'
@@ -115,18 +115,18 @@ if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$vi
 $views.RemoveAt(0)
 if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 8) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'
-# Step 25.8 test dashboard: a Random transition page with a GIF and a sequence page intro; the 25.7 page is retired.
+# Step 25.10 test dashboard: the extension widgets page with its checklist; the 25.8 and 25.9 pages are retired.
 $bgStarter = $templates | Where-Object Key -eq 'test-step'
-if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 Material You and toolbar') { throw 'The test dashboard does not retire the earlier test starters and pages' }
+if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.8 random transition' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.9 game launch') { throw 'The test dashboard does not retire the earlier test starters and pages' }
 $bgPages = $bgStarter.Profile.Snapshot.Pages
-if ($bgStarter.Name -notlike 'Test: step 25.8*' -or $bgPages.Count -ne 2 -or $bgPages[0].Name -ne 'Step 25.8 random transition' -or $bgPages[1].Name -ne 'Step 25.8 sequence intro') { throw 'The step 25.8 test dashboard should have its random transition and sequence intro pages' }
-if (!$bgPages[0].UseOwnTransition -or $bgPages[0].Transition.Transition -ne 'Random' -or !$bgPages[0].Transition.Media.Enabled -or ![IO.File]::Exists($bgPages[0].Transition.Media.MediaPath)) { throw 'The test page lacks its own Random transition with a GIF' }
-$seqIntro = $bgPages[1].Intro
-if (!$seqIntro.Enabled -or $seqIntro.Source -ne 'Sequence' -or $seqIntro.MediaFiles.Count -lt 2 -or $seqIntro.Exit -ne 'SlideUp' -or $seqIntro.Repeat -ne 'EveryTime' -or !$seqIntro.FadeOutSound) { throw 'The test page lacks its sequence intro' }
+if ($bgStarter.Name -notlike 'Test: step 25.10*' -or $bgPages.Count -ne 1 -or $bgPages[0].Name -ne 'Step 25.10 extensions') { throw 'The step 25.10 test dashboard should have its extensions page only' }
+$elements = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ExtensionElement' } | ForEach-Object { $_.ViewProperties.ExtensionElementSettings })
+foreach ($id in 'HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped','ImageWidget','GameShelves','ToolbarWidget') { if (@($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq $id }).Count -ne 1) { throw "The extensions test page lacks $id" } }
+if ($elements.Count -ne 1 -or @($elements | Where-Object { !$_.HasElement -or ![LandingPage.Utils.ExtensionCatalog]::Find($_.ExtensionId) -or @([LandingPage.Utils.ExtensionCatalog]::Find($_.ExtensionId).Elements.Name) -notcontains $_.ElementName }).Count) { throw 'The extensions test page lacks its known Extension element' }
+$extChecklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
+if ($extChecklist.Count -ne 1 -or @($extChecklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*UniPlaySong*' -or $_.Text -like '*foobar2000*' -or $_.Text -like '*Game widgets*' -or $_.Text -like '*Spotify*' }).Count -lt 4) { throw 'The extensions page checklist is incomplete' }
 $glassPanels = @($bgPages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object { $_.ViewProperties -and $_.ViewProperties.Appearance.Frosted })
-if ($glassPanels.Count -lt 3) { throw 'The test pages lack their Glass panels' }
-$checklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
-if ($checklist.Count -ne 1 -or @($checklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*Sequence*' -or $_.Text -like '*Start minimized*' -or $_.Text -like '*Random*' }).Count -lt 3) { throw 'The test page checklist lacks the sequence, minimized start and random checks' }
+if ($glassPanels.Count -lt 4) { throw 'The test page lacks its Glass panels' }
 $bgCopy = [LandingPage.Models.DashboardProfiles]::Import([LandingPage.Models.DashboardProfiles]::Export($bgStarter.Profile))
-if ($bgCopy.Snapshot.Pages.Count -ne 2 -or $bgCopy.Snapshot.Pages[1].Intro.MediaFiles.Count -ne $seqIntro.MediaFiles.Count -or $bgCopy.Snapshot.Pages[1].Intro.Source -ne 'Sequence' -or $bgCopy.Snapshot.Pages[0].Transition.Transition -ne 'Random') { throw 'The test dashboard does not survive export/import' }
-'PASS: one test dashboard (step 25.8) with its Random transition and sequence intro pages, Glass panels, checklist, retired earlier test starters and pages, and export/import.'
+if ($bgCopy.Snapshot.Pages.Count -ne 1 -or $bgCopy.Snapshot.Pages[0].Name -ne 'Step 25.10 extensions' -or @($bgCopy.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'ExtensionElement' -and $_.ViewProperties.ExtensionElementSettings.HasElement }).Count -ne 1) { throw 'The test dashboard does not survive export/import' }
+'PASS: one test dashboard (step 25.10) with its extension widgets page, Glass panels, checklist, retired earlier test starters and pages, and export/import.'

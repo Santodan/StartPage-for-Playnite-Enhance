@@ -349,17 +349,16 @@ $body = @'
     if(!$plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'shelvesViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.ShelvesViewModel]]::new()) }
     # Step 25.7: one test dashboard (the current step's) replaces the earlier test starters; its media is bundled with the extension.
     $testTemplate = @([LandingPage.Models.DashboardStarterTemplates]::Create([LandingPage.LandingPageSettings]::new(),[guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5') | Where-Object Key -eq 'test-step')[0]
-    $templateMedia = @($testTemplate.Profile.Snapshot.Pages[0].Transition.Media.MediaPath) + @($testTemplate.Profile.Snapshot.Pages[1].Intro.MediaFiles)
-    if($templateMedia.Count -lt 2 -or @($templateMedia | Where-Object { ![IO.File]::Exists($_) }).Count) { throw ('Test dashboard media is missing: '+($templateMedia -join ';')) }
-    'PASS: the test dashboard uses the media bundled with the extension.'
+    if(@($testTemplate.Profile.Snapshot.Pages).Count -ne 1) { throw 'The test dashboard should have one page' }
+    'PASS: the test dashboard has its one page.'
 
     # Update my pages: refresh pages added earlier from a starter in place (including pages from before the stamp existed).
     $vmTemplate = @($vm.StarterProfiles | Where-Object Key -eq 'test-step')[0]
-    if($testTemplate.Profile.Snapshot.Pages.Count -ne 2 -or $vmTemplate.RetiredPages -notcontains 'Step 25.6 trailer') { throw 'The test template still has the trailer page or does not retire it' }
+    if($testTemplate.Profile.Snapshot.Pages.Count -ne 1 -or $vmTemplate.RetiredPages -notcontains 'Step 25.6 trailer') { throw 'The test template still has the trailer page or does not retire it' }
     $vm.AppendProfilePages = $true
     $task = $vm.ApplyDashboardProfileAsync($vm.AddStarterProfile($vmTemplate),$true); Wait-Task $task
     if(!$task.Result) { throw 'Could not add the test starter pages' }
-    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.8 random transition')[0]
+    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.10 extensions')[0]
     if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'test-step') { throw 'Starter pages are not stamped with their starter' }
     # Make it look like a page added by an older build: no stamp, an older layout, plus the retired trailer page.
     $widgetsPage.StarterKey = $null; $widgetsPage.Icon = 'T'; $widgetsPage.Layout = [LandingPage.Models.DashboardPages]::CreateDefaultLayout()
@@ -371,17 +370,17 @@ $body = @'
     $widgetsIndex = $vm.Pages.IndexOf($widgetsPage); $profilesBefore = $vm.Profiles.Count
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result) { throw ('Update my pages failed: '+$vm.ProfileStatus) }
-    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.8 random transition')
+    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.10 extensions')
     if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Step 25.6 trailer').Count) { throw 'The starter page was duplicated or the retired page was kept' }
     $updatedDividers = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'NotesWidget' })
     if($updatedDividers.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'test-step' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
     if((@($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' } | ForEach-Object Name) -join ',') -ne $ownNames) { throw 'Update my pages changed other pages' }
-    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '2 page\(s\) refreshed, 0 added, 2 removed' -or @($vm.Pages | Where-Object Name -eq 'Step 25.5 leftovers').Count) { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
+    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 2 removed' -or @($vm.Pages | Where-Object Name -eq 'Step 25.5 leftovers').Count) { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
-    if(!$task.Result -or $vm.ProfileStatus -notmatch '2 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
+    if(!$task.Result -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
     # Toolbar button: updates the starter of the page shown; a page not from a starter has nothing to update.
     if(!([LandingPage.Controls.NativeToolbarCatalog]::Discover($null,$null) | Where-Object Id -eq 'page.starter-update')) { throw 'The toolbar does not offer Update this page from its starter' }
-    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.8 random transition')[0]
+    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.10 extensions')[0]
     $task = $vm.SwitchPageAsync($starterPage); Wait-Task $task
     if($vm.StarterForPage($vm.SelectedPage).Key -ne 'test-step') { throw 'The current page does not find its starter' }
     $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
@@ -393,11 +392,11 @@ $body = @'
     if(!$vm.UpdateCurrentStarterCommand) { throw 'The toolbar command is missing' }
     # Shared toolbar: kept through Update my pages and full profile applies; Follow the main dashboard's toolbar reconnects it.
     $appSettings = $settingsModel.Settings
-    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.8 random transition')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
+    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.10 extensions')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
     Set-Setting $appSettings 'SharedToolbarId' $starterToolbar.InstanceId; Set-Setting $appSettings 'UseSharedToolbar' $true
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     $sharedPage = $null; $sharedSource = [LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)
-    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.8 random transition') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
+    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.10 extensions') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
     $savedShared = $vm.SaveDashboardProfile('Shared toolbar check')
     $task = $vm.ApplyDashboardProfileAsync($savedShared,$false); Wait-Task $task
     if(!$task.Result -or ![LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)) { throw 'Applying a profile lost the shared toolbar' }
