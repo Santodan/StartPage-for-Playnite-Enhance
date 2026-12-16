@@ -1,0 +1,135 @@
+<UserControl x:Class="LandingPage.Views.Settings.GameLaunchSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/>
+   <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
+ </UserControl.Resources>
+ <!-- Step 25.9: starting games from StartPage together with Splash Plus (launch splash screens). -->
+ <StackPanel Margin="0,4">
+  <TextBlock x:Name="SplashPlusStatus" TextWrapping="Wrap" Opacity=".85" Text="Splash Plus status"/>
+  <!-- Step 25.10: who makes it and where to get it, like the other extensions' tabs. -->
+  <TextBlock x:Name="SplashPlusAuthor" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0">
+   <Run Text="By Ad1Bb · "/><Hyperlink x:Name="SplashPlusLink" NavigateUri="https://github.com/Ad1Bb/Splash-Plus" RequestNavigate="SplashPlusLink_RequestNavigate"><Run Text="https://github.com/Ad1Bb/Splash-Plus"/></Hyperlink>
+  </TextBlock>
+  <controls:SettingsField Label="Use these options" Margin="0,8,0,0">
+   <ComboBox x:Name="ApplySelector" SelectedValue="{Binding Apply}" SelectedValuePath="Tag" HorizontalAlignment="Left" MinWidth="320">
+    <ComboBoxItem Content="When a splash screen is shown (Splash Plus)" Tag="{x:Static settings:LaunchOptionsApply.WhenSplashShows}"/>
+    <ComboBoxItem Content="Every time a game starts" Tag="{x:Static settings:LaunchOptionsApply.EveryLaunch}"/>
+    <ComboBoxItem Content="Never (StartPage ignores game starts)" Tag="{x:Static settings:LaunchOptionsApply.Never}"/>
+   </ComboBox>
+  </controls:SettingsField>
+  <controls:SettingsHint Text="When a splash screen is shown: nothing changes for launches without one, so StartPage behaves as before when Splash Plus is not installed or a game has its splash screen turned off. The launch effect can still play for games started from StartPage."/>
+  <StackPanel x:Name="LaunchOptions" Margin="0,8,0,0" Visibility="{Binding IsActive, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
+   <controls:SettingsTabs x:Name="Tabs" Key="GameLaunch">
+    <controls:SettingsPage x:Name="MediaPage" Header="During the launch" Tip="StartPage's sound, motion and background while the game starts">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="StartPage GIFs and videos">
+       <ComboBox x:Name="MediaActionSelector" SelectedValue="{Binding MediaAction}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Pause them" Tag="{x:Static settings:LaunchMediaAction.Pause}"/>
+        <ComboBoxItem Content="Mute their sound" Tag="{x:Static settings:LaunchMediaAction.Mute}"/>
+        <ComboBoxItem Content="Lower their volume" Tag="{x:Static settings:LaunchMediaAction.LowerVolume}"/>
+        <ComboBoxItem Content="Keep playing" Tag="{x:Static settings:LaunchMediaAction.KeepPlaying}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsField Label="They come back">
+       <ComboBox x:Name="MediaResumeSelector" SelectedValue="{Binding MediaResume}" SelectedValuePath="Tag" IsEnabled="{Binding ChangesMedia}">
+        <ComboBoxItem Content="When the splash screen closes" Tag="{x:Static settings:LaunchMediaResume.WhenLaunchEnds}"/>
+        <ComboBoxItem Content="When the game closes" Tag="{x:Static settings:LaunchMediaResume.WhenGameCloses}"/>
+       </ComboBox>
+      </controls:SettingsField>
+     </controls:SettingsColumns>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="LowerVolumeSlider" Label="Lowered volume" Value="{Binding LowerVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2" IsEnabled="{Binding UsesLowerVolume}"/>
+      <controls:SettingsSlider x:Name="MediaFadeSlider" Label="Sound fade (ms)" Value="{Binding MediaFadeMs}" Minimum="0" Maximum="5000" Step="50" Precision="0" IsEnabled="{Binding ChangesMedia}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Backgrounds, the Image and Divider widgets, Featured game trailers, intros and transition media. The sound fades out first, then the media pauses or mutes; it fades back in when it comes back. While the game runs, each background's own While a game runs option applies as before."/>
+     <CheckBox x:Name="StopMotionToggle" Content="End intros, page transitions and the dashboard reveal when a game starts" IsChecked="{Binding StopIntrosAndTransitions}"
+               ToolTip="Their GIF or video sound would otherwise keep playing under the splash screen."/>
+     <CheckBox x:Name="RunningBackgroundToggle" Content="Show the running game's background as soon as the game starts" IsChecked="{Binding RunningBackgroundFromLaunch}"
+               ToolTip="With Background > Show the running game&apos;s background on, StartPage switches to it under the splash screen, so it is ready when you come back. A cancelled start puts the previous background back."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="EffectPage" Header="Launch effect" Tip="An effect when a game is started from a StartPage widget, handing over to the splash screen">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Effect">
+       <ComboBox x:Name="EffectSelector" SelectedValue="{Binding Effect}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="None" Tag="{x:Static settings:LaunchEffect.None}"/>
+        <ComboBoxItem Content="Fade to a color" Tag="{x:Static settings:LaunchEffect.Fade}"/>
+        <ComboBoxItem Content="Blur the dashboard" Tag="{x:Static settings:LaunchEffect.Blur}"/>
+        <ComboBoxItem Content="Zoom into the dashboard" Tag="{x:Static settings:LaunchEffect.Zoom}"/>
+        <ComboBoxItem Content="The game's artwork" Tag="{x:Static settings:LaunchEffect.Artwork}" ToolTip="The game's background (or cover) fades in, like the start of a Splash Plus splash screen."/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsField Label="Cover">
+       <ComboBox x:Name="EffectCoverageSelector" SelectedValue="{Binding EffectCoverage}" SelectedValuePath="Tag" IsEnabled="{Binding HasEffect}">
+        <ComboBoxItem Content="Whole Playnite window" Tag="{x:Static settings:IntroCoverage.PlayniteWindow}"/>
+        <ComboBoxItem Content="StartPage area only" Tag="{x:Static settings:IntroCoverage.StartPageArea}"/>
+       </ComboBox>
+      </controls:SettingsField>
+     </controls:SettingsColumns>
+     <StackPanel x:Name="EffectOptions" IsEnabled="{Binding HasEffect}">
+      <controls:SettingsColumns>
+       <controls:SettingsSlider x:Name="EffectLengthSlider" Label="Length (ms)" Value="{Binding EffectMs}" Minimum="0" Maximum="5000" Step="50" Precision="0"/>
+       <controls:SettingsSlider Label="Color strength" Value="{Binding EffectOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider x:Name="BlurSlider" Label="Blur" Value="{Binding BlurRadius}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+       <controls:SettingsSlider x:Name="ZoomSlider" Label="Zoom" Value="{Binding ZoomScale}" Minimum="1" Maximum="2" Step="0.01" Precision="2"/>
+      </controls:SettingsColumns>
+      <controls:PopupColorPicker Label="Color" ShowCustomColorOption="False" SelectedColor="{Binding EffectColor, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+      <CheckBox x:Name="WaitForEffectToggle" Content="Start the game when the effect has finished" IsChecked="{Binding WaitForEffect}"
+                ToolTip="The splash screen then fades in over the finished effect. Off: the game starts at once and the effect plays under the splash screen."/>
+      <CheckBox x:Name="OnlyWithSplashToggle" Content="Only when Splash Plus is installed" IsChecked="{Binding EffectOnlyWithSplash}"/>
+      <CheckBox x:Name="LaunchTextToggle" Content="Show a text" IsChecked="{Binding ShowLaunchText}"/>
+      <controls:SettingsField Label="Text ({name} = game, {platform}, {source} = StartPage widget)" Margin="18,0,0,0" IsEnabled="{Binding ShowLaunchText}">
+       <TextBox x:Name="LaunchTextBox" Text="{Binding LaunchText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+      </controls:SettingsField>
+      <CheckBox x:Name="LaunchCoverToggle" Content="Show the game's cover" IsChecked="{Binding ShowLaunchCover}"/>
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="The effect stays">
+        <ComboBox x:Name="EffectEndSelector" SelectedValue="{Binding EffectEnd}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Until the splash screen closes (or the game runs)" Tag="{x:Static settings:LaunchEffectEnd.WhenLaunchEnds}"/>
+         <ComboBoxItem Content="Until the game closes" Tag="{x:Static settings:LaunchEffectEnd.WhenGameCloses}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsSlider Label="Fade out (ms)" Value="{Binding EffectExitMs}" Minimum="0" Maximum="5000" Step="50" Precision="0"/>
+      </controls:SettingsColumns>
+      <controls:SettingsHint Text="Plays for games started from a shelf, Most Played, Featured game, Random game, an achievement card or a shortcut. Click the effect after a second to close it, for example when a launcher waits for input. If the game does not start, it goes away after a few seconds."/>
+     </StackPanel>
+     <Border x:Name="PreviewArea" Height="170" Margin="0,10,0,0" BorderThickness="1" BorderBrush="{DynamicResource NormalBorderBrush}" ClipToBounds="True">
+      <Grid x:Name="PreviewScene">
+       <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF2B4A6F" Offset="0"/><GradientStop Color="#FF6A3D7A" Offset="1"/></LinearGradientBrush></Grid.Background>
+       <UniformGrid Rows="2" Columns="4" Margin="10">
+        <Border Margin="4" CornerRadius="4" Background="#55FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#33FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#55FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#33FFFFFF"/>
+        <Border Margin="4" CornerRadius="4" Background="#33FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#55FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#33FFFFFF"/><Border Margin="4" CornerRadius="4" Background="#55FFFFFF"/>
+       </UniformGrid>
+      </Grid>
+     </Border>
+     <WrapPanel Margin="0,6,0,0">
+      <Button x:Name="PreviewButton" Content="Preview launch effect" Click="Preview_Click" Padding="10,4" Margin="0,0,6,6" IsEnabled="{Binding HasEffect}"/>
+     </WrapPanel>
+     <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="AfterPage" Header="After the game" Tip="What StartPage does when the game closes">
+     <CheckBox x:Name="ReturnToStartPageToggle" Content="Open StartPage when the game closes" IsChecked="{Binding ReturnToStartPage}"
+               ToolTip="After the last running game closes and Playnite's window is back, StartPage is selected in the sidebar (Desktop mode, unsupported: uses Playnite's sidebar button)."/>
+     <CheckBox x:Name="ReturnToPageToggle" Content="Go back to the dashboard page the game was started from" IsChecked="{Binding ReturnToLaunchPage}"/>
+     <CheckBox x:Name="ReplayRevealToggle" Content="Play the dashboard reveal again" IsChecked="{Binding ReplayRevealAfterGame}"
+               ToolTip="Plays the reveal chosen in Edit Mode > Startup animation when you come back to StartPage after a game (not when StartPage opens fresh, which plays it anyway)."/>
+     <controls:SettingsHint Text="These apply to games started anywhere in Playnite; going back to the page only to games started from StartPage. Playnite's own After launching a game option (minimize, close to tray) decides whether its window comes back."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="SplashPage" Header="Splash screens" Tip="How StartPage recognises splash screens, and the last launches">
+     <controls:SettingsField Label="Splash screen window titles (one per line)">
+      <TextBox x:Name="SplashTitlesBox" Text="{Binding SplashWindowTitles, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="54" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+     </controls:SettingsField>
+     <controls:SettingsHint Text="Splash Plus' window is SplashAddonPlusSplashScreen. Add the window title of another splash screen add-on to treat it the same way."/>
+     <controls:SettingsSlider Label="Stop waiting for a game after (seconds)" Value="{Binding MaximumLaunchSeconds}" Minimum="10" Maximum="900" Step="5" Precision="0"/>
+     <controls:SettingsHint Text="A start that never reports the game running (an error, a launcher that stays open) stops holding StartPage's media after this time."/>
+     <TextBlock Text="Last launches" FontWeight="SemiBold" Margin="0,10,0,2"/>
+     <TextBlock x:Name="HistoryText" TextWrapping="Wrap" Opacity=".85" FontFamily="Consolas" FontSize="12"/>
+    </controls:SettingsPage>
+   </controls:SettingsTabs>
+   <WrapPanel Margin="0,8,0,0">
+    <Button Content="Reset options" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6" ToolTip="Restore every game launch option"/>
+   </WrapPanel>
+  </StackPanel>
+ </StackPanel>
+</UserControl>

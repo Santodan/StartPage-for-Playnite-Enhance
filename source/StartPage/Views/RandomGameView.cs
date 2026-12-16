@@ -189,7 +189,7 @@ namespace LandingPage.Views
         private void Play()
         {
             var game = Current; var api = LandingPageExtension.Instance?.PlayniteApi; if (game == null || api == null) return;
-            try { if (game.IsInstalled) api.StartGame(game.Id); else api.InstallGame(game.Id); }
+            try { if (game.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(game, "Random game"); else api.InstallGame(game.Id); }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Random game picker: start failed."); }
         }
     }

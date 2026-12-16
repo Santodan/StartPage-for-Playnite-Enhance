@@ -127,6 +127,7 @@
     <Page Include="Views\Settings\BackgroundEditorView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\DividerWidgetSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\StartupIntroSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\Settings\GameLaunchSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\TransitionMediaSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\TransitionSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\WindowSizeDialog.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
@@ -348,6 +349,12 @@
       <DependentUpon>TransitionMediaSettingsView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Utils\IntroHost.cs" />
+    <Compile Include="Utils\GameLaunchCoordinator.cs" />
+    <Compile Include="Controls\LaunchEffectOverlay.cs" />
+    <Compile Include="Settings\GameLaunchSettings.cs" />
+    <Compile Include="Views\Settings\GameLaunchSettingsView.xaml.cs">
+      <DependentUpon>GameLaunchSettingsView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Utils\StartupTrace.cs" />
     <Compile Include="Controls\LazyFontList.cs" />
     <Compile Include="Utils\LaunchIntro.cs" />

@@ -118,6 +118,8 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Library statistics and counter definitions](docs/LIBRARY-STATISTICS.md)
 - [Transitions and custom JSON presets](docs/TRANSITION-PRESETS.md)
 - [Startup intros and dashboard reveal](docs/STARTUP-ANIMATIONS.md)
+- [Game launch and Splash Plus](docs/GAME-LAUNCH.md)
+- [Other extensions and the Extension element widget](docs/EXTENSIONS.md)
 - [Utility widgets: text, clock, image, divider, shortcuts, notes](docs/UTILITY-WIDGETS.md)
 - [Fork compatibility and original-settings import](docs/FORK-IDENTITY.md)
 

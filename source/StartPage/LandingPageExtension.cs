@@ -393,35 +393,21 @@ namespace LandingPage
         public override void OnGameStarted(OnGameStartedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameStarted");
-            if (RunningGames.Count == 0)
+            if (RunningGames.Count == 0 || RunningGames.All(game => game.Id == args.Game.Id))
             {
-                if (startPageViewModel != null && Settings.ShowCurrentlyPlayedBackground)
-                {
-                    lastBackgroundUri = startPageViewModel.BackgroundViewModel.BackgroundImagePath;
-                    lastBlur = Settings.BlurAmount;
-                    lastBackgroundScale = Settings.RenderScale;
-                    lastAnimationDuration = Settings.AnimationDuration;
-                    Settings.AnimationDuration = 0;
-                    if (Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(args.Game.BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
-                    {
-                        startPageViewModel.BackgroundViewModel.BackgroundImagePath = uri;
-                    }
-                    if (Settings.DisableBlurForCurrentlyPlayed)
-                    {
-                        Settings.BlurAmount = 0;
-                        Settings.RenderScale = 1;
-                    }
-                }
+                ShowRunningGameBackground(args.Game);
             }
             RunningGames.AddMissing(args.Game);
             // Step 25.7: background GIFs/videos can pause, mute or turn down while a game runs.
             Controls.BackgroundMediaArtwork.SetGameRunning(true);
+            RunOnUi(() => Utils.GameLaunchCoordinator.GameStarted(args.Game));
         }
 
+        // Step 25.9: a game is about to start (Splash Plus shows its splash screen now).
         public override void OnGameStarting(OnGameStartingEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameStarting");
-            // Add code to be executed when game is preparing to be started.
+            RunOnUi(() => Utils.GameLaunchCoordinator.GameStarting(args.Game));
         }
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
@@ -429,22 +415,17 @@ namespace LandingPage
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameStopped");
             // Step 25.5: achievement widgets, shelves and statistics refresh after a game closes (new unlocks), not on a timer.
             Models.AchievementDataWatcher.NotifyGameStopped();
-            RunningGames.Remove(args.Game);
+            RunningGames.RemoveAll(game => game.Id == args.Game.Id);
             Controls.BackgroundMediaArtwork.SetGameRunning(RunningGames.Count > 0);
+            var anyRunning = RunningGames.Count > 0;
+            RunOnUi(() => Utils.GameLaunchCoordinator.GameStopped(args.Game, anyRunning));
             if (startPageViewModel == null)
             {
                 return;
             }
             if (RunningGames.Count == 0)
             {
-                if (lastBackgroundUri != null)
-                {
-                    startPageViewModel.BackgroundViewModel.BackgroundImagePath = lastBackgroundUri;
-                    Settings.BlurAmount = lastBlur;
-                    Settings.RenderScale = lastBackgroundScale;
-                    Settings.AnimationDuration = lastAnimationDuration;
-                    lastBackgroundUri = null;
-                }
+                RestoreRunningGameBackground();
             }
             else
             {
@@ -453,6 +434,113 @@ namespace LandingPage
                     startPageViewModel.BackgroundViewModel.BackgroundImagePath = uri;
                 }
             }
+        }
+
+        private void GamesUpdatedForLaunch(object sender, ItemUpdatedEventArgs<Game> args)
+        {
+            if (Utils.GameLaunchCoordinator.Current == null || args?.UpdatedItems == null) return;
+            foreach (var update in args.UpdatedItems)
+            {
+                var game = update.NewData;
+                RunOnUi(() => Utils.GameLaunchCoordinator.GameUpdated(game));
+            }
+        }
+
+        private static void RunOnUi(Action action)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            Action safe = () => { try { action(); } catch (Exception ex) { logger.Error(ex, "StartPage game launch handling failed."); } };
+            if (dispatcher == null || dispatcher.CheckAccess()) safe();
+            else dispatcher.BeginInvoke(safe);
+        }
+
+        // "Show the running game's background": switches the dashboard background to the game's (step 25.9: already when
+        // the game starts, under a splash screen). Safe to call again for the same launch.
+        private bool runningBackgroundShown;
+        internal void ShowRunningGameBackground(Game game)
+        {
+            if (game == null || startPageViewModel?.BackgroundViewModel == null || !Settings.ShowCurrentlyPlayedBackground) return;
+            if (!runningBackgroundShown)
+            {
+                runningBackgroundShown = true;
+                lastBackgroundUri = startPageViewModel.BackgroundViewModel.BackgroundImagePath;
+                lastBlur = Settings.BlurAmount;
+                lastBackgroundScale = Settings.RenderScale;
+                lastAnimationDuration = Settings.AnimationDuration;
+                Settings.AnimationDuration = 0;
+                if (Settings.DisableBlurForCurrentlyPlayed)
+                {
+                    Settings.BlurAmount = 0;
+                    Settings.RenderScale = 1;
+                }
+            }
+            if (Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(game.BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
+            {
+                startPageViewModel.BackgroundViewModel.BackgroundImagePath = uri;
+            }
+        }
+
+        // Puts the dashboard background back after the last game closed, or when a start was cancelled.
+        internal void RestoreRunningGameBackground()
+        {
+            if (RunningGames.Count > 0 || !runningBackgroundShown) return;
+            runningBackgroundShown = false;
+            if (lastBackgroundUri != null && startPageViewModel?.BackgroundViewModel != null)
+            {
+                startPageViewModel.BackgroundViewModel.BackgroundImagePath = lastBackgroundUri;
+            }
+            Settings.BlurAmount = lastBlur;
+            Settings.RenderScale = lastBackgroundScale;
+            Settings.AnimationDuration = lastAnimationDuration;
+            lastBackgroundUri = null;
+        }
+
+        // Step 25.9: a game is starting: end intros, page transitions and the dashboard reveal so their sound and motion
+        // do not play under the splash screen.
+        internal void StopDashboardMotionForLaunch()
+        {
+            Utils.IntroHost.SkipCurrent();
+            startPageView?.StopMotionForLaunch();
+        }
+
+        // Step 25.9: after the last game closed: back to StartPage, to the page the game was started from, and the reveal.
+        internal async void AfterGameClosed(Utils.LaunchRecord record)
+        {
+            try
+            {
+                var options = Settings?.GameLaunch;
+                if (options == null || !options.IsActive || !(options.ReturnToStartPage || options.ReturnToLaunchPage || options.ReplayRevealAfterGame)) return;
+                if (PlayniteApi.ApplicationInfo.Mode != ApplicationMode.Desktop) return;
+                // Playnite restores (or reopens) its window after the game: wait for it, at most 30 s.
+                var window = Utils.IntroHost.MainWindow();
+                await Task.WhenAny(Utils.IntroHost.WaitUntilShownAsync(window), Task.Delay(30000));
+                await Task.Delay(250);
+                if (!Utils.IntroHost.IsShown(window)) return;
+                var opened = false;
+                if (options.ReturnToStartPage && !(startPageView?.IsVisible ?? false)) opened = OpenStartPageView();
+                if (options.ReturnToLaunchPage && record != null && record.FromStartPage && record.PageId != Guid.Empty && startPageViewModel != null
+                    && startPageViewModel.SelectedPageId != record.PageId && Settings.DashboardPages.FirstOrDefault(item => item.Id == record.PageId) is Models.DashboardPage page)
+                {
+                    await startPageViewModel.SwitchPageAsync(page);
+                }
+                if (options.ReplayRevealAfterGame && !opened && startPageView?.IsVisible == true) await startPageView.PlayStartupAnimationAsync(true);
+            }
+            catch (Exception ex) { logger.Warn(ex, "Returning to StartPage after the game failed."); }
+        }
+
+        // Selects StartPage in Playnite's sidebar (unsupported: Playnite has no API to open a sidebar view).
+        internal bool OpenStartPageView()
+        {
+            try
+            {
+                var window = Utils.IntroHost.MainWindow(); if (window == null) return false;
+                var panel = UiHelper.FindVisualChildren<StackPanel>(window, "PART_PanelSideBarItems").FirstOrDefault(); if (panel == null) return false;
+                var button = panel.Children.OfType<Button>().FirstOrDefault(child => child.ToolTip?.ToString() == "Start Page");
+                if (button?.Command == null || !button.Command.CanExecute(button)) return false;
+                button.Command.Execute(button);
+                return true;
+            }
+            catch (Exception ex) { logger.Debug(ex, "Could not open StartPage from the sidebar."); return false; }
         }
 
         public override void OnGameUninstalled(OnGameUninstalledEventArgs args)
@@ -511,6 +599,9 @@ namespace LandingPage
             Application.Current.Deactivated += OnApplicattionDeactivated;
             // Keep StartPage's drop-downs and context menus inside the Playnite window (owner report, step 25.3).
             Controls.PopupFit.Register();
+            // Step 25.9: recognise splash screen windows (Splash Plus) and cancelled game starts.
+            Utils.GameLaunchCoordinator.Hook();
+            PlayniteApi.Database.Games.ItemUpdated += GamesUpdatedForLaunch;
             // set cover path
             var extensionPath = typeof(LandingPageExtension).Assembly.Location;
             extensionPath = Path.GetDirectoryName(extensionPath);

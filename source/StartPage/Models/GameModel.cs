@@ -42,10 +42,8 @@ namespace LandingPage.Models
             {
                 if (game is Game && LandingPageExtension.Instance.PlayniteApi.Database.Games.Get(Game.Id) is Game)
                 {
-                    Application.Current.Dispatcher.BeginInvoke(
-                        System.Windows.Threading.DispatcherPriority.Background,
-                        (Action<Guid>)LandingPageExtension.Instance.PlayniteApi.StartGame,
-                        Game.Id);
+                    // Step 25.9: through the launch coordinator (launch effect, splash screen hand-over).
+                    Utils.GameLaunchCoordinator.StartFromStartPage(Game, LaunchSource);
                 }
             });
         }
@@ -114,6 +112,8 @@ namespace LandingPage.Models
         }
 
         public string SortingName => string.IsNullOrEmpty(Game?.SortingName) ? Game?.Name : Game?.SortingName;
+        // Step 25.9: the widget name StartPage's launch text and debug log show ({source}).
+        public string LaunchSource { get; set; } = "Shelf";
         public GameSource Source => Game?.Source ?? DefaultGameSource;
 
         // Step 25.2 second pass: first name of each list, used to sort and group shelves.

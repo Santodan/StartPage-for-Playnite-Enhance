@@ -38,6 +38,14 @@ namespace LandingPage.Views
         // Finish immediately: page switches, Edit Mode, unload or user input.
         internal void CancelStartupAnimation() { ++startupGeneration; StartupAnimator.Finish(); }
 
+        // Step 25.9: a game is starting (a splash screen takes over): finish the reveal and any page transition at once,
+        // so their GIF/video sound and motion do not play under the splash screen.
+        internal void StopMotionForLaunch()
+        {
+            CancelStartupAnimation();
+            if (DashboardTransitionImage.Source != null) ResetDashboardTransition();
+        }
+
         private async void BeginStartupAnimation()
         {
             try { await PlayStartupAnimationAsync(false); }

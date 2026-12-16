@@ -61,9 +61,38 @@ namespace LandingPage.Controls
         {
             if(gameRunning == running) return;
             gameRunning = running;
+            RaiseGameStateChanged();
+        }
+        private static void RaiseGameStateChanged()
+        {
             var dispatcher = Application.Current?.Dispatcher;
             if(dispatcher == null || dispatcher.CheckAccess()) GameRunningChanged?.Invoke(null,EventArgs.Empty);
             else dispatcher.BeginInvoke(new Action(() => GameRunningChanged?.Invoke(null,EventArgs.Empty)));
+        }
+        // Step 25.9: StartPage media while a game launches (a splash screen such as Splash Plus is shown). The progress goes
+        // from 0 (no change) to 1 while the sound fades; Pause and Mute take effect at 1, LowerVolume blends to its volume.
+        private static LaunchMediaAction launchAction = LaunchMediaAction.KeepPlaying;
+        private static double launchVolume = .15, launchProgress;
+        public static LaunchMediaAction LaunchAction => launchAction;
+        public static double LaunchProgress => launchProgress;
+        public static bool LaunchPaused => launchAction == LaunchMediaAction.Pause && launchProgress >= 1;
+        public static void SetLaunchMedia(LaunchMediaAction action,double lowerVolume,double progress)
+        {
+            progress = double.IsNaN(progress) ? 0 : Math.Max(0,Math.Min(1,progress));
+            if(progress <= 0) action = LaunchMediaAction.KeepPlaying;
+            if(launchAction == action && launchProgress == progress && launchVolume == lowerVolume) return;
+            launchAction = action; launchVolume = Math.Max(0,Math.Min(1,lowerVolume)); launchProgress = progress;
+            RaiseGameStateChanged();
+        }
+        // The video volume with the launch change applied.
+        public static double LaunchAdjustedVolume(double volume)
+        {
+            switch(launchAction)
+            {
+                case LaunchMediaAction.Pause: case LaunchMediaAction.Mute: return volume * (1 - launchProgress);
+                case LaunchMediaAction.LowerVolume: return volume + (Math.Min(volume,launchVolume) - volume) * launchProgress;
+                default: return volume;
+            }
         }
         private void GameStateChanged(object sender,EventArgs e) => UpdatePlayback();
         // True while a video boomerang plays backwards (stepped seeking; MediaPlayer cannot play in reverse).
@@ -169,7 +198,7 @@ namespace LandingPage.Controls
             var options = Appearance;
             return IsLoaded && IsVisible && PlaybackVisible && Opacity>0 && options?.ImageOpacity>0 && options.PlayMedia && !ended && !userPaused &&
                 (window == null || window.WindowState != WindowState.Minimized) && (!options.PauseMediaWhenInactive || window == null || window.IsActive) &&
-                !(gameRunning && options.WhileGameRuns == BackgroundWhileGameRuns.Pause);
+                !(gameRunning && options.WhileGameRuns == BackgroundWhileGameRuns.Pause) && !LaunchPaused;
         }
         private void UpdatePlayback()
         {
@@ -180,8 +209,8 @@ namespace LandingPage.Controls
             if(next && resume.CurrentCount == 0) { try { resume.Release(); } catch(SemaphoreFullException) { } }
             if(player != null) {
                 var game = gameRunning ? options.WhileGameRuns : BackgroundWhileGameRuns.KeepPlaying;
-                player.IsMuted = userMuted ?? (options.VideoMuted || game == BackgroundWhileGameRuns.Mute);
-                var volume = userVolume ?? options.VideoVolume; player.Volume = (game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume) * volumeScale;
+                player.IsMuted = (userMuted ?? (options.VideoMuted || game == BackgroundWhileGameRuns.Mute)) || (launchAction == LaunchMediaAction.Mute && launchProgress >= 1);
+                var volume = userVolume ?? options.VideoVolume; player.Volume = LaunchAdjustedVolume(game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume) * volumeScale;
                 player.SpeedRatio = options.PlaybackSpeed;
                 if(next && !reversing) player.Play(); else player.Pause();
             }

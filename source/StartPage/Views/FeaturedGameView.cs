@@ -617,7 +617,7 @@ namespace LandingPage.Views
             var current = game;
             var actions = new List<Tuple<string,string,Action>>();
             if (Settings.ShowPlayButton) actions.Add(Tuple.Create(current.IsInstalled ? Settings.PlayLabel : Settings.InstallLabel,current.IsInstalled ? "▶" : "⬇",
-                (Action)(() => { if (current.IsInstalled) Api.StartGame(current.Id); else Api.InstallGame(current.Id); })));
+                (Action)(() => { if (current.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(current,"Featured game"); else Api.InstallGame(current.Id); })));
             if (Settings.ShowLibraryButton) actions.Add(Tuple.Create(Settings.LibraryLabel,"☰",(Action)(() => { Api.MainView.SwitchToLibraryView(); Api.MainView.SelectGame(current.Id); })));
             if (Settings.ShowFavoriteButton) actions.Add(Tuple.Create(current.Favorite ? "Remove from favorites" : "Add to favorites",current.Favorite ? "★" : "☆",
                 (Action)(() => { current.Favorite = !current.Favorite; Api.Database.Games.Update(current); })));

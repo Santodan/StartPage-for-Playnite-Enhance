@@ -450,7 +450,7 @@ namespace LandingPage.Views
         private void RunGameAction(Game target, GameClickAction action)
         {
             if (target == null) return;
-            if (action == GameClickAction.Play) Run(() => { if (target.IsInstalled) Api.StartGame(target.Id); else Api.InstallGame(target.Id); },"Play");
+            if (action == GameClickAction.Play) Run(() => { if (target.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(target,"Featured game"); else Api.InstallGame(target.Id); },"Play");
             else if (action == GameClickAction.OpenInLibrary) Run(() => { Api.MainView.SwitchToLibraryView(); Api.MainView.SelectGame(target.Id); },"Open in library");
         }
 

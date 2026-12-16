@@ -130,6 +130,9 @@ namespace LandingPage
         private Settings.StartupAnimationSettings startupAnimation;
         public Settings.StartupAnimationSettings StartupAnimation { get => startupAnimation ?? (startupAnimation = new Settings.StartupAnimationSettings()); set => SetValue(ref startupAnimation, value ?? new Settings.StartupAnimationSettings()); }
 
+        // Step 25.9: starting games from StartPage together with splash screen add-ons such as Splash Plus.
+        private Settings.GameLaunchSettings gameLaunch;
+        public Settings.GameLaunchSettings GameLaunch { get => gameLaunch ?? (gameLaunch = new Settings.GameLaunchSettings()); set => SetValue(ref gameLaunch, value ?? new Settings.GameLaunchSettings()); }
         private ObservableCollection<DashboardProfile> dashboardProfiles = new ObservableCollection<DashboardProfile>();
         public ObservableCollection<DashboardProfile> DashboardProfiles { get => dashboardProfiles; set => SetValue(ref dashboardProfiles, value ?? new ObservableCollection<DashboardProfile>()); }
         private ObservableCollection<DashboardPage> dashboardPages = new ObservableCollection<DashboardPage>();

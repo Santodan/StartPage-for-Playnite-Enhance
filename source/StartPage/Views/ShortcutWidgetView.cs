@@ -182,7 +182,7 @@ namespace LandingPage.Views
             if((parent as FrameworkElement)?.DataContext is GridNodeViewModel model && model.EditModeEnabled) return;
             if(!ShortcutLauncher.TryCreateStartInfo(entry,out var info,out var error)) return;
             try {
-                if(entry.Kind == ShortcutKind.Game) { var api = LandingPageExtension.Instance.PlayniteApi; var game = api.Database.Games.Get(entry.GameId); if(game == null) return; if(game.IsInstalled) api.StartGame(game.Id); else api.InstallGame(game.Id); }
+                if(entry.Kind == ShortcutKind.Game) { var api = LandingPageExtension.Instance.PlayniteApi; var game = api.Database.Games.Get(entry.GameId); if(game == null) return; if(game.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(game,"Shortcut"); else api.InstallGame(game.Id); }
                 else Process.Start(info);
             } catch(Exception ex) { LandingPageExtension.logger.Error(ex,"Shortcut activation failed."); LandingPageExtension.Instance.PlayniteApi.Dialogs.ShowErrorMessage("This shortcut could not be opened. Check its target and arguments in widget settings.","StartPage shortcut"); }
         }

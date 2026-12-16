@@ -542,7 +542,7 @@ namespace LandingPage.Views
                 while (ancestor != null) { if ((ancestor as FrameworkElement)?.DataContext is ViewModels.Layout.GridNodeViewModel node && node.EditModeEnabled) return; ancestor = VisualTreeHelper.GetParent(ancestor); }
                 var api = LandingPageExtension.Instance.PlayniteApi;
                 if (Settings.ClickAction == AchievementClickAction.SelectGame) api.MainView.SelectGame(game.Id);
-                else if (Settings.ClickAction == AchievementClickAction.StartGame) api.StartGame(game.Id);
+                else if (Settings.ClickAction == AchievementClickAction.StartGame) Utils.GameLaunchCoordinator.StartFromStartPage(game,"Achievements");
             };
             return card;
         }
