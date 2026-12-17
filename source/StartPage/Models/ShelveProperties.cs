@@ -156,6 +156,8 @@ namespace LandingPage.Models
     public enum ShelfHoverDirection { Up, Down, Center }
     public enum ShelfHoverEasing { Smooth, Linear, Spring, EaseInOut, Snappy, Bounce, Elastic }
     public enum ShelfHoverFalloff { Smooth, Linear, Sharp }
+    // Step 25.11: which shelves "Use this look/hover on" copies to.
+    public enum ShelfCopyScope { ThisWidget, ThisPage, AllPages }
 
     public enum ShelfDisplayStyle { CoverRow, CoverGrid, CompactList, WideCards }
 
@@ -836,6 +838,28 @@ namespace LandingPage.Models
         public double MetadataOverlayMargin { get => metadataOverlayMargin; set => SetValue(ref metadataOverlayMargin, ClampLook(value, 0, 0, 40)); }
         private bool metadataOverlayOnHover = false;
         public bool MetadataOverlayOnHover { get => metadataOverlayOnHover; set => SetValue(ref metadataOverlayOnHover, value); }
+
+        // Step 25.11 (owner report: "Use this look on every shelf" seemed to do nothing with one shelf in the widget): the
+        // shelves a look or hover is copied to. This widget's other shelves, every shelf on the dashboard page shown, or every
+        // shelf on every dashboard page (each Shelves widget's shelves are in ShelveInstanceSettings by the widget's instance
+        // id, the same objects the open widgets show, so they change at once).
+        public static List<ShelveProperties> CopyTargets(LandingPageSettings settings, global::LandingPage.Settings.ShelvesSettings widget, ShelveProperties source, ShelfCopyScope scope)
+        {
+            var targets = new List<ShelveProperties>();
+            Action<IEnumerable<ShelveProperties>> add = shelves =>
+            {
+                if (shelves == null) return;
+                foreach (var shelf in shelves) if (shelf != null && !ReferenceEquals(shelf, source) && !targets.Contains(shelf)) targets.Add(shelf);
+            };
+            add(widget?.ShelveProperties);
+            if (scope == ShelfCopyScope.ThisWidget || settings?.ShelveInstanceSettings == null) return targets;
+            var layouts = new List<Layout.GridNode> { settings.GridLayout };
+            if (scope == ShelfCopyScope.AllPages && settings.DashboardPages != null) layouts.AddRange(settings.DashboardPages.Select(page => page?.Layout));
+            foreach (var layout in layouts.Where(layout => layout != null))
+                foreach (var node in layout.Enumerate())
+                    if (node?.ViewProperties?.ViewId == "GameShelves" && settings.ShelveInstanceSettings.TryGetValue(node.ViewProperties.InstanceId, out var shelves)) add(shelves?.ShelveProperties);
+            return targets;
+        }
 
         // Copies every look-only option (Look tab, clicks and empty-shelf behaviour), but not the shelf name or the hover options.
         public static void CopyLook(ShelveProperties source, ShelveProperties target)

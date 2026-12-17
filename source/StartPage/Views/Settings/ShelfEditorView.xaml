@@ -114,34 +114,51 @@
     <CheckBox Content="{DynamicResource LOC_SPG_IgnoreHidden}" IsChecked="{Binding ShelveProperties.IgnoreHidden}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="Tick items in a list, or type a name and press Enter even with the list closed (Ctrl+Delete removes it). Exclusions always win. How include lists combine is set under Rules." Margin="0,6,0,0"/>
-   <Expander Header="{DynamicResource LOCPlatformsTitle}" IsExpanded="True"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox x:Name="PlatformFilterBox" Style="{StaticResource FilterBox}" ItemsSource="{Binding Platforms}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedPlatforms}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCGenresLabel}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Genres}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedGenres}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCCategoriesLabel}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Categories}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedCategories}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCTagsLabel}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Tags}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedTags}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCFeaturesLabel}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Features}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedFeatures}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCCompletionStatus}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding CompletionStatus}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedCompletionStatus}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
-   <Expander Header="{DynamicResource LOCSourcesLabel}"><controls:SettingsColumns Margin="8,4,0,4">
-    <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Sources}"/></controls:SettingsField>
-    <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedSources}"/></controls:SettingsField>
-   </controls:SettingsColumns></Expander>
+   <!-- Step 25.11 (owner request): sub-tabs instead of collapsing sections. -->
+   <controls:SettingsTabs x:Name="FilterTabs" Key="ShelfFilters">
+    <controls:SettingsPage x:Name="FilterPlatformsPage" Header="Platforms" Tip="Include or exclude platforms">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox x:Name="PlatformFilterBox" Style="{StaticResource FilterBox}" ItemsSource="{Binding Platforms}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedPlatforms}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterGenresPage" Header="Genres" Tip="Include or exclude genres">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Genres}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedGenres}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterCategoriesPage" Header="Categories" Tip="Include or exclude categories">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Categories}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedCategories}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterTagsPage" Header="Tags" Tip="Include or exclude tags">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Tags}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedTags}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterFeaturesPage" Header="Features" Tip="Include or exclude features">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Features}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedFeatures}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterCompletionPage" Header="Completion" Tip="Include or exclude completion">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding CompletionStatus}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedCompletionStatus}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="FilterSourcesPage" Header="Sources" Tip="Include or exclude sources">
+     <controls:SettingsColumns>
+     <controls:SettingsField Label="Include"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding Sources}"/></controls:SettingsField>
+     <controls:SettingsField Label="Exclude"><ComboBox Style="{StaticResource FilterBox}" ItemsSource="{Binding ExcludedSources}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+    </controls:SettingsPage>
+   </controls:SettingsTabs>
    <Button Content="{DynamicResource LOCClearFilters}" Command="{Binding ResetFiltersCommand}" Margin="0,10,0,0" Padding="8,3" ToolTip="Clears the filters on this page and every rule on the Rules page."/>
   </StackPanel>
 
@@ -152,24 +169,27 @@
 
   <!-- Look -->
   <StackPanel x:Name="LookPage" Visibility="Collapsed">
-   <controls:SettingsColumns>
-    <controls:SettingsField Label="Display style"><ComboBox x:Name="DisplayStyleBox" SelectedValue="{Binding ShelveProperties.DisplayStyle}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Horizontal cover row" Tag="{x:Static lpm:ShelfDisplayStyle.CoverRow}"/>
-     <ComboBoxItem Content="Wrapping cover grid" Tag="{x:Static lpm:ShelfDisplayStyle.CoverGrid}"/>
-     <ComboBoxItem Content="Compact list" Tag="{x:Static lpm:ShelfDisplayStyle.CompactList}"/>
-     <ComboBoxItem Content="Wide artwork cards" Tag="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
-    </ComboBox></controls:SettingsField>
-    <controls:SettingsField Label="Game titles"><ComboBox SelectedValue="{Binding ShelveProperties.TitleDisplay}" SelectedValuePath="Tag">
-     <ComboBoxItem Content="Default for this style" Tag="{x:Static lpm:ShelfTitleDisplay.Default}"/>
-     <ComboBoxItem Content="Show" Tag="{x:Static lpm:ShelfTitleDisplay.Show}"/>
-     <ComboBoxItem Content="Hide" Tag="{x:Static lpm:ShelfTitleDisplay.Hide}"/>
-    </ComboBox></controls:SettingsField>
-   </controls:SettingsColumns>
-   <CheckBox x:Name="CustomCoverWidthBox" Content="Use its own cover width (instead of the widget's)" IsChecked="{Binding ShelveProperties.UseCustomCoverWidth}" Margin="0,8,0,0"/>
-   <controls:SettingsSlider x:Name="CoverWidthSlider" Label="Cover width (horizontal cover row)" Value="{Binding ShelveProperties.CoverWidth}" Minimum="40" Maximum="600" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.UseCustomCoverWidth}"/>
-   <controls:SettingsSlider x:Name="CardWidthSlider" Label="Card width (grid, list and wide styles)" Value="{Binding ShelveProperties.CardWidth}" Minimum="80" Maximum="500" Step="1" Precision="0"/>
-   <!-- Step 25.2 second pass: cover shape, spacing, border, own aspect ratio, dimming and buttons. -->
-   <Expander x:Name="CoversSection" Header="Covers" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+    <!-- Step 25.11 (owner request): sub-tabs instead of collapsing sections; shadow with the info text, fade with the background. -->
+    <controls:SettingsTabs x:Name="LookTabs" Key="ShelfLook">
+    <controls:SettingsPage x:Name="LookLayoutPage" Header="Layout" Tip="Display style, game titles, cover and card width">
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Display style"><ComboBox x:Name="DisplayStyleBox" SelectedValue="{Binding ShelveProperties.DisplayStyle}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Horizontal cover row" Tag="{x:Static lpm:ShelfDisplayStyle.CoverRow}"/>
+       <ComboBoxItem Content="Wrapping cover grid" Tag="{x:Static lpm:ShelfDisplayStyle.CoverGrid}"/>
+       <ComboBoxItem Content="Compact list" Tag="{x:Static lpm:ShelfDisplayStyle.CompactList}"/>
+       <ComboBoxItem Content="Wide artwork cards" Tag="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
+      </ComboBox></controls:SettingsField>
+      <controls:SettingsField Label="Game titles"><ComboBox SelectedValue="{Binding ShelveProperties.TitleDisplay}" SelectedValuePath="Tag">
+       <ComboBoxItem Content="Default for this style" Tag="{x:Static lpm:ShelfTitleDisplay.Default}"/>
+       <ComboBoxItem Content="Show" Tag="{x:Static lpm:ShelfTitleDisplay.Show}"/>
+       <ComboBoxItem Content="Hide" Tag="{x:Static lpm:ShelfTitleDisplay.Hide}"/>
+      </ComboBox></controls:SettingsField>
+     </controls:SettingsColumns>
+     <CheckBox x:Name="CustomCoverWidthBox" Content="Use its own cover width (instead of the widget's)" IsChecked="{Binding ShelveProperties.UseCustomCoverWidth}" Margin="0,8,0,0"/>
+     <controls:SettingsSlider x:Name="CoverWidthSlider" Label="Cover width (horizontal cover row)" Value="{Binding ShelveProperties.CoverWidth}" Minimum="40" Maximum="600" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.UseCustomCoverWidth}"/>
+     <controls:SettingsSlider x:Name="CardWidthSlider" Label="Card width (grid, list and wide styles)" Value="{Binding ShelveProperties.CardWidth}" Minimum="80" Maximum="500" Step="1" Precision="0"/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="CoversSection" Header="Covers" Tip="Corners, spacing, border, cover shape, fading and buttons">
     <controls:SettingsColumns x:Name="CoverShapeColumns">
      <controls:SettingsSlider x:Name="CoverCornerSlider" Label="Corner radius (cover row)" Value="{Binding ShelveProperties.CoverCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
      <controls:SettingsSlider x:Name="CardCornerSlider" Label="Corner radius (grid, list, wide)" Value="{Binding ShelveProperties.CardCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
@@ -185,8 +205,8 @@
      <controls:SettingsSlider Label="Their opacity" Value="{Binding ShelveProperties.NotInstalledOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.DimNotInstalled}"/>
     </controls:SettingsColumns>
     <CheckBox x:Name="CoverButtonsBox" Content="Show the play and info buttons on the hovered cover" IsChecked="{Binding ShelveProperties.ShowCoverButtons}"/>
-   </StackPanel></Expander>
-   <Expander x:Name="ShelfNameSection" Header="Shelf name and group labels"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="ShelfNameSection" Header="Shelf name" Tip="Shelf name, game count and group labels">
     <controls:SettingsColumns>
      <CheckBox Content="Show the shelf name" IsChecked="{Binding ShelveProperties.ShowShelfName}"/>
      <CheckBox x:Name="ShowGameCountBox" Content="Show the number of games beside it" IsChecked="{Binding ShelveProperties.ShowGameCount}"/>
@@ -195,8 +215,8 @@
     </controls:SettingsColumns>
     <controls:SettingsField Label="Shelf name text" Margin="0,6,0,0" IsEnabled="{Binding ShelveProperties.CustomizeShelfName}"><controls:TextFormatBar TextSize="{Binding ShelveProperties.ShelfNameSize}" MinSize="8" MaxSize="72" Bold="{Binding ShelveProperties.ShelfNameBold}" Italic="{Binding ShelveProperties.ShelfNameItalic}" Color="{Binding ShelveProperties.ShelfNameColor}" ColorLabel="Color"/></controls:SettingsField>
     <controls:SettingsHint Text="Whether the name sits above the shelf or beside it is a widget option (horizontal shelf labels)."/>
-   </StackPanel></Expander>
-   <Expander Header="Info and badges" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="InfoBadgesPage" Header="Info" Tip="Where the info sits and which lines it shows">
     <controls:SettingsField Label="Info placement"><ComboBox x:Name="InfoPlacementBox" SelectedValue="{Binding ShelveProperties.MetadataPosition}" SelectedValuePath="Tag">
      <ComboBoxItem Content="Below artwork, title on the cover" Tag="{x:Static lpm:ShelfMetadataPosition.BelowArtwork}"/>
      <ComboBoxItem Content="Below artwork with the title (nothing on the cover)" Tag="{x:Static lpm:ShelfMetadataPosition.BelowWithTitle}"/>
@@ -247,9 +267,8 @@
     <CheckBox x:Name="InfoLabelsBox" Content="Name each line (&quot;Playtime: 12 h&quot; instead of &quot;12 h&quot;)" IsChecked="{Binding ShelveProperties.ShowInfoLabels}"/>
     <controls:SettingsHint Text="Platform icons use the icons set for your platforms in Playnite; platforms without one show their name."/>
     <controls:SettingsSlider Label="Icon size" Value="{Binding ShelveProperties.MetadataIconSize}" Minimum="8" Maximum="48" Step="1" Precision="0" Margin="0,4,0,0"/>
-   </StackPanel></Expander>
-   <!-- Step 25.2 follow-up: order, layout, formats and texts of the info lines. -->
-   <Expander x:Name="InfoLayoutSection" Header="Info order, layout and formats"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="InfoLayoutSection" Header="Info layout" Tip="Order of the lines, layout, formats and texts">
     <TextBlock Text="Order" FontWeight="SemiBold"/>
     <Grid Margin="0,2,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -283,25 +302,9 @@
      <controls:SettingsField Label="Installed"><TextBox x:Name="InstalledTextBox" Text="{Binding ShelveProperties.InstalledText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
      <controls:SettingsField Label="Not installed"><TextBox x:Name="NotInstalledTextBox" Text="{Binding ShelveProperties.NotInstalledText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
     </controls:SettingsColumns>
-    <TextBlock Text="Readability" FontWeight="SemiBold" Margin="0,8,0,0"/>
-    <controls:SettingsColumns>
-     <CheckBox x:Name="InfoShadowBox" Content="Shadow behind the info text" IsChecked="{Binding ShelveProperties.InfoTextShadow}"/>
-     <controls:SettingsSlider Label="Shadow strength" Value="{Binding ShelveProperties.InfoShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.InfoTextShadow}"/>
-     <CheckBox x:Name="InfoGradientBox" Content="Fade the background in (over the artwork)" IsChecked="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
-    </controls:SettingsColumns>
     <Button x:Name="ResetInfoLayoutButton" Content="Reset order, layout and formats" Click="ResetInfoLayout_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
-   </StackPanel></Expander>
-   <!-- Step 25.2 follow-up: everything about the achievement progress line (shown when Achievement progress is on). -->
-   <Expander x:Name="AchievementSection" Header="Achievement progress"><StackPanel Margin="8,4,0,4">
-    <CheckBox x:Name="ShowAchievementBox" Content="Show achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}" Margin="0"/>
-    <StackPanel x:Name="AchievementOptions" IsEnabled="{Binding ShelveProperties.ShowAchievementProgress}">
-     <!-- Step 25.5: the shared progress look editor (the same sections as every other widget: graphic, bar type, bar, ring, spacing). -->
-     <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding ShelveProperties.AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static lps:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static lps:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static lps:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
-     <local:ProgressLookEditor x:Name="AchievementLookEditor" DataContext="{Binding ShelveProperties}" Margin="0,4,0,0"/>
-    </StackPanel>
-    <controls:SettingsHint Text="Progress comes from the achievement provider chosen in the extension settings (SuccessStory or Playnite Achievements). Games without achievement data show nothing."/>
-   </StackPanel></Expander>
-   <Expander Header="Info text"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="InfoTextPage" Header="Info text" Tip="Text size, color, alignment and shadow">
     <CheckBox x:Name="CustomizeInfoTextBox" Content="Customize the info text" IsChecked="{Binding ShelveProperties.CustomizeMetadataText}"/>
     <StackPanel IsEnabled="{Binding ShelveProperties.CustomizeMetadataText}">
      <controls:SettingsField Label="Title" Margin="0,6,0,0"><controls:TextFormatBar TextSize="{Binding ShelveProperties.MetadataTitleSize}" MinSize="8" MaxSize="72" Bold="{Binding ShelveProperties.MetadataTitleBold}" Italic="{Binding ShelveProperties.MetadataItalic}" Color="{Binding ShelveProperties.MetadataTitleColor}" ColorLabel="Color"/></controls:SettingsField>
@@ -316,8 +319,15 @@
       <CheckBox Content="Wrap text" IsChecked="{Binding ShelveProperties.MetadataWrap}" VerticalAlignment="Bottom"/>
      </controls:SettingsColumns>
     </StackPanel>
-   </StackPanel></Expander>
-   <Expander Header="Info background"><StackPanel Margin="8,4,0,4">
+     <TextBlock Text="Shadow" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <CheckBox x:Name="InfoShadowBox" Content="Shadow behind the info text" IsChecked="{Binding ShelveProperties.InfoTextShadow}"/>
+      <controls:SettingsSlider Label="Shadow strength" Value="{Binding ShelveProperties.InfoShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.InfoTextShadow}"/>
+      <controls:PopupColorPicker x:Name="InfoShadowColorPicker" Label="Shadow color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.InfoShadowColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.InfoTextShadow}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="The shadow helps the info read over bright artwork; it works with or without the customized text above."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="InfoBackgroundPage" Header="Info background" Tip="Background color, opacity, shape and fade">
     <controls:SettingsColumns>
      <CheckBox Content="Show a background behind the info" IsChecked="{Binding ShelveProperties.ShowMetadataBackground}"/>
      <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.MetadataBackground, Mode=TwoWay}"/>
@@ -327,10 +337,32 @@
      <controls:SettingsSlider Label="Padding" Value="{Binding ShelveProperties.MetadataPadding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
      <controls:SettingsSlider Label="Corner radius" Value="{Binding ShelveProperties.MetadataCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
     </controls:SettingsColumns>
-   </StackPanel></Expander>
+     <TextBlock Text="Fade" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <CheckBox x:Name="InfoGradientBox" Content="Fade the background in (over the artwork)" IsChecked="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
+      <controls:SettingsSlider x:Name="InfoFadeLengthSlider" Label="How much of it fades" Value="{Binding ShelveProperties.MetadataGradientLength}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Over the artwork the background goes from clear, at the side facing the artwork, to its full color: 0.6 fades over 60 % of it (as before), 1 over all of it, 0.1 only at its edge."/>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="AchievementSection" Header="Achievements" Tip="The achievement progress line">
+    <CheckBox x:Name="ShowAchievementBox" Content="Show achievement progress (when available)" IsChecked="{Binding ShelveProperties.ShowAchievementProgress}" Margin="0"/>
+    <StackPanel x:Name="AchievementOptions" IsEnabled="{Binding ShelveProperties.ShowAchievementProgress}">
+     <!-- Step 25.5: the shared progress look editor (the same sections as every other widget: graphic, bar type, bar, ring, spacing). -->
+     <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding ShelveProperties.AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static lps:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static lps:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static lps:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
+     <local:ProgressLookEditor x:Name="AchievementLookEditor" DataContext="{Binding ShelveProperties}" Margin="0,4,0,0"/>
+    </StackPanel>
+    <controls:SettingsHint Text="Progress comes from the achievement provider chosen in the extension settings (SuccessStory or Playnite Achievements). Games without achievement data show nothing."/>
+    </controls:SettingsPage>
+    </controls:SettingsTabs>
    <WrapPanel Margin="0,10,0,0">
-    <Button x:Name="LookToAllShelvesButton" Content="Use this look on every shelf" Click="LookToAllShelves_Click" Padding="8,3" Margin="0,0,6,4"
-            ToolTip="Copy every option on this tab, the click actions and the empty-shelf choice to the other shelves of this widget (not the shelf name or hover)."/>
+    <Button x:Name="LookToAllShelvesButton" Content="Use this look on" Click="LookToAllShelves_Click" Padding="8,3" Margin="0,0,6,4"
+            ToolTip="Copy every option on this tab, the click actions and the empty-shelf choice to the chosen shelves (not the shelf name or hover)."/>
+    <ComboBox x:Name="LookScopeBox" Margin="0,0,6,4" MinWidth="230" SelectedIndex="1" VerticalAlignment="Center">
+     <ComboBoxItem Content="the other shelves of this widget" Tag="{x:Static lpm:ShelfCopyScope.ThisWidget}"/>
+     <ComboBoxItem Content="every shelf on this dashboard page" Tag="{x:Static lpm:ShelfCopyScope.ThisPage}"/>
+     <ComboBoxItem Content="every shelf on every dashboard page" Tag="{x:Static lpm:ShelfCopyScope.AllPages}"/>
+    </ComboBox>
+    <TextBlock x:Name="LookCopyStatus" VerticalAlignment="Center" Opacity=".8" Margin="0,0,6,4" TextWrapping="Wrap"/>
     <Button x:Name="ResetLookButton" Content="Reset look" Click="ResetLook_Click" Padding="8,3" Margin="0,0,6,4"
             ToolTip="Put every option on this tab, the click actions and the empty-shelf choice back to their defaults."/>
    </WrapPanel>
@@ -338,6 +370,8 @@
 
   <!-- Hover -->
   <StackPanel x:Name="HoverPage" Visibility="Collapsed">
+    <controls:SettingsTabs x:Name="HoverTabs" Key="ShelfHover">
+    <controls:SettingsPage x:Name="HoverEffectPage" Header="Effect" Tip="The effect, the details popup and the Custom effect">
    <!-- Shown when Windows animations are off and this shelf follows that preference: effects then jump without motion
         and the repeating effects (Pulse, Float, Wiggle, Custom repeats) do not play. -->
    <Border x:Name="AnimationsOffNotice" Visibility="Collapsed" BorderThickness="1" BorderBrush="{DynamicResource WarningBrush}" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
@@ -374,11 +408,18 @@
             ToolTip="Copy the chosen effect into the Custom effect fields and switch to Custom, as a starting point.">
      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding ShelveProperties.HoverEffect}" Value="{x:Static lpm:ShelfHoverEffect.Custom}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
     </Button>
-    <Button x:Name="HoverToAllShelvesButton" Content="Use this hover on every shelf" Click="HoverToAllShelves_Click" Padding="8,3" Margin="0,0,6,4"
-            ToolTip="Copy every option on this tab to the other shelves of this widget."/>
+    <Button x:Name="HoverToAllShelvesButton" Content="Use this hover on" Click="HoverToAllShelves_Click" Padding="8,3" Margin="0,0,6,4"
+            ToolTip="Copy every option on this tab to the chosen shelves."/>
+    <ComboBox x:Name="HoverScopeBox" Margin="0,0,6,4" MinWidth="230" SelectedIndex="1" VerticalAlignment="Center">
+     <ComboBoxItem Content="the other shelves of this widget" Tag="{x:Static lpm:ShelfCopyScope.ThisWidget}"/>
+     <ComboBoxItem Content="every shelf on this dashboard page" Tag="{x:Static lpm:ShelfCopyScope.ThisPage}"/>
+     <ComboBoxItem Content="every shelf on every dashboard page" Tag="{x:Static lpm:ShelfCopyScope.AllPages}"/>
+    </ComboBox>
+    <TextBlock x:Name="HoverCopyStatus" VerticalAlignment="Center" Opacity=".8" Margin="0,0,6,4" TextWrapping="Wrap"/>
    </WrapPanel>
-   <Expander x:Name="CustomHoverSection" Header="Custom effect" IsExpanded="True">
-    <Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShelveProperties.HoverEffect}" Value="{x:Static lpm:ShelfHoverEffect.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style>
+    <StackPanel x:Name="CustomHoverSection" Margin="0,8,0,0">
+    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShelveProperties.HoverEffect}" Value="{x:Static lpm:ShelfHoverEffect.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <TextBlock Text="Custom effect" FontWeight="SemiBold" FontSize="14"/>
     <StackPanel Margin="8,4,0,4">
      <TextBlock Text="Hovered game" FontWeight="SemiBold"/>
      <controls:SettingsColumns>
@@ -421,8 +462,9 @@
      </controls:SettingsColumns>
      <controls:SettingsHint Text="The repeat amount is a size in percent for Pulse, pixels for Float and degrees for Sway and Wiggle. The cycle length is under Timing."/>
     </StackPanel>
-   </Expander>
-   <Expander Header="Size and movement" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="HoverSizePage" Header="Size and movement" Tip="How far it grows, lifts, tilts and reaches">
     <controls:SettingsColumns>
      <controls:SettingsField Label="Grow from"><ComboBox x:Name="HoverDirectionBox" SelectedValue="{Binding ShelveProperties.HoverDirection}" SelectedValuePath="Tag">
       <ComboBoxItem Content="Bottom, moving up (shelves at the bottom)" Tag="{x:Static lpm:ShelfHoverDirection.Up}"/>
@@ -444,8 +486,8 @@
      <controls:SettingsSlider x:Name="HoverRotateSlider" Label="Extra rotation (degrees)" Value="{Binding ShelveProperties.HoverRotate}" Minimum="-20" Maximum="20" Step="0.5" Precision="1"/>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="Extra rotation turns the hovered game for every effect except None, on top of the effect's own movement."/>
-   </StackPanel></Expander>
-   <Expander Header="Timing"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="HoverTimingPage" Header="Timing" Tip="Response, return, delay and easing">
     <controls:SettingsColumns>
      <controls:SettingsSlider Label="Response duration (ms)" Value="{Binding ShelveProperties.HoverDuration}" Minimum="50" Maximum="400" Step="10" Precision="0"/>
      <controls:SettingsSlider x:Name="HoverExitSlider" Label="Return duration (ms, 0 = same)" Value="{Binding ShelveProperties.HoverExitDuration}" Minimum="0" Maximum="1000" Step="10" Precision="0"/>
@@ -462,8 +504,8 @@
      <ComboBoxItem Content="Elastic" Tag="{x:Static lpm:ShelfHoverEasing.Elastic}"/>
     </ComboBox></controls:SettingsField>
     <controls:SettingsHint Text="The delay waits before the hovered game reacts, so quickly sweeping across a shelf stays calm. Return duration is how long games take to settle after the pointer moves on."/>
-   </StackPanel></Expander>
-   <Expander Header="Other games"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="HoverOthersPage" Header="Other games" Tip="Dim, shrink or blur the other games">
     <controls:SettingsColumns>
      <CheckBox Content="Dim other games while hovering" IsChecked="{Binding ShelveProperties.HoverDimOthers}"/>
      <controls:SettingsSlider Label="Their opacity" Value="{Binding ShelveProperties.HoverOtherOpacity}" Minimum="0.2" Maximum="1" Step="0.05" Precision="2"/>
@@ -473,8 +515,8 @@
      <controls:SettingsSlider Label="Blur radius" Value="{Binding ShelveProperties.HoverBlurRadius}" Minimum="0" Maximum="20" Step="0.5" Precision="1" IsEnabled="{Binding ShelveProperties.HoverBlurOthers}"/>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="Spotlight always dims and shrinks the other games, using these sizes. Blur costs more drawing work on large shelves."/>
-   </StackPanel></Expander>
-   <Expander Header="Glow and shadow"><StackPanel Margin="8,4,0,4">
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="HoverGlowPage" Header="Glow and shadow" Tip="Glow or drop shadow around the hovered game">
     <controls:SettingsColumns>
      <CheckBox Content="Glow or shadow around the hovered game" IsChecked="{Binding ShelveProperties.HoverGlow}"/>
      <controls:PopupColorPicker Label="Color" ShowCustomColorOption="False" SelectedColor="{Binding ShelveProperties.HoverGlowColor, Mode=TwoWay}" IsEnabled="{Binding ShelveProperties.HoverGlow}"/>
@@ -484,7 +526,8 @@
      <controls:SettingsSlider Label="Shadow direction (degrees)" Value="{Binding ShelveProperties.HoverShadowDirection}" Minimum="0" Maximum="360" Step="5" Precision="0" IsEnabled="{Binding ShelveProperties.HoverGlow}"/>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="Distance 0 gives an even glow; a larger distance turns it into a drop shadow (270 = straight down, 315 = down-right). Use a dark color for a shadow."/>
-   </StackPanel></Expander>
+    </controls:SettingsPage>
+    </controls:SettingsTabs>
    <controls:SettingsColumns Margin="0,8,0,0">
     <CheckBox Content="Allow enlarged artwork outside the widget" IsChecked="{Binding ShelveProperties.HoverReserveSpace}"/>
     <CheckBox Content="Follow Windows animation preference" IsChecked="{Binding ShelveProperties.HoverRespectWindowsAnimations}"/>

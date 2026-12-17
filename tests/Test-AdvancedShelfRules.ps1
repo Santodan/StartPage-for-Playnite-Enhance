@@ -229,6 +229,27 @@ $lookRound = [LandingPage.Models.DashboardProfiles]::Clone($lookCopy)
 if ($lookRound.CardCornerRadius -ne 12 -or !$lookRound.ShowGenres -or $lookRound.EmptyShelfBehavior -ne [LandingPage.Models.EmptyShelfBehavior]::Hide) { throw 'Look options do not survive a profile round-trip' }
 [LandingPage.Models.ShelveProperties]::CopyLook([LandingPage.Models.ShelveProperties]::new(), $lookCopy)
 if ($lookCopy.CardCornerRadius -ne 0 -or $lookCopy.ShowGenres -or $lookCopy.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary) { throw 'Reset look did not restore the defaults' }
+# Step 25.11 (owner report: "Use this look on every shelf" seemed to do nothing with one shelf in the widget): the shelves
+# a look or hover goes to: this widget's other shelves, every shelf on the dashboard page shown, or on every page.
+$copyType = [LandingPage.LandingPageSettings]; $copySettings = [Activator]::CreateInstance($copyType)
+$instances = [Collections.Generic.Dictionary[Guid,LandingPage.Settings.ShelvesSettings]]::new()
+function New-ShelfWidget($count) { $widget = [LandingPage.Settings.ShelvesSettings]::new(); foreach ($n in 1..$count) { $widget.ShelveProperties.Add([LandingPage.Models.ShelveProperties]::new()) }; $id = [Guid]::NewGuid(); $instances[$id] = $widget; $node = [LandingPage.Models.Layout.GridNode]::new(); $node.ViewProperties = [LandingPage.Models.Layout.ViewProperties]::new(); $node.ViewProperties.ViewId = 'GameShelves'; $node.ViewProperties.InstanceId = $id; @{ Widget = $widget; Node = $node } }
+$widgetA = New-ShelfWidget 1; $widgetB = New-ShelfWidget 2; $widgetC = New-ShelfWidget 3
+$pageRoot = [LandingPage.Models.Layout.GridNode]::new(); $pageRoot.Children.Add($widgetA.Node); $pageRoot.Children.Add($widgetB.Node)
+$otherRoot = [LandingPage.Models.Layout.GridNode]::new(); $otherRoot.Children.Add($widgetC.Node)
+$otherPage = [LandingPage.Models.DashboardPage]::new(); $otherPage.Layout = $otherRoot
+$copyType.GetProperty('ShelveInstanceSettings').SetValue($copySettings,$instances); $copyType.GetProperty('GridLayout').SetValue($copySettings,$pageRoot)
+$copyType.GetProperty('DashboardPages').GetValue($copySettings).Add($otherPage)
+$source = $widgetA.Widget.ShelveProperties[0]
+$scope = [LandingPage.Models.ShelfCopyScope]
+if ([LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::ThisWidget).Count -ne 0) { throw 'A widget with one shelf has no other shelf of its own' }
+$onPage = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::ThisPage)
+if ($onPage.Count -ne 2 -or $onPage.Contains($source) -or !$onPage.Contains($widgetB.Widget.ShelveProperties[1])) { throw "This dashboard page should reach the 2 shelves of the other widget on it ($($onPage.Count))" }
+$everywhere = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::AllPages)
+if ($everywhere.Count -ne 5 -or !$everywhere.Contains($widgetC.Widget.ShelveProperties[2])) { throw "Every page should reach the 5 other shelves, also on the other page ($($everywhere.Count))" }
+$source.CardCornerRadius = 9; foreach ($target in $everywhere) { [LandingPage.Models.ShelveProperties]::CopyLook($source,$target) }
+if (@($instances.Values | ForEach-Object { $_.ShelveProperties } | Where-Object { $_.CardCornerRadius -ne 9 }).Count) { throw 'The look did not reach every shelf' }
+'PASS: Use this look/hover on reaches this widget''s other shelves, every shelf on the dashboard page shown, or every shelf on every page (none for a single-shelf widget alone).'
 # Sorting and grouping by the first developer, publisher, series, platform, source and genre.
 function New-Named([type]$type, [string]$name) { $item = $type::new(); $item.Name = $name; $item }
 $companies = [Collections.Generic.List[Playnite.SDK.Models.Company]]::new(); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) 'Zeta')); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) 'apple')); $companies.Add((New-Named ([Playnite.SDK.Models.Company]) ' '))

@@ -19,10 +19,10 @@ The buttons along the top of the editor are **Refresh**, **Duplicate**, **Extend
 | Tab | What it holds |
 | --- | --- |
 | Games | Name, number of games (or all matching games), skip, sort, second sort, group, click and double-click actions, what to show when no game matches |
-| Filters | Installed, favorites and hidden switches; include and exclude lists for platforms, genres, categories, tags, features, completion status and sources; **Clear filters** |
-| Rules | Activity, playtime, play count, dates, release year, score, how include lists combine, and the wildcard patterns |
-| Look | Display style, game titles, the shelf's own cover width, card width, covers (corners, spacing, border, own cover shape, fading, buttons), shelf name and group labels, info and badges, info text and info background, **Use this look on every shelf**, **Reset look** |
-| Hover | Details popup, 17 hover effects plus a Custom effect built from fields, copy the hover to every shelf, size and movement, timing (delay, return, easing), other games (dim, shrink, blur), glow and shadow, **Reset hover animations** |
+| Filters | Installed, favorites and hidden switches; sub-tabs with the include and exclude lists for **Platforms**, **Genres**, **Categories**, **Tags**, **Features**, **Completion** status and **Sources**; **Clear filters** |
+| Rules | Sub-tabs: **Activity** (never played, inactive, playtime, play count), **Dates**, **Score**, **Patterns** (the wildcard patterns, one field at a time from a list that marks the fields in use) and **Combine** (how include lists combine) |
+| Look | Sub-tabs: **Layout** (display style, game titles, cover and card width), **Covers**, **Shelf name**, **Info** (placement and lines), **Info layout** (order, layout, formats, texts), **Info text** (fonts, alignment, the shadow behind the text with its strength and color), **Info background** (color, opacity, padding, corners, and the fade with how much of it fades), **Achievements** |
+| Hover | Sub-tabs: **Effect** (details popup, 17 hover effects plus a Custom effect built from fields, copy the hover to other shelves), **Size and movement**, **Timing**, **Other games** (dim, shrink, blur), **Glow and shadow** |
 
 ## Adding shelves
 
@@ -156,8 +156,10 @@ tag. **Clear filters** also resets every rule.
     achievement is unlocked (used for the bar, ring, text and trophy).
   - **Trophy and when to show**: the trophy, only when complete, its size; hide the progress at 0% or when complete.
   - **Reset achievement progress** brings back the text line and the theme's 5 px bar.
-- **Use this look on every shelf** copies the Look tab, the click actions and the empty-shelf choice to the widget's
-  other shelves (not the names, rules or hover). **Reset look** puts them back to their defaults.
+- **Use this look on** copies the Look tab, the click actions and the empty-shelf choice to the chosen shelves: **the
+  other shelves of this widget**, **every shelf on this dashboard page** (the default: every Shelves widget on the page) or
+  **every shelf on every dashboard page** (not the names, rules or hover). It says next to the button how many shelves
+  it copied to. **Reset look** puts them back to their defaults.
 
 ## Widget options
 

@@ -19,235 +19,9 @@
   </Style>
  </UserControl.Resources>
  <StackPanel Margin="0,6">
-  <DockPanel Margin="0,0,0,6">
-     <Button Content="?" DockPanel.Dock="Right" Click="PatternHelp_Click" MinWidth="26" Padding="6,2" ToolTip="Open the shelf pattern guide on GitHub" AutomationProperties.Name="Open shelf pattern guide on GitHub"/>
-     <TextBlock Text="Wildcard and text patterns" VerticalAlignment="Center"/>
-  </DockPanel>
-  <Expander Header="Pattern filters" Margin="0,0,0,8">
-   <StackPanel Margin="8,6,0,0">
-    <TextBlock Text="One pattern per line. * matches any characters; ? matches one. Case is ignored. Use *text* for part of a value. Include and exclude work together; exclusions win. Blank fields add no restriction." TextWrapping="Wrap" Margin="0,0,0,8"/>
-    <TextBlock Text="More options: glob: for character sets/ranges, regex:, literal:, contains:, starts:, ends:, and missing: for empty fields. Click ? for examples and field details." TextWrapping="Wrap" Margin="0,0,0,8"/>
-    <Expander Header="Game names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedNamePatternsBox" Text="{Binding IncludedNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedNamePatternsBox" Text="{Binding ExcludedNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Installation directories" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Example: D:\Games\* includes subfolders of that directory." TextWrapping="Wrap" Margin="0,0,0,4"/>
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedInstallPathPatternsBox" Text="{Binding IncludedInstallPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedInstallPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedInstallPathPatternsBox" Text="{Binding ExcludedInstallPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedInstallPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Sorting names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedSortingNamePatternsBox" Text="{Binding IncludedSortingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedSortingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedSortingNamePatternsBox" Text="{Binding ExcludedSortingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedSortingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Launch paths" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedLaunchPathPatternsBox" Text="{Binding IncludedLaunchPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedLaunchPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedLaunchPathPatternsBox" Text="{Binding ExcludedLaunchPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedLaunchPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Launch arguments" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedLaunchArgumentsPatternsBox" Text="{Binding IncludedLaunchArgumentsPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedLaunchArgumentsPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedLaunchArgumentsPatternsBox" Text="{Binding ExcludedLaunchArgumentsPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedLaunchArgumentsPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Working directories" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedWorkingDirectoryPatternsBox" Text="{Binding IncludedWorkingDirectoryPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedWorkingDirectoryPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedWorkingDirectoryPatternsBox" Text="{Binding ExcludedWorkingDirectoryPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedWorkingDirectoryPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Launch action names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedActionNamePatternsBox" Text="{Binding IncludedActionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedActionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedActionNamePatternsBox" Text="{Binding ExcludedActionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedActionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="ROM paths" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedRomPathPatternsBox" Text="{Binding IncludedRomPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedRomPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedRomPathPatternsBox" Text="{Binding ExcludedRomPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedRomPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Source names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedSourceNamePatternsBox" Text="{Binding IncludedSourceNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedSourceNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedSourceNamePatternsBox" Text="{Binding ExcludedSourceNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedSourceNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Platform names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedPlatformNamePatternsBox" Text="{Binding IncludedPlatformNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedPlatformNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedPlatformNamePatternsBox" Text="{Binding ExcludedPlatformNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedPlatformNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Tag names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedTagNamePatternsBox" Text="{Binding IncludedTagNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedTagNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedTagNamePatternsBox" Text="{Binding ExcludedTagNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedTagNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Category names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedCategoryNamePatternsBox" Text="{Binding IncludedCategoryNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedCategoryNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedCategoryNamePatternsBox" Text="{Binding ExcludedCategoryNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedCategoryNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Genre names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedGenreNamePatternsBox" Text="{Binding IncludedGenreNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedGenreNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedGenreNamePatternsBox" Text="{Binding ExcludedGenreNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedGenreNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Feature names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedFeatureNamePatternsBox" Text="{Binding IncludedFeatureNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedFeatureNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedFeatureNamePatternsBox" Text="{Binding ExcludedFeatureNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedFeatureNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Developer names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedDeveloperNamePatternsBox" Text="{Binding IncludedDeveloperNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedDeveloperNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedDeveloperNamePatternsBox" Text="{Binding ExcludedDeveloperNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedDeveloperNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Publisher names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedPublisherNamePatternsBox" Text="{Binding IncludedPublisherNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedPublisherNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedPublisherNamePatternsBox" Text="{Binding ExcludedPublisherNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedPublisherNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Series names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedSeriesNamePatternsBox" Text="{Binding IncludedSeriesNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedSeriesNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedSeriesNamePatternsBox" Text="{Binding ExcludedSeriesNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedSeriesNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Completion status names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedCompletionNamePatternsBox" Text="{Binding IncludedCompletionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedCompletionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedCompletionNamePatternsBox" Text="{Binding ExcludedCompletionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedCompletionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Region names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedRegionNamePatternsBox" Text="{Binding IncludedRegionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedRegionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedRegionNamePatternsBox" Text="{Binding ExcludedRegionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedRegionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Age rating names" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedAgeRatingNamePatternsBox" Text="{Binding IncludedAgeRatingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedAgeRatingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedAgeRatingNamePatternsBox" Text="{Binding ExcludedAgeRatingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedAgeRatingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <Expander Header="Versions" Margin="0,2">
-     <StackPanel Margin="8,4,0,8">
-      <TextBlock Text="Include" Margin="0,4,0,2"/>
-      <TextBox x:Name="IncludedVersionPatternsBox" Text="{Binding IncludedVersionPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=IncludedVersionPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
-      <TextBox x:Name="ExcludedVersionPatternsBox" Text="{Binding ExcludedVersionPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-      <TextBlock Tag="{Binding ElementName=ExcludedVersionPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
-     </StackPanel>
-    </Expander>
-    <TextBlock Text="Each include field accepts any matching line. Different fields must all match. For multi-value fields, any recorded value can match. Pattern restrictions apply regardless of the All/Any setting below. Reset filters clears these patterns too." TextWrapping="Wrap" Margin="0,6,0,0"/>
-   </StackPanel>
-  </Expander>
-
-  <!-- Step 25.2: activity, playtime, score, year and update rules in the shared editor layout. -->
-  <Expander Header="Activity" IsExpanded="True" Margin="0,0,0,6"><StackPanel Margin="8,4,0,4">
+  <!-- Step 25.11 (owner request): sub-tabs instead of collapsing sections; the 21 pattern fields are picked from a list. -->
+  <controls:SettingsTabs x:Name="RuleTabs" Key="ShelfRules">
+   <controls:SettingsPage x:Name="ActivityPage" Header="Activity" Tip="Never played, inactive days, playtime and play count">
    <CheckBox Content="Never played only" IsChecked="{Binding NeverPlayedOnly}"/>
    <controls:SettingsHint Text="No recorded playtime and no last played date."/>
    <controls:SettingsColumns Margin="0,6,0,0">
@@ -268,8 +42,8 @@
     <numeric:IntBox Value="{Binding MaximumPlayCount, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1000000" IsEnabled="{Binding UsePlayCountRule}" Style="{StaticResource {x:Type TextBox}}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="Example: minimum 1 hour and maximum 10 hours finds games you started but did not get far in."/>
-  </StackPanel></Expander>
-  <Expander Header="Dates" Margin="0,0,0,6"><StackPanel Margin="8,4,0,4">
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="DatesPage" Header="Dates" Tip="Added, played, modified and release dates">
    <controls:SettingsColumns>
     <CheckBox Content="Minimum days since added" IsChecked="{Binding UseMinimumAddedAge}"/>
     <numeric:IntBox Value="{Binding MinimumAddedDays, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="36500" IsEnabled="{Binding UseMinimumAddedAge}" Style="{StaticResource {x:Type TextBox}}"/>
@@ -283,8 +57,8 @@
     <numeric:IntBox Value="{Binding MaximumReleaseYear, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="9999" IsEnabled="{Binding UseReleaseYearRule}" Style="{StaticResource {x:Type TextBox}}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="Day ranges include both ends; 0 means today. Games without the date a rule needs (added, release or last update) are left out while that rule is on. Updated means the game's library entry changed in Playnite."/>
-  </StackPanel></Expander>
-  <Expander Header="Score" Margin="0,0,0,6"><StackPanel Margin="8,4,0,4">
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="ScorePage" Header="Score" Tip="User, critic and community score">
    <controls:SettingsColumns>
     <CheckBox Content="Limit by score" IsChecked="{Binding UseScoreRule}"/>
     <ComboBox x:Name="ScoreFieldBox" SelectedValue="{Binding ScoreRuleField}" SelectedValuePath="Tag" IsEnabled="{Binding UseScoreRule}">
@@ -296,8 +70,235 @@
     <controls:SettingsSlider Label="To" Value="{Binding MaximumScore}" Minimum="0" Maximum="100" Step="1" Precision="0" IsEnabled="{Binding UseScoreRule}"/>
    </controls:SettingsColumns>
    <CheckBox Content="Also show games without that score" IsChecked="{Binding IncludeUnscored}" IsEnabled="{Binding UseScoreRule}"/>
-  </StackPanel></Expander>
-  <Expander Header="How include lists combine" Margin="0,0,0,6"><StackPanel Margin="8,4,0,4">
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="PatternsPage" Header="Patterns" Tip="Wildcard and text patterns for names, paths and other fields">
+    <DockPanel Margin="0,0,0,6">
+       <Button Content="?" DockPanel.Dock="Right" Click="PatternHelp_Click" MinWidth="26" Padding="6,2" ToolTip="Open the shelf pattern guide on GitHub" AutomationProperties.Name="Open shelf pattern guide on GitHub"/>
+       <TextBlock Text="Wildcard and text patterns" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Text="One pattern per line. * matches any characters; ? matches one. Case is ignored. Use *text* for part of a value. Include and exclude work together; exclusions win. Blank fields add no restriction." TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <TextBlock Text="More options: glob: for character sets/ranges, regex:, literal:, contains:, starts:, ends:, and missing: for empty fields. Click ? for examples and field details." TextWrapping="Wrap" Margin="0,0,0,8"/>
+     <controls:SettingsField Label="Field" Margin="0,6,0,0"><ComboBox x:Name="PatternFieldBox" SelectionChanged="PatternField_SelectionChanged" DropDownOpened="PatternField_DropDownOpened" ToolTip="The fields marked (in use) have patterns."/></controls:SettingsField>
+     <StackPanel x:Name="PatternFields">
+    <StackPanel Tag="Game names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedNamePatternsBox" Text="{Binding IncludedNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedNamePatternsBox" Text="{Binding ExcludedNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Installation directories" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Example: D:\Games\* includes subfolders of that directory." TextWrapping="Wrap" Margin="0,0,0,4"/>
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedInstallPathPatternsBox" Text="{Binding IncludedInstallPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedInstallPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedInstallPathPatternsBox" Text="{Binding ExcludedInstallPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedInstallPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Sorting names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedSortingNamePatternsBox" Text="{Binding IncludedSortingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedSortingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedSortingNamePatternsBox" Text="{Binding ExcludedSortingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedSortingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Launch paths" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedLaunchPathPatternsBox" Text="{Binding IncludedLaunchPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedLaunchPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedLaunchPathPatternsBox" Text="{Binding ExcludedLaunchPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedLaunchPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Launch arguments" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedLaunchArgumentsPatternsBox" Text="{Binding IncludedLaunchArgumentsPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedLaunchArgumentsPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedLaunchArgumentsPatternsBox" Text="{Binding ExcludedLaunchArgumentsPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedLaunchArgumentsPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Working directories" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedWorkingDirectoryPatternsBox" Text="{Binding IncludedWorkingDirectoryPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedWorkingDirectoryPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedWorkingDirectoryPatternsBox" Text="{Binding ExcludedWorkingDirectoryPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedWorkingDirectoryPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Launch action names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Matches recorded custom game actions, including additional actions. Plugin-generated actions are unavailable here." TextWrapping="Wrap" Margin="0,0,0,4"/>
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedActionNamePatternsBox" Text="{Binding IncludedActionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedActionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedActionNamePatternsBox" Text="{Binding ExcludedActionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedActionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="ROM paths" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedRomPathPatternsBox" Text="{Binding IncludedRomPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedRomPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedRomPathPatternsBox" Text="{Binding ExcludedRomPathPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedRomPathPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Source names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedSourceNamePatternsBox" Text="{Binding IncludedSourceNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedSourceNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedSourceNamePatternsBox" Text="{Binding ExcludedSourceNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedSourceNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Platform names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedPlatformNamePatternsBox" Text="{Binding IncludedPlatformNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedPlatformNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedPlatformNamePatternsBox" Text="{Binding ExcludedPlatformNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedPlatformNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Tag names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedTagNamePatternsBox" Text="{Binding IncludedTagNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedTagNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedTagNamePatternsBox" Text="{Binding ExcludedTagNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedTagNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Category names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedCategoryNamePatternsBox" Text="{Binding IncludedCategoryNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedCategoryNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedCategoryNamePatternsBox" Text="{Binding ExcludedCategoryNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedCategoryNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Genre names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedGenreNamePatternsBox" Text="{Binding IncludedGenreNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedGenreNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedGenreNamePatternsBox" Text="{Binding ExcludedGenreNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedGenreNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Feature names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedFeatureNamePatternsBox" Text="{Binding IncludedFeatureNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedFeatureNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedFeatureNamePatternsBox" Text="{Binding ExcludedFeatureNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedFeatureNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Developer names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedDeveloperNamePatternsBox" Text="{Binding IncludedDeveloperNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedDeveloperNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedDeveloperNamePatternsBox" Text="{Binding ExcludedDeveloperNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedDeveloperNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Publisher names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedPublisherNamePatternsBox" Text="{Binding IncludedPublisherNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedPublisherNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedPublisherNamePatternsBox" Text="{Binding ExcludedPublisherNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedPublisherNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Series names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedSeriesNamePatternsBox" Text="{Binding IncludedSeriesNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedSeriesNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedSeriesNamePatternsBox" Text="{Binding ExcludedSeriesNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedSeriesNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Completion status names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedCompletionNamePatternsBox" Text="{Binding IncludedCompletionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedCompletionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedCompletionNamePatternsBox" Text="{Binding ExcludedCompletionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedCompletionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Region names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedRegionNamePatternsBox" Text="{Binding IncludedRegionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedRegionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedRegionNamePatternsBox" Text="{Binding ExcludedRegionNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedRegionNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Age rating names" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedAgeRatingNamePatternsBox" Text="{Binding IncludedAgeRatingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedAgeRatingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedAgeRatingNamePatternsBox" Text="{Binding ExcludedAgeRatingNamePatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedAgeRatingNamePatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel Tag="Versions" Margin="0,4,0,0" Visibility="Collapsed">
+     <StackPanel Margin="8,4,0,8">
+      <TextBlock Text="Include" Margin="0,4,0,2"/>
+      <TextBox x:Name="IncludedVersionPatternsBox" Text="{Binding IncludedVersionPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=IncludedVersionPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+      <TextBlock Text="Exclude" Margin="0,4,0,2"/>
+      <TextBox x:Name="ExcludedVersionPatternsBox" Text="{Binding ExcludedVersionPatterns, UpdateSourceTrigger=PropertyChanged, Delay=500, ValidatesOnDataErrors=True}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <TextBlock Tag="{Binding ElementName=ExcludedVersionPatternsBox}" Style="{StaticResource PatternErrorTextStyle}"/>
+     </StackPanel>
+    </StackPanel>
+     </StackPanel>
+    <TextBlock Text="Each include field accepts any matching line. Different fields must all match. For multi-value fields, any recorded value can match. Pattern restrictions apply regardless of the All/Any setting below. Reset filters clears these patterns too." TextWrapping="Wrap" Margin="0,6,0,0"/>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="CombinePage" Header="Combine" Tip="How the include lists combine">
    <controls:SettingsField Label="Match active include groups">
     <ComboBox SelectedValue="{Binding FilterMatchMode}" SelectedValuePath="Tag">
      <ComboBoxItem Content="All groups" Tag="{x:Static models:ShelfMatchMode.All}"/>
@@ -306,6 +307,7 @@
    </controls:SettingsField>
    <CheckBox Content="Require all selected values within each group" IsChecked="{Binding MatchAllSelectedValues}" Margin="0,6,0,0"/>
    <controls:SettingsHint Text="Applies to categories, tags, genres, platforms and features. Sources and completion statuses match any selected value. Empty selections add no restriction; exclusions always remove matches. These rules, the installed/favorite/hidden switches and ignored games always apply. Clear filters resets them too."/>
-  </StackPanel></Expander>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
  </StackPanel>
 </UserControl>

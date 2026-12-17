@@ -169,8 +169,12 @@ try {
     [void]$app.Resources.Add([Windows.Controls.TextBox], [Windows.Style]::new([Windows.Controls.TextBox]))
     [void]$app.Resources.Add([Windows.Controls.TextBlock], [Windows.Style]::new([Windows.Controls.TextBlock]))
     $view = [LandingPage.Views.AdvancedShelfRulesView]::new(); $view.DataContext = $copy
-    $view.Content.Children[1].IsExpanded = $true
-    ($view.Content.Children[1].Content.Children | Where-Object { $_ -is [Windows.Controls.Expander] -and $_.Header -eq 'Game names' }).IsExpanded = $true
+    # Step 25.11: Rules sub-tabs; the pattern fields are picked from a list, the first one in use is shown.
+    $ruleTabs = $view.FindName('RuleTabs'); $fieldBox = $view.FindName('PatternFieldBox')
+    if ((@($ruleTabs.Pages | ForEach-Object Header) -join ',') -ne 'Activity,Dates,Score,Patterns,Combine' -or $fieldBox.Items.Count -ne 21) { throw 'The Rules sub-tabs or the pattern field list are not the expected ones' }
+    $ruleTabs.ShowPage('Patterns')
+    $fieldBox.SelectedIndex = 0
+    if ($view.FindName('IncludedNamePatternsBox').IsVisible -eq $false -and $view.FindName('PatternFields').Children[0].Visibility -ne 'Visible') { throw 'Game names is not shown first' }
     $view.Measure([Windows.Size]::new(360,900)); $view.Arrange([Windows.Rect]::new(0,0,360,900))
     $view.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
     foreach ($property in $properties) {
@@ -187,6 +191,12 @@ try {
     $box.Text = '*Game*'; $box.GetBindingExpression([Windows.Controls.TextBox]::TextProperty).UpdateSource()
     $view.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
     if ([Windows.Controls.Validation]::GetHasError($box)) { throw 'Inline validation did not clear after correction' }
+    # A field with patterns is marked and picked first for the next shelf.
+    $tagged = $view.FindName('IncludedTagNamePatternsBox'); $box.Text = ''; $box.GetBindingExpression([Windows.Controls.TextBox]::TextProperty).UpdateSource()
+    $tagged.Text = '*RPG*'; $tagged.GetBindingExpression([Windows.Controls.TextBox]::TextProperty).UpdateSource()
+    $view.DataContext = $null; $view.DataContext = $copy; $view.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    if ([string]$fieldBox.SelectedItem.Content -ne 'Tag names (in use)' -or $tagged.Parent.Parent.Visibility -ne 'Visible') { throw "The field with patterns was not marked and shown ($($fieldBox.SelectedItem.Content))" }
+    'PASS: Rules use sub-tabs; the 21 pattern fields are picked from a list that marks the fields in use and opens on the first one.'
 } finally { $app.Shutdown() }
 $help = [LandingPage.Views.AdvancedShelfRulesView]::PatternHelpUrl
 if ($help -ne 'https://github.com/Santodan/StartPage-for-Playnite/blob/master/docs/SHELF-PATTERNS.md' -or !(Test-Path (Join-Path $projectRoot 'docs/SHELF-PATTERNS.md'))) { throw 'Help URL/document mismatch' }

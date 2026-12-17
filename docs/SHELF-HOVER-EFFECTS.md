@@ -39,7 +39,8 @@ Custom fields, so you can start from it and change anything. The **Custom effect
 Timing, the other-game options (dim, shrink, blur), glow and shadow, extra rotation and grow-from all still apply to a
 Custom effect.
 
-**Use this hover on every shelf** copies every option on the Hover tab to the widget's other shelves. Their games,
+**Use this hover on** copies every option on the Hover tab to the chosen shelves: the other shelves of this widget, every
+shelf on this dashboard page or every shelf on every dashboard page. Their games,
 filters and look stay unchanged.
 
 ## Options

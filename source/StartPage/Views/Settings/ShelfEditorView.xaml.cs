@@ -71,7 +71,7 @@ namespace LandingPage.Views.Settings
             {
                 hoverOnly = value;
                 var hidden = value ? Visibility.Collapsed : Visibility.Visible;
-                ShelfActions.Visibility = PageTabs.Visibility = HoverToAllShelvesButton.Visibility = HoverDetailsBox.Visibility = hidden;
+                ShelfActions.Visibility = PageTabs.Visibility = HoverToAllShelvesButton.Visibility = HoverScopeBox.Visibility = HoverCopyStatus.Visibility = HoverDetailsBox.Visibility = hidden;
                 if (value) ShowPage("HoverPage");
             }
         }
@@ -104,30 +104,21 @@ namespace LandingPage.Views.Settings
         }
 
         // Copies every hover option (properties named Hover*) to the widget's other shelves.
-        private void HoverToAllShelves_Click(object sender, RoutedEventArgs e)
+        private void HoverToAllShelves_Click(object sender, RoutedEventArgs e) => CopyToShelves(HoverScopeBox, HoverCopyStatus, Models.ShelveProperties.CopyHover);
+
+        // Step 25.11 (owner report: nothing seemed to happen with one shelf in the widget): copies to the chosen shelves (this
+        // widget, this dashboard page or every page) and says how many, next to the button.
+        private void CopyToShelves(ComboBox scopeBox, TextBlock status, System.Action<Models.ShelveProperties, Models.ShelveProperties> copy)
         {
-            if (!(DataContext is ShelveViewModel model) || model.ParentViewModel == null) return;
-            var copied = 0;
-            foreach (var other in model.ParentViewModel.ShelveViewModels.ToList())
-            {
-                if (ReferenceEquals(other, model) || other?.ShelveProperties == null) continue;
-                Models.ShelveProperties.CopyHover(model.ShelveProperties, other.ShelveProperties); ++copied;
-            }
-            if (sender is Button button) button.ToolTip = copied == 1 ? "Copied to 1 other shelf." : $"Copied to {copied} other shelves.";
+            if (!(DataContext is ShelveViewModel model) || model.ShelveProperties == null) return;
+            var scope = (scopeBox?.SelectedItem as ComboBoxItem)?.Tag is Models.ShelfCopyScope chosen ? chosen : Models.ShelfCopyScope.ThisPage;
+            var targets = Models.ShelveProperties.CopyTargets(LandingPageExtension.Instance?.Settings, model.ParentViewModel?.Shelves, model.ShelveProperties, scope);
+            foreach (var target in targets) copy(model.ShelveProperties, target);
+            if (status != null) status.Text = targets.Count == 0 ? "There is no other shelf there." : targets.Count == 1 ? "Copied to 1 other shelf." : $"Copied to {targets.Count} other shelves.";
         }
 
         // Step 25.2 second pass: copies the Look tab (and clicks and the empty-shelf choice) to the widget's other shelves.
-        private void LookToAllShelves_Click(object sender, RoutedEventArgs e)
-        {
-            if (!(DataContext is ShelveViewModel model) || model.ParentViewModel == null) return;
-            var copied = 0;
-            foreach (var other in model.ParentViewModel.ShelveViewModels.ToList())
-            {
-                if (ReferenceEquals(other, model) || other?.ShelveProperties == null) continue;
-                Models.ShelveProperties.CopyLook(model.ShelveProperties, other.ShelveProperties); ++copied;
-            }
-            if (sender is Button button) button.ToolTip = copied == 1 ? "Copied to 1 other shelf." : $"Copied to {copied} other shelves.";
-        }
+        private void LookToAllShelves_Click(object sender, RoutedEventArgs e) => CopyToShelves(LookScopeBox, LookCopyStatus, Models.ShelveProperties.CopyLook);
 
         private void ResetLook_Click(object sender, RoutedEventArgs e)
         {

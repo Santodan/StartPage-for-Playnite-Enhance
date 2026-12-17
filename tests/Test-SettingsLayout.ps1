@@ -435,6 +435,25 @@ $body = @'
     $lookEditor.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
     if ($lookProps.GameSpacing -ne 7 -or $lookProps.UseCustomAspectRatio -or $lookProps.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary -or $lookProps.Name -ne 'Look') { throw 'Reset look did not restore the look only' }
     foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost 'Shelf editor Look page with the new sections' }
+    # Step 25.11 (owner request): Look and Hover use sub-tabs; the text shadow sits with the info text, the fade with the info background.
+    $lookTabs = $lookEditor.FindName('LookTabs'); $hoverTabs = $lookEditor.FindName('HoverTabs')
+    if ((@($lookTabs.Pages | ForEach-Object Header) -join ',') -ne 'Layout,Covers,Shelf name,Info,Info layout,Info text,Info background,Achievements' -or (@($hoverTabs.Pages | ForEach-Object Header) -join ',') -ne 'Effect,Size and movement,Timing,Other games,Glow and shadow') { throw 'The shelf editor sub-tabs are not the expected ones' }
+    $infoText = $lookEditor.FindName('InfoTextPage'); $infoBack = $lookEditor.FindName('InfoBackgroundPage')
+    if (!$infoText.IsAncestorOf($lookEditor.FindName('InfoShadowBox')) -or !$infoText.IsAncestorOf($lookEditor.FindName('InfoShadowColorPicker')) -or !$infoBack.IsAncestorOf($lookEditor.FindName('InfoGradientBox')) -or !$infoBack.IsAncestorOf($lookEditor.FindName('InfoFadeLengthSlider'))) { throw 'The shadow and fade options are not on the Info text and Info background tabs' }
+    $lookEditor.FindName('InfoFadeLengthSlider').Slider.Value = 0.35; Flush-Layout; if ([Math]::Abs($lookProps.MetadataGradientLength - 0.35) -gt .001) { throw 'The fade length slider does not edit the shelf' }
+    $lookEditor.ShowPage('LookPage')
+    foreach($sub in $lookTabs.Pages) { $lookTabs.ShowPage($sub.Header); Flush-Layout; if ($sub.Visibility -ne 'Visible') { throw "Look sub-tab $($sub.Header) does not open" }; foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost ('Shelf editor Look > ' + $sub.Header) } }
+    $lookEditor.ShowPage('HoverPage')
+    foreach($sub in $hoverTabs.Pages) { $hoverTabs.ShowPage($sub.Header); Flush-Layout; foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost ('Shelf editor Hover > ' + $sub.Header) } }
+    $hoverTabs.ShowPage('Effect'); $lookTabs.ShowPage('Layout'); $lookEditor.ShowPage('LookPage')
+    # Filters and Rules sub-tabs fit too.
+    $filterTabs = $lookEditor.FindName('FilterTabs'); $ruleTabs = $lookEditor.FindName('RulesEditor').FindName('RuleTabs')
+    if ((@($filterTabs.Pages | ForEach-Object Header) -join ',') -ne 'Platforms,Genres,Categories,Tags,Features,Completion,Sources') { throw 'The Filters sub-tabs are not the expected ones' }
+    $lookEditor.ShowPage('FiltersPage')
+    foreach($sub in $filterTabs.Pages) { $filterTabs.ShowPage($sub.Header); Flush-Layout; foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost ('Shelf editor Filters > ' + $sub.Header) } }
+    $lookEditor.ShowPage('RulesPage')
+    foreach($sub in $ruleTabs.Pages) { $ruleTabs.ShowPage($sub.Header); Flush-Layout; foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost ('Shelf editor Rules > ' + $sub.Header) } }
+    $filterTabs.ShowPage('Platforms'); $ruleTabs.ShowPage('Activity'); $lookEditor.ShowPage('LookPage')
     [void]$view.Content.Children.Remove($lookHost)
     $hoverOnly = [LandingPage.Views.Settings.ShelfEditorView]::new(); $hoverOnly.HoverOnly = $true; $hoverOnly.DataContext = $lookModel; $hoverOnlyHost = Host-Editor $hoverOnly 400
     if ($hoverOnly.CurrentPage -ne 'HoverPage' -or $hoverOnly.FindName('ShelfActions').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('PageTabs').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('HoverToAllShelvesButton').Visibility -ne 'Collapsed') { throw 'Hover-only editor shows shelf actions or tabs' }
