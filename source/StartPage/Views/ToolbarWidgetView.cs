@@ -339,18 +339,25 @@ namespace LandingPage.Views
                 }
                 else if (option.Id == "native.notifications" && model != null)
                 {
-                    var content = new StackPanel { Orientation = Orientation.Horizontal };
+                    // Step 25.11 (owner request): the badge sits on the bell's top-right corner, like on phones: a red dot, or a
+                    // red pill with the count (99+ above 99), with a thin dark ring so it reads on any icon.
+                    var content = new Grid();
                     content.Children.Add((UIElement)ButtonContent(option, title));
-                    var count = new TextBlock { Margin = new Thickness(5,0,0,0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Bold };
-                    count.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                    var asDot = Settings.NotificationBadgeStyle == NotificationBadgeStyle.Dot;
+                    var count = new TextBlock { FontWeight = FontWeights.Bold, Foreground = Brushes.White, FontSize = Math.Max(9, Settings.FontSize * .7),
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = asDot ? new Thickness(0) : new Thickness(4,0,4,1) };
                     count.SetBinding(TextBlock.TextProperty, new Binding(nameof(model.NotificationCount)) { Source = model,
                         Converter = new NotificationBadgeTextConverter { BadgeStyle = Settings.NotificationBadgeStyle } });
-                    var badgeStyle = new Style(typeof(TextBlock));
+                    var badge = new Border { Child = count, Background = new SolidColorBrush(Color.FromRgb(0xE5,0x39,0x35)), BorderBrush = new SolidColorBrush(Color.FromArgb(0xB0,0,0,0)),
+                        BorderThickness = new Thickness(1.5), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
+                    if (asDot) { badge.Width = badge.Height = 11; badge.CornerRadius = new CornerRadius(5.5); badge.Margin = new Thickness(0,-3,-4,0); }
+                    else { badge.MinWidth = 18; badge.Height = 18; badge.CornerRadius = new CornerRadius(9); badge.Margin = new Thickness(0,-7,-10,0); }
+                    var badgeStyle = new Style(typeof(Border));
                     var emptyBadge = new DataTrigger { Binding = new Binding(nameof(model.NotificationCount)) { Source = model }, Value = 0 };
                     emptyBadge.Setters.Add(new Setter(VisibilityProperty, Visibility.Collapsed));
                     badgeStyle.Triggers.Add(emptyBadge);
-                    count.Style = badgeStyle;
-                    content.Children.Add(count);
+                    badge.Style = badgeStyle;
+                    content.Children.Add(badge);
                     var bell = new ToggleButton { Content = content, ToolTip = title, Padding = new Thickness(8,4,8,4) };
                     bell.Command = new Playnite.SDK.RelayCommand(() => host.ToggleNotificationsAt(bell));
                     host.RegisterNotificationAnchor(bell);
@@ -500,7 +507,7 @@ namespace LandingPage.Views
         {
             public NotificationBadgeStyle BadgeStyle { get; set; }
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-                => BadgeStyle == NotificationBadgeStyle.Dot ? "\u25CF" : value?.ToString();
+                => BadgeStyle == NotificationBadgeStyle.Dot ? string.Empty : value is int number && number > 99 ? "99+" : value?.ToString();
             public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
                 => Binding.DoNothing;
         }

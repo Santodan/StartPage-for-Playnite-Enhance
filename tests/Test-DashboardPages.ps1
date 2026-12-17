@@ -510,12 +510,13 @@ try {
     $badgeNotification = [Playnite.SDK.NotificationMessage]::new('badge-fixture','Badge test',[Playnite.SDK.NotificationType]::Info)
     $vm.Notifications.Add($badgeNotification)
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
-    if ($badge.Visibility -ne [Windows.Visibility]::Visible -or $badge.Text -ne [string][char]0x25CF) { throw 'Dot badge did not appear for pending notifications' }
+    # Step 25.11 (owner request): a red dot on the bell's top-right corner, like on phones, not beside it.
+    if ($badge.Visibility -ne [Windows.Visibility]::Visible -or $badge.Child.Text -ne '' -or $badge.HorizontalAlignment -ne 'Right' -or $badge.VerticalAlignment -ne 'Top' -or $badge.Width -gt 14) { throw 'Dot badge did not appear on the corner of the bell for pending notifications' }
     $toolbar.Settings.NotificationBadgeStyle = [LandingPage.Settings.NotificationBadgeStyle]::Count
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
     $controls = $toolbar.Content.Content.Children[0].Child.Children
     $badge = $controls[9].Content.Children[1]
-    if ($badge.Text -ne '1' -or $badge.Visibility -ne [Windows.Visibility]::Visible) { throw 'Count badge setting did not update the bell' }
+    if ($badge.Child.Text -ne '1' -or $badge.Visibility -ne [Windows.Visibility]::Visible -or $badge.HorizontalAlignment -ne 'Right') { throw 'Count badge setting did not update the bell' }
     $vm.Notifications.Clear()
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
     if ($badge.Visibility -ne [Windows.Visibility]::Collapsed) { throw 'Count badge stayed visible at zero' }

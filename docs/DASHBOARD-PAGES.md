@@ -180,6 +180,9 @@ If the shared toolbar's panel or page is deleted, every dashboard falls back to 
 
 ## Notifications panel from the toolbar
 
+
+Pending notifications show on the bell's top-right corner, as on phones: a red dot, or a red badge with the count (99+
+above 99) when the toolbar's notification badge is set to the count.
 On a dashboard, the toolbar's **Notifications panel** item is a bell that opens StartPage's notifications flyout under it. While it is open, clicking anywhere outside the flyout closes it (the click still reaches what you clicked), as do **Dismiss all** and dismissing the last notification. Clicking the bell toggles it as before, and **Minimize** still closes it. Opening the bell while there are no notifications shows the empty state until you click elsewhere.
 
 When the toolbar is shown outside a dashboard, the same item toggles Playnite's own notifications panel instead, and that panel closes the same way.
