@@ -87,8 +87,10 @@ namespace LandingPage.Views
         // Step 25.5: refresh as soon as the achievement extension writes (the timer is a slower safety net).
         private void AchievementDataChanged(object sender,EventArgs e)
         {
-            if (e is AchievementDataChangedEventArgs change && change.GameClosed && Settings?.RefreshOnGameClosed == false) return;
-            Dispatcher.BeginInvoke(new Action(() => { if (visible && !closed) _ = Refresh(); }));
+            // The watcher raises this from a background thread: Settings (a dependency property) is read on the UI thread
+            // (it threw "The calling thread cannot access this object" after every game closed).
+            var gameClosed = e is AchievementDataChangedEventArgs change && change.GameClosed;
+            Dispatcher.BeginInvoke(new Action(() => { if (gameClosed && Settings?.RefreshOnGameClosed == false) return; if (visible && !closed) _ = Refresh(); }));
         }
         private void Unobserve()
         {
