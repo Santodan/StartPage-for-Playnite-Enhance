@@ -19,7 +19,7 @@
     <ComboBoxItem Content="Never (StartPage ignores game starts)" Tag="{x:Static settings:LaunchOptionsApply.Never}"/>
    </ComboBox>
   </controls:SettingsField>
-  <controls:SettingsHint Text="When a splash screen is shown: nothing changes for launches without one, so StartPage behaves as before when Splash Plus is not installed or a game has its splash screen turned off. The launch effect can still play for games started from StartPage."/>
+  <controls:SettingsHint Text="When a splash screen is shown: nothing changes for launches without one, so StartPage behaves as before when Splash Plus is not installed or a game has its splash screen turned off. The launch effect can still play for games started from StartPage. Never only stops StartPage reacting: Splash Plus still shows its own splash screen; turn that off in Splash Plus's settings (Add-ons > Extension settings > Splash Plus, or per game)."/>
   <StackPanel x:Name="LaunchOptions" Margin="0,8,0,0" Visibility="{Binding IsActive, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
    <controls:SettingsTabs x:Name="Tabs" Key="GameLaunch">
     <controls:SettingsPage x:Name="MediaPage" Header="During the launch" Tip="StartPage's sound, motion and background while the game starts">

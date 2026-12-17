@@ -23,7 +23,7 @@ the title of another splash screen add-on to use it the same way.
   shown. Games started without one (Splash Plus not installed, or turned off for that game) behave as before.
 - **Every time a game starts**: from the moment Playnite reports the start until the game runs (or the splash screen
   closes).
-- **Never**: StartPage ignores game starts.
+- **Never**: StartPage ignores game starts. Splash Plus still shows its own splash screen: that is turned off in Splash Plus's own settings (globally or per game), not by StartPage.
 
 ## During the launch
 
