@@ -185,69 +185,47 @@ namespace LandingPage.Models
             }
             else if (key == TestStarterKey)
             {
-                // The test dashboard of the current step (step 25.10): the extension widgets and Extension elements. Extension
-                // options are extension settings (not part of a profile), so the checklist says where to set them. The step 25.8
-                // pages and the step 25.9 page (owner request) are retired.
-                result.Name = "Test: step 25.10 extensions";
-                result.Description = "The extension widgets (HowLongToBeat times, Screenshots, Trailer, Game logo, Music now playing and Extension elements) following the hovered game, with a checklist.";
+                // The test dashboard of the current step (step 25.11): Playnite's sidebar and top bar. Those options are extension
+                // settings (Sidebar and top bar, not part of a profile), so the checklist says where to set them; the page has
+                // full-width shelves to see the dashboard take the sidebar's place. The step 25.10 page is retired.
+                result.Name = "Test: step 25.11 sidebar and top bar";
+                result.Description = "Wide shelves and a checklist to try Playnite's sidebar auto-hide, its look and buttons, and the window buttons.";
                 result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
                 result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
                 result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar",
-                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch" };
+                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch", "Step 25.10 extensions" };
                 settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#1C2436", HideSidebarSeparator = true, HideTopBarSeparator = true };
-                // Page 1 (step 25.10): one Extension element per extension, following the game hovered in the shelf.
-                Func<string, Guid, string, ExtensionGameSource, GridNode> element = (title, extension, name, source) =>
-                {
-                    var node = widget("ExtensionElement"); Decorate(node, title); Glass(node);
-                    var options = node.ViewProperties.ExtensionElementSettings; options.ExtensionId = extension; options.ElementName = name; options.Source = source; options.ShowGameName = name == "VideoLoaderControl_NoControls_Sound";
-                    return node;
-                };
-                var extNotes = widget("NotesWidget"); Decorate(extNotes, "Step 25.10 checklist: extensions"); Glass(extNotes);
-                extNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
+                var chromeNotes = widget("NotesWidget"); Decorate(chromeNotes, "Step 25.11 checklist: sidebar and top bar"); Glass(chromeNotes);
+                chromeNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
                 foreach (var step in new[] {
-                    "Hover games in the shelf: the logo, trailer, HowLongToBeat times, screenshots and the two Extension elements (Steam news, players) follow the hovered game after a short delay",
-                    "Edit Mode > each new widget's gear: HowLongToBeat (figures, layouts, bars), Screenshots (slideshow, strip, grid, click to open large), Trailer (micro, sound, fallback), Logo (ImageRotater, fallback), Now playing (layout)",
-                    "Screenshots: click one to open it large, use the arrows or the wheel, Esc closes",
-                    "Steam news: hover a Steam game: its news with the picture, title, date and summary like the Steam News Hub; previous/next, click to read; try Card, List and the whole article",
-                    "Move a widget onto another panel (drag in Edit Mode): it keeps its settings and keeps working (an Extension element too)",
-                    "Edit Mode > Add view > StartPage > Extensions: the extension widgets have their own group",
-                    "Now playing (Automatic): play a song in foobar2000, MusicBee, Spotify or a browser: title, artist, cover art and previous/play/next follow it; with UniPlaySong music it shows the game",
-                    "Now playing settings: Show music from a single place, When several play, prefer, and Only this app (open the list to see the apps Windows sees)",
-                    "Extensions > Music: Show what plays now; Spotify (Client ID, redirect URI, Sign in) and ListenBrainz (free: user name, Test ListenBrainz), then set a widget to them; Last.fm now needs Last.fm Pro",
-                    "Playnite Wrapped widget: your year in games as Wrapped counts it (total, against last year, sessions, longest, top games); try Month/Week and The last one; click a top game (its story) and Open Wrapped",
-                    "Image widget on Pictures of a game > ImageRotater backgrounds: hover games, each one's ImageRotater backgrounds play as a slideshow (else its Playnite background); try Screenshots and ImageRotater logos",
-                    "Featured game or a game detail widget > Artwork: ImageRotater background, cover, logo and the ImageRotater background slideshow",
-                    "General > Game widgets: change By default, game widgets show and Keep the last hovered game; every widget on Dashboard default follows at once",
-                    "General > Use the dashboard default on every game widget: the count of switched widgets is shown; Cancel undoes it",
-                    "A panel of an extension that is not installed says so; install it, restart Playnite and the panel shows the element",
-                    "Edit Mode > a panel's gear > Extension element settings: change the extension and element, Game (hovered, selected, last played), Zoom and Show the game's name",
-                    "Extension element > Other installed extensions: pick another extension and type an element name from its documentation",
-                    "Extension settings > Extensions: one tab per extension with installed status, author link, what StartPage uses and its elements",
-                    "UniPlaySong playing music: turn on a background video with sound (Background > unmute) or play a Featured game trailer; the music pauses and comes back about half a second after",
-                    "Extensions > UniPlaySong: turn Pause its music off; both play together again. Try the resume delay and the volume threshold",
-                    "HowLongToBeat: its own StartPage widget is in Add view > HowLongToBeat; get its data for a game (its game menu) and the bar fills",
-                    "Toolbar: add Sidebar: Wrapped and Sidebar: Steam News from the toolbar settings; both open from the dashboard",
-                    "ImageRotater with background rotation on: the library background rotates; StartPage's own background is unchanged (it never rewrites game images since 1.6)" })
-                    extNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                var extShelf = Shelves(settings, pluginId, "Hover a game", Rule("Hover a game", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow)); Glass(extShelf);
-                Func<string, string, GridNode> native = (id, title) => { var node = widget(id); Decorate(node, title); Glass(node); return node; };
-                var hltb = native("HowLongToBeatTimes", "HowLongToBeat");
-                var shots = native("GameScreenshots", "Screenshots");
-                var trailer = native("GameTrailer", "Trailer");
-                var logo = native("GameLogo", "Logo"); logo.ViewProperties.Appearance.Enabled = false;
-                var music = native("MusicNowPlaying", "Now playing");
-                var wrapped = native("PlayniteWrapped", "Playnite Wrapped");
-                var rotater = native("ImageWidget", "Image: ImageRotater backgrounds");
-                rotater.ViewProperties.ImageSettings = new ImageWidgetSettings { Source = ImageWidgetSource.GameArtwork, Artwork = ImageGameArtwork.ImageRotaterBackgrounds, Stretch = System.Windows.Media.Stretch.UniformToFill, CornerRadius = 8, SlideSeconds = 6 };
-                AddPage(settings, "Step 25.10 extensions", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, Weight(extShelf, 2.2), Weight(extNotes, 1.4)),
-                    Split(Orientation.Horizontal, 1.5,
-                        Weight(Stack(Orientation.Vertical, Weight(logo, .6), Weight(trailer, 1.4)), 1.5),
-                        Weight(Stack(Orientation.Vertical, hltb, music, wrapped), 1),
-                        Weight(Stack(Orientation.Vertical, shots, rotater), 1.4),
-                        Weight(Stack(Orientation.Vertical,
-                            native("SteamNews", "Steam news"),
-                            element("Players in game (Extension element)", ExtensionCatalog.NewsViewerId, "PlayersInGameViewerControl", ExtensionGameSource.HoveredOrSelected)), 1))));
+                    "Extension settings > Sidebar and top bar: keep the settings window beside Playnite; every option applies at once, Cancel puts it back",
+                    "Sidebar > Auto-hide: the dashboard takes the whole width; move the mouse to the window edge: the sidebar slides in over the dashboard and out again after Hide after",
+                    "Auto-hide: try Edge that shows it and Hide after; open Playnite's main menu from the sidebar logo: the sidebar stays while the menu is open",
+                    "Sidebar > Hidden: only Ctrl+B shows and hides it (Keyboard shortcuts > Playnite sidebar); turn keyboard shortcuts off: it works like Auto-hide",
+                    "Open the library (or another view): the sidebar comes back as the theme shows it; back on StartPage it hides again. Turn on Everywhere: it stays hidden in the library too",
+                    "Sidebar look: Own background color and its opacity, Sidebar opacity and Sidebar size (try 0.8 and 1.3); Visible again: the theme's look comes back exactly",
+                    "Sidebar tab > Position: Right, Top and Bottom (the buttons turn into a row, the logo and buttons keep clear of the window buttons); Playnite's setting puts it back; Playnite settings > Layout still shows your own position",
+                    "Sidebar buttons tab: Buttons centered or at the end, Logo after the buttons, Button size, Space between buttons, Icon opacity, Zoom under the mouse and Glow (under the mouse, always, color, size)",
+                    "Top bar tab: window buttons On the left and Close button first, their size, spacing, zoom, colors and glow; the window title's own color and size",
+                    "Sidebar tab > Sidebar style > Glass dock: a floating rounded dock with a highlight behind the open view; try Only as long as its buttons, the tint, border and gap, and the Bottom position",
+                    "Sidebar buttons tab > Hover animation: Dock, Wave, Bounce and Tilt; the buttons move away from the window edge like the shelf covers",
+                    "Glassnite Desktop with the sidebar at the Bottom: one row; Theme parts beside the buttons > Options: Before, After or Hidden",
+                    "Toolbar settings > add Minimize, Maximize or restore, Close and Exit Playnite; with Window buttons set to show when the mouse is near, use the toolbar instead",
+                    "Top bar tab > Hide the top bar: the dashboard starts at the very top; move the window by the thin strip at the top or Win+arrows; the toolbar window buttons are the size of the other toolbar icons",
+                    "Sidebar buttons: hide one (for example a sidebar extension) and move others up or down; it applies in every view; Playnite's order, show all puts them back; Start Page cannot be hidden",
+                    "Window buttons: Show when the mouse is near, and Faded with its opacity; Hide the window title",
+                    "The status line at the bottom says what was found in your theme (sidebar side, window buttons, sidebar buttons)",
+                    "Switch themes (Default, FusionZ, Glassnite Desktop, Mythos) with Auto-hide on and check the sidebar slides in fully on each",
+                    "Playnite settings > Layout > Sidebar position Right, Top or Bottom: Auto-hide follows that edge",
+                    "Close Playnite with Auto-hide and hidden buttons on: Playnite's own settings did not change (open it with StartPage turned off, or check Playnite settings > Layout)",
+                    "Fullscreen mode: nothing changes there; back in Desktop mode the options apply again" })
+                    chromeNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                var chromeRecent = Shelves(settings, pluginId, "Recently played", Rule("Recently played", SortingField.LastActivity, 16, ShelfDisplayStyle.CoverRow)); Glass(chromeRecent);
+                var chromeAdded = Rule("Recently added", SortingField.DateAdded, 12, ShelfDisplayStyle.WideCards); chromeAdded.CardWidth = 260;
+                var chromeAddedShelf = Shelves(settings, pluginId, "Recently added", chromeAdded); Glass(chromeAddedShelf);
+                AddPage(settings, "Step 25.11 sidebar and top bar", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1.4, Weight(chromeRecent, 2.4), Weight(chromeNotes, 1.2)),
+                    chromeAddedShelf));
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;

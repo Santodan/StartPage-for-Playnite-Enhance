@@ -117,18 +117,16 @@ if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$vi
 $views.RemoveAt(0)
 if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 8) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'
-# Step 25.10 test dashboard: the extension widgets page with its checklist; the 25.8 and 25.9 pages are retired.
+# Step 25.11 test dashboard: wide shelves and the sidebar and top bar checklist; the 25.8, 25.9 and 25.10 pages are retired.
 $bgStarter = $templates | Where-Object Key -eq 'test-step'
-if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.8 random transition' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.9 game launch') { throw 'The test dashboard does not retire the earlier test starters and pages' }
+if ((@($bgStarter.RetiredKeys) -join ',') -ne 'test-utility,test-backgrounds' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.7 playlist and motion' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.8 random transition' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.9 game launch' -or @($bgStarter.RetiredPages) -notcontains 'Step 25.10 extensions') { throw 'The test dashboard does not retire the earlier test starters and pages' }
 $bgPages = $bgStarter.Profile.Snapshot.Pages
-if ($bgStarter.Name -notlike 'Test: step 25.10*' -or $bgPages.Count -ne 1 -or $bgPages[0].Name -ne 'Step 25.10 extensions') { throw 'The step 25.10 test dashboard should have its extensions page only' }
-$elements = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ExtensionElement' } | ForEach-Object { $_.ViewProperties.ExtensionElementSettings })
-foreach ($id in 'HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped','ImageWidget','GameShelves','ToolbarWidget') { if (@($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq $id }).Count -ne 1) { throw "The extensions test page lacks $id" } }
-if ($elements.Count -ne 1 -or @($elements | Where-Object { !$_.HasElement -or ![LandingPage.Utils.ExtensionCatalog]::Find($_.ExtensionId) -or @([LandingPage.Utils.ExtensionCatalog]::Find($_.ExtensionId).Elements.Name) -notcontains $_.ElementName }).Count) { throw 'The extensions test page lacks its known Extension element' }
-$extChecklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
-if ($extChecklist.Count -ne 1 -or @($extChecklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*UniPlaySong*' -or $_.Text -like '*foobar2000*' -or $_.Text -like '*Game widgets*' -or $_.Text -like '*Spotify*' }).Count -lt 4) { throw 'The extensions page checklist is incomplete' }
+if ($bgStarter.Name -notlike 'Test: step 25.11*' -or $bgPages.Count -ne 1 -or $bgPages[0].Name -ne 'Step 25.11 sidebar and top bar') { throw 'The step 25.11 test dashboard should have its sidebar and top bar page only' }
+if (@($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'GameShelves' }).Count -ne 2 -or @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'ToolbarWidget' }).Count -ne 1) { throw 'The sidebar and top bar test page lacks its shelves or toolbar' }
+$chromeChecklist = @($bgPages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' })
+if ($chromeChecklist.Count -ne 1 -or @($chromeChecklist[0].ViewProperties.NotesSettings.Items | Where-Object { $_.Text -like '*Auto-hide*' -or $_.Text -like '*Ctrl+B*' -or $_.Text -like '*Window buttons*' -or $_.Text -like '*Sidebar buttons*' }).Count -lt 4) { throw 'The sidebar and top bar checklist is incomplete' }
 $glassPanels = @($bgPages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object { $_.ViewProperties -and $_.ViewProperties.Appearance.Frosted })
-if ($glassPanels.Count -lt 4) { throw 'The test page lacks its Glass panels' }
+if ($glassPanels.Count -lt 3) { throw 'The test page lacks its Glass panels' }
 $bgCopy = [LandingPage.Models.DashboardProfiles]::Import([LandingPage.Models.DashboardProfiles]::Export($bgStarter.Profile))
-if ($bgCopy.Snapshot.Pages.Count -ne 1 -or $bgCopy.Snapshot.Pages[0].Name -ne 'Step 25.10 extensions' -or @($bgCopy.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'ExtensionElement' -and $_.ViewProperties.ExtensionElementSettings.HasElement }).Count -ne 1) { throw 'The test dashboard does not survive export/import' }
-'PASS: one test dashboard (step 25.10) with its extension widgets page, Glass panels, checklist, retired earlier test starters and pages, and export/import.'
+if ($bgCopy.Snapshot.Pages.Count -ne 1 -or $bgCopy.Snapshot.Pages[0].Name -ne 'Step 25.11 sidebar and top bar' -or @($bgCopy.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'NotesWidget' }).Count -ne 1) { throw 'The test dashboard does not survive export/import' }
+'PASS: one test dashboard (step 25.11) with its sidebar and top bar page, Glass panels, checklist, retired earlier test starters and pages, and export/import.'

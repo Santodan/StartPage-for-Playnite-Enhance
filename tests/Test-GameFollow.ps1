@@ -75,6 +75,12 @@ $pages = [Collections.ObjectModel.ObservableCollection[LandingPage.Models.Dashbo
 foreach ($t in $templates) { foreach ($p in $t.Profile.Snapshot.Pages) { $pages.Add($p) } }
 [LandingPage.LandingPageSettings].GetProperty('DashboardPages').SetValue($settings,$pages)
 $nodes = @($pages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object { $_.ViewProperties })
+# The extension widgets were on the step 25.10 test dashboard; later test dashboards may not have them, so add them here.
+foreach ($id in 'ExtensionElement','HowLongToBeatTimes') {
+    if (@($nodes | Where-Object { $_.ViewProperties.ViewId -eq $id }).Count) { continue }
+    $extra = [LandingPage.Models.Layout.GridNode]::new(); $extra.ViewProperties = [LandingPage.Models.Layout.ViewProperties]::new(); $extra.ViewProperties.ViewId = $id
+    $pages[0].Layout.Children.Add($extra); $nodes += $extra
+}
 $featuredNodes = @($nodes | Where-Object { $_.ViewProperties.ViewId -eq 'FeaturedGame' })
 if (!$featuredNodes.Count) { throw 'Test setup: no Featured game in the starters' }
 $pinned = $featuredNodes[0].ViewProperties.FeaturedGameSettings; $pinned.Source = 'Pinned'
