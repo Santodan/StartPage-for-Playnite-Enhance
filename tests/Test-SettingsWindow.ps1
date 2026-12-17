@@ -134,6 +134,31 @@ $body = @'
         if (!$text.ContainsKey($key) -or $text[$key].TrimEnd() -match ':$' -or $text[$key] -match 'Shelve') { throw "Label $key is not polished: '$($text[$key])'" }
     }
     'PASS: settings labels use sentence case without trailing colons.'
+    # Step 25.11 (owner request): the window the settings open in widens so the page list sits on the left, and gets its
+    # own minimum width back when the settings close.
+    $settingsWindow = [Windows.Window]::new(); $settingsWindow.Width = 500; $settingsWindow.Height = 500; $settingsWindow.Left = -3000; $settingsWindow.ShowActivated = $false; $settingsWindow.MinWidth = 200
+    $wideView = [LandingPage.LandingPageSettingsView]::new(); $wideView.DataContext = $settingsModel; $settingsWindow.Content = $wideView
+    $settingsWindow.Show(); Pump-For 200
+    if ($wideView.ActualWidth -lt [LandingPage.LandingPageSettingsView]::NarrowWidth -or $wideView.FindName('SettingsTabs').Tag -eq 'Narrow' -or $settingsWindow.MinWidth -lt [LandingPage.LandingPageSettingsView]::NarrowWidth) { throw "The settings window did not widen for the page list on the left (page $($wideView.ActualWidth), window $($settingsWindow.ActualWidth), minimum $($settingsWindow.MinWidth))" }
+    $settingsWindow.Content = $null; Pump-For 50
+    if ($settingsWindow.MinWidth -ne 200) { throw "The window's own minimum width was not given back ($($settingsWindow.MinWidth))" }
+    $settingsWindow.Close()
+    'PASS: the settings window opens wide enough for the page list on the left, cannot be made narrower while open, and gets its own minimum width back.'
+    # Step 25.11 (owner request): the size the window had when the settings were closed comes back next time (also after a restart).
+    $sizeFile = Join-Path ([IO.Path]::GetTempPath()) ('startpage-settings-window-' + [Guid]::NewGuid().ToString('N') + '.json')
+    [LandingPage.LandingPageSettingsView]::WindowSizeFileOverride = $sizeFile
+    try {
+        $first = [Windows.Window]::new(); $first.Width = 500; $first.Height = 400; $first.Left = -3000; $first.Top = 0; $first.ShowActivated = $false
+        $first.Content = [LandingPage.LandingPageSettingsView]::new(); $first.Content.DataContext = $settingsModel; $first.Show(); Pump-For 150
+        $first.Width = 1000; $first.Height = 650; Pump-For 80
+        $first.Content = $null; Pump-For 50; $first.Close()
+        if (!(Test-Path $sizeFile)) { throw 'The settings window size was not saved' }
+        $second = [Windows.Window]::new(); $second.Width = 500; $second.Height = 400; $second.Left = -3000; $second.Top = 0; $second.ShowActivated = $false
+        $second.Content = [LandingPage.LandingPageSettingsView]::new(); $second.Content.DataContext = $settingsModel; $second.Show(); Pump-For 150
+        if ([Math]::Abs($second.ActualWidth - 1000) -gt 2 -or [Math]::Abs($second.ActualHeight - 650) -gt 2) { throw "The saved size did not come back ($($second.ActualWidth) x $($second.ActualHeight))" }
+        $second.Content = $null; Pump-For 50; $second.Close()
+        'PASS: the settings window opens again at the size it had when the settings were last closed.'
+    } finally { [LandingPage.LandingPageSettingsView]::WindowSizeFileOverride = $null; Remove-Item $sizeFile -ErrorAction SilentlyContinue }
 
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)

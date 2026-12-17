@@ -82,8 +82,10 @@ namespace LandingPage
         {
             InitializeComponent();
             SizeChanged += (sender, args) => UpdateNavigationLayout();
+            Unloaded += (sender, args) => { SaveWindowSize(); ReleaseWindowWidth(); };
             Loaded += (sender, args) =>
             {
+                Dispatcher.BeginInvoke(new Action(KeepWindowWideEnough), System.Windows.Threading.DispatcherPriority.Loaded);
                 UpdateNavigationLayout();
                 if (lastPage != null && SettingsTabs.Items.OfType<TabItem>().FirstOrDefault(item => item.Name == lastPage) is TabItem page) SettingsTabs.SelectedItem = page;
             };
@@ -93,6 +95,95 @@ namespace LandingPage
         public const double NarrowWidth = 720;
         // The page shown when the settings are opened again in the same Playnite session.
         private static string lastPage;
+
+        // Step 25.11 (owner request): the window Playnite shows these settings in opens (and stays) wide enough for the page
+        // list on the left. Its own minimum width is given back when the StartPage settings close, so Playnite's other
+        // settings pages are not affected. Playnite's main window, a maximized window and a page placed in a fixed width
+        // (tests, embedding) are left alone.
+        private Window widenedWindow;
+        private double windowMinWidth;
+        internal void KeepWindowWideEnough()
+        {
+            try
+            {
+                var window = Window.GetWindow(this);
+                if (window == null || window.Name == "WindowMain" || ActualWidth <= 0) return;
+                for (DependencyObject node = this; node != null && !ReferenceEquals(node, window); node = VisualTreeHelper.GetParent(node))
+                    if (node is FrameworkElement element && !ReferenceEquals(element, this) && !double.IsNaN(element.Width)) return;
+                var firstTime = !ReferenceEquals(sizedWindow, window);
+                sizedWindow = window;
+                if (firstTime) RestoreWindowSize(window);
+                var around = Math.Max(0, window.ActualWidth - ActualWidth);
+                var area = SystemParameters.WorkArea;
+                var needed = Math.Min(NarrowWidth + around + 1, area.Width);
+                if (!ReferenceEquals(widenedWindow, window)) { ReleaseWindowWidth(); widenedWindow = window; windowMinWidth = window.MinWidth; }
+                window.MinWidth = Math.Max(windowMinWidth, needed);
+                if (window.WindowState == WindowState.Normal && window.ActualWidth < needed)
+                {
+                    window.Width = needed;
+                    if (window.Left + needed > area.Right) window.Left = Math.Max(area.Left, area.Right - needed);
+                }
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "The settings window could not be widened."); }
+        }
+
+        // Step 25.11 (owner request): the size the settings window had when StartPage's settings were last closed (also after
+        // Cancel and a Playnite restart), in settings-window.json beside StartPage's settings. Never smaller than the width
+        // the page list needs, never larger than the screen.
+        private Window sizedWindow;
+        public static string WindowSizeFileOverride { get; set; } // tests
+        internal static string WindowSizeFile
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(WindowSizeFileOverride)) return WindowSizeFileOverride;
+                var plugin = LandingPageExtension.Instance;
+                try { return plugin == null ? null : System.IO.Path.Combine(plugin.GetPluginUserDataPath(), "settings-window.json"); } catch (Exception) { return null; }
+            }
+        }
+        private sealed class SavedWindowSize { public double Width { get; set; } public double Height { get; set; } public bool Maximized { get; set; } }
+
+        private void RestoreWindowSize(Window window)
+        {
+            try
+            {
+                var file = WindowSizeFile; if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file)) return;
+                var size = Newtonsoft.Json.JsonConvert.DeserializeObject<SavedWindowSize>(System.IO.File.ReadAllText(file));
+                if (size == null || !(size.Width > 0) || !(size.Height > 0)) return;
+                if (window.WindowState == WindowState.Normal)
+                {
+                    var area = SystemParameters.WorkArea;
+                    window.Width = Math.Min(size.Width, area.Width); window.Height = Math.Min(size.Height, area.Height);
+                    if (window.Left + window.Width > area.Right) window.Left = Math.Max(area.Left, area.Right - window.Width);
+                    if (window.Top + window.Height > area.Bottom) window.Top = Math.Max(area.Top, area.Bottom - window.Height);
+                }
+                if (size.Maximized && window.ResizeMode != ResizeMode.NoResize) window.WindowState = WindowState.Maximized;
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "The settings window size could not be restored."); }
+        }
+
+        private void SaveWindowSize()
+        {
+            var window = sizedWindow; sizedWindow = null;
+            if (window == null) return;
+            try
+            {
+                var file = WindowSizeFile; if (string.IsNullOrEmpty(file)) return;
+                var maximized = window.WindowState == WindowState.Maximized;
+                var bounds = maximized ? window.RestoreBounds : new Rect(window.Left, window.Top, window.ActualWidth, window.ActualHeight);
+                if (!(bounds.Width > 0) || !(bounds.Height > 0)) return;
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file));
+                System.IO.File.WriteAllText(file, Newtonsoft.Json.JsonConvert.SerializeObject(new SavedWindowSize { Width = Math.Round(bounds.Width), Height = Math.Round(bounds.Height), Maximized = maximized }));
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "The settings window size could not be saved."); }
+        }
+
+        private void ReleaseWindowWidth()
+        {
+            if (widenedWindow == null) return;
+            try { widenedWindow.MinWidth = windowMinWidth; } catch (Exception) { }
+            widenedWindow = null;
+        }
 
         internal void UpdateNavigationLayout()
         {
