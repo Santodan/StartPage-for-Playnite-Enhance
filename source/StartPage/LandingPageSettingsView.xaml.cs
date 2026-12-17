@@ -34,6 +34,16 @@ namespace LandingPage
             GameFollowStatus.Text = count == 0 ? "Every game widget already uses the dashboard default (or a source that does not follow a game)." : count + " game widget(s) now use the dashboard default. Save to keep it; Cancel undoes it.";
         }
 
+        // Step 25.11: Sidebar and top bar page.
+        private Settings.PlayniteChromeSettings Chrome => (DataContext as LandingPageSettingsViewModel)?.Settings?.PlayniteChrome;
+        private void SyncSidebarButtons() { Chrome?.SyncButtons(Utils.PlayniteChrome.CurrentButtonTitles()); Chrome?.SyncParts(Utils.PlayniteChrome.CurrentParts().Select(part => Tuple.Create(part.Name, part.Label)).ToList()); }
+        private void SidebarButtonUp_Click(object sender, RoutedEventArgs e) { if ((sender as FrameworkElement)?.DataContext is Settings.SidebarButtonRule rule) Chrome?.MoveButton(rule, -1); }
+        private void SidebarButtonDown_Click(object sender, RoutedEventArgs e) { if ((sender as FrameworkElement)?.DataContext is Settings.SidebarButtonRule rule) Chrome?.MoveButton(rule, 1); }
+        private void SidebarButtonsRefresh_Click(object sender, RoutedEventArgs e) => SyncSidebarButtons();
+        // Back to Playnite's own order with every button shown, then lists the buttons again in that order.
+        private void SidebarButtonsReset_Click(object sender, RoutedEventArgs e) { Chrome?.SidebarButtons.Clear(); SyncSidebarButtons(); }
+        private void PlayniteChromeReset_Click(object sender, RoutedEventArgs e) { Chrome?.Reset(); SyncSidebarButtons(); }
+
         private void ResetShortcuts_Click(object sender, RoutedEventArgs e)
         {
             ((DataContext as LandingPageSettingsViewModel)?.Settings?.Shortcuts)?.Reset();
@@ -94,6 +104,7 @@ namespace LandingPage
         private void SettingsTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (e.OriginalSource == SettingsTabs && SettingsTabs.SelectedItem is TabItem page) lastPage = page.Name;
+            if (e.OriginalSource == SettingsTabs && SettingsTabs.SelectedItem == PlayniteChromeTab) SyncSidebarButtons();
         }
 
         // Words shown on a settings page: headings, labels, check box texts, hints and tooltips.

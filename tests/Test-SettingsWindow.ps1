@@ -35,7 +35,7 @@ $body = @'
     [void]$view.Content.Children.Add($settingsHost); $window.UpdateLayout(); Pump-For 100
     $tabs = $settingsView.FindName('SettingsTabs')
     $names = @($tabs.Items | ForEach-Object Name)
-    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,TransitionsTab,IntroTab,ExtensionsTab,ToolsTab') { throw "Settings pages are not the expected eleven: $($names -join ',')" }
+    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,PlayniteChromeTab,TransitionsTab,IntroTab,ExtensionsTab,ToolsTab') { throw "Settings pages are not the expected twelve: $($names -join ',')" }
     if ($tabs.Tag -ne 'Narrow') { throw 'At 560px the page list should move above the content' }
     $groups = @($tabs.Items | Where-Object { $_.Tag } | ForEach-Object { $_.Name + '=' + $_.Tag }) -join ','
     if ($groups -ne 'GeneralTab=Behaviour,CoversTab=Look and feel,ExtensionsTab=Integrations,ToolsTab=Maintenance') { throw "Settings page groups are wrong: $groups" }
@@ -61,14 +61,14 @@ $body = @'
         'EnableNotifications','MinimizeNotificationsOnLaunch','ShowNotificationButtons','EnableTagCreation','SelectedAchievementsProvider',
         'CoverAspectRatio','DownScaleCovers','HideScrollbarInShelves','MaxCoverWidth','ShowTitleOnCover','ShowDetails','SkipGamesInPreviousShelves',
         'EnableGlobalBackground','ShowBackgroundOutsideStartPage','GlobalBackgroundOpacity','BackgroundImageSource','BackgroundImagePath','BackgroundRefreshInterval','AnimationDuration',
-        'BlurAmount','OverlayOpacity','NoiseOpacity','BackgroundGameInfoOpacity','ShowCurrentlyPlayedBackground','DisableBlurForCurrentlyPlayed','BackgroundAppearance','StartupIntro','GameLaunch','GlobalTransition','DashboardRespectWindowsAnimations',
+        'BlurAmount','OverlayOpacity','NoiseOpacity','BackgroundGameInfoOpacity','ShowCurrentlyPlayedBackground','DisableBlurForCurrentlyPlayed','BackgroundAppearance','StartupIntro','GameLaunch','GlobalTransition','PlayniteChrome','DashboardRespectWindowsAnimations',
         'CheckForUpdatesAutomatically','EnableDashboardDiagnostics'
     $missing = @($required | Where-Object { !$paths.Contains('Settings.' + $_) })
     if ($missing.Count) { throw "Settings without a control: $($missing -join ', ')" }
     foreach ($other in @('OriginalSettingsPath','OriginalImportStatus','DebugLogPath')) { if (!$paths.Contains($other)) { throw "Settings window lost the $other binding" } }
     $dead = @('NumberOfGames','ShowClock','ShowMostPlayedGames','EnableGameActivity','ShowRecentAchievements','KeepInMemory') | Where-Object { $paths.Contains('Settings.' + $_) }
     if ($dead.Count) { throw "Options that no longer affect the dashboard are shown: $($dead -join ', ')" }
-    'PASS: eleven pages in four groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'
+    'PASS: twelve pages in four groups, every live setting has a control, legacy options with no effect are hidden, and no page overflows at 560px (pages listed above).'
 
     # Wide: the pages sit in a left column (like PlayniteAchievements) and the content still fits.
     $settingsHost.Width = 1000; $window.UpdateLayout(); Pump-For 120

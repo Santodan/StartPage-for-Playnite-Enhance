@@ -78,6 +78,7 @@
     <Compile Include="Controls\MarqueeHost.cs" />
     <Compile Include="Controls\NumberBoxRepair.cs" />
     <Compile Include="Utils\ThemeWindowBackground.cs" />
+    <Compile Include="Utils\PlayniteChrome.cs" />
     <Compile Include="Utils\ProfileStore.cs" />
     <Compile Include="Settings\WidgetTextStyle.cs" />
     <Compile Include="Views\Settings\MusicSettingsView.xaml.cs"><DependentUpon>MusicSettingsView.xaml</DependentUpon></Compile>
@@ -398,6 +399,7 @@
     <Compile Include="Utils\WindowSizer.cs" />
     <Compile Include="Utils\PlayniteRestart.cs" />
     <Compile Include="Settings\ShortcutSettings.cs" />
+    <Compile Include="Settings\PlayniteChromeSettings.cs" />
     <Compile Include="Settings\StartupPageRule.cs" />
     <Compile Include="Controls\ShortcutBox.cs" />
     <Compile Include="Models\SharedToolbar.cs" />

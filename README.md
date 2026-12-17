@@ -120,6 +120,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Startup intros and dashboard reveal](docs/STARTUP-ANIMATIONS.md)
 - [Game launch and Splash Plus](docs/GAME-LAUNCH.md)
 - [Other extensions and the Extension element widget](docs/EXTENSIONS.md)
+- [Playnite sidebar and top bar](docs/SIDEBAR-AND-TOP-BAR.md)
 - [Utility widgets: text, clock, image, divider, shortcuts, notes](docs/UTILITY-WIDGETS.md)
 - [Fork compatibility and original-settings import](docs/FORK-IDENTITY.md)
 

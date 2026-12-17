@@ -9,7 +9,7 @@
              xmlns:conv="clr-namespace:LandingPage.Converters"
              xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon"
              xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" xmlns:views="clr-namespace:LandingPage.Views"
-             xmlns:settings="clr-namespace:LandingPage.Settings"
+             xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:models="clr-namespace:LandingPage.Models"
              xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:utils="clr-namespace:LandingPage.Utils"
              mc:Ignorable="d"
              d:DesignHeight="400" d:DesignWidth="600"
@@ -245,7 +245,7 @@
                     <CheckBox x:Name="PageShortcutsToggle" Style="{StaticResource SettingCheck}" Content="Keyboard shortcuts" IsChecked="{Binding Settings.EnablePageKeyboardShortcuts}"/>
                     <Grid x:Name="ShortcutGrid" Margin="24,6,0,0" MaxWidth="640" HorizontalAlignment="Stretch" IsEnabled="{Binding Settings.EnablePageKeyboardShortcuts}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                         <Grid.Resources>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,2,8,2"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
                             <Style TargetType="controls:ShortcutBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2"/></Style>
@@ -265,7 +265,8 @@
                         <TextBlock Grid.Row="5" Text="Cut widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.Shortcuts.CutWidget}"/>
                         <TextBlock Grid.Row="5" Grid.Column="3" Text="Paste widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="4" Text="{Binding Settings.Shortcuts.PasteWidget}"/>
                         <TextBlock Grid.Row="6" Text="Duplicate widget"/><controls:ShortcutBox Grid.Row="6" Grid.Column="1" Text="{Binding Settings.Shortcuts.DuplicateWidget}"/>
-                        <Button Grid.Row="6" Grid.Column="3" Grid.ColumnSpan="2" Content="Reset" HorizontalAlignment="Left" Margin="0,2" Click="ResetShortcuts_Click"/>
+                        <TextBlock Grid.Row="6" Grid.Column="3" Text="Playnite sidebar"/><controls:ShortcutBox Grid.Row="6" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleSidebar}" ToolTip="Shows or hides Playnite's sidebar when it is set to auto-hide or hidden (Sidebar and top bar). Works in every view."/>
+                        <Button Grid.Row="7" Grid.Column="3" Grid.ColumnSpan="2" Content="Reset" HorizontalAlignment="Left" Margin="0,2" Click="ResetShortcuts_Click"/>
                     </Grid>
                     <TextBlock Margin="24,4,0,0" TextWrapping="Wrap" Foreground="OrangeRed" Text="{Binding Settings.Shortcuts.Conflicts}"/>
                     <controls:SettingsHint Text="Click a box and press the keys; Backspace clears it. Shortcuts work while StartPage is shown and you are not typing. The widget shortcuts act on the panel under the mouse in Edit Mode."/>
@@ -386,6 +387,266 @@
                     </controls:SettingsColumns>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Dark backdrop" IsChecked="{Binding Settings.WindowBackdropDark}"/>
                     <TextBlock x:Name="WindowBackdropStatus" Text="{Binding Settings.WindowBackdropStatus}" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <!-- Step 25.11: Playnite's own sidebar and the window's caption strip (applied live, given back when turned off). -->
+        <TabItem x:Name="PlayniteChromeTab" Header="Sidebar and top bar">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <StackPanel x:Name="PlayniteChromeSettings" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding Settings.PlayniteChrome}">
+                    <controls:SettingsHint Margin="0,0,0,4" Text="Changes Playnite's own sidebar and window buttons while StartPage is open. Nothing is saved in Playnite's settings: everything goes back exactly as it was when you turn an option off, open another view (unless Everywhere is on), close Playnite or switch to Fullscreen mode."/>
+                    <CheckBox x:Name="ChromeEverywhereCheck" Style="{StaticResource SettingCheck}" Content="Everywhere (also in the library and other views)" IsChecked="{Binding ApplyEverywhere}"
+                              ToolTip="Off: the sidebar, its buttons' look and the window buttons change only while StartPage is open. Hiding and ordering sidebar buttons always applies in every view."/>
+                    <controls:SettingsTabs x:Name="ChromeTabs" Key="PlayniteChrome" Margin="0,6,0,0">
+                        <controls:SettingsPage x:Name="ChromeSidebarPage" Header="Sidebar" Tip="Where the sidebar is, whether it hides, and its background">
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Sidebar">
+                                    <ComboBox x:Name="SidebarModeSelector" SelectedValue="{Binding SidebarMode}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Visible (as the theme shows it)" Tag="{x:Static settings:SidebarDisplayMode.Visible}"/>
+                                        <ComboBoxItem Content="Auto-hide (slides in at the window edge)" Tag="{x:Static settings:SidebarDisplayMode.AutoHide}"/>
+                                        <ComboBoxItem Content="Hidden (shown with the shortcut)" Tag="{x:Static settings:SidebarDisplayMode.Hidden}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:SettingsField Label="Position">
+                                    <ComboBox x:Name="SidebarPositionSelector" SelectedValue="{Binding SidebarPosition}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Playnite's setting" Tag="{x:Static settings:SidebarPlacement.Playnite}"/>
+                                        <ComboBoxItem Content="Left" Tag="{x:Static settings:SidebarPlacement.Left}"/>
+                                        <ComboBoxItem Content="Right" Tag="{x:Static settings:SidebarPlacement.Right}"/>
+                                        <ComboBoxItem Content="Top" Tag="{x:Static settings:SidebarPlacement.Top}"/>
+                                        <ComboBoxItem Content="Bottom" Tag="{x:Static settings:SidebarPlacement.Bottom}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                            </controls:SettingsColumns>
+                            <controls:SettingsHint Text="Position moves the sidebar without changing Playnite's own Sidebar position setting (Playnite settings > Layout), which stays as it is for the other views. Top and Bottom turn the button row like the theme does for those sides."/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Edge that shows it (px)" Value="{Binding RevealEdge}" Minimum="2" Maximum="60" Step="1" Precision="0"/>
+                                <controls:SettingsSlider Label="Hide after (ms)" Value="{Binding HideDelay}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsHint Text="Auto-hide and Hidden give the dashboard the whole width; the sidebar slides in over it. The Playnite sidebar shortcut (Keyboard shortcuts, Ctrl+B by default) shows or hides it in both modes. Without keyboard shortcuts, Hidden works like Auto-hide so the sidebar is never lost."/>
+                            <TextBlock Text="Style" Style="{StaticResource SectionHeader}"/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Sidebar style">
+                                    <ComboBox x:Name="SidebarStyleSelector" SelectedValue="{Binding SidebarStyle}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="The theme's" Tag="{x:Static settings:SidebarStyleKind.Theme}"/>
+                                        <ComboBoxItem Content="Glass dock (floating, rounded)" Tag="{x:Static settings:SidebarStyleKind.GlassDock}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                            </controls:SettingsColumns>
+                            <StackPanel x:Name="GlassDockOptions" IsEnabled="{Binding SidebarStyle, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:SidebarStyleKind.GlassDock}}">
+                                <CheckBox x:Name="DockFitCheck" Style="{StaticResource SettingCheck}" Content="Only as long as its buttons (centered on its side)" IsChecked="{Binding DockFitButtons}"/>
+                                <controls:SettingsColumns>
+                                    <controls:SettingsSlider Label="Corner radius" Value="{Binding DockCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                                    <controls:SettingsSlider Label="Gap from the window edge" Value="{Binding DockGap}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                                    <controls:SettingsSlider Label="Inner padding" Value="{Binding DockPadding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                </controls:SettingsColumns>
+                                <controls:SettingsColumns>
+                                    <controls:PopupColorPicker Label="Glass tint" SelectedColor="{Binding DockTint, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                    <controls:SettingsSlider Label="Tint opacity" Value="{Binding DockTintOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                    <CheckBox Style="{StaticResource SettingCheck}" Content="Shadow" IsChecked="{Binding DockShadow}"/>
+                                </controls:SettingsColumns>
+                                <controls:SettingsColumns>
+                                    <controls:PopupColorPicker Label="Border" SelectedColor="{Binding DockBorderColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                    <controls:SettingsSlider Label="Border opacity" Value="{Binding DockBorderOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                    <controls:SettingsSlider Label="Border thickness" Value="{Binding DockBorderThickness}" Minimum="0" Maximum="6" Step="0.5" Precision="1"/>
+                                </controls:SettingsColumns>
+                                <controls:SettingsColumns>
+                                    <controls:PopupColorPicker Label="Open view highlight" SelectedColor="{Binding DockHighlightColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                    <controls:SettingsSlider Label="Highlight opacity" Value="{Binding DockHighlightOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                    <controls:SettingsSlider Label="Button corner radius" Value="{Binding DockButtonRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                </controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Button size (px)" Value="{Binding DockButtonSize}" Minimum="24" Maximum="80" Step="1" Precision="0" HorizontalAlignment="Left" MinWidth="260"/>
+                                <controls:SettingsHint Text="The glass dock replaces the theme's sidebar frame and button look (the theme's icons stay); the theme's own decorations around the sidebar are hidden. Under the mouse, the button shows the highlight at half strength."/>
+                            </StackPanel>
+                            <TextBlock Text="Look" Style="{StaticResource SectionHeader}"/>
+                            <CheckBox x:Name="SidebarColorCheck" Style="{StaticResource SettingCheck}" Content="Own background color" IsChecked="{Binding UseSidebarColor}"
+                                      ToolTip="Off: the theme's background (when the sidebar slides over the dashboard, the theme's popup background)."/>
+                            <controls:SettingsColumns IsEnabled="{Binding UseSidebarColor}">
+                                <controls:PopupColorPicker Label="Background color" SelectedColor="{Binding SidebarColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                <controls:SettingsSlider Label="Background opacity" Value="{Binding SidebarColorOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Sidebar opacity" Value="{Binding SidebarOpacity}" Minimum="0.1" Maximum="1" Step="0.01" Precision="2"/>
+                                <controls:SettingsSlider Label="Sidebar size" Value="{Binding SidebarScale}" Minimum="0.5" Maximum="2" Step="0.05" Precision="2"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <CheckBox x:Name="SidebarFadeCheck" Style="{StaticResource SettingCheck}" Content="Fade the background toward the dashboard" IsChecked="{Binding SidebarFade}"
+                                          ToolTip="Full color at the window edge, clear toward the dashboard. Works with your own color, the theme's background and the glass dock's tint."/>
+                                <controls:SettingsSlider x:Name="SidebarFadeLengthSlider" Label="How much of it fades" Value="{Binding SidebarFadeLength}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding SidebarFade}"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsHint Text="Like the shelves' info background: 0.6 fades over 60 % of the sidebar, 1 over all of it, 0.1 only at its inner edge. A theme that paints its sidebar with a picture is not faded (use your own color)."/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="ChromeButtonsPage" Header="Sidebar buttons" Tip="Icon colors, size, spacing, alignment and effects; hide and order the buttons">
+                            <TextBlock Text="Layout" Style="{StaticResource FirstSectionHeader}"/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Buttons">
+                                    <ComboBox x:Name="SidebarAlignmentSelector" SelectedValue="{Binding SidebarButtonsAlignment}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="As the theme places them" Tag="{x:Static settings:ButtonsAlignment.Theme}"/>
+                                        <ComboBoxItem Content="At the start (top or left)" Tag="{x:Static settings:ButtonsAlignment.Start}"/>
+                                        <ComboBoxItem Content="Centered" Tag="{x:Static settings:ButtonsAlignment.Center}"/>
+                                        <ComboBoxItem Content="At the end (bottom or right)" Tag="{x:Static settings:ButtonsAlignment.End}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:SettingsField Label="Logo (Playnite's main menu)">
+                                    <ComboBox x:Name="SidebarLogoSelector" SelectedValue="{Binding SidebarLogoPosition}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="At the start edge (top or left)" Tag="{x:Static settings:LogoPlacement.Start}"/>
+                                        <ComboBoxItem Content="At the end edge (bottom or right)" Tag="{x:Static settings:LogoPlacement.End}"/>
+                                        <ComboBoxItem Content="Just before the buttons" Tag="{x:Static settings:LogoPlacement.BeforeButtons}"/>
+                                        <ComboBoxItem Content="Just after the buttons" Tag="{x:Static settings:LogoPlacement.AfterButtons}"/>
+                                        <ComboBoxItem Content="In the middle of the buttons (home button)" Tag="{x:Static settings:LogoPlacement.Center}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                            </controls:SettingsColumns>
+                            <TextBlock Text="Theme parts beside the buttons" Margin="0,8,0,2" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                            <controls:SettingsHint Text="Blocks the theme adds beside the buttons (Glassnite Desktop's Options, for example). Themes stack them in rows for a sidebar on the left or right; on top or bottom they go in the one row with the buttons. Choose for each where it goes. Read the buttons again (below) finds them for the current theme."/>
+                            <ItemsControl x:Name="SidebarPartList" ItemsSource="{Binding SidebarParts}" Margin="0,2,0,4" MaxWidth="520" HorizontalAlignment="Left">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type settings:SidebarPartRule}">
+                                        <Grid Margin="0,1">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                                                <TextBlock Text="  (not in this theme)" Opacity=".6" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}">
+                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1" MinWidth="200" Margin="12,0,0,0" SelectedValue="{Binding Placement}" SelectedValuePath="Tag">
+                                                <ComboBoxItem Content="Where the theme puts it" Tag="{x:Static settings:PartPlacement.Theme}"/>
+                                                <ComboBoxItem Content="Before the buttons" Tag="{x:Static settings:PartPlacement.Before}"/>
+                                                <ComboBoxItem Content="After the buttons" Tag="{x:Static settings:PartPlacement.After}"/>
+                                                <ComboBoxItem Content="Hidden" Tag="{x:Static settings:PartPlacement.Hidden}"/>
+                                            </ComboBox>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Button size" Value="{Binding SidebarButtonScale}" Minimum="0.5" Maximum="2" Step="0.05" Precision="2"/>
+                                <controls:SettingsSlider Label="Space between buttons (-1 = theme)" Value="{Binding SidebarButtonSpacing}" Minimum="-1" Maximum="40" Step="1" Precision="0"/>
+                            </controls:SettingsColumns>
+                            <TextBlock Text="Icons" Style="{StaticResource SectionHeader}"/>
+                            <CheckBox x:Name="SidebarIconColorsCheck" Style="{StaticResource SettingCheck}" Content="Own icon colors" IsChecked="{Binding UseSidebarIconColors}"
+                                      ToolTip="Icons drawn from an icon font (Playnite's and most extensions'). Extensions that use a picture as their icon, and the theme's logo, keep their own colors."/>
+                            <controls:SettingsColumns IsEnabled="{Binding UseSidebarIconColors}">
+                                <controls:PopupColorPicker Label="Icons" SelectedColor="{Binding SidebarIconColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                <controls:PopupColorPicker Label="Under the mouse" SelectedColor="{Binding SidebarIconHoverColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                <controls:PopupColorPicker Label="Open view" SelectedColor="{Binding SidebarIconSelectedColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Icon opacity (full under the mouse)" Value="{Binding SidebarIconOpacity}" Minimum="0.1" Maximum="1" Step="0.01" Precision="2"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Glow">
+                                    <ComboBox x:Name="SidebarGlowSelector" SelectedValue="{Binding SidebarIconGlow}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Off" Tag="{x:Static settings:IconGlowMode.Off}"/>
+                                        <ComboBoxItem Content="Under the mouse" Tag="{x:Static settings:IconGlowMode.OnHover}"/>
+                                        <ComboBoxItem Content="Always" Tag="{x:Static settings:IconGlowMode.Always}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:PopupColorPicker Label="Glow color" SelectedColor="{Binding SidebarGlowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                <controls:SettingsSlider Label="Glow size" Value="{Binding SidebarGlowSize}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
+                            </controls:SettingsColumns>
+                            <TextBlock Text="Hover animation" Style="{StaticResource SectionHeader}"/>
+                            <controls:SettingsHint Text="The same effects as the game shelves: the button under the mouse (and its neighbors for Dock, Wave, Spread and Spotlight) moves away from the window edge, grows or turns."/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Effect">
+                                    <ComboBox x:Name="SidebarHoverEffectSelector" SelectedValue="{Binding SidebarHoverEffect}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="None" Tag="{x:Static models:ShelfHoverEffect.None}"/>
+                                        <ComboBoxItem Content="Zoom" Tag="{x:Static models:ShelfHoverEffect.Zoom}"/>
+                                        <ComboBoxItem Content="Dock (neighbors grow too)" Tag="{x:Static models:ShelfHoverEffect.Dock}"/>
+                                        <ComboBoxItem Content="Lift" Tag="{x:Static models:ShelfHoverEffect.Lift}"/>
+                                        <ComboBoxItem Content="Bounce" Tag="{x:Static models:ShelfHoverEffect.Bounce}"/>
+                                        <ComboBoxItem Content="Pop" Tag="{x:Static models:ShelfHoverEffect.Pop}"/>
+                                        <ComboBoxItem Content="Wave (neighbors lift)" Tag="{x:Static models:ShelfHoverEffect.Wave}"/>
+                                        <ComboBoxItem Content="Spread (neighbors make room)" Tag="{x:Static models:ShelfHoverEffect.Spread}"/>
+                                        <ComboBoxItem Content="Spotlight (others shrink and dim)" Tag="{x:Static models:ShelfHoverEffect.Spotlight}"/>
+                                        <ComboBoxItem Content="Press" Tag="{x:Static models:ShelfHoverEffect.Press}"/>
+                                        <ComboBoxItem Content="Tilt (follows the mouse)" Tag="{x:Static models:ShelfHoverEffect.Tilt}"/>
+                                        <ComboBoxItem Content="Lean" Tag="{x:Static models:ShelfHoverEffect.Lean}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:SettingsSlider Label="Size under the mouse" Value="{Binding SidebarHoverZoom}" Minimum="1" Maximum="1.6" Step="0.01" Precision="2"/>
+                                <controls:SettingsSlider Label="Move away from the edge (px)" Value="{Binding SidebarHoverLift}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Neighbors reached (buttons)" Value="{Binding SidebarHoverReach}" Minimum="0.5" Maximum="4" Step="0.1" Precision="1"/>
+                                <controls:SettingsSlider Label="Tilt (degrees)" Value="{Binding SidebarHoverTilt}" Minimum="0" Maximum="15" Step="1" Precision="0"/>
+                                <controls:SettingsSlider Label="Speed (ms)" Value="{Binding SidebarHoverDuration}" Minimum="50" Maximum="600" Step="10" Precision="0"/>
+                            </controls:SettingsColumns>
+                            <TextBlock Text="Show, hide and order" Style="{StaticResource SectionHeader}"/>
+                            <controls:SettingsHint Text="Hide Playnite's sidebar buttons or change their order. This applies in every view, so buttons do not move under the mouse when you leave StartPage. The Start Page button cannot be hidden. Buttons of extensions installed later are added at the end."/>
+                            <ItemsControl x:Name="SidebarButtonList" ItemsSource="{Binding SidebarButtons}" Margin="0,4,0,0" MaxWidth="520" HorizontalAlignment="Left">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type settings:SidebarButtonRule}">
+                                        <Grid Margin="0,1">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                                                <TextBlock Text="  (not in the sidebar now)" Opacity=".6" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}">
+                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <CheckBox Grid.Column="1" Content="Hide" IsChecked="{Binding Hidden}" IsEnabled="{Binding CanHide}" VerticalAlignment="Center" Margin="12,0"/>
+                                            <Button Grid.Column="2" Content="&#x25B2;" ToolTip="Move up" Padding="8,1" Margin="0,0,4,0" Click="SidebarButtonUp_Click"/>
+                                            <Button Grid.Column="3" Content="&#x25BC;" ToolTip="Move down" Padding="8,1" Click="SidebarButtonDown_Click"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button x:Name="SidebarButtonsRefresh" Content="Read the buttons again" Padding="8,2" Margin="0,0,6,0" Click="SidebarButtonsRefresh_Click" ToolTip="Adds buttons Playnite shows now that are not in the list."/>
+                                <Button x:Name="SidebarButtonsReset" Content="Playnite's order, show all" Padding="8,2" Click="SidebarButtonsReset_Click"/>
+                            </WrapPanel>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="ChromeTopBarPage" Header="Top bar" Tip="The window title and the minimize, maximize and close buttons">
+                            <controls:SettingsHint Text="While StartPage is open, Playnite's top bar is only the window's caption strip: the title and the minimize, maximize and close buttons. The library's own top bar (sorting, grouping, view switches) only exists in the library; add its buttons to a dashboard with the Toolbar widget. The strip itself stays (it moves the window); its look follows the background (Keep background out of Playnite top bar)."/>
+                            <TextBlock Text="Whole window" Style="{StaticResource SectionHeader}"/>
+                            <CheckBox x:Name="HideTopBarCheck" Style="{StaticResource SettingCheck}" Content="Hide the top bar (StartPage uses the whole window)" IsChecked="{Binding HideTopBar}"/>
+                            <controls:SettingsSlider Label="Drag strip at the top (px)" Value="{Binding DragStripHeight}" Minimum="0" Maximum="40" Step="1" Precision="0" IsEnabled="{Binding HideTopBar}"/>
+                            <controls:SettingsHint Text="Hides the window title and buttons and gives the dashboard the space they kept free. The window can still be moved by the thin strip at its very top (0 = not at all) and with Windows' own keys (Win+arrows). Add Minimize, Maximize or restore, Close and Exit Playnite to a Toolbar widget to replace the window buttons."/>
+                            <TextBlock Text="Window buttons" Style="{StaticResource SectionHeader}"/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Window buttons">
+                                    <ComboBox x:Name="CaptionButtonsSelector" SelectedValue="{Binding CaptionButtons}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Visible" Tag="{x:Static settings:CaptionButtonsMode.Visible}"/>
+                                        <ComboBoxItem Content="Show when the mouse is near" Tag="{x:Static settings:CaptionButtonsMode.OnHover}"/>
+                                        <ComboBoxItem Content="Faded, full when the mouse is near" Tag="{x:Static settings:CaptionButtonsMode.Faded}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:SettingsSlider Label="Faded opacity" Value="{Binding CaptionButtonsOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                            </controls:SettingsColumns>
+                            <CheckBox x:Name="CaptionLeftCheck" Style="{StaticResource SettingCheck}" Content="On the left (the title moves to the right)" IsChecked="{Binding CaptionButtonsLeft}"/>
+                            <CheckBox x:Name="CaptionCloseFirstCheck" Style="{StaticResource SettingCheck}" Content="Close button first" IsChecked="{Binding CaptionCloseFirst}"/>
+                            <controls:SettingsColumns>
+                                <controls:SettingsSlider Label="Button size" Value="{Binding CaptionButtonScale}" Minimum="0.5" Maximum="2" Step="0.05" Precision="2"/>
+                                <controls:SettingsSlider Label="Space between buttons (-1 = theme)" Value="{Binding CaptionButtonSpacing}" Minimum="-1" Maximum="40" Step="1" Precision="0"/>
+                                <controls:SettingsSlider Label="Zoom under the mouse" Value="{Binding CaptionHoverZoom}" Minimum="1" Maximum="1.6" Step="0.01" Precision="2"/>
+                            </controls:SettingsColumns>
+                            <CheckBox x:Name="CaptionColorsCheck" Style="{StaticResource SettingCheck}" Content="Own button colors" IsChecked="{Binding UseCaptionButtonColors}"/>
+                            <controls:SettingsColumns IsEnabled="{Binding UseCaptionButtonColors}">
+                                <controls:PopupColorPicker Label="Buttons" SelectedColor="{Binding CaptionButtonColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                                <controls:PopupColorPicker Label="Under the mouse" SelectedColor="{Binding CaptionButtonHoverColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                            </controls:SettingsColumns>
+                            <controls:SettingsColumns>
+                                <controls:SettingsField Label="Glow">
+                                    <ComboBox x:Name="CaptionGlowSelector" SelectedValue="{Binding CaptionGlow}" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Off" Tag="{x:Static settings:IconGlowMode.Off}"/>
+                                        <ComboBoxItem Content="Under the mouse" Tag="{x:Static settings:IconGlowMode.OnHover}"/>
+                                        <ComboBoxItem Content="Always" Tag="{x:Static settings:IconGlowMode.Always}"/>
+                                    </ComboBox>
+                                </controls:SettingsField>
+                                <controls:PopupColorPicker Label="Glow color" SelectedColor="{Binding CaptionGlowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
+                            </controls:SettingsColumns>
+                            <TextBlock Text="Window title" Style="{StaticResource SectionHeader}"/>
+                            <CheckBox x:Name="HideWindowTitleCheck" Style="{StaticResource SettingCheck}" Content="Hide the window title" IsChecked="{Binding HideWindowTitle}"/>
+                            <CheckBox x:Name="TitleColorCheck" Style="{StaticResource SettingCheck}" Content="Own title color" IsChecked="{Binding UseTitleColor}"/>
+                            <controls:SettingsColumns>
+                                <controls:PopupColorPicker Label="Title color" SelectedColor="{Binding TitleColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4" IsEnabled="{Binding UseTitleColor}"/>
+                                <controls:SettingsSlider Label="Title size (0 = theme)" Value="{Binding TitleSize}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                            </controls:SettingsColumns>
+                        </controls:SettingsPage>
+                    </controls:SettingsTabs>
+                    <TextBlock x:Name="PlayniteChromeStatus" Text="{Binding Status}" TextWrapping="Wrap" Opacity=".8" Margin="0,10,0,0"/>
+                    <Button x:Name="PlayniteChromeReset" Content="Reset" HorizontalAlignment="Left" Padding="8,2" Margin="0,8,0,0" Click="PlayniteChromeReset_Click"/>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

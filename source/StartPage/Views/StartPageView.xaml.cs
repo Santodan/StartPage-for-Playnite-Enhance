@@ -68,7 +68,8 @@ namespace LandingPage.Views
             var top = TranslatePoint(new Point(), insetWindow).Y;
             var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(insetWindow);
             // Hidden-title-bar themes still reveal their caption controls on hover.
-            var protectedBottom = chrome != null ? Math.Max(32, chrome.CaptionHeight) : 0;
+            // Step 25.11: with the top bar hidden (Sidebar and top bar) the dashboard starts right under the thin drag strip.
+            var protectedBottom = chrome != null ? (Utils.PlayniteChrome.TopBarHidden ? chrome.CaptionHeight : Math.Max(32, chrome.CaptionHeight)) : 0;
             if (insetToolbar != null && insetToolbar.IsVisible && insetToolbar.ActualHeight > 0 && insetToolbar.ActualHeight <= 160)
             {
                 var toolbarTop = insetToolbar.TranslatePoint(new Point(), insetWindow).Y;

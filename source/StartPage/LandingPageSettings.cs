@@ -439,6 +439,11 @@ namespace LandingPage
         [DontSerialize, Newtonsoft.Json.JsonIgnore]
         public string WindowBackdropStatus { get => windowBackdropStatus; set => SetValue(ref windowBackdropStatus, value ?? string.Empty); }
 
+        // Step 25.11: Playnite's own sidebar and the window's caption strip (not part of dashboard profiles). Defaults change
+        // nothing; older settings load with them.
+        private Settings.PlayniteChromeSettings playniteChrome = new Settings.PlayniteChromeSettings();
+        public Settings.PlayniteChromeSettings PlayniteChrome { get => playniteChrome; set => SetValue(ref playniteChrome, value ?? new Settings.PlayniteChromeSettings()); }
+
         private ObservableCollection<GridNodePreset> gridNodePresets = new ObservableCollection<GridNodePreset>();
         public ObservableCollection<GridNodePreset> GridNodePresets { get => gridNodePresets; set => SetValue(ref gridNodePresets, value); }
 

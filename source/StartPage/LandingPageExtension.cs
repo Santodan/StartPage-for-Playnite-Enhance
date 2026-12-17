@@ -288,6 +288,7 @@ namespace LandingPage
 
             isViewOpen = true;
             UpdateGlobalBackgroundVisibility();
+            QueuePlayniteChrome();
 
             return startPageView;
         }
@@ -296,6 +297,7 @@ namespace LandingPage
         {
             isViewOpen = false;
             UpdateGlobalBackgroundVisibility();
+            QueuePlayniteChrome();
             if (startPageView?.DataContext is StartPageViewModel model)
             {
                 // async void: an exception here would reach Playnite's dispatcher and crash it.
@@ -729,8 +731,10 @@ namespace LandingPage
             SetGlobalBackground();
 
             SettingsViewModel.SettingsChanged += SettingsViewModel_SettingsChanged;
-            SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { ApplyWindowBackdrop(); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
+            SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { ApplyWindowBackdrop(); ApplyPlayniteChrome(); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
             ApplyWindowBackdrop();
+            Utils.PlayniteChrome.ToggleGesture = () => Settings?.EnablePageKeyboardShortcuts == true ? Settings.Shortcuts?.ToggleSidebar : null;
+            QueuePlayniteChrome();
             Utils.DisplayCulture.Choice = Settings?.DateLanguage;
         }
 
@@ -756,6 +760,7 @@ namespace LandingPage
         }
         private void BackdropSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(LandingPageSettings.PlayniteChrome)) ApplyPlayniteChrome();
             if (e.PropertyName == nameof(LandingPageSettings.WindowBackdrop) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropOpacity) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropDark)) ApplyWindowBackdrop();
             // Step 25.7: widget colors (readable, Material You) repaint every widget.
             switch (e.PropertyName)
@@ -765,6 +770,28 @@ namespace LandingPage
                     Controls.AdaptiveColors.NotifyChanged(); break;
             }
         }
+
+        // Step 25.11: Playnite's sidebar and caption strip follow the settings live (also while the settings window is open,
+        // and back after Cancel), only while StartPage is open unless "everywhere"; never in Fullscreen mode.
+        private Settings.PlayniteChromeSettings chromeSettings;
+        internal void ApplyPlayniteChrome()
+        {
+            try
+            {
+                var chrome = Settings?.PlayniteChrome; if (chrome == null) return;
+                if (!ReferenceEquals(chromeSettings, chrome))
+                {
+                    if (chromeSettings != null) chromeSettings.Changed -= ChromeSettingChanged;
+                    chromeSettings = chrome; chromeSettings.Changed += ChromeSettingChanged;
+                }
+                if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Fullscreen) { Utils.PlayniteChrome.Restore(); chrome.Status = "Off in Fullscreen mode."; return; }
+                Utils.PlayniteChrome.Apply(Utils.PlayniteWindowArea.MainWindow(), chrome, isViewOpen);
+            }
+            catch (Exception ex) { logger.Warn(ex, "Changing Playnite's sidebar or top bar failed."); }
+        }
+        private void ChromeSettingChanged(object sender, EventArgs e) => ApplyPlayniteChrome();
+        // After the view switch has laid out the window (the sidebar template and its buttons exist).
+        private void QueuePlayniteChrome() => Application.Current?.Dispatcher.BeginInvoke(new Action(ApplyPlayniteChrome), System.Windows.Threading.DispatcherPriority.Loaded);
 
         private void SettingsViewModel_SettingsChanged(object sender, LandingPageSettings e)
         {
@@ -887,6 +914,7 @@ namespace LandingPage
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStopped");
             Utils.UniPlaySongBridge.Release();
+            try { Utils.PlayniteChrome.Restore(); } catch (Exception ex) { logger.Warn(ex, "Playnite's sidebar could not be given back."); }
             try { Utils.WindowBackdrop.Restore(Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain")); } catch (Exception ex) { logger.Warn(ex, "Window backdrop could not be removed."); }
             StopUpdateChecks();
             hostWindowDiagnostics?.Dispose(); hostWindowDiagnostics = null;

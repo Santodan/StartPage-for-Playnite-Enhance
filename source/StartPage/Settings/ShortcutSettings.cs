@@ -33,6 +33,9 @@ namespace LandingPage.Settings
         public string PasteWidget { get => pasteWidget; set => SetValue(ref pasteWidget, Clean(value)); }
         private string duplicateWidget = "Ctrl+D";
         public string DuplicateWidget { get => duplicateWidget; set => SetValue(ref duplicateWidget, Clean(value)); }
+        // Step 25.11: shows or hides Playnite's sidebar when it is set to auto-hide or hidden (works in every view).
+        private string toggleSidebar = "Ctrl+B";
+        public string ToggleSidebar { get => toggleSidebar; set => SetValue(ref toggleSidebar, Clean(value)); }
         private string pageNumberModifier = "Ctrl";
         // Modifier held with 1-9 to open the page at that position ("Off" turns it off).
         public string PageNumberModifier { get => pageNumberModifier; set => SetValue(ref pageNumberModifier, string.IsNullOrWhiteSpace(value) ? "Off" : value.Trim()); }
@@ -51,7 +54,7 @@ namespace LandingPage.Settings
         {
             get
             {
-                var always = new Dictionary<string, string> { ["Previous page"] = PreviousPage, ["Next page"] = NextPage, ["First page"] = FirstPage, ["Last page"] = LastPage, ["Edit Mode"] = ToggleEditMode };
+                var always = new Dictionary<string, string> { ["Previous page"] = PreviousPage, ["Next page"] = NextPage, ["First page"] = FirstPage, ["Last page"] = LastPage, ["Edit Mode"] = ToggleEditMode, ["Playnite sidebar"] = ToggleSidebar };
                 var editing = new Dictionary<string, string> { ["Edit Mode"] = ToggleEditMode, ["Undo"] = Undo, ["Redo"] = Redo, ["Redo (second key)"] = RedoAlternative,
                     ["Copy widget"] = CopyWidget, ["Cut widget"] = CutWidget, ["Paste widget"] = PasteWidget, ["Duplicate widget"] = DuplicateWidget };
                 var clashes = new[] { always, editing }.SelectMany(group => group.Where(pair => !string.IsNullOrEmpty(pair.Value)).GroupBy(pair => pair.Value, StringComparer.OrdinalIgnoreCase)
@@ -65,7 +68,7 @@ namespace LandingPage.Settings
             var defaults = new ShortcutSettings();
             PreviousPage = defaults.PreviousPage; NextPage = defaults.NextPage; FirstPage = defaults.FirstPage; LastPage = defaults.LastPage;
             ToggleEditMode = defaults.ToggleEditMode; Undo = defaults.Undo; Redo = defaults.Redo; RedoAlternative = defaults.RedoAlternative;
-            CopyWidget = defaults.CopyWidget; CutWidget = defaults.CutWidget; PasteWidget = defaults.PasteWidget; DuplicateWidget = defaults.DuplicateWidget;
+            CopyWidget = defaults.CopyWidget; CutWidget = defaults.CutWidget; PasteWidget = defaults.PasteWidget; DuplicateWidget = defaults.DuplicateWidget; ToggleSidebar = defaults.ToggleSidebar;
             PageNumberModifier = defaults.PageNumberModifier;
         }
 

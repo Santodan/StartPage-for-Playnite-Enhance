@@ -94,6 +94,8 @@ Example files to try it with are in the repository folder [`examples/media`](../
 
 ## Sidebar and top bar
 
+To hide or auto-hide Playnite's sidebar, change its look and buttons, or fade the window buttons, see [Playnite sidebar and top bar](SIDEBAR-AND-TOP-BAR.md).
+
 Shared backgrounds, intros and transition media can cover Playnite's sidebar and top bar, or leave them to the theme:
 
 - **Background**: **Keep background out of Playnite sidebar** and **Keep background out of Playnite top bar** are separate now (older settings with the sidebar option keep the top bar out too, as before).
