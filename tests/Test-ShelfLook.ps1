@@ -50,6 +50,23 @@ $body = @'
     $nameText = $shelfView.Template.FindName('ShelfNameText',$shelfView)
     if($nameText.Text -ne 'Look shelf' -or $nameText.FontWeight -ne [Windows.FontWeights]::Bold) { throw 'Default shelf name text changed' }
     'PASS: a rendered shelf keeps its earlier spacing, corners, border, cover shape, opacity and name.'
+    # Step 25.11 (owner reports: black flashes in shelves, the ready badge outside the rounded corner): the cover row is rounded
+    # by a clip (no VisualBrush opacity mask, which could draw a black frame inside the hover effect's copy of the cover), and
+    # the installed / not installed badges sit inside the cover so its rounded corner clips them.
+    function Get-Descendants($root) { for($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($root); $i++) { $child = [Windows.Media.VisualTreeHelper]::GetChild($root,$i); $child; Get-Descendants $child } }
+    if($imageGrid.OpacityMask -ne $null -or !($imageGrid.Clip -is [Windows.Media.RectangleGeometry]) -or $imageGrid.Clip.RadiusX -ne 10) { throw 'The cover row is not rounded by a clip' }
+    $badges = @(Get-Descendants $imageGrid | Where-Object { $_ -is [Windows.Controls.Border] -and $_.HorizontalAlignment -eq 'Right' -and $_.VerticalAlignment -eq 'Top' -and $_.CornerRadius.TopLeft -eq 10 })
+    if($badges.Count -lt 2) { throw "The installed / not installed badges are not inside the cover ($($badges.Count))" }
+    'PASS: the cover row is rounded by a clip and its ready / not installed badges are clipped by the cover''s rounded corner.'
+    # The details popup stays open from one game to the next (it closes a moment after the mouse leaves all games).
+    $shelvesModel = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.ViewModels.ShelvesViewModel])
+    $shelvesModel.ShowDetails = $true; $shelvesModel.RequestHideDetails()
+    if(!$shelvesModel.HidePending -or !$shelvesModel.ShowDetails) { throw 'Leaving a game should only ask the popup to close' }
+    $shelvesModel.CancelHideDetails(); $until = [datetime]::UtcNow.AddMilliseconds(300); while([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ContextIdle); Start-Sleep -Milliseconds 20 }
+    if(!$shelvesModel.ShowDetails) { throw 'Entering the next game in time should keep the popup open' }
+    $shelvesModel.RequestHideDetails(); $until = [datetime]::UtcNow.AddMilliseconds(600); while([datetime]::UtcNow -lt $until -and $shelvesModel.ShowDetails) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ContextIdle); Start-Sleep -Milliseconds 20 }
+    if($shelvesModel.ShowDetails) { throw 'The popup did not close after the mouse left the games' }
+    'PASS: the details popup stays open while the mouse moves from game to game and closes a moment after it leaves them.'
     # Step 25.7 (owner request): the hover popup shows the trailer (as before) or the background image only, with its opacity.
     $popupOptions = [LandingPage.Settings.ShelvesSettings]::new()
     if($popupOptions.PopupMedia -ne 'Trailer' -or $popupOptions.PopupImageOpacity -ne .3) { throw 'The popup must keep the trailer and the faded image by default' }
@@ -305,11 +322,22 @@ $body = @'
     $lines = Card-Texts; $chips = @(Get-Tree $cardInfo | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Background -is [Windows.Media.SolidColorBrush] -and $_.Background.Color -eq [Windows.Media.Colors]::Blue })
     if ($chips.Count -ne 3 -or $chips[0].CornerRadius.TopLeft -ne 5 -or ($lines -contains ' | ')) { throw ('Chips layout: ' + $chips.Count) }
     $cardShelf.InfoTextShadow = $true; Flush-Look
-    if (!($cardInfo.Effect -is [Windows.Media.Effects.DropShadowEffect])) { throw 'Info text shadow' }
+    if (!($cardInfo.Effect -is [Windows.Media.Effects.DropShadowEffect]) -or $cardInfo.Effect.Color -ne [Windows.Media.Colors]::Black) { throw 'Info text shadow' }
+    # Step 25.11: the shadow has its own color (Info text tab) and is not reset with the info layout.
+    $cardShelf.InfoShadowColor = '#FF0000'; Flush-Look
+    if ($cardInfo.Effect.Color -ne [Windows.Media.Colors]::Red) { throw 'The info text shadow color was not applied' }
     $cardShelf.ResetInfoLayout(); $lines = Card-Texts
-    if ($cardInfo.Effect -or ($lines -join '|') -notmatch '^Playtime: 12[.,]5 h\|Played: 3 times\|') { throw ('Reset info layout did not restore the card: ' + ($lines -join '|')) }
+    if (!$cardInfo.Effect -or ($lines -join '|') -notmatch '^Playtime: 12[.,]5 h\|Played: 3 times\|') { throw ('Reset info layout did not restore the card (or reset the shadow): ' + ($lines -join '|')) }
+    $cardShelf.InfoTextShadow = $false; Flush-Look; if ($cardInfo.Effect) { throw 'Turning the info text shadow off left it on' }
+    # The fade's length (Info background tab): from clear to the full color over that share of the area.
+    $fadeBrush = [LandingPage.Controls.MetadataBackgroundConverter]::new().Convert(@('#000000',1.0,$true,[Windows.VerticalAlignment]::Bottom,0.3),[object],$null,[Globalization.CultureInfo]::InvariantCulture)
+    if ($fadeBrush.GradientStops[1].Offset -ne 0.3 -or $fadeBrush.GradientStops[0].Color.A -ne 0) { throw 'The fade length was not used' }
+    $fadeTop = [LandingPage.Controls.MetadataBackgroundConverter]::new().Convert(@('#000000',1.0,$true,[Windows.VerticalAlignment]::Top,0.3),[object],$null,[Globalization.CultureInfo]::InvariantCulture)
+    if ([Math]::Abs($fadeTop.GradientStops[1].Offset - 0.7) -gt .001) { throw 'The fade length from the top was not used' }
+    $oldFade = [LandingPage.Controls.MetadataBackgroundConverter]::new().Convert(@('#000000',1.0,$true,[Windows.VerticalAlignment]::Bottom),[object],$null,[Globalization.CultureInfo]::InvariantCulture)
+    if ($oldFade.GradientStops[1].Offset -ne 0.6) { throw 'Without a length the fade should stay as before (0.6)' }
     [void]$view.Content.Children.Remove($cardHost)
-    'PASS: the info card keeps its default lines and renders the chosen order, playtime format, texts, installation filter, row with separators, chips and text shadow.'
+    'PASS: the info card keeps its default lines and renders the chosen order, playtime format, texts, installation filter, row with separators, chips, text shadow with its own color and the fade length.'
 
     # Most Played: a light view model with two ranked games, rendered through the real MostPlayedView.
     $mpModel = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.ViewModels.GameActivity.MostPlayedViewModel])

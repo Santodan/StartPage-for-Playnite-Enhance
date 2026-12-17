@@ -248,7 +248,8 @@ namespace LandingPage.Views
                 if (flow.Children.Count > 0) panel.Children.Add(flow);
                 foreach (var block in blocks) panel.Children.Add(block);
             }
-            Effect = settings.InfoTextShadow ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 1, BlurRadius = 4, Color = Colors.Black, Opacity = settings.InfoShadowOpacity } : null;
+            Color shadowColor; try { shadowColor = (Color)ColorConverter.ConvertFromString(settings.InfoShadowColor); } catch (Exception) { shadowColor = Colors.Black; }
+            Effect = settings.InfoTextShadow ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 1, BlurRadius = 4, Color = shadowColor, Opacity = settings.InfoShadowOpacity } : null;
             if (panel.Children.Count > 0) Visibility = Visibility.Visible;
         }
 

@@ -63,10 +63,12 @@ namespace LandingPage.Controls
             var gradient = values?.Length > 2 && values[2] is bool on && on;
             if (!gradient) { var solid = new SolidColorBrush(color) { Opacity = opacity }; solid.Freeze(); return solid; }
             var top = values?.Length > 3 && values[3] is VerticalAlignment alignment && alignment == VerticalAlignment.Top;
+            // Step 25.11: how much of the area the fade takes (from the open side), 0.6 by default.
+            var length = values?.Length > 4 && values[4] is double fade ? Math.Max(0.1, Math.Min(1, fade)) : 0.6;
             var clear = Color.FromArgb(0, color.R, color.G, color.B);
             var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1), Opacity = opacity };
             brush.GradientStops.Add(new GradientStop(top ? color : clear, 0));
-            brush.GradientStops.Add(new GradientStop(color, top ? 0.4 : 0.6));
+            brush.GradientStops.Add(new GradientStop(color, top ? 1 - length : length));
             brush.GradientStops.Add(new GradientStop(top ? clear : color, 1));
             brush.Freeze();
             return brush;

@@ -641,6 +641,12 @@ namespace LandingPage.Models
         private bool metadataBackgroundGradient = false;
         // Over the artwork: the background fades in from transparent instead of being one flat color.
         public bool MetadataBackgroundGradient { get => metadataBackgroundGradient; set => SetValue(ref metadataBackgroundGradient, value); }
+        // Step 25.11 (owner request): how much of the info area the fade takes (0.6 = as before: from clear to the full color
+        // over 60 %), and the color of the shadow behind the info text (black as before).
+        private double metadataGradientLength = 0.6;
+        public double MetadataGradientLength { get => metadataGradientLength; set => SetValue(ref metadataGradientLength, ClampLook(value, 0.6, 0.1, 1)); }
+        private string infoShadowColor = "#000000";
+        public string InfoShadowColor { get => infoShadowColor; set => SetValue(ref infoShadowColor, string.IsNullOrWhiteSpace(value) ? "#000000" : value.Trim()); }
 
         public static string FormatDate(DateTime? value, ShelfInfoDateFormat format, DateTime now)
         {
@@ -691,7 +697,7 @@ namespace LandingPage.Models
             InfoOrder = string.Empty; InfoLayout = ShelfInfoLayout.Lines; InfoSeparator = " \u00B7 "; InfoChipColor = "#59000000"; InfoChipCornerRadius = 8;
             InfoLineSpacing = 2; InfoDateFormat = ShelfInfoDateFormat.Short; PlaytimeFormat = ShelfPlaytimeFormat.DecimalHours; InfoListLimit = 0;
             FavoriteText = "\u2605 Favorite"; InstalledText = "Installed"; NotInstalledText = "Not installed"; InstallationDisplay = ShelfInstallationDisplay.Both;
-            InfoTextShadow = false; InfoShadowOpacity = 0.8; MetadataBackgroundGradient = false;
+            // Step 25.11: the text shadow (Info text tab) and the fade (Info background tab) are no longer reset here.
         }
 
         // Achievement progress look (step 25.2 follow-up). Defaults reproduce the earlier text line and 5 px theme bar.
@@ -872,7 +878,8 @@ namespace LandingPage.Models
             nameof(AchievementAnimation), nameof(AchievementAnimationMs), nameof(AchievementPercentInBar), nameof(AchievementTrackBorder),
             nameof(InfoOrder), nameof(InfoLayout), nameof(InfoSeparator), nameof(InfoChipColor), nameof(InfoChipCornerRadius), nameof(InfoLineSpacing),
             nameof(InfoDateFormat), nameof(PlaytimeFormat), nameof(InfoListLimit), nameof(FavoriteText), nameof(InstalledText), nameof(NotInstalledText),
-            nameof(InstallationDisplay), nameof(InfoTextShadow), nameof(InfoShadowOpacity), nameof(MetadataBackgroundGradient)
+            nameof(InstallationDisplay), nameof(InfoTextShadow), nameof(InfoShadowOpacity), nameof(MetadataBackgroundGradient),
+            nameof(InfoShadowColor), nameof(MetadataGradientLength)
         };
         public static bool AffectsGameSelection(string propertyName)
             => !string.IsNullOrEmpty(propertyName) && !propertyName.StartsWith("Hover", StringComparison.Ordinal) && !displayOnlyProperties.Contains(propertyName);

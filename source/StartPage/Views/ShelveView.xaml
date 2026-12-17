@@ -141,6 +141,7 @@
                             <Binding Path="Settings.MetadataOpacity" ElementName="MetadataInfo"/>
                             <Binding Path="Settings.MetadataBackgroundGradient" ElementName="MetadataInfo"/>
                             <Binding Path="Settings.MetadataOverlayVertical" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataGradientLength" ElementName="MetadataInfo"/>
                         </MultiBinding>
                     </Setter.Value></Setter>
                 </DataTrigger>

@@ -115,7 +115,7 @@ tag. **Clear filters** also resets every rule.
   added**, **release year**, **completion status**, **user**, **critic** and **community score**, **genres**,
   **developers** and **publishers**. **Name each line** can be turned off to show "12 h" instead of
   "Playtime: 12 h".
-- **Info order, layout and formats** (Look tab):
+- **Info layout** (Look tab):
   - **Order**: pick a line and move it up or down (the title always comes first; lines that are off are skipped).
   - **Show the info**: one per line (as before), in a row with your own separator (for example ` · ` or ` | `), or as
     chips (small pills with your own color and corner radius). Rows and chips wrap when there is no room; the
@@ -125,9 +125,12 @@ tag. **Clear filters** also resets every rule.
   - **Most names per list**: genres, developers, publishers and platform names show at most this many, then "+N".
   - **Texts**: your own favorite text and installed / not installed texts, and whether installation status shows
     for both, only installed or only not-installed games.
-  - **Readability**: a shadow behind the info text, and a background that fades in over the artwork instead of one
-    flat color.
-  - **Reset order, layout and formats**.
+  - **Reset order, layout and formats** (the text shadow and the fade are reset with **Reset look**).
+- **Info text** (Look tab): the text look, and a **Shadow behind the info text** with its **strength** and its own
+  **color** (black by default).
+- **Info background** (Look tab): the background color, opacity, padding and corners, and the **Fade**: **Fade the
+  background in (over the artwork)** with **How much of it fades** (0.6 = over 60 % of it, as before; 1 = all of it;
+  0.1 = only at its edge).
 - **Achievement progress** (Look tab, its own section; it needs SuccessStory or Playnite Achievements data):
   - **Graphic**: text and bar (the default), bar only, text only, a ring, a ring with the text, ring and bar, a half-circle
     gauge, gauge and bar, five stars, or stars and bar. Graphics with a bar, a ring, a gauge or stars show the text too
