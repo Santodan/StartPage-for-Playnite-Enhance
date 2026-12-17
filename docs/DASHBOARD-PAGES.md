@@ -15,6 +15,13 @@ The initial items are previous page, page selector, next page, and manage pages.
 
 **Toolbar settings > Buttons** changes how the buttons look. **Button style**: **Theme** (Playnite's own buttons, as before), **Flat** (transparent until hovered), **Filled**, **Outlined** or **Pill** (fully rounded). Then the button, hover, pressed-in (Edit Mode, notifications, open menus) and outline colors, a **Text and icon color**, opacity, corner radius, outline width, height (0 = automatic), side and top/bottom padding, **Icon size**, **Label under the icon** and a **Hover effect** (Grow, Lift, Glow). Padding, height, icon size, text color and the hover effect also work with the Theme style. Each item in **Toolbar items** can have its **Own button color**. **Reset buttons** returns to the theme look. Older toolbars load unchanged.
 
+### Window buttons (step 25.11)
+
+The toolbar items **Minimize Playnite**, **Maximize or restore Playnite**, **Close Playnite's window** and **Exit Playnite**
+can replace the window's own buttons (for example with **Sidebar and top bar > Top bar > Window buttons** set to show only
+when the mouse is near). Close behaves like Playnite's close button (it follows Playnite's *close to the tray* setting);
+Exit quits Playnite through its own Exit command, as the tray menu does.
+
 ## Dashboard pages
 
 Use the toolbar's selector or arrows to change pages. Arrows are disabled at the first/last page. Choose **Manage dashboard pages** to create, rename, reorder, or delete pages, or to configure the current page's background.

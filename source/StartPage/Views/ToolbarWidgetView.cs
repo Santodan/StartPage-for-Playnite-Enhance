@@ -438,6 +438,8 @@ namespace LandingPage.Views
                     else if (option.Id == "profile.manage") button.Click += (sender, args) => host?.ShowProfiles();
                     else if (option.Id == "window.size") button.Click += (sender, args) => OpenWindowSizeMenu(button);
                     else if (option.Id == "app.restart") button.Click += (sender, args) => Utils.PlayniteRestart.Request(LandingPageExtension.Instance);
+                    else if (option.Id == "window.minimize" || option.Id == "window.maximize" || option.Id == "window.close" || option.Id == "app.exit")
+                    { var id = option.Id; button.Click += (sender, args) => Utils.PlayniteWindowCommands.Run(id, Window.GetWindow(button)); }
                     else if (!entry.IsExtension && option.NativeControl?.ContextMenu != null)
                         button.Click += (sender, args) => OpenMenu(option.NativeControl, button);
                     else if (option.Command != null) { button.Command = option.Command; button.CommandParameter = option.CommandParameter; }

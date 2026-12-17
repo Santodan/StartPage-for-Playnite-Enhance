@@ -79,6 +79,7 @@
     <Compile Include="Controls\NumberBoxRepair.cs" />
     <Compile Include="Utils\ThemeWindowBackground.cs" />
     <Compile Include="Utils\PlayniteChrome.cs" />
+    <Compile Include="Utils\PlayniteWindowCommands.cs" />
     <Compile Include="Utils\ProfileStore.cs" />
     <Compile Include="Settings\WidgetTextStyle.cs" />
     <Compile Include="Views\Settings\MusicSettingsView.xaml.cs"><DependentUpon>MusicSettingsView.xaml</DependentUpon></Compile>

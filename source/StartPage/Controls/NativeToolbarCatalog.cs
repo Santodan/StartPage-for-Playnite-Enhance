@@ -157,6 +157,7 @@ namespace LandingPage.Controls
                 var fallback = new TextBlock { Text = Option.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
                 fallback.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
                 if (Option.IsNativeFont) fallback.SetResourceReference(TextBlock.FontFamilyProperty, "FontIcoFont");
+                else if (Option.Id == "window.minimize" || Option.Id == "window.maximize" || Option.Id == "window.close" || Option.Id == "app.exit") { fallback.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe Fluent Icons"); fallback.FontSize = 14; fallback.Margin = new Thickness(6); } // the icon font fills its whole box: the margin gives it the size of the other icons (owner report)
                 else if (Option.Id == "native.details" || Option.Id == "native.grid" || Option.Id == "native.list" || Option.Id == "window.size" || Option.Id == "page.first" || Option.Id == "page.last" || Option.Id == "page.duplicate" || Option.Id == "page.starter-update" || Option.Id == "page.edit" || Option.Id == "app.restart") fallback.FontFamily = new FontFamily("Segoe UI Symbol");
                 rendered = fallback;
             }
@@ -427,6 +428,11 @@ namespace LandingPage.Controls
                 new ToolbarOption { Id = "page.starter-update", Title = "Update this page from its starter", Glyph = "\u21BA" },
                 new ToolbarOption { Id = "window.size", Title = "Playnite window size", Glyph = "\u2922" },
                 new ToolbarOption { Id = "app.restart", Title = "Restart Playnite", Glyph = "\u21BB" },
+                // Step 25.11 (owner request): the window buttons and Exit, to replace the caption strip's buttons.
+                new ToolbarOption { Id = "window.minimize", Title = "Minimize Playnite", Glyph = "\uE921" },
+                new ToolbarOption { Id = "window.maximize", Title = "Maximize or restore Playnite", Glyph = "\uE922" },
+                new ToolbarOption { Id = "window.close", Title = "Close Playnite's window", Glyph = "\uE8BB" },
+                new ToolbarOption { Id = "app.exit", Title = "Exit Playnite", Glyph = "\uE7E8" },
                 new ToolbarOption { Id = "separator", Title = "Separator", Kind = "separator" }
             };
             var panel = ReadMember(topPanel, "PanelMainItems") as Panel;
