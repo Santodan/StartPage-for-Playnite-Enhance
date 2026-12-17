@@ -203,7 +203,7 @@
                     <Grid ClipToBounds="True"
                           MaxWidth="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ListBox}, Path=DataContext.CoverWidth}" 
                           Tag="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                          x:Name="ImageGrid">
+                          x:Name="ImageGrid" controls:RoundedClip.Radius="{Binding Tag.CoverCornerRadius, RelativeSource={RelativeSource Self}, FallbackValue=10}">
                         <Grid.Width>
                             <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.CoverWidth"/>
                         </Grid.Width>
@@ -215,15 +215,7 @@
                                 <mu:LandingPageSettings Path="Settings.CoverAspectRatio"/>
                             </MultiBinding>
                         </Grid.Height>
-                        <Grid.OpacityMask>
-                            <VisualBrush Stretch="None" AutoLayoutContent="True">
-                                <VisualBrush.Visual>
-                                    <Border Background="Black" CornerRadius="{Binding ElementName=ImageGrid, Path=Tag.CoverCornerRadius, FallbackValue=10}" x:Name="Mask"
-                                                            Width="{Binding ElementName=ImageGrid, Path=ActualWidth}"
-                                                            Height="{Binding ElementName=ImageGrid, Path=ActualHeight}"/>
-                                </VisualBrush.Visual>
-                            </VisualBrush>
-                        </Grid.OpacityMask>
+                        <!-- Step 25.11: rounded by a clip (RoundedClip) like the other shelf styles, not a VisualBrush opacity mask: the mask could draw a black frame inside the hover effect's copy of the cover and cost a brush per cover. -->
                         <Image Stretch="UniformToFill" 
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="Fant"
@@ -262,31 +254,32 @@
                                 </Button>
                             </StackPanel>
                         </Viewbox>
+                        <!-- Step 25.11 (owner report): the ready / not installed badge sits inside the cover so the cover's rounded corner clips it. -->
+                        <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=ListBox, Mode=FindAncestor}, Path=DataContext.ShelveSettings.ShowNotInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Border Margin="0" Padding="7" CornerRadius="10"
+                                    Visibility="{Binding Game.IsInstalled, Converter={StaticResource InvertedBooleanToVisibilityConverter}}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Border.Background>
+                                    <SolidColorBrush Color="Black" Opacity="0.4"/>
+                                </Border.Background>
+                                <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
+                                           Style="{DynamicResource BaseTextBlockStyle}"
+                                           Foreground="White"/>
+                            </Border>
+                        </Border>
+                        <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=ListBox, Mode=FindAncestor}, Path=DataContext.ShelveSettings.ShowInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Border Margin="0" Padding="7" CornerRadius="10"
+                                    Visibility="{Binding Game.IsInstalled, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Border.Background>
+                                    <SolidColorBrush Color="Black" Opacity="0.4"/>
+                                </Border.Background>
+                                <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
+                                           Style="{DynamicResource BaseTextBlockStyle}"
+                                           Foreground="White"/>
+                            </Border>
+                        </Border>
                     </Grid>
-                    <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=ListBox, Mode=FindAncestor}, Path=DataContext.ShelveSettings.ShowNotInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Border Margin="0" Padding="7" CornerRadius="10"
-                                Visibility="{Binding Game.IsInstalled, Converter={StaticResource InvertedBooleanToVisibilityConverter}}"
-                                HorizontalAlignment="Right" VerticalAlignment="Top">
-                            <Border.Background>
-                                <SolidColorBrush Color="Black" Opacity="0.4"/>
-                            </Border.Background>
-                            <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
-                                       Style="{DynamicResource BaseTextBlockStyle}"
-                                       Foreground="White"/>
-                        </Border>
-                    </Border>
-                    <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=ListBox, Mode=FindAncestor}, Path=DataContext.ShelveSettings.ShowInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Border Margin="0" Padding="7" CornerRadius="10"
-                                Visibility="{Binding Game.IsInstalled, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                HorizontalAlignment="Right" VerticalAlignment="Top">
-                            <Border.Background>
-                                <SolidColorBrush Color="Black" Opacity="0.4"/>
-                            </Border.Background>
-                            <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
-                                       Style="{DynamicResource BaseTextBlockStyle}"
-                                       Foreground="White"/>
-                        </Border>
-                    </Border>
                 </Grid>
 
                 <Border Style="{StaticResource MetadataCardPanel}" MaxWidth="{Binding ActualWidth, ElementName=ImageGrid}"

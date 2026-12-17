@@ -39,7 +39,25 @@ namespace LandingPage.ViewModels
         public ICommand MoveShelveDownCommand { get; set;}
 
         private bool showDetails;
-        public bool ShowDetails { get => showDetails; set => SetValue(ref showDetails, value); }
+        public bool ShowDetails { get => showDetails; set { hideDetailsTimer?.Stop(); SetValue(ref showDetails, value); } }
+
+        // Step 25.11 (owner report: the details popup cost a lot and flashed black): moving from one game to the next used
+        // to close the popup and open it again (a new transparent window, its fade and a new trailer each time). Leaving a
+        // game now only asks for the popup to close; entering the next one in time keeps it open and moves it along.
+        public const int HideDetailsDelayMs = 160;
+        private DispatcherTimer hideDetailsTimer;
+        public bool HidePending => hideDetailsTimer?.IsEnabled == true;
+        public void RequestHideDetails()
+        {
+            if (!showDetails) return;
+            if (hideDetailsTimer == null)
+            {
+                hideDetailsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(HideDetailsDelayMs) };
+                hideDetailsTimer.Tick += (sender, args) => { hideDetailsTimer.Stop(); ShowDetails = false; };
+            }
+            hideDetailsTimer.Stop(); hideDetailsTimer.Start();
+        }
+        public void CancelHideDetails() => hideDetailsTimer?.Stop();
 
         public Game LastSelectedGame { get => plugin.startPageViewModel.BackgroundViewModel.LastSelectedGame; set => plugin.startPageViewModel.BackgroundViewModel.LastSelectedGame = value; }
 

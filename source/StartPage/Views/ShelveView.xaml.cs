@@ -262,6 +262,7 @@ namespace LandingPage.Views
                     // A hidden details panel should not rebuild its target or game model.
                     if (showDetails)
                     {
+                        viewModel.ParentViewModel.CancelHideDetails(); // the popup stays open and moves to this game
                         viewModel.ParentViewModel.PopupTarget = element;
                         viewModel.ParentViewModel.CurrentlyHoveredGameModel = model;
                     }
@@ -292,7 +293,7 @@ namespace LandingPage.Views
 
                 if (DataContext is ShelveViewModel viewModel && viewModel.ParentViewModel is ShelvesViewModel)
                 {
-                    viewModel.ParentViewModel.ShowDetails = false;
+                    viewModel.ParentViewModel.RequestHideDetails();
                     viewModel.ParentViewModel.CurrentlyHoveredGame = null;
                     LandingPageExtension.Instance?.SetFeaturedHoveredGame(null,element,viewModel.ParentViewModel);
                 }

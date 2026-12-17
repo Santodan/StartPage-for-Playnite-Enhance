@@ -72,6 +72,10 @@ Color pickers are grouped under collapsed **Colors** sections in the appearance 
 
 Grouped shelves keep their normal header and card layout. Cover-row artwork uses the configured cover width and aspect ratio. Hover effects never shrink cards or reserve extra layout space.
 
+The details popup stays open while the pointer moves from game to game and closes a moment (about 0.16 s) after it leaves
+the games; its trailer follows a game once the pointer rests on it (0.25 s), so sweeping across a shelf does not load a
+video for every game (step 25.11).
+
 Disable **Show game details popup on hover** in an individual shelf's settings to hide the floating game information panel. The option does not remove card metadata, play/info buttons, or hover animations. The global shelf details preference still applies when this option is enabled.
 
 For stuttering, enable logging in extension **Settings > Debug**, hover across several games, then move the pointer outside the shelf. The existing `diagnostics/startpage-debug.log` includes `Shelf hover performance` summaries: frame gaps over 34 ms, maximum frame gap, update CPU time, input queue delay, focus changes, overlay creation/removal counts and WPF rendering tier. `Shelf hover enter` records detail/background update time. Frame samples stay in memory; summaries are written after leaving the shelf, without per-frame disk writes. Compare a run with the details popup enabled to one with it disabled.
