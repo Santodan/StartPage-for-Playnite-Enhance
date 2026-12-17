@@ -65,6 +65,14 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   Game running: `BackgroundMediaArtwork.SetGameRunning` (plugin OnGameStarted/Stopped). Boomerang: GIF loop + `StartReverse`.
 - Window backdrop (global, not in profiles): `Utils/WindowBackdrop` (DWM system backdrop, restore), `LandingPageExtension.
   ApplyWindowBackdrop` (live on setting change, skipped in Fullscreen). Test: BackgroundPlaylist.
+- Playnite sidebar and caption strip (step 25.11, global, not in profiles): settings `Settings/PlayniteChromeSettings` (
+  `LandingPageSettings.PlayniteChrome`), engine `Utils/PlayniteChrome` (remembers each changed value - local, binding or none -
+  and gives it back; auto-hide = negative margin + translate; buttons via SDK `SidebarItem.Visible` and `SidebarItems.Move`),
+  plugin `ApplyPlayniteChrome`/`QueuePlayniteChrome`, settings page `PlayniteChromeTab`, shortcut `Shortcuts.ToggleSidebar`.
+  Also: sidebar position (local DockPanel.Dock + turned template parts), theme parts beside the buttons (`Sections`, rules
+  `SidebarParts`), glass dock (`ApplyGlassFrame`), hover animation (`ShelfHoverMath.Evaluate` + `UpdateHover`, test hook `HoverAt`).
+  Toolbar window/Exit buttons: `Utils/PlayniteWindowCommands`.
+  Never write `PlayniteSettings` (Playnite saves them). Test: PlayniteChrome. Doc: SIDEBAR-AND-TOP-BAR.
 - Tests: BackgroundAppearance, BackgroundMedia, BackgroundPlaylist (all reuse the Test-DashboardPages fixture). Doc:
   `docs/ANIMATED-BACKGROUNDS.md`.
 
@@ -83,7 +91,11 @@ manager; test StartupAnimation, doc STARTUP-ANIMATIONS. Startup intros: `Setting
 adorner host + session bookkeeping `Utils/IntroHost.cs` (coverage = window root or StartPage view), early launch intro
 `Utils/LaunchIntro.cs` (plugin ctor, own STA thread/window, held until `PlayniteReady`), launch hook
 `LandingPageExtension.PlayStartupIntroAtLaunch`, open/page-switch hooks `Views/StartPageView.Intro.cs`, editor
-`Views/Settings/StartupIntroSettingsView` (settings tab + page manager); test StartupIntro.
+`Views/Settings/StartupIntroSettingsView` (settings tab + page manager; tabs Media/When/Length/Exit/Framing, `SettingsTabs` key
+StartupIntro); test StartupIntro. Step 25.8: `IntroMediaSource.Sequence` (intros only; `IntroPresenter.PlaySequenceAsync`, the
+artwork must stay above opacity 0 or it stops loading media), sound fade `BackgroundMediaArtwork.FadeOutSound` (reset only by a new
+`MediaUri`), hidden start `LaunchIntro.StartsHidden` + `IntroHost.WaitUntilShownAsync`, `DashboardTransition.Random` resolved in
+`TransitionPlayer.Configure` (`PickRandomEffect`, test TransitionPresets).
 Tests: DashboardProfiles, StarterProfiles, OriginalSettingsImport, TransitionPresets, ConfigStartup.
 Docs: DASHBOARD-PROFILES, DASHBOARD-PAGES, TRANSITION-PRESETS.
 

@@ -5,7 +5,7 @@ description: Which StartPage-for-Playnite-Enhance tests to run after a code chan
 
 # Test selection
 
-Repo root: `E:/Programs/Playnite/CustomExtension/StartPage-for-Playnite`. Tests: `tests/Test-*.ps1` (41 scripts), run
+Repo root: `E:/Programs/Playnite/CustomExtension/StartPage-for-Playnite`. Tests: `tests/Test-*.ps1` (42 scripts), run
 with Windows PowerShell 5.1 through `startpage-recipes` (`run-tests.ps1`).
 
 ## Why the suite is slow
@@ -97,7 +97,8 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `LandingPageExtension.Updates.cs`, `GitHubUpdateChecker` | UpdateChecker | no |
 | `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |
 | `LandingPageSettingsView`, `Localization/en_US.xaml` | SettingsWindow, SettingsLayout | no |
-| `StartupPageRule`, `ShortcutSettings`, `PlayniteRestart`, `ShortcutBox` | LayoutEditing, SettingsSerialization, SettingsWindow | no |
+| `StartupPageRule`, `ShortcutSettings`, `PlayniteRestart`, `ShortcutBox` | LayoutEditing, SettingsSerialization, SettingsWindow, PlayniteChrome | no |
+| Playnite sidebar and top bar (`PlayniteChrome`, `PlayniteChromeSettings`), toolbar window buttons (`PlayniteWindowCommands`) | PlayniteChrome, SettingsWindow, SettingsSerialization, ToolbarSizeAndSharing | no |
 | `ContentAutoScroll` | ContentAutoScroll | yes |
 | `FloatingPanel` / `PopupHelper` / `NotificationPanelCloser` | FloatingPanels / PopupZOrder / NotificationPanel (+D) | no / no / yes |
 | A test script `tests/Test-X.ps1` | that test | - |
