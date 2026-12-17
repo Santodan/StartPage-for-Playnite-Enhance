@@ -187,6 +187,23 @@ namespace LandingPage.Utils
 
         public static void Skip() { var dispatcher = Dispatcher; var presenter = Presenter; if (dispatcher != null && presenter != null) dispatcher.BeginInvoke(new Action(presenter.Skip)); }
 
+        // Playnite's own icon, from the running program (null when it cannot be read: Windows then shows a default icon).
+        internal static ImageSource PlayniteIcon()
+        {
+            try
+            {
+                var path = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                if (string.IsNullOrEmpty(path)) return null;
+                using (var icon = System.Drawing.Icon.ExtractAssociatedIcon(path))
+                {
+                    if (icon == null) return null;
+                    var source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                    source.Freeze(); return source;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         private static void Run(StartupIntroSettings options,Rect area,bool maximized)
         {
             try
@@ -196,7 +213,9 @@ namespace LandingPage.Utils
                 {
                     Title = "Playnite", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true,
                     // Above every app only when asked; otherwise a normal window kept above Playnite's own windows.
-                    Background = Brushes.Transparent, Topmost = options.LaunchAboveOtherApps, ShowInTaskbar = false, ShowActivated = true,
+                    // Step 25.11 (owner report): in the taskbar with Playnite's icon, so switching to another app and back works
+                    // without Alt+Tab while the intro plays (Playnite's own window is not shown yet).
+                    Background = Brushes.Transparent, Topmost = options.LaunchAboveOtherApps, ShowInTaskbar = true, Icon = PlayniteIcon(), ShowActivated = true,
                     WindowStartupLocation = WindowStartupLocation.Manual, Left = area.Left, Top = area.Top, Width = area.Width, Height = area.Height
                 };
                 var presenter = new IntroPresenter();
