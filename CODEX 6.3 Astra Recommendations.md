@@ -41,7 +41,7 @@ These are engineering expectations. Establish a baseline before claiming improve
 
 ## Phase 1 — Performance foundation
 
-Continue the investigations in roadmap steps 25.9–25.14. Use 25.13 to record the first baseline with the scenarios in 25.37. Use 25.19 to compare results as the work progresses. Start collecting the timings needed for 25.34 here.
+Continue the investigations in roadmap steps 25.9–25.13 and 25.18–25.19. Use 25.19 to record the first baseline with the scenarios in 25.37 and to compare results as the work progresses. Start collecting the timings needed for 25.34 here.
 
 ### 25.20 — Performance profiles and resource management
 
@@ -109,7 +109,7 @@ Support per-monitor, orientation, aspect ratio and DPI-aware rules. Offer overri
 
 ### 25.23 — Global design system and reusable styles
 
-Extend roadmap 25.15 and [panel appearance](docs/PANEL-APPEARANCE.md) with linked styles. Resolve each property in order from Playnite theme to dashboard theme, page style, reusable style and individual override. Show the source of each value and allow resetting one property to inheritance.
+Extend roadmap 25.14 and [panel appearance](docs/PANEL-APPEARANCE.md) with linked styles. Resolve each property in order from Playnite theme to dashboard theme, page style, reusable style and individual override. Show the source of each value and allow resetting one property to inheritance.
 
 Offer styles for primary, secondary, transparent, featured, shelf and achievement panels, primary and secondary buttons, and section headings.
 
@@ -197,7 +197,7 @@ Initialize the active tab first. Preserve state while suspending inactive childr
 
 ## Phase 3 — Complete desktop experience
 
-Coordinate these steps with dashboard themes, controller navigation and the Fullscreen comparison in 25.15–25.17.
+Coordinate these steps with dashboard themes, controller navigation and the Fullscreen comparison in 25.14–25.16.
 
 ### 25.25 — Visual game card designer
 
@@ -254,7 +254,7 @@ Build on [animated backgrounds](docs/ANIMATED-BACKGROUNDS.md). Decode near the d
 
 ### 25.33 — Desktop-specific customization
 
-Expand 25.11 and 25.17 with a feasibility matrix for the Default theme, FusionZ and other popular themes. Record each capability as supported by public interfaces, supported through theme resources, experimental or unavailable. These are investigation targets.
+Expand 25.11 and 25.16 with a feasibility matrix for the Default theme, FusionZ and other popular themes. Record each capability as supported by public interfaces, supported through theme resources, experimental or unavailable. These are investigation targets.
 
 | Area | Options to investigate |
 |---|---|
@@ -286,7 +286,7 @@ Add a performance advisor that points to actionable findings, such as four simul
 
 ### 25.35 — Community customization packages
 
-Extend [dashboard profiles](docs/DASHBOARD-PROFILES.md) and 25.18 to share complete dashboards, individual pages, widget configurations and groups, card templates, styles, palettes, navigation layouts, background playlists, transition presets and icon packs.
+Extend [dashboard profiles](docs/DASHBOARD-PROFILES.md) and 25.17 to share complete dashboards, individual pages, widget configurations and groups, card templates, styles, palettes, navigation layouts, background playlists, transition presets and icon packs.
 
 Include name, author, version, description, preview, required extensions, minimum compatible StartPage version, asset inventory and estimated performance category. Support relative media paths, import previews, selective application and backup before replacement.
 

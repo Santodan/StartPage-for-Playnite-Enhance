@@ -35,7 +35,7 @@ Suggestions and bug reports are welcome through [GitHub Issues](https://github.c
     - [x] **25.4 Library statistics and charts.** Counters, breakdowns, chart styles, labels and legends; period playtime accuracy; ideas such as trend lines over time, goals and comparisons between periods.
     - [x] **25.5 Achievements.** Progress cards, finish-next, goals, game achievement lists and Recent Achievements; provider caching and refresh; ideas such as rarity, unlock timelines and milestone notifications.
     - [x] **25.6 Utility widgets.** Text, clock, image, shortcut, divider/spacer and toolbar widgets; options still missing from their editors; ideas such as a weather/date widget, a notes checklist or a launcher grid. Add GIFs/videos/images to the `Divider / Spacer`
-    - [x] **25.7 Backgrounds and media.** Page/shared backgrounds, effects, separator lines, GIF/video playback in backgrounds and the Image widget; memory and CPU use; ideas such as playlists, per-time-of-day backgrounds and audio ducking during games. Also: optional transparency for the whole Playnite window, so lowering the background opacity lets the desktop show through Playnite itself (not only the StartPage area), for use with the planned Glass theme (25.15). Check what Windows and Playnite allow without restarting (a Windows 11 Mica/Acrylic backdrop or a layered-window opacity), keep text readable, turn it off automatically in Fullscreen mode and restore the normal window when the option is off. Add a backwards effect in the end. Add a way of adding more than one GIFs/Videos. Add a way of randomize the startup between the selected GIFs/Videos.
+    - [x] **25.7 Backgrounds and media.** Page/shared backgrounds, effects, separator lines, GIF/video playback in backgrounds and the Image widget; memory and CPU use; ideas such as playlists, per-time-of-day backgrounds and audio ducking during games. Also: optional transparency for the whole Playnite window, so lowering the background opacity lets the desktop show through Playnite itself (not only the StartPage area), for use with the planned Glass theme (25.14). Check what Windows and Playnite allow without restarting (a Windows 11 Mica/Acrylic backdrop or a layered-window opacity), keep text readable, turn it off automatically in Fullscreen mode and restore the normal window when the option is off. Add a backwards effect in the end. Add a way of adding more than one GIFs/Videos. Add a way of randomize the startup between the selected GIFs/Videos.
     - [x] **25.8 Startup intros, reveal and transitions.** Launch, global and page intros, dashboard reveal effects and page transitions; how they combine; ideas such as intro sequences, sound fade-out and transition presets per page. Correct the startup not occupying the whole playnite window size, it seems to keep the toolbar visible. Choose a folder of GIFs/Videos/Image to have them randomize it on the startup/transition. Add  Images to startup and transitions.
     - [x] **25.9 Game launch with Splash Plus.** Make starting a game from StartPage work together with the Splash Plus extension (launch splash screens): check what happens when a game is started from a shelf, Featured game, a game detail widget or a shortcut while Splash Plus shows its splash (window order and focus, StartPage intros, transitions or a background video and its sound playing over or under the splash, the running-game background, returning to StartPage when the game closes), fix what conflicts and add the options needed so both work together (for example pausing StartPage media while the splash is shown, or a StartPage launch effect that hands over to the splash). Install Splash Plus first to test it; StartPage must keep working when it is not installed.
     - [x] **25.10 Compatibility with other extensions.** Check StartPage with popular extensions installed and use what they provide where it fits: for each one, what data or views it offers (its files, its extension data, an SDK interface or a StartPage widget of its own), conflicts with StartPage (sound, windows, the same artwork, performance), and widgets or options worth adding. StartPage must keep working, with clear messages, when an extension is missing or changes. Install each one to test it; record the findings per extension:
@@ -49,20 +49,20 @@ Suggestions and bug reports are welcome through [GitHub Issues](https://github.c
         - **UniPlaySong** by Huddini (https://github.com/aHuddini/UniPlaySong): game music playing together with StartPage intro, transition, background and trailer sound (lower or pause one of them).
         - **Playnite-Wrapped** by MatisAgr (https://github.com/MatisAgr/Playnite-Wrapped): its yearly summary next to Library statistics, or a way to open it from the dashboard.
     - [ ] ➡️ **25.11 Playnite top bar and sidebar.** Verify what an extension can change in Playnite's own top bar and sidebar, with the Default theme and popular themes (FusionZ and others): hide or auto-hide them, size, colors and transparency over the StartPage background, order, hide or add sidebar and top bar buttons, while keeping Playnite usable. Everything must apply without restarting, be restored exactly when turned off, when another view opens or in Fullscreen mode. Record what is possible and what is not, then build the options that are.
-    - [ ] **25.12 Settings and editors.** The extension settings window and every widget editor after steps 21 and 24; wording, defaults, help text, search or filtering for long editors, and consistent reset buttons. **Duplicated settings and the Appearance tab**: go through every widget editor again and find settings that exist twice for the same thing (for example a widget's own Look tab repeating what the shared Appearance tab already sets: background, border, corner radius, padding, title, font, colors), keep each setting in one place (the shared Appearance tab for the panel look, the widget tab only for what is specific to the widget) and migrate saved values so existing dashboards and profiles look the same. Bring the richer options some widgets have to the shared Appearance tab for every widget, and extend its Colors section: gradients (linear and radial, angle, two or more stops) for the panel background, border and title, plus the other color options that today exist only in specific widgets (accent, highlight, hover, shadow and glow colors, opacity per color), still following Theme, Readable and Material You widget colors. Consistent labels, order and Reset buttons across editors.
-    - [ ] **25.13 Performance, stability and diagnostics.** Startup time, page switch time, memory over long sessions, handling of unavailable extensions, error messages and the debug log; automated test coverage gaps and slow or flaky tests.
-    - [ ] **25.14 Themes, accessibility and localization.** Behavior with popular Playnite themes, light and dark palettes, display scaling, keyboard and screen reader access, reduced motion, and strings still hard-coded in English.
-    - [ ] **25.15 Dashboard themes.** (Groundwork from 25.7: frosted Glass panels and the Glass look, Material You colors and look, readable widget colors, the Windows 11 window backdrop and toolbar button styles.) One-click themes that restyle the whole dashboard at once (panel appearance, text and accent colors, shelves, toolbar, backgrounds, hover effects and transitions) and can be adjusted afterwards: launcher-style themes inspired by the look of other gaming platforms' launchers (for example Steam, Xbox, PlayStation, Epic Games, GOG Galaxy and Nintendo Switch), without copying their logos or artwork; a Glass theme (translucent frosted panels, soft borders and highlights); a Material You theme (rounded tonal surfaces and colors derived from one seed color or the current background); and a Color palette theme that builds a matching set of colors from a palette the user picks. Includes previews, apply to one page or every page, and reset to the previous look.
-    - [ ] **25.16 Controller and keyboard navigation.** Use the whole dashboard without a mouse: move between widgets and the games inside shelves, lists and grids with arrow keys or a gamepad D-pad/stick, with a clear focus highlight; Enter/A to start or open, Escape/B to go back, a context or details action, switching dashboard pages with bumpers/triggers or keyboard shortcuts, and scrolling long widgets. Configurable key and button mapping, focus that is remembered per page and restored after a page switch, and behaviour that does not interfere with Playnite's own shortcuts or Fullscreen mode.
-    - [ ] **25.17 compare with fullscreen and add more customization**
-    - [ ] **25.18 Profiles and starter templates and starter guide.** Profile save/apply/export/import flow, previews and backups; missing-extension handling; new starter templates using recent widgets (intros, charts, achievements, shortcuts); sharing profiles with relative media paths.
-    - [ ] **25.19 Overall check on performance**
+    - [ ] **25.12 Game shelf details popup.** The popup that opens when a game in a shelf is hovered. More customization: which parts show and in what order (logo or title, cover, description, genres, tags and features, playtime, last played, release date, scores, achievements, HowLongToBeat times), its size and where it opens, the delay and the open/close animation, what is behind it (trailer, background image or Glass) with its opacity, colors, corner radius and border, and the text sizes and colors; set for the widget with per-shelf overrides. Performance check: how long it takes to open and to switch between games, decoding the images and logo at the size shown, trailer loading and its sound, memory while hovering along a long shelf, and what to cache or skip (Windows animations off).
+    - [ ] **25.13 Themes, accessibility and localization.** Behavior with popular Playnite themes, light and dark palettes, display scaling, keyboard and screen reader access, reduced motion, and strings still hard-coded in English.
+    - [ ] **25.14 Dashboard themes.** (Groundwork from 25.7: frosted Glass panels and the Glass look, Material You colors and look, readable widget colors, the Windows 11 window backdrop and toolbar button styles.) One-click themes that restyle the whole dashboard at once (panel appearance, text and accent colors, shelves, toolbar, backgrounds, hover effects and transitions) and can be adjusted afterwards: launcher-style themes inspired by the look of other gaming platforms' launchers (for example Steam, Xbox, PlayStation, Epic Games, GOG Galaxy and Nintendo Switch), without copying their logos or artwork; a Glass theme (translucent frosted panels, soft borders and highlights); a Material You theme (rounded tonal surfaces and colors derived from one seed color or the current background); and a Color palette theme that builds a matching set of colors from a palette the user picks. Includes previews, apply to one page or every page, and reset to the previous look.
+    - [ ] **25.15 Controller and keyboard navigation.** Use the whole dashboard without a mouse: move between widgets and the games inside shelves, lists and grids with arrow keys or a gamepad D-pad/stick, with a clear focus highlight; Enter/A to start or open, Escape/B to go back, a context or details action, switching dashboard pages with bumpers/triggers or keyboard shortcuts, and scrolling long widgets. Configurable key and button mapping, focus that is remembered per page and restored after a page switch, and behaviour that does not interfere with Playnite's own shortcuts or Fullscreen mode.
+    - [ ] **25.16 compare with fullscreen and add more customization**
+    - [ ] **25.17 Profiles and starter templates and starter guide.** Profile save/apply/export/import flow, previews and backups; missing-extension handling; new starter templates using recent widgets (intros, charts, achievements, shortcuts); sharing profiles with relative media paths.
+    - [ ] **25.18 Settings and editors.** The extension settings window and every widget editor after steps 21 and 24; wording, defaults, help text, search or filtering for long editors, and consistent reset buttons. **Duplicated settings and the Appearance tab**: go through every widget editor again and find settings that exist twice for the same thing (for example a widget's own Look tab repeating what the shared Appearance tab already sets: background, border, corner radius, padding, title, font, colors), keep each setting in one place (the shared Appearance tab for the panel look, the widget tab only for what is specific to the widget) and migrate saved values so existing dashboards and profiles look the same. Bring the richer options some widgets have to the shared Appearance tab for every widget, and extend its Colors section: gradients (linear and radial, angle, two or more stops) for the panel background, border and title, plus the other color options that today exist only in specific widgets (accent, highlight, hover, shadow and glow colors, opacity per color), still following Theme, Readable and Material You widget colors. Consistent labels, order and Reset buttons across editors.
+    - [ ] **25.19 Performance, stability and diagnostics.** Startup time, page switch time, memory over long sessions, handling of unavailable extensions, error messages and the debug log; automated test coverage gaps and slow or flaky tests. It also takes the place of the overall performance check before 1.0.0: everything built in step 25 measured together (startup, page switches, memory, idle CPU).
     - [ ] **25.20 Documentation and release readiness for 1.0.0.** README, feature docs and screenshots; install, update and migration notes; a stable-release checklist and the criteria for calling a version 1.0.0.
 26. [ ] **After 1.0.0: CODEX 6.3 Astra recommendations.** Planned for after the first stable release (owner request, 2026-12-16). From the proposal [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md) (owner request, 2026-12-14), which explains each one with its priority, expected cost and acceptance check; its design principle: features nobody uses should cost nothing. Its "Additional widget candidates" and "Guardrails" sections apply to all of them. The proposal numbers these items 25.20 to 25.37 (local to it); here they are 26.1 to 26.18 in the same order, and its "Details" links still point to its sections.
     - [ ] **26.1 Performance profiles and resource management.** Ultra Light, Balanced, Quality and Custom presets, and policies for minimized, unfocused, game running, battery and idle (pause media, freeze GIFs, suspend animations and refreshes). Builds on the 25.7 running-game media options; coordinate with 25.9 Splash Plus. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2520--performance-profiles-and-resource-management).
     - [ ] **26.2 Shared library data and intelligent caching.** One shared library snapshot and filter results across widgets, targeted invalidation, bounded caches, a common widget lifecycle and a virtualization audit for large libraries. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2521--shared-library-data-and-intelligent-caching).
     - [ ] **26.3 Responsive layouts and breakpoints.** Different arrangements of the same widgets per window width, monitor, orientation and DPI. Extends the 25.1 minimum sizes and responsive hiding. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2522--responsive-layouts-and-breakpoints).
-    - [ ] **26.4 Global design system and reusable styles.** Design variables and linked styles (theme, dashboard, page, style, override) with the source of each value shown. Builds on 25.12 (Appearance tab) and 25.15 (dashboard themes). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2523--global-design-system-and-reusable-styles).
+    - [ ] **26.4 Global design system and reusable styles.** Design variables and linked styles (theme, dashboard, page, style, override) with the source of each value shown. Builds on 25.18 (Appearance tab) and 25.14 (dashboard themes). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2523--global-design-system-and-reusable-styles).
     - [ ] **26.5 Conditional visibility and dynamic layouts.** A rule editor (AND, OR, NOT) to show or hide widgets, panels, pages and toolbar buttons by game, data, extensions, window state and time, reclaiming the space. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2524--conditional-visibility-and-dynamic-layouts).
     - [ ] **26.6 Visual game card designer.** Reusable card templates for shelves and search: elements, placement, states (hover, selected, running) and starter templates. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2525--visual-game-card-designer).
     - [ ] **26.7 Advanced desktop navigation.** Bars, sidebars, docks, tabs and favorites with destinations such as pages, games, filters and extension views; history and section anchors. Extends the 25.1 navigation. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2526--advanced-desktop-navigation).
@@ -72,11 +72,11 @@ Suggestions and bug reports are welcome through [GitHub Issues](https://github.c
     - [ ] **26.11 Advanced artwork and media management.** Artwork fallback chains per place, focal points and cropping, decoding at display size, shared caches and smarter trailer loading. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2530--advanced-artwork-and-media-management).
     - [ ] **26.12 Modular widget containers.** Tabs, accordion, carousel, stack, overlay, drawer, scroll, conditional and sticky containers. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2531--modular-widget-containers).
     - [ ] **26.13 Advanced layout editor.** Multi-selection, alignment, grouping, a layer hierarchy, previews at several sizes and an optional freeform canvas. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2532--advanced-layout-editor).
-    - [ ] **26.14 Desktop-specific customization.** A feasibility matrix and Desktop modes (Standard, Minimal, Immersive, Launcher, Media Center), maybe a companion theme. Extends 25.11 (top bar and sidebar) and 25.17 (Fullscreen comparison). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2533--desktop-specific-customization).
+    - [ ] **26.14 Desktop-specific customization.** A feasibility matrix and Desktop modes (Standard, Minimal, Immersive, Launcher, Media Center), maybe a companion theme. Extends 25.11 (top bar and sidebar) and 25.16 (Fullscreen comparison). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2533--desktop-specific-customization).
     - [ ] **26.15 On-demand diagnostics.** An Edit Mode overlay and exportable report with widget, rendering, resource and data timings, and a performance advisor. Builds on the 25.8 startup timeline. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2534--on-demand-diagnostics).
-    - [ ] **26.16 Community customization packages.** Shareable packages of dashboards, pages, styles, card templates and presets with previews, requirements and relative media. Extends 25.18 (profiles). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2535--community-customization-packages).
+    - [ ] **26.16 Community customization packages.** Shareable packages of dashboards, pages, styles, card templates and presets with previews, requirements and relative media. Extends 25.17 (profiles). Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2535--community-customization-packages).
     - [ ] **26.17 Safe mode and recovery.** Backups, starting without media or effects, resetting one widget or page, and isolating failed widgets. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2536--safe-mode-and-recovery).
-    - [ ] **26.18 Performance certification.** Provisional targets (startup, page switch, idle CPU, memory) measured on documented test configurations, plus a regression checklist. Uses the 25.13 baseline and 25.19 comparisons. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2537--performance-certification).
+    - [ ] **26.18 Performance certification.** Provisional targets (startup, page switch, idle CPU, memory) measured on documented test configurations, plus a regression checklist. Uses the 25.19 baseline and 25.19 comparisons. Details: [CODEX 6.3 Astra Recommendations](CODEX%206.3%20Astra%20Recommendations.md#2537--performance-certification).
 
 ## First change: testing in Playnite
 
@@ -595,7 +595,7 @@ Review of the dashboard layout, pages and Edit Mode, built from the owner's requ
   - Test these: restart with and without the confirmation and with a game running; change a widget's settings, then Undo and Revert; edit a panel in Panel properties, then Undo; rebind Next page to F6; swipe on a touch screen and scroll sideways on a touchpad over the dashboard and over a shelf; add an evening time rule and restart Playnite; export a page, then import it.
   - Tests: LayoutEditing gains restart (unavailable, and restart with saving), widget-settings undo and rebuilding only changed widgets, transient editor flags, paused editor sessions and Revert, Panel properties sizes/errors/Now/one undo step, shortcut parsing/rebinding/page modifier/conflicts/reset, swipe and short drags, shelves keeping their swipe, touchpad scrolling of shelves and pages, time rules (overnight, weekdays, start page, switch once while running) and single-page export/import.
 - **Edit Mode responsiveness (owner report: Edit Mode felt laggy):** each undo snapshot re-read every settings class by reflection (about 1.2 s with 40 widgets, taken before and after every layout action), and the Undo button compared the whole page on each mouse move. Snapshots now reuse one cached serializer setup (about 30 ms), the once-a-second check compares only panels, sizes and appearance, and the Undo button only checks whether a step exists. Profiles and widget copies use the same faster serializer. LayoutEditing measures this with 40+ widgets.
-- Still open after this pass: media files are referenced by full path in exported pages (relative media paths are part of step 25.18 (profiles and starter templates)). Mouse back/forward buttons, real touch input and touchpad scrolling cannot be simulated reliably in tests and need trying in Playnite.
+- Still open after this pass: media files are referenced by full path in exported pages (relative media paths are part of step 25.17 (profiles and starter templates)). Mouse back/forward buttons, real touch input and touchpad scrolling cannot be simulated reliably in tests and need trying in Playnite.
 
 ## Step 25.2 findings: Shelves and Most Played (released in 0.25.2; second pass awaiting user testing)
 
@@ -940,10 +940,10 @@ Built (owner: apply all of them):
 - **By time of day** backgrounds (`Settings/BackgroundScheduleRule`): from, until (past midnight allowed), days and a file or folder; the first matching rule beats the playlist and the file; checked every 30 seconds, not while the running game's background is shown. Shares the day check with the start page rules.
 - **While a game is running** (Playback tab): keep playing (default), pause, mute or lower the volume; back when the last game closes (`BackgroundMediaArtwork.SetGameRunning` from the plugin's game events).
 - **Motion** tab: slow zoom, slow pan or pan and zoom (seconds, strength), and mouse **parallax** (`Views/BackgroundView.Motion.cs`): render transforms of the image layer only, enlarged so edges never show; stops when hidden, minimized, unloaded or with Windows animations off.
-- **Window backdrop** (Extension settings > Background > Whole Playnite window, `Utils/WindowBackdrop`): Windows 11 22H2+ Mica, Acrylic or Mica Alt with theme background opacity and dark mode, live and without restart (also back after Cancel), off in Fullscreen mode, fully restored when Off or when Playnite closes; a status line explains when it is not available. Prototype for the Glass theme (25.15).
+- **Window backdrop** (Extension settings > Background > Whole Playnite window, `Utils/WindowBackdrop`): Windows 11 22H2+ Mica, Acrylic or Mica Alt with theme background opacity and dark mode, live and without restart (also back after Cancel), off in Fullscreen mode, fully restored when Off or when Playnite closes; a status line explains when it is not available. Prototype for the Glass theme (25.14).
 - **Keep background out of Playnite top bar fixed** (owner report: the background always showed in the top bar): Playnite's content area starts at the top of the window, under the top bar, so its top edge (0) was used as the limit. The option now uses the top bar's real bottom, measured like the top bar border line (window buttons, Playnite's top panel, caption area). BackgroundAppearance covers a content area that starts under the top bar.
 - **Docs**: ANIMATED-BACKGROUNDS.md rewritten for the editor and the new options (and the stale Image widget note removed); STARTUP-ANIMATIONS, TRANSITION-PRESETS and UTILITY-WIDGETS updated.
-- **Glass look, groundwork for 25.15** (owner request: add what the Glass theme needs): **Frosted glass** in the shared panel appearance and in Featured/game detail section appearance (`Models/Layout/ViewProperties.cs` `Frosted`/`FrostBlur`, `Controls/GlassFrost.cs`): each visible dashboard background keeps a small blurred snapshot of itself (quarter size, per blur strength, refreshed every 2 s, or ~5 times a second while a GIF plays, the background moves or crossfades, only while frosted panels are shown), and frosted panels paint the part behind them under their fill. Video backgrounds cannot be captured (panels show their fill). The **Glass** preset is now frosted with a light gradient border; other presets turn the frost off. **Manage dashboard pages > Page look**: Glass look on this page / every page (backup profile first) and **Undo the last look change** (exact previous look). No per-widget changes were needed: every widget and section already draws through the shared appearance.
+- **Glass look, groundwork for 25.14** (owner request: add what the Glass theme needs): **Frosted glass** in the shared panel appearance and in Featured/game detail section appearance (`Models/Layout/ViewProperties.cs` `Frosted`/`FrostBlur`, `Controls/GlassFrost.cs`): each visible dashboard background keeps a small blurred snapshot of itself (quarter size, per blur strength, refreshed every 2 s, or ~5 times a second while a GIF plays, the background moves or crossfades, only while frosted panels are shown), and frosted panels paint the part behind them under their fill. Video backgrounds cannot be captured (panels show their fill). The **Glass** preset is now frosted with a light gradient border; other presets turn the frost off. **Manage dashboard pages > Page look**: Glass look on this page / every page (backup profile first) and **Undo the last look change** (exact previous look). No per-widget changes were needed: every widget and section already draws through the shared appearance.
 - **Toolbar buttons** (owner request: a way to customize the toolbar buttons): Toolbar settings > **Buttons** (`Controls/ToolbarButtonLook.cs`): Theme (as before), Flat, Filled, Outlined or Pill; button, hover, pressed-in and outline colors, text and icon color, opacity, corner radius, outline width, height, padding, icon size, label under the icon, hover effect (grow, lift, glow), a per-item button color and Reset buttons. Older toolbars load unchanged.
 - **Widget colors that adapt to the background, and Material You** (owner request: readable colors in every widget, e.g. black shelf labels on a random background; the Material You theme): extension settings > Background > **Widget colors** (`Controls/AdaptiveColors.cs`, `WidgetPalette`, `PanelAppearanceFrame`): **Readable on any background** picks near-white or near-black text, titles and icons from what is actually behind each widget (background area under the panel fill, read from the frost snapshots; at least 4.5:1), and **Material You** builds a tonal palette (text, accent icons and charts, highlight containers, optional tonal surfaces for plain panels) from the background's most vibrant color or a chosen seed, dark/light/automatic tone; both follow the background when it changes (a 1 s watcher with coarse steps so animated backgrounds do not repaint constantly). Per panel and per Featured/detail section: **Widget colors** follow the dashboard, Theme, Readable or Material You; customized colors still win. New **Material You** quick preset and **Page look > Material You look** (this page / every page, with undo). Dashboard color settings travel in profiles. Every widget is covered through the shared palette, so no widget needed its own change.
 - **Theme separators** (owner report: a line stays between the sidebar/top bar and the content when the background covers them): Background > Playnite window > **Hide Playnite's sidebar line** / **Hide Playnite's top bar line**. Both themes in use draw them with `PanelSeparatorBrush` (the sidebar's `BorderContentHolder`, a bottom border along the top panel); only those borders turn transparent, restored when off, hidden or unloaded (keeping the theme resource).
@@ -1017,6 +1017,151 @@ Testing in Playnite:
 - Playnite settings > General > **Start minimized**, restart: no intro pops up; restoring the window plays it. Turn the new When option off and restart again: no intro.
 
 Tests: StartupIntro (sequences in order, missing files, looping and with a GIF; new exits; sound fade; minimized/tray detection; waiting for a shown, restored window; defaults, round-trip and reset; editor tabs, sequence and minimized-start options), TransitionPresets (Random never twice in a row, covers every effect, saved and copied; Sequence kept out of transition media; sound fade default and reset), StarterProfiles, UtilityWidgets and DashboardPages (the 25.8 test dashboard and its two gallery previews). Full suite: 45/45 passed.
+
+## Step 25.11 findings: Playnite top bar and sidebar (version 0.25.11)
+
+Checked in the Playnite 10 desktop app (by reflection) and in the templates of the eight installed desktop themes (Default,
+FusionZ 2.6.1, Glassnite Desktop, Mythos 2.0, Neon 3.0, Calling Card 1.5.2, Helium (kkcd fork), eMixedNite 2.60; DefaultExtend
+only adds resources).
+
+How Playnite builds them:
+
+- **Sidebar**: `Sidebar x:Name="PART_Sidebar"` (class `Playnite.DesktopApp.Controls.Views.Sidebar`, ZIndex 999) docked in
+  `MainWindow.xaml` next to `PART_ContentView`, in every theme that has a MainWindow. Its template holds `PART_ElemMainMenu` (the
+  logo/main menu button) and `PART_PanelSideBarItems` (the buttons). The buttons come from
+  `DesktopAppViewModel.SidebarItems` (`ObservableCollection<SidebarWrapperItem>`); each wrapper has a settable `Visible`,
+  `Selected`, `Title` and the extension's `SidebarItem`.
+- **Top bar**: `TopPanel` sits inside `Library.xaml` in every theme, so it only exists while the library view is shown.
+  **While StartPage is open there is no Playnite top bar**: what remains is the window caption strip (`WindowChrome`
+  CaptionHeight 24-25, the title and `PART_ButtonMinimize/Maximize/Close`), drawn over the top of `PART_ContentView`.
+  StartPage's Toolbar widget already brings the top bar's buttons into the dashboard (`NativeToolbarCatalog`).
+- **Playnite settings** (`PlayniteSettings`, INotifyPropertyChanged, all settable at runtime): `ShowSidebar`,
+  `SidebarPosition` (Left/Right/Top/Bottom), `MainMenuButtonSidebarMove`, `ShowPanelSeparators`, the `ShowTopPanel*Item`
+  switches, `TopPanelSectionSeparatorWidth`, `PluginTopPanelAlignment`. Themes bind to them, so a change applies at once,
+  but Playnite saves them to its own `config.json`: changing them would change the user's Playnite settings, not just
+  StartPage, and a crash would leave them changed.
+
+What an extension can do without restarting (and undo exactly):
+
+| Option | Possible | How / limit |
+| --- | --- | --- |
+| Hide the sidebar while StartPage is open | Yes | Local `Visibility=Collapsed` on `PART_Sidebar`, `ClearValue` to restore (theme value comes back). Not through `ShowSidebar` (persisted). |
+| Auto-hide sidebar (show on hover at the edge) | Yes | Collapse plus a thin hot zone mounted with `PlayniteWindowArea.Mount`; slide in as an overlay over the dashboard. Keyboard/controller users need a key to show it. |
+| Sidebar width / item size | Partly | Theme sizes are fixed in the templates (44 px Default, 60 px FusionZ); a `LayoutTransform` scale on `PART_Sidebar` works in every theme; exact widths do not. |
+| Sidebar background, transparency, color | Yes | Local `Background`/`Opacity` on `PART_Sidebar` and its template border (`BorderContentHolder` in most themes, found by type when renamed). Themes that paint inside other elements need the "theme decides" fallback. |
+| Hide individual sidebar buttons | Yes | `SidebarWrapperItem.Visible = false`, restored to the saved value. Checked: `SidebarWrapperItem.Visible`'s setter does nothing and its getter reads the extension's `SidebarItem.Visible`, which only lives in memory. |
+| Reorder sidebar buttons | Yes, at runtime | `SidebarItems.Move`; checked: `Sidebar` rebuilds its buttons from the collection on every change (`SidebarItems_CollectionChanged` -> `LoadSidebarItems`). Must be re-applied after Playnite adds items (extensions loading late) and undone on close. |
+| Add sidebar buttons | Already | Only through an extension's own `GetSidebarItems` at startup; StartPage can register its pages as extra sidebar entries only with a restart. Not done at runtime. |
+| Sidebar position (left/right/top/bottom) | Yes, without the Playnite setting | `SidebarPosition` itself is persisted, so it is not written. Instead the sidebar's own `DockPanel.Dock` is set locally (beats the theme's `{Settings SidebarPosition}` binding), and for Top/Bottom the template parts the themes' triggers change are set too (`PART_PanelSideBarItems` orientation, `PART_ElemMainMenu` and the scroll area's dock, scroll bars), plus room for the window buttons. |
+| Hide the caption strip (title, min/max/close) | Partly | The buttons can be hidden or faded; the 25 px drag area is `WindowChrome` and stays. Keep at least Close reachable. |
+| Caption strip background / transparency | Yes | It is transparent in all themes; the shared background already reaches under it ("Keep background out of top bar" off). |
+| Top bar items (sorting, grouping, view switches) | Not while StartPage is open | The `TopPanel` is not in the tree; its buttons are offered by the Toolbar widget instead. Hiding them in the library is a Playnite setting. |
+| Library top bar look | Out of scope | Changing the library view's top bar is a theme's job, not StartPage's. |
+| Fullscreen mode | Nothing to do | Fullscreen has no sidebar or top bar; options switch off automatically. |
+
+Rules for anything built: apply only while the StartPage view is the active sidebar view (restore when another view opens),
+never write `PlayniteSettings`, restore by `ClearValue`/saved values (so the theme's own values return), re-find parts after a
+theme template reapplies, and keep a way back (Esc or a hot zone) when the sidebar is hidden.
+
+Proposed options (Extension settings, new **Playnite sidebar and top bar** group, per page with a shared default):
+
+1. Sidebar: Visible / Auto-hide (hover or key) / Hidden while StartPage is open.
+2. Sidebar look: background color and opacity, scale, theme default.
+3. Sidebar buttons: show/hide and order per button (list of the current `SidebarItems`), StartPage's own button always shown.
+4. Caption buttons: Visible / Show on hover / Faded, with opacity.
+
+Built (version 0.25.11, global options, not in profiles; a per-page sidebar mode is not built yet):
+
+- **Extension settings > Sidebar and top bar** (`PlayniteChromeTab`, Look and feel group): Sidebar Visible / Auto-hide /
+  Hidden, Edge that shows it, Hide after, Everywhere; Sidebar look (own background color and opacity, sidebar opacity,
+  size); Sidebar buttons (hide, move up/down, Read the buttons again, Playnite's order and show all); Window buttons
+  (Visible, show when near, faded with opacity), Hide the window title; a status line with what was found; Reset.
+- Icon colors (owner request): sidebar icons (normal, under the mouse, open view) and window buttons (normal, under the
+  mouse), as a style on top of the theme's (implicit style in the sidebar's resources, so buttons Playnite builds again get
+  it; the window buttons' `{DynamicResource}` style is given back as a resource reference). Icon-font icons only: picture
+  icons and the theme logo keep their colors. The library's own top bar is not recolored (it only exists in the library).
+- Third pass (owner request: more customization, sub-tabs): the page has three tabs (Sidebar, Sidebar buttons, Top bar).
+  Sidebar **Position** (Playnite's setting / Left / Right / Top / Bottom, see the table). Sidebar buttons: alignment
+  (start, center, end), logo before/after the buttons, button size, spacing, icon opacity, zoom under the mouse, glow
+  (off / under the mouse / always, color, size). Top bar: window buttons on the left, close first, size, spacing, zoom,
+  glow; window title color and size. All as one style on top of the theme's (`IconLook` in `PlayniteChrome`).
+- Fourth pass (owner requests): **Glass dock** sidebar style (rounded tinted frame on the template's root or inner
+  `BorderContentHolder` Border, border, shadow, gap, fit to the buttons, own rounded button template keeping the theme's
+  icon and `PART_ProgressStatus`, open-view highlight); **hover animation** of the sidebar buttons with the shelves'
+  effects (`ShelfHoverMath.Evaluate` driving a per-button scale/rotate/translate animator, outward from the window edge);
+  **Toolbar** items Minimize, Maximize/restore, Close and Exit Playnite (`Utils/PlayniteWindowCommands`, Exit through
+  `DesktopAppViewModel.ShutdownCommand`).
+- **Theme parts beside the buttons** (owner report: Glassnite Desktop at the bottom showed three rows): every DockPanel
+  between `PART_PanelSideBarItems` and the sidebar is walked and its other children are the theme's parts (Glassnite:
+  `MenuHost` with the logo, `GdOptionsHost`). On a turned sidebar they are docked into the button row with their fixed
+  height (or width) dropped, as the themes' own Top/Bottom triggers do; each part can be placed before or after the
+  buttons or hidden (`SidebarParts`, by the part's name). Decorations beside the frame (Glassnite's `GdSidebarPill`) get
+  their margins turned to the new side (`Turn`), the inner frame's padding too.
+- Owner report (Glassnite Desktop at the bottom: the logo and Options buttons sat under the pill's rounded ends): a turned
+  part's fixed row height becomes its width (Glassnite: 66 px around a 40 px button) and its margins are turned too, so
+  the end buttons keep their distance from the ends of the row.
+- Owner reports: the toolbar window buttons were too big (the icon font fills its whole box: a margin gives them the size
+  of the other icons); the glass dock made Glassnite Desktop unusable (its buttons are sized from a theme resource the
+  glass template does not keep, so each filled the window: the glass buttons get their own **Button size**, and a check
+  turns the glass dock off if the sidebar takes more than half the window). New **Hide the top bar**: title and window
+  buttons collapsed, the window's `WindowChrome` replaced by a copy with a thin drag strip (`CaptionHeight`), and the
+  dashboard's top clearance (`StartPageView.UpdateDashboardTopInset`, at least 32 px) follows it.
+- Owner report (shelves): **Use this look on every shelf** did nothing with a single shelf in the widget (it only reached
+  the widget's own shelves, with the count in a tooltip). Look and Hover now copy to a chosen scope (`ShelfCopyScope`:
+  this widget, every shelf on this dashboard page, every shelf on every page; `ShelveProperties.CopyTargets` through
+  `ShelveInstanceSettings` and the pages' layouts) and say how many shelves next to the button. Test: AdvancedShelfRules.
+- Owner requests (shelf editor): the Look and Hover tabs use sub-tabs instead of collapsible sections; the shadow behind the
+  info text (with a new color, `InfoShadowColor`) is under **Info text**, the fade (with **How much of it fades**,
+  `MetadataGradientLength`, 0.6 as before) under **Info background**.
+- Filters and Rules use sub-tabs too (Filters: Platforms, Genres, Categories, Tags, Features, Completion, Sources; Rules:
+  Activity, Dates, Score, Patterns, Combine). The 21 pattern fields are picked from a list (`PatternFieldBox`) marking the
+  fields in use; the first one in use opens. Tests: ShelfPatterns, SettingsLayout.
+- Owner request: the extension settings window opens wide enough for the page list on the left (720 px of page) and
+  cannot be made narrower while StartPage's settings are open; the window's own minimum width comes back when they close
+  (`LandingPageSettingsView.KeepWindowWideEnough`; not Playnite's main window, a maximized window or a fixed-width host).
+  Test: SettingsWindow.
+- Owner reports: the launch intro window is now in the taskbar (Playnite's icon and title), so switching away and back
+  works without Alt+Tab. Auto-hide made the sidebar fill the window (with the glass dock at the bottom): the negative
+  margin that takes it out of the layout gave it more room on every pass, and content that stretches grew it again; its
+  size is now measured once in its normal place and held (at most 40 % of the window) while it slides. Test: PlayniteChrome.
+- Owner request: the notification badge sits on the bell's top-right corner (red dot, or red count pill with 99+), not
+  beside it. Test: DashboardPages.
+- Owner report (FusionZ, glass dock at the bottom with auto-hide: it only moved a little down): themes keep space between
+  the sidebar's area and the window's edge, so moving it by its own size left it in sight. Hidden, it now goes past the
+  window's real edge (measured from where it sits, plus room for the glass dock's shadow). Test: PlayniteChrome.
+- Owner request: the logo (Playnite's menu button) can also sit just before or after the buttons, or in their middle like
+  a home button. It keeps its place in the theme with no room of its own (negative margin) and its margin puts it beside
+  the buttons after each layout pass; for the middle, the first button of the second half gets a gap (`PlaceLogo`).
+  Test: PlayniteChrome.
+- Owner request: the extension settings window opens again at the size it had when StartPage's settings were last
+  closed (also after Cancel and a Playnite restart; maximized too), from `settings-window.json` in StartPage's data folder;
+  never narrower than the page list needs or larger than the screen. Test: SettingsWindow.
+- Owner request: the sidebar background can **fade** toward the dashboard like the shelves' info background
+  (`SidebarFade`, `SidebarFadeLength`; `PlayniteChrome.FadeBrush` on the own color, the theme's background or the glass
+  dock's tint, full at the window edge). Test: PlayniteChrome.
+- Owner reports (shelves): black flashes, the ready badge outside the cover's rounded corner, and a slow details popup.
+  The cover row was rounded with a `VisualBrush` opacity mask; inside the hover effect's `VisualBrush` copy of the cover
+  this nested brush could draw a black frame: it is now a `RoundedClip` geometry like the other styles. The installed /
+  not installed badges moved inside the cover, so its corner clips them. The details popup closed and reopened (a new
+  transparent window, its fade, a new trailer) for every game crossed, and forced a full garbage collection on a quarter
+  of the closes: it now stays open between games (`ShelvesViewModel.RequestHideDetails`, 160 ms), follows the hovered game
+  (repositioned on a new target), switches its trailer only once the pointer rests (250 ms), and never forces a collection.
+- **Keyboard shortcuts > Playnite sidebar** (Ctrl+B): shows/hides an auto-hidden or hidden sidebar, in every view.
+- Engine `Utils/PlayniteChrome.cs`: auto-hide = negative margin along the dock side (the content gets the whole width)
+  plus a translate animation, hot zone from the window's mouse moves, hide timer that waits for the main menu. Every
+  changed value is remembered as the element had it (local value, binding or none) and given back. Buttons: SDK
+  `SidebarItem.Visible` and `SidebarItems.Move`, applied in every Desktop view. Settings `Settings/PlayniteChromeSettings.cs`
+  (`LandingPageSettings.PlayniteChrome`); plugin hooks `ApplyPlayniteChrome`/`QueuePlayniteChrome` (view opened/closed,
+  settings changes, Cancel), `Restore` on shutdown and in Fullscreen mode.
+- Docs `docs/SIDEBAR-AND-TOP-BAR.md`. Test `Test-PlayniteChrome` (new); SettingsWindow, StarterProfiles and
+  UtilityWidgets updated for the new page and the step 25.11 test dashboard.
+
+Testing in Playnite:
+
+- Add or update **Test: step 25.11 sidebar and top bar** (Update my pages replaces the step 25.10 page) and tick its
+  checklist; the options themselves are in Extension settings > Sidebar and top bar.
+- Try Auto-hide with the Default theme and FusionZ, Glassnite Desktop and Mythos, and with the sidebar on the right or top.
+- Close Playnite with options on and check Playnite settings > Layout did not change.
 
 ## Step 25.10 findings: compatibility with other extensions (released in 0.25.10)
 
@@ -1332,9 +1477,9 @@ previews, custom titles; launch effects before the game starts, start at once, u
 Plus, never, click to close; the editor), SettingsWindow (eleven pages, the Extensions page with its Splash Plus tab), StarterProfiles, UtilityWidgets and
 DashboardPages (the 25.9 test dashboard and the gallery).
 
-## Step 25.12 findings: extension settings navigation (awaiting user testing)
+## Step 25.18 findings: extension settings navigation (awaiting user testing)
 
-Added from the owner's request: the General tab had grown too long. Step 25.12 stays open for the rest of the settings and editor review.
+Added from the owner's request: the General tab had grown too long. Step 25.18 stays open for the rest of the settings and editor review.
 
 - The extension settings now list their pages in a left column under group captions, like PlayniteAchievements:
   - **Behaviour**: General (startup, notifications, library and achievements), Dashboard, Pages and navigation, Keyboard shortcuts, Edit Mode.
