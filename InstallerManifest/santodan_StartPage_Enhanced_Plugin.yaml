@@ -1,5 +1,28 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.11
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-17
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.11/santodan_StartPage_Enhanced_Plugin_0_25_11.pext
+    Changelog:
+      - Added Sidebar and top bar settings: auto-hide or hide Playnite's sidebar and move it to any side, without changing Playnite's own settings.
+      - Added a glass dock style for the sidebar: a floating rounded frame with a highlight behind the open view, optionally only as long as its buttons.
+      - Added sidebar button options: show, hide and order the buttons, icon colors, size, spacing, alignment, glow and the shelves' hover animations.
+      - Added placements for Playnite's menu button: either edge, next to the buttons, or in their middle like a home button.
+      - Added control over a theme's own parts beside the sidebar buttons (such as Glassnite Desktop's Options), in one row on the top or bottom.
+      - Added a fade for the sidebar background toward the dashboard.
+      - Added top bar options: hide it so StartPage uses the whole window, show the window buttons only on hover, fade them, move them left, and style them and the title.
+      - Added Minimize, Maximize or restore, Close and Exit Playnite buttons to the Toolbar widget.
+      - Added a Playnite sidebar keyboard shortcut (Ctrl+B) to show or hide an auto-hidden sidebar.
+      - Added sub-tabs to the shelf editor's Filters, Rules, Look and Hover tabs, and a field list for pattern rules that marks the fields in use.
+      - Added a color for the shadow behind shelf info text and a fade length for the info background.
+      - Improved Use this look on and Use this hover on in shelves: copy to this widget, every shelf on the page or every shelf on every page.
+      - Improved the toolbar notification badge: a red dot or count on the bell's top-right corner.
+      - Improved the extension settings window: it opens wide enough for the page list and remembers its size.
+      - Improved the shelf details popup: it stays open between games and loads trailers only when the pointer rests.
+      - Improved the startup intro: it has a taskbar button, so you can switch back to it.
+      - Fixed black flashes on shelf covers with hover effects and the installed badge sitting outside a rounded cover corner.
+      - Fixed achievement widgets not refreshing after a game closes.
   - Version: 0.25.10
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-16
