@@ -185,47 +185,64 @@ namespace LandingPage.Models
             }
             else if (key == TestStarterKey)
             {
-                // The test dashboard of the current step (step 25.11): Playnite's sidebar and top bar. Those options are extension
-                // settings (Sidebar and top bar, not part of a profile), so the checklist says where to set them; the page has
-                // full-width shelves to see the dashboard take the sidebar's place. The step 25.10 page is retired.
-                result.Name = "Test: step 25.11 sidebar and top bar";
-                result.Description = "Wide shelves and a checklist to try Playnite's sidebar auto-hide, its look and buttons, and the window buttons.";
+                // The test dashboard of the current step (step 25.12): the game details popup of the shelves. One widget uses
+                // its own popup settings (trailer, every part, cover beside the details), one of its shelves has its own popup
+                // (below the game, image only, open delay, own text), and a second widget shows the Glass popup on the left.
+                // The step 25.11 page is retired.
+                result.Name = "Test: step 25.12 game details popup";
+                result.Description = "Shelves with different game details popups (trailer, image, Glass; right, below, left) and a checklist.";
                 result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
                 result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
                 result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar",
-                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch", "Step 25.10 extensions" };
+                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch", "Step 25.10 extensions", "Step 25.11 sidebar and top bar" };
                 settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#1C2436", HideSidebarSeparator = true, HideTopBarSeparator = true };
-                var chromeNotes = widget("NotesWidget"); Decorate(chromeNotes, "Step 25.11 checklist: sidebar and top bar"); Glass(chromeNotes);
-                chromeNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
+                var popupNotes = widget("NotesWidget"); Decorate(popupNotes, "Step 25.12 checklist: game details popup"); Glass(popupNotes);
+                popupNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
                 foreach (var step in new[] {
-                    "Extension settings > Sidebar and top bar: keep the settings window beside Playnite; every option applies at once, Cancel puts it back",
-                    "Sidebar > Auto-hide: the dashboard takes the whole width; move the mouse to the window edge: the sidebar slides in over the dashboard and out again after Hide after",
-                    "Auto-hide: try Edge that shows it and Hide after; open Playnite's main menu from the sidebar logo: the sidebar stays while the menu is open",
-                    "Sidebar > Hidden: only Ctrl+B shows and hides it (Keyboard shortcuts > Playnite sidebar); turn keyboard shortcuts off: it works like Auto-hide",
-                    "Open the library (or another view): the sidebar comes back as the theme shows it; back on StartPage it hides again. Turn on Everywhere: it stays hidden in the library too",
-                    "Sidebar look: Own background color and its opacity, Sidebar opacity and Sidebar size (try 0.8 and 1.3); Visible again: the theme's look comes back exactly",
-                    "Sidebar tab > Position: Right, Top and Bottom (the buttons turn into a row, the logo and buttons keep clear of the window buttons); Playnite's setting puts it back; Playnite settings > Layout still shows your own position",
-                    "Sidebar buttons tab: Buttons centered or at the end, Logo after the buttons, Button size, Space between buttons, Icon opacity, Zoom under the mouse and Glow (under the mouse, always, color, size)",
-                    "Top bar tab: window buttons On the left and Close button first, their size, spacing, zoom, colors and glow; the window title's own color and size",
-                    "Sidebar tab > Sidebar style > Glass dock: a floating rounded dock with a highlight behind the open view; try Only as long as its buttons, the tint, border and gap, and the Bottom position",
-                    "Sidebar buttons tab > Hover animation: Dock, Wave, Bounce and Tilt; the buttons move away from the window edge like the shelf covers",
-                    "Glassnite Desktop with the sidebar at the Bottom: one row; Theme parts beside the buttons > Options: Before, After or Hidden",
-                    "Toolbar settings > add Minimize, Maximize or restore, Close and Exit Playnite; with Window buttons set to show when the mouse is near, use the toolbar instead",
-                    "Top bar tab > Hide the top bar: the dashboard starts at the very top; move the window by the thin strip at the top or Win+arrows; the toolbar window buttons are the size of the other toolbar icons",
-                    "Sidebar buttons: hide one (for example a sidebar extension) and move others up or down; it applies in every view; Playnite's order, show all puts them back; Start Page cannot be hidden",
-                    "Window buttons: Show when the mouse is near, and Faded with its opacity; Hide the window title",
-                    "The status line at the bottom says what was found in your theme (sidebar side, window buttons, sidebar buttons)",
-                    "Switch themes (Default, FusionZ, Glassnite Desktop, Mythos) with Auto-hide on and check the sidebar slides in fully on each",
-                    "Playnite settings > Layout > Sidebar position Right, Top or Bottom: Auto-hide follows that edge",
-                    "Close Playnite with Auto-hide and hidden buttons on: Playnite's own settings did not change (open it with StartPage turned off, or check Playnite settings > Layout)",
-                    "Fullscreen mode: nothing changes there; back in Desktop mode the options apply again" })
-                    chromeNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                var chromeRecent = Shelves(settings, pluginId, "Recently played", Rule("Recently played", SortingField.LastActivity, 16, ShelfDisplayStyle.CoverRow)); Glass(chromeRecent);
-                var chromeAdded = Rule("Recently added", SortingField.DateAdded, 12, ShelfDisplayStyle.WideCards); chromeAdded.CardWidth = 260;
-                var chromeAddedShelf = Shelves(settings, pluginId, "Recently added", chromeAdded); Glass(chromeAddedShelf);
-                AddPage(settings, "Step 25.11 sidebar and top bar", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1.4, Weight(chromeRecent, 2.4), Weight(chromeNotes, 1.2)),
-                    chromeAddedShelf));
+                    "Top widget, Recently played: hover a game: logo or title, description, genres, tags, time played, last played, scores, achievements and HowLongToBeat times, the cover on the left",
+                    "Rest on a game with a trailer (Extra Metadata Loader): it starts after a moment; sweep along the shelf: no trailer loads until the pointer rests; the popup stays open between games",
+                    "Widget settings (gear) > Game details popup tab, or a shelf's settings button > Popup tab > Content: untick and reorder parts with the arrows; the popup follows on the next hover",
+                    "Size and position: width, Height (same as the cover, fixed, fit the content), Opens right/left/above/below, distance and padding; near the screen edge it opens on the other side",
+                    "Timing: Open after 400 ms, Close after 600 ms, Open animation Fade/Slide/Unfold/None, Fade the details when moving to the next game",
+                    "Background: Trailer, Image only (no video loads), Glass (blurred dashboard) and Color only; image opacity and fade, micro trailer, volume, repeat; fill color, corners, border, shadow",
+                    "Background > Overlay behind the text: the top widget has a black overlay fading in from the right over the trailer; try Behind the details only (a card), its color, opacity, fade, padding and corners",
+                    "Frame tab: gradient fill, border width, opacity and a two-color border with its angle, corner radius, shadow (color, blur, distance, direction, opacity), glow, and lines under the title and between details; the bottom widget's Glass popup has a gradient border, a glow and lines",
+                    "Text: font, then size, bold, italic and color for the title, labels, values and description; title alignment, line spacing, text shadow",
+                    "Achievements tab: Same look as the shelf (change the shelf's achievement look: the popup follows), then off for the popup's own look (ring, segments, colors, text)",
+                    "Top widget: the description is long: move the pointer onto the popup and scroll it with the wheel; Size and position > Content taller than the popup > Scroll by itself",
+                    "A Steam game without an Extra Metadata Loader trailer: its Steam trailer starts after a moment (Background > Without a trailer file, play the Steam trailer)",
+                    "Top widget, Own popup shelf: its popup opens below the game after a delay, image only, with its own font and colors; its settings button > Popup tab > This shelf has its own popup settings",
+                    "Edit Mode > the shelf widget's gear: only Layout and Covers (whole widget); every shelf and popup option is in the shelf's own window",
+                    "Turn the own popup off on that shelf: it follows the widget's popup again",
+                    "Bottom widget: the Glass popup opens on the left with a border and shadow, over the background; text stays readable; try Glass blur and Glass tint",
+                    "Windows animations off (Settings > Accessibility > Visual effects): no popup animation; untick Follow the Windows animation preference to animate anyway",
+                    "Performance: Extension settings > Debug > dashboard diagnostics on, hover along a long shelf, then check the 'Shelf popup details' lines in the extension log (build time per game)",
+                    "Save a profile, change the popup, apply the profile: the popup comes back; older widgets look as before (trailer over the faded image, right of the game)" })
+                    popupNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
+                var popupRecent = Rule("Recently played", SortingField.LastActivity, 16, ShelfDisplayStyle.CoverRow);
+                var popupOwn = Rule("Own popup: below, image only", SortingField.DateAdded, 12, ShelfDisplayStyle.CoverRow);
+                var popupWidget = Shelves(settings, pluginId, "Popup: widget settings", popupRecent, popupOwn); Glass(popupWidget);
+                var popupShelves = settings.ShelveInstanceSettings[popupWidget.ViewProperties.InstanceId];
+                popupShelves.ShowDetails = true;
+                popupShelves.Popup.Parts = "Header,Description,Genres,Tags,Playtime,LastPlayed,Scores,Achievements,HowLongToBeat,Source";
+                popupShelves.Popup.Cover = ShelfPopupCover.Left; popupShelves.Popup.Width = 560; popupShelves.Popup.HeightMode = ShelfPopupHeight.Fixed; popupShelves.Popup.Height = 320;
+                popupShelves.Popup.Overlay = true; popupShelves.Popup.OverlayFade = ShelfPopupFadeEdge.Right; popupShelves.Popup.OverlayOpacity = .7; popupShelves.Popup.DescriptionLines = 12; popupShelves.Popup.Overflow = ShelfPopupOverflow.Scroll; popupShelves.Popup.DescriptionItalic = true; popupShelves.Popup.TextShadow = true; popupShelves.Popup.FadeBetweenGames = true;
+                var own = popupShelves.Popup.Copy();
+                own.Placement = ShelfPopupPlacement.Below; own.Media = ShelfPopupMedia.BackgroundImage; own.ImageOpacity = .5; own.OpenDelayMs = 400; own.HeightMode = ShelfPopupHeight.FitContent;
+                own.Cover = ShelfPopupCover.Hidden; own.Width = 420; own.Parts = "Header,Genres,Playtime,ReleaseDate,CompletionStatus";
+                own.TitleSize = 22; own.TitleBold = true; own.TitleUseColor = true; own.TitleColor = "#FFD27F"; own.LabelUseColor = true; own.LabelColor = "#9FC3FF"; own.LabelBold = true; own.FontFamily = "Segoe UI Semibold"; own.CornerRadius = 14;
+                popupOwn.PopupOverride = own;
+                var glassRule = Rule("Recently added", SortingField.DateAdded, 16, ShelfDisplayStyle.CoverRow);
+                var glassWidget = Shelves(settings, pluginId, "Glass popup (left)", glassRule); Glass(glassWidget);
+                var glassShelves = settings.ShelveInstanceSettings[glassWidget.ViewProperties.InstanceId];
+                glassShelves.ShowDetails = true;
+                glassShelves.Popup.Media = ShelfPopupMedia.Glass; glassShelves.Popup.Placement = ShelfPopupPlacement.Left; glassShelves.Popup.Gap = 8;
+                glassShelves.Popup.ThemeBackground = false; glassShelves.Popup.BackgroundColor = "#1C2436"; glassShelves.Popup.GlassTint = .6; glassShelves.Popup.TextShadow = true;
+                glassShelves.Popup.BorderWidth = 1.5; glassShelves.Popup.BorderGradient = true; glassShelves.Popup.BorderColor = "#A0FFFFFF"; glassShelves.Popup.BorderColor2 = "#62B6FF"; glassShelves.Popup.Glow = true; glassShelves.Popup.TitleDivider = true; glassShelves.Popup.RowDividers = true; glassShelves.Popup.Shadow = true; glassShelves.Popup.CornerRadius = 12; glassShelves.Popup.Animation = ShelfPopupAnimation.Slide;
+                glassShelves.Popup.Parts = "Header,Platforms,Genres,Playtime,LastPlayed,Installation";
+                AddPage(settings, "Step 25.12 game details popup", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 2, Weight(popupWidget, 2.4), Weight(popupNotes, 1.2)),
+                    glassWidget));
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;

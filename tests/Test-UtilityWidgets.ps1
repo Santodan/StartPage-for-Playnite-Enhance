@@ -360,7 +360,7 @@ $body = @'
     $vm.AppendProfilePages = $true
     $task = $vm.ApplyDashboardProfileAsync($vm.AddStarterProfile($vmTemplate),$true); Wait-Task $task
     if(!$task.Result) { throw 'Could not add the test starter pages' }
-    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.11 sidebar and top bar')[0]
+    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0]
     if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'test-step') { throw 'Starter pages are not stamped with their starter' }
     # Make it look like a page added by an older build: no stamp, an older layout, plus the retired trailer page.
     $widgetsPage.StarterKey = $null; $widgetsPage.Icon = 'T'; $widgetsPage.Layout = [LandingPage.Models.DashboardPages]::CreateDefaultLayout()
@@ -372,7 +372,7 @@ $body = @'
     $widgetsIndex = $vm.Pages.IndexOf($widgetsPage); $profilesBefore = $vm.Profiles.Count
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result) { throw ('Update my pages failed: '+$vm.ProfileStatus) }
-    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.11 sidebar and top bar')
+    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')
     if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Step 25.6 trailer').Count) { throw 'The starter page was duplicated or the retired page was kept' }
     $updatedDividers = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'NotesWidget' })
     if($updatedDividers.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'test-step' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
@@ -382,7 +382,7 @@ $body = @'
     if(!$task.Result -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
     # Toolbar button: updates the starter of the page shown; a page not from a starter has nothing to update.
     if(!([LandingPage.Controls.NativeToolbarCatalog]::Discover($null,$null) | Where-Object Id -eq 'page.starter-update')) { throw 'The toolbar does not offer Update this page from its starter' }
-    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.11 sidebar and top bar')[0]
+    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0]
     $task = $vm.SwitchPageAsync($starterPage); Wait-Task $task
     if($vm.StarterForPage($vm.SelectedPage).Key -ne 'test-step') { throw 'The current page does not find its starter' }
     $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
@@ -394,11 +394,11 @@ $body = @'
     if(!$vm.UpdateCurrentStarterCommand) { throw 'The toolbar command is missing' }
     # Shared toolbar: kept through Update my pages and full profile applies; Follow the main dashboard's toolbar reconnects it.
     $appSettings = $settingsModel.Settings
-    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.11 sidebar and top bar')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
+    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
     Set-Setting $appSettings 'SharedToolbarId' $starterToolbar.InstanceId; Set-Setting $appSettings 'UseSharedToolbar' $true
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     $sharedPage = $null; $sharedSource = [LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)
-    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.11 sidebar and top bar') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
+    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.12 game details popup') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
     $savedShared = $vm.SaveDashboardProfile('Shared toolbar check')
     $task = $vm.ApplyDashboardProfileAsync($savedShared,$false); Wait-Task $task
     if(!$task.Result -or ![LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)) { throw 'Applying a profile lost the shared toolbar' }
