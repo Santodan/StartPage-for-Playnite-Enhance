@@ -258,11 +258,14 @@ try {
     [Windows.Controls.Validation]::MarkInvalid($expr,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),$expr,'too big',$null))
     if ([LandingPage.Controls.NumberBoxRepair]::Repair($numberBox)) { throw 'An out-of-range value should stay invalid' }
     # The case in the owner's log: checked on the placeholder 0 (below 40), then the real value arrives.
-    $late = [Gu.Wpf.NumericInput.DoubleBox]::new(); $late.MinValue = 40; $late.MaxValue = 600; $late.Value = 0; $window.Content = $late; Pump 80
+    [LandingPage.Controls.NumberBoxRepair]::Register() # as Playnite does when the extension loads
+    $late = [Gu.Wpf.NumericInput.DoubleBox]::new(); $late.MinValue = 40; $late.MaxValue = 600; $lateSource = [Windows.Controls.Slider]::new(); $lateSource.Maximum = 1000; $lateSource.Value = 0; $lateBinding = [Windows.Data.Binding]::new('Value'); $lateBinding.Source = $lateSource; $lateBinding.Mode = 'TwoWay'; [void]$late.SetBinding([Gu.Wpf.NumericInput.DoubleBox]::ValueProperty,$lateBinding); $window.Content = $late; Pump 80
     $lateExpr = $late.GetBindingExpression([Windows.Controls.TextBox]::TextProperty); if (!$lateExpr) { $lateExpr = [Windows.Data.BindingOperations]::SetBinding($late,[Windows.Controls.TextBox]::TagProperty,[Windows.Data.Binding]::new()) }
     [Windows.Controls.Validation]::MarkInvalid($lateExpr,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),$lateExpr,'Please enter a value between 40 and 600.',$null))
-    Pump 800; if (![Windows.Controls.Validation]::GetHasError($late)) { throw 'Test setup: 0 should stay invalid' }
-    $late.Value = 160; Pump 120
+    # Step 25.12 (owner report, log: text '0' value 0): a saved value outside the range (0 = not set) is not marked red.
+    Pump 800; if ([Windows.Controls.Validation]::GetHasError($late)) { throw ('A saved value outside the box range is still marked red: text=' + $late.Text + ' value=' + $late.Value + ' repair=' + [LandingPage.Controls.NumberBoxRepair]::Repair($late)) }
+    $late.Text = '999'; Pump 120; if ([LandingPage.Controls.NumberBoxRepair]::Repair($late) -or $lateSource.Value -ne 0) { throw 'A typed number outside the range of a bound box was accepted' }
+    $lateSource.Value = 160; Pump 120
     if ([Windows.Controls.Validation]::GetHasError($late)) { throw 'The red mark stayed after the real value arrived' }
     $window.Content = $nv; Pump 40
     $window.Content = $nv; Pump 60
