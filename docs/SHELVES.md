@@ -176,6 +176,30 @@ every shelf of the widget (a single shelf can also turn it off: its settings, **
 the game has one), or **Background image only** (no video is loaded or heard). **Background image opacity** (0.3 as
 before) and **Video volume** (trailer only) sit beside it. Older widgets load with the trailer, as before.
 
+**Popup settings** (step 25.12): in each shelf's own settings window (the button beside its name), **Popup** tab. Its first
+setting, **Show the game details popup when hovering this shelf's games**, turns the popup on or off for that shelf (the
+rest of the tab is enabled only when it is on). Without
+its own settings the tab edits the widget's popup (said above the editor), used by every shelf without its own; **This
+shelf has its own popup settings** starts from a copy, changed only for that shelf. The widget's gear in Edit Mode only
+has what applies to the whole widget (**Layout**, **Covers**). Older widgets keep the earlier popup: logo or title,
+source, features, time played and last played, right of the game, the trailer over the faded background image.
+
+| Tab | Options |
+| --- | --- |
+| Content | Which parts show and their order (logo or title, description, source, platforms, genres, tags, features, categories, developers, publishers, series, time played, last played, play count, release date, date added, completion status, scores, achievements, HowLongToBeat times, installed); logo or title and logo height; the cover left, right or above and its width; description lines; names per list; labels; Playnite's or StartPage's time and date formats |
+| Achievements | **Same look as the shelf** (the shelf's achievement progress look), or the popup's own look in the shared progress look editor (graphic, bar type, ring, colors, text, trophy) |
+| Size and position | Width; height (same as the cover, fixed, fit the content up to a height); opens right, left, above or below; distance; padding; content taller than the popup: **Scroll** (move the pointer onto the popup, which stays open while the pointer is over it), **Scroll by itself** (speed) or cut off |
+| Timing | Open delay, close delay, open animation, fade between games, Windows animation preference, trailer delay |
+| Background | Trailer over the image, image only, Glass (blur and tint) or color only; background image or cover; image opacity and fade; micro trailer, volume, trailer opacity, repeat; **Steam trailer** when the game has no trailer file (streamed; newest ones downloaded once as an option; high quality); **overlay behind the text** (over the whole popup or as a card behind the details; color, opacity, fading in from a clear edge and how much fades, card padding and corners, like the shelf's info background); theme or own fill, corners, border, shadow |
+| Frame | Theme fill, or a solid / linear / radial gradient fill (colors, opacities, angle); corner radius; border width, color, opacity, two-color gradient border and its angle; shadow (color, blur, distance, direction, opacity); glow (color, size, opacity); lines under the logo or title and between the details (color, width) |
+| Text | Font; size, bold, italic and color for the title, labels, values and description; title alignment; space between lines and after labels; text shadow with its color and opacity |
+
+Performance: StartPage plays the trailer itself (Extra Metadata Loader's `VideoTrailer.mp4` / `VideoMicrotrailer.mp4`,
+else the Steam trailer) only once the pointer rests on a game, with one player for the popup, stopped when it closes.
+The image, cover and logo are decoded at the size shown and the last 24 are kept; achievements and HowLongToBeat times
+are read in the background once per game per minute. With dashboard diagnostics on, each popup build logs its time
+(`Shelf popup details`) and each Steam lookup its result (`Shelf popup trailer`).
+
 ## Most Played
 
 Most Played settings are shared by every Most Played widget (gear > Widget tab). The editor has three tabs:

@@ -10,7 +10,8 @@ namespace LandingPage.Settings
 {
     // Step 25.7 (owner request): what the game details popup shows behind the details: the trailer (Extra Metadata Loader)
     // over the faded background image, as before, or the background image only (no video is loaded).
-    public enum ShelfPopupMedia { Trailer, BackgroundImage }
+    // Step 25.12: Glass (the dashboard background, blurred, under a tint) and a plain color; appended, saved as numbers.
+    public enum ShelfPopupMedia { Trailer, BackgroundImage, Glass, Color }
 
     public class ShelvesSettings : ObservableObject
     {
@@ -34,15 +35,13 @@ namespace LandingPage.Settings
         private double maxCoverWidth = 140;
         public double MaxCoverWidth { get => maxCoverWidth; set { SetValue(ref maxCoverWidth, value); } }
 
-        private double trailerVolume = 0;
-        public double TrailerVolume { get => trailerVolume; set { SetValue(ref trailerVolume, value); } }
-
-        private ShelfPopupMedia popupMedia = ShelfPopupMedia.Trailer;
-        public ShelfPopupMedia PopupMedia { get => popupMedia; set => SetValue(ref popupMedia, Enum.IsDefined(typeof(ShelfPopupMedia), value) ? value : ShelfPopupMedia.Trailer); }
-
-        // Opacity of the background image behind the popup's details (0.3 = the original look).
-        private double popupImageOpacity = .3;
-        public double PopupImageOpacity { get => popupImageOpacity; set => SetValue(ref popupImageOpacity, double.IsNaN(value) || double.IsInfinity(value) ? .3 : Math.Max(0, Math.Min(1, value))); }
+        // Step 25.12: every popup option lives in Popup (a shelf can have its own copy). These three are the step 25.7
+        // names, kept so older widgets load (and are saved) with the same values.
+        private ShelfPopupSettings popup;
+        public ShelfPopupSettings Popup { get => popup ?? (popup = new ShelfPopupSettings()); set => SetValue(ref popup, value ?? new ShelfPopupSettings()); }
+        public double TrailerVolume { get => Popup.Volume; set { Popup.Volume = value; OnPropertyChanged(); } }
+        public ShelfPopupMedia PopupMedia { get => Popup.Media; set { Popup.Media = value; OnPropertyChanged(); } }
+        public double PopupImageOpacity { get => Popup.ImageOpacity; set { Popup.ImageOpacity = value; OnPropertyChanged(); } }
 
         private bool showNotInstalledIndicator = false;
         public bool ShowNotInstalledIndicator { get => showNotInstalledIndicator; set => SetValue(ref showNotInstalledIndicator, value); }

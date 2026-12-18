@@ -75,12 +75,146 @@ $body = @'
     $popupOptions.PopupImageOpacity = 4; $popupOptions.PopupMedia = [Enum]::ToObject([LandingPage.Settings.ShelfPopupMedia],9)
     if($popupOptions.PopupImageOpacity -ne 1 -or $popupOptions.PopupMedia -ne 'Trailer') { throw 'Popup options are not limited' }
     $popupOptions.PopupMedia = 'BackgroundImage'; if([LandingPage.Models.DashboardProfiles]::Clone($popupOptions).PopupMedia -ne 'BackgroundImage') { throw 'The popup choice does not round-trip' }
-    $popup = $null; try { $popup = [LandingPage.Views.GameDetailsPopup]::new() } catch { 'NOTE: the details popup needs Playnite add-ons here; only its settings were checked.' }
-    if($popup) {
-        $popup.ShowTrailer = $false; if($popup.FindName('VideoHost').Visibility -ne 'Collapsed') { throw 'Background image only still shows the trailer player' }
-        $popup.ShowTrailer = $true; if($popup.FindName('VideoHost').Visibility -ne 'Visible') { throw 'The trailer player does not come back' }
-    }
     'PASS: the details popup keeps the trailer by default, can show the background image only, limits its image opacity and loads older widgets unchanged.'
+
+    # Step 25.12: the popup's own settings (parts and order, size and position, timing, background, text) with per-shelf copies.
+    function Pump-Look([int]$ms) { $until = [datetime]::UtcNow.AddMilliseconds($ms); while([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ContextIdle); Start-Sleep -Milliseconds 20 } }
+    $p = [LandingPage.Settings.ShelvesSettings]::new().Popup
+    if($p.Parts -ne 'Header,Source,Features,Playtime,LastPlayed' -or $p.Width -ne 462 -or $p.HeightMode -ne 'MatchCover' -or $p.Placement -ne 'Right' -or $p.Media -ne 'Trailer' -or $p.CloseDelayMs -ne 160 -or $p.OpenDelayMs -ne 0 -or $p.TrailerDelayMs -ne 250 -or $p.CornerRadius -ne 7 -or !$p.ThemeBackground -or $p.TitleSize -ne 18 -or $p.TextUseColor -or $p.Overflow -ne 'Scroll' -or !$p.AchievementShelfLook -or $p.AchievementLook -eq $null -or !$p.TrailerFromSteam -or $p.Overlay) { throw 'The popup defaults are not the earlier popup' }
+    $legacy = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"ShowDetails":true,"PopupMedia":1,"PopupImageOpacity":0.6,"TrailerVolume":0.2}',[LandingPage.Settings.ShelvesSettings])
+    if($legacy.Popup.Media -ne 'BackgroundImage' -or $legacy.Popup.ImageOpacity -ne .6 -or $legacy.Popup.Volume -ne .2) { throw 'Step 25.7 popup options are not moved into the popup settings' }
+    $parsed = [LandingPage.Settings.ShelfPopupSettings]::Parse('Genres,!Header,Unknown,Genres,Scores')
+    if($parsed.Count -ne [Enum]::GetValues([LandingPage.Settings.ShelfPopupPart]).Count -or $parsed[0].Part -ne 'Genres' -or !$parsed[0].Show -or $parsed[1].Part -ne 'Header' -or $parsed[1].Show -or $parsed[2].Part -ne 'Scores' -or @($parsed | Where-Object Show).Count -ne 2) { throw 'Popup parts are not parsed (order, hidden, unknown, duplicates, missing)' }
+    $p.Width = 5; $p.Height = 99999; $p.Gap = -4; $p.Placement = [Enum]::ToObject([LandingPage.Settings.ShelfPopupPlacement],42); $p.BorderColor = 'not a color'; $p.DescriptionLines = 0
+    if($p.Width -ne 200 -or $p.Height -ne 1000 -or $p.Gap -ne 0 -or $p.Placement -ne 'Right' -or $p.BorderColor -ne '#60FFFFFF' -or $p.DescriptionLines -ne 1) { throw 'Popup options are not limited' }
+    $p.ResetToDefaults(); if($p.Width -ne 462 -or $p.Parts -ne 'Header,Source,Features,Playtime,LastPlayed') { throw 'Reset does not restore the popup' }
+    $p.MovePart('Features',-1); $p.SetPart('Genres',$true); $p.SetPart('Source',$false)
+    if(($p.VisibleParts() -join ',') -ne 'Header,Features,Playtime,LastPlayed,Genres') { throw ('Moving or showing popup parts failed: ' + ($p.VisibleParts() -join ',')) }
+    $saved = [LandingPage.Settings.ShelvesSettings]::new(); $saved.Popup.Width = 520; $saved.Popup.Media = 'Glass'; $saved.Popup.Parts = 'Description,Header'
+    $own = [LandingPage.Models.ShelveProperties]::new(); $own.PopupOverride = $saved.Popup.Copy(); $own.PopupOverride.Placement = 'Below'; [void]$saved.ShelveProperties.Add($own)
+    $copy = [LandingPage.Models.DashboardProfiles]::Clone($saved)
+    if($copy.Popup.Width -ne 520 -or $copy.Popup.Media -ne 'Glass' -or $copy.PopupMedia -ne 'Glass' -or ($copy.Popup.VisibleParts() -join ',') -ne 'Description,Header' -or $copy.ShelveProperties[0].PopupOverride.Placement -ne 'Below' -or $saved.Popup.Placement -ne 'Right') { throw 'Popup settings or a shelf''s own popup do not round-trip' }
+    if([LandingPage.Models.ShelveProperties]::AffectsGameSelection('PopupOverride')) { throw 'A shelf''s own popup must not query the library again' }
+    $shelfVm = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.ViewModels.ShelveViewModel])
+    $shelfVm.ShelveProperties = [LandingPage.Models.ShelveProperties]::new(); $shelfVm.ShelveSettings = $saved
+    if($shelfVm.HasOwnPopup -or !([object]::ReferenceEquals($shelfVm.EffectivePopup,$saved.Popup))) { throw 'A shelf without its own popup must use the widget''s' }
+    $shelfVm.HasOwnPopup = $true
+    if(!$shelfVm.HasOwnPopup -or [object]::ReferenceEquals($shelfVm.EffectivePopup,$saved.Popup) -or $shelfVm.EffectivePopup.Width -ne 520) { throw 'Own popup settings do not start from a copy of the widget''s' }
+    $shelfVm.HasOwnPopup = $false; if($shelfVm.ShelveProperties.PopupOverride -ne $null) { throw 'Turning own popup settings off does not go back to the widget''s' }
+    # Owner request: one switch first on the Popup tab. Turning it on while the widget's popup is off keeps the widget's other shelves off.
+    [void]$saved.ShelveProperties.Add($shelfVm.ShelveProperties); $saved.ShowDetails = $false
+    if($shelfVm.ShowPopup) { throw 'The shelf shows the popup although the widget''s popup is off' }
+    $shelfVm.ShowPopup = $true
+    if(!$shelfVm.ShowPopup -or !$saved.ShowDetails -or $own.HoverShowDetails) { throw 'Turning the popup on for one shelf must not turn it on for the other shelves' }
+    $shelfVm.ShowPopup = $false; if($shelfVm.ShelveProperties.HoverShowDetails -or !$saved.ShowDetails) { throw 'Turning the popup off for one shelf must only change that shelf' }
+    'PASS: popup settings default to the earlier popup, move the step 25.7 options, parse/limit/reset parts and values, and round-trip with per-shelf copies.'
+
+    # Open and close delays (the close delay follows the hovered shelf's popup settings).
+    $delays = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.ViewModels.ShelvesViewModel])
+    $delays.PopupSettings = [LandingPage.Settings.ShelfPopupSettings]::new(); $delays.PopupSettings.CloseDelayMs = 400
+    $delays.RequestShowDetails(250); if($delays.ShowDetails -or !$delays.ShowPending) { throw 'The popup must wait for the open delay' }
+    $delays.RequestHideDetails(); Pump-Look 400; if($delays.ShowDetails) { throw 'Leaving the game before the open delay must not open the popup' }
+    $delays.RequestShowDetails(250); Pump-Look 450; if(!$delays.ShowDetails) { throw 'The popup did not open after the delay' }
+    $delays.RequestShowDetails(250); if(!$delays.ShowDetails) { throw 'An open popup must move to the next game at once' }
+    $delays.RequestHideDetails(); Pump-Look 220; if(!$delays.ShowDetails) { throw 'The close delay setting is not used' }
+    Pump-Look 400; if($delays.ShowDetails) { throw 'The popup did not close after the close delay' }
+    'PASS: the popup opens after its open delay (not when the pointer left first), follows the next game at once and closes after its close delay.'
+
+    # The popup itself: parts in order, look, size and placement, trailer only once the pointer rests.
+    $popup = [LandingPage.Views.GameDetailsPopup]::new()
+    $popupSettings = [LandingPage.Settings.ShelfPopupSettings]::new(); $popup.Settings = $popupSettings
+    [LandingPage.Views.GameDetailsPopup]::TrailerSource = [Func[Playnite.SDK.Models.Game,bool,Uri]]{ param($g,$micro) $null }
+    $logoField = [LandingPage.Views.GameDetailsPopup].GetField('LogoSource',[Reflection.BindingFlags]'Static,NonPublic'); $logoField.SetValue($null,[Func[Playnite.SDK.Models.Game,string]]{ param($g) $null })
+    $popupGame = [Playnite.SDK.Models.Game]::new(); $popupGame.Name = 'Popup game'; $popupGame.Description = '<p>First <b>line</b> &amp; more</p><br/>Second'
+    $popupGame.CriticScore = 85; $popupGame.UserScore = 70; $popupGame.IsInstalled = $true
+    $popup.PlacementTarget = $items[0]; $popup.DataContext = [LandingPage.Models.GameModel]::new($popupGame); $popup.Refresh()
+    $rows = @($popup.ShownRows)
+    if($rows[0] -ne 'Title: Popup game' -or !($rows[1] -like '*: Playnite') -or @($rows | Where-Object { $_ -like '*Features*' }).Count -ne 0 -or $rows.Count -ne 4) { throw ('Default popup rows changed: ' + ($rows -join ' | ')) }
+    $popupSettings.Parts = 'Scores,Description,Installation,Header'; $popup.Refresh(); $rows = @($popup.ShownRows)
+    if($rows.Count -ne 4 -or $rows[0] -ne ('Scores: Critic 85  ' + [char]0xB7 + '  User 70') -or $rows[1] -ne ("Description: First line & more`nSecond") -or $rows[2] -ne 'Installed: Installed' -or $rows[3] -ne 'Title: Popup game') { throw ('Popup parts are not shown in their order: ' + ($rows -join ' | ')) }
+    $popupSettings.ShowLabels = $false; $popup.Refresh(); if(@($popup.ShownRows)[0] -ne ('Critic 85  ' + [char]0xB7 + '  User 70')) { throw 'Labels are not hidden' }
+    if([LandingPage.Views.GameDetailsPopup]::HltbText([LandingPage.Models.HltbTimes]@{ MainStory = 36000; Completionist = 90000 },'Hours') -ne ('Main 10 h  ' + [char]0xB7 + '  Completionist 25 h')) { throw 'HowLongToBeat times are not written' }
+    $popupSettings.Cover = 'Left'; $popup.Refresh(); if(@($popup.ShownRows)[0] -ne 'Cover' -or !($popup.Details -is [Windows.Controls.ScrollViewer]) -or !($popup.Details.Content -is [Windows.Controls.DockPanel])) { throw 'The cover is not placed beside the details, in a scrollable area' }
+    if(!$popup.FindName('Root').IsHitTestVisible) { throw 'A scrollable popup must take the pointer' }
+    $popupSettings.Overflow = 'Cut'; $popup.Refresh(); if(!($popup.Details -is [Windows.Controls.DockPanel]) -or $popup.FindName('Root').IsHitTestVisible) { throw 'Cut off content must not scroll or take the pointer' }
+    $popupSettings.Overflow = 'AutoScroll'; $popup.Refresh(); if(![LandingPage.Controls.ContentAutoScroll]::GetEnabled($popup.Details)) { throw 'Scroll by itself is not applied' }
+    $popupSettings.Overflow = 'Cut'; $popup.Refresh()
+    $surface = $popup.FindName('Surface'); $video = $popup.FindName('VideoHost'); $art = $popup.FindName('ArtImage'); $glass = $popup.FindName('GlassFill'); $outline = $popup.FindName('Outline')
+    if($video.Visibility -ne 'Visible' -or $art.Visibility -ne 'Visible' -or $glass.Visibility -ne 'Collapsed' -or $popup.Width -ne 462) { throw 'The default popup is not the trailer over the image' }
+    $popupSettings.Media = 'BackgroundImage'; $popup.Refresh(); if($video.Visibility -ne 'Collapsed' -or $popup.ShowTrailer) { throw 'Image only still shows the trailer player' }
+    $popupSettings.Media = 'Glass'; $popupSettings.GlassTint = .7; $popup.Refresh(); if($glass.Visibility -ne 'Visible' -or $art.Visibility -ne 'Collapsed' -or [Math]::Abs($popup.FindName('BaseFill').Background.Opacity - .7) -gt .001) { throw 'Glass does not replace the image under its tint' }
+    $popupSettings.Media = 'Color'; $popupSettings.ThemeBackground = $false; $popupSettings.BackgroundColor = '#112233'; $popupSettings.BackgroundOpacity = .5; $popup.Refresh()
+    $fill = $popup.FindName('BaseFill').Background; if($art.Visibility -ne 'Collapsed' -or $fill.Color -ne [Windows.Media.Color]::FromRgb(0x11,0x22,0x33) -or $fill.Opacity -ne .5) { throw 'Color only does not use the fill color' }
+    $popupSettings.Shadow = $true; $popupSettings.ShadowSize = 10; $popupSettings.Width = 500; $popupSettings.BorderWidth = 2; $popupSettings.CornerRadius = 12; $popup.Refresh()
+    if($popup.Width -ne 524 -or $surface.Margin.Left -ne 12 -or $outline.BorderThickness.Left -ne 2 -or $outline.CornerRadius.TopLeft -ne 12) { throw 'Width, shadow, border or corners are not applied' }
+    $popupSettings.Shadow = $false; $popup.Refresh()
+    # Owner request: the frame options widget panels have (gradient fill and border, border opacity, shadow color/distance/direction/opacity, glow, lines).
+    $popupSettings.FillStyle = 'LinearGradient'; $popupSettings.BackgroundColor2 = '#204060'; $popupSettings.BorderGradient = $true; $popupSettings.BorderColor2 = '#00FF00'; $popupSettings.BorderOpacity = .5; $popup.Refresh()
+    if(!($popup.FindName('BaseFill').Background -is [Windows.Media.LinearGradientBrush]) -or !($outline.BorderBrush -is [Windows.Media.LinearGradientBrush]) -or $outline.BorderBrush.Opacity -ne .5) { throw 'Gradient fill or gradient border with opacity is not applied' }
+    $popupSettings.Shadow = $true; $popupSettings.ShadowSize = 10; $popupSettings.ShadowDepth = 6; $popupSettings.ShadowColor = '#FF0000'; $popupSettings.ShadowDirection = 90; $popupSettings.Glow = $true; $popupSettings.GlowSize = 30; $popupSettings.GlowColor = '#00FFFF'; $popup.Refresh()
+    $shadowFx = $popup.FindName('ShadowPlate').Effect; $glowFx = $popup.FindName('GlowPlate').Effect
+    if($shadowFx.Color -ne [Windows.Media.Colors]::Red -or $shadowFx.ShadowDepth -ne 6 -or $shadowFx.Direction -ne 90 -or $glowFx.Color -ne [Windows.Media.Colors]::Cyan -or $glowFx.ShadowDepth -ne 0 -or $popup.Width -ne 560) { throw 'Shadow and glow options are not applied (or no room is left for them)' }
+    $popupSettings.Shadow = $false; $popupSettings.Glow = $false; $popupSettings.FillStyle = 'Solid'; $popupSettings.BorderGradient = $false; $popup.Refresh()
+    if([LandingPage.Views.GameDetailsPopup]::PopupHeight($popupSettings,100,0) -ne 204.75 -or [LandingPage.Views.GameDetailsPopup]::PopupHeight($popupSettings,300,0) -ne 315) { throw 'Same height as the cover changed' }
+    $popupSettings.HeightMode = 'Fixed'; $popupSettings.Height = 300; $popup.Refresh(); if([LandingPage.Views.GameDetailsPopup]::PopupHeight($popupSettings,100,0) -ne 300 -or $popup.Height -ne 300) { throw 'Fixed height is not applied' }
+    $popupSettings.HeightMode = 'FitContent'; $popup.Refresh(); if([LandingPage.Views.GameDetailsPopup]::PopupHeight($popupSettings,100,120) -ne 120 -or [LandingPage.Views.GameDetailsPopup]::PopupHeight($popupSettings,100,900) -ne 300) { throw 'Fit the content is not limited by the height' }
+    $popupSettings.HeightMode = 'MatchCover'; $popup.Refresh()
+    if($popup.Placement -ne 'Right') { throw 'The popup does not open right of the game' }
+    $popupSettings.Placement = 'Left'; $popup.Refresh(); if($popup.Placement -ne 'Left') { throw 'Left placement is not applied' }
+    $popupSettings.Placement = 'Above'; $popupSettings.Gap = 10; $popup.Refresh(); if($popup.Placement -ne 'Top' -or [Math]::Abs($popup.PlacementRectangle.Width - 500) -gt .01) { throw 'Above placement is not applied' }
+    $popupSettings.Placement = 'Below'; $popup.Refresh(); if($popup.Placement -ne 'Bottom') { throw 'Below placement is not applied' }
+    $popupSettings.FollowWindowsAnimations = $false; $popupSettings.Animation = 'Slide'; $popup.Refresh(); if($popup.PopupAnimation -ne 'Slide') { throw 'Slide animation is not applied' }
+    $popupSettings.Animation = 'None'; $popup.Refresh(); if($popup.PopupAnimation -ne 'None') { throw 'No animation is not applied' }
+    $popupSettings.ShowLabels = $true; $popupSettings.TextSize = 20; $popupSettings.TextUseColor = $true; $popupSettings.TextColor = '#FF0000'; $popupSettings.TextItalic = $true; $popupSettings.LabelBold = $true; $popupSettings.Parts = 'Installation'; $popupSettings.Cover = 'Hidden'; $popup.Refresh()
+    $label = @($popup.Details.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] })[0]; $text = @($popup.Details.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] })[1]
+    if($text.FontSize -ne 20 -or $text.Foreground.Color -ne [Windows.Media.Colors]::Red -or $text.FontStyle -ne [Windows.FontStyles]::Italic -or $label.FontWeight -ne [Windows.FontWeights]::Bold -or $label.FontStyle -eq [Windows.FontStyles]::Italic) { throw 'Text size, style and color per part are not applied' }
+    # Owner request: an overlay behind the text, over the whole popup or as a card, evenly or fading in like the shelf's info background.
+    $overlay = $popup.FindName('OverlayFill'); if($overlay.Visibility -ne 'Collapsed') { throw 'The overlay shows although it is off' }
+    $popupSettings.Overlay = $true; $popupSettings.OverlayColor = '#102030'; $popupSettings.OverlayOpacity = .5; $popup.Refresh()
+    if($overlay.Visibility -ne 'Visible' -or $overlay.Background.Color -ne [Windows.Media.Color]::FromRgb(0x10,0x20,0x30) -or $overlay.Background.Opacity -ne .5) { throw 'The whole-popup overlay is not drawn' }
+    $popupSettings.OverlayFade = 'Left'; $popupSettings.OverlayFadeLength = .4; $popup.Refresh(); $fadeBrush = $overlay.Background
+    if(!($fadeBrush -is [Windows.Media.LinearGradientBrush]) -or $fadeBrush.GradientStops[0].Color.A -ne 0 -or $fadeBrush.GradientStops[1].Offset -ne .4 -or $fadeBrush.StartPoint.X -ne 0 -or $fadeBrush.EndPoint.X -ne 1) { throw 'The overlay does not fade in from the clear edge' }
+    $popupSettings.OverlayArea = 'Details'; $popupSettings.OverlayCornerRadius = 9; $popup.Refresh()
+    if($overlay.Visibility -ne 'Collapsed' -or !($popup.Details -is [Windows.Controls.Border]) -or $popup.Details.CornerRadius.TopLeft -ne 9 -or !($popup.Details.Background -is [Windows.Media.LinearGradientBrush])) { throw 'The card overlay is not drawn around the details' }
+    $popupSettings.Overlay = $false; $popup.Refresh()
+    $popupSettings.TitleDivider = $true; $popupSettings.RowDividers = $true; $popupSettings.Parts = 'Header,Installation,Scores'; $popup.Refresh()
+    $lines = @($popup.Details.Children | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Height -eq 1 })
+    if($lines.Count -ne 2) { throw "Expected a line under the title and one between the two details ($($lines.Count))" }
+    $popupSettings.TitleDivider = $false; $popupSettings.RowDividers = $false; $popupSettings.Parts = 'Installation'; $popup.Refresh()
+    'PASS: the popup shows its parts in order (labels, description as text, scores, cover beside), the trailer, image, Glass or color behind, width, shadow, border, corners, heights, placements, animations and text.'
+
+    # Trailer: only once the pointer rests on a game, never with image only, stopped when the popup closes.
+    $popupSettings.ResetToDefaults(); $popupSettings.TrailerDelayMs = 250; $popupSettings.Volume = 0
+    $fakeTrailer = [Uri]::new((Join-Path $env:TEMP 'startpage-popup-test-missing.mp4'))
+    [LandingPage.Views.GameDetailsPopup]::TrailerSource = [Func[Playnite.SDK.Models.Game,bool,Uri]]{ param($g,$micro) $fakeTrailer }.GetNewClosure()
+    $popup.IsOpen = $true; Flush-Look
+    if($popup.TrailerSwitches -ne 0) { throw 'The trailer started before the pointer rested' }
+    $other = [Playnite.SDK.Models.Game]::new(); $other.Name = 'Other game'
+    $popup.DataContext = [LandingPage.Models.GameModel]::new($other); Pump-Look 100; $popup.DataContext = [LandingPage.Models.GameModel]::new($popupGame); Pump-Look 450
+    if($popup.TrailerSwitches -ne 1 -or $popup.TrailerUri -ne $fakeTrailer) { throw ('Sweeping across games must load one trailer, for the game the pointer rests on: ' + $popup.TrailerSwitches) }
+    $popupSettings.Media = 'BackgroundImage'; Flush-Look; if($popup.TrailerUri -ne $null) { throw 'Image only keeps the trailer' }
+    $popupSettings.Media = 'Trailer'; Pump-Look 450; $popup.IsOpen = $false; Flush-Look
+    if($popup.TrailerUri -ne $null) { throw 'Closing the popup does not stop the trailer' }
+    # Owner report (no trailer played: no trailer files at all): the Steam trailer when the game has no file.
+    $steamTrailer = [Uri]::new('http://video.example/steam-trailer.mp4')
+    [LandingPage.Views.GameDetailsPopup]::TrailerSource = [Func[Playnite.SDK.Models.Game,bool,Uri]]{ param($g,$micro) $null }
+    [LandingPage.Views.GameDetailsPopup]::SteamTrailerSource = [Func[Playnite.SDK.Models.Game,LandingPage.Settings.ShelfPopupSettings,Threading.Tasks.Task[Uri]]]{ param($g,$s) [Threading.Tasks.Task]::FromResult($steamTrailer) }.GetNewClosure()
+    $popup.IsOpen = $true; Pump-Look 450
+    if($popup.TrailerUri -ne $steamTrailer) { throw 'Without a trailer file the Steam trailer does not play' }
+    $popup.IsOpen = $false; $popupSettings.TrailerFromSteam = $false; $popup.IsOpen = $true; Pump-Look 450
+    if($popup.TrailerUri -ne $null) { throw 'The Steam trailer plays although it is turned off' }
+    $popup.IsOpen = $false; Flush-Look
+    [LandingPage.Views.GameDetailsPopup]::TrailerSource = [Func[Playnite.SDK.Models.Game,bool,Uri]]{ param($g,$micro) $null }
+    'PASS: the popup trailer starts only once the pointer rests on a game, is not loaded with image only and stops when the popup closes.'
+
+    # Editor: one row per part, written back in order, every page present.
+    $editor = [LandingPage.Views.Settings.ShelfPopupEditor]::new(); $editorSettings = [LandingPage.Settings.ShelfPopupSettings]::new(); $editor.DataContext = $editorSettings
+    $editorHost = Host-Look $editor 460 900
+    $partList = $editor.FindName('PartList')
+    if($partList.Items.Count -ne [Enum]::GetValues([LandingPage.Settings.ShelfPopupPart]).Count) { throw 'The popup editor does not list every part' }
+    $editorSettings.MovePart('LastPlayed',-4); Flush-Look; if($partList.Items[0].Part -ne 'LastPlayed') { throw 'The popup editor does not follow the part order' }
+    foreach($page in 'Content','Achievements','Size and position','Timing','Background','Frame','Text') { $editor.FindName('Tabs').ShowPage($page); Flush-Look }
+    'PASS: the popup editor lists every part in order and opens each page.'
 
     $shelf.GameSpacing = 12; $shelf.CoverCornerRadius = 3; $shelf.CoverBorderWidth = 2; $shelf.CoverBorderColor = '#FF0000'
     $shelf.UseCustomAspectRatio = $true; $shelf.CoverAspectRatio = 1; $shelf.DimNotInstalled = $true; $shelf.NotInstalledOpacity = 0.4

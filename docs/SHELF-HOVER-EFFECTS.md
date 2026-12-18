@@ -74,7 +74,8 @@ Grouped shelves keep their normal header and card layout. Cover-row artwork uses
 
 The details popup stays open while the pointer moves from game to game and closes a moment (about 0.16 s) after it leaves
 the games; its trailer follows a game once the pointer rests on it (0.25 s), so sweeping across a shelf does not load a
-video for every game (step 25.11).
+video for every game (step 25.11). Step 25.12: the open and close delays, the trailer delay and the open animation are
+popup settings (widget settings > Game details popup > Timing; see SHELVES.md).
 
 Disable **Show game details popup on hover** in an individual shelf's settings to hide the floating game information panel. The option does not remove card metadata, play/info buttons, or hover animations. The global shelf details preference still applies when this option is enabled.
 

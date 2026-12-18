@@ -352,12 +352,21 @@ $body = @'
     # Step 25.5: the shelf's achievement progress uses the shared progress look editor (Bar and Ring sections, copy buttons).
     if ($shelfEditor.FindName('AchievementLookEditor') -isnot [LandingPage.Views.Settings.ProgressLookEditor]) { throw 'The shelf editor does not use the shared progress look editor' }
     $shelfEditorHost = Host-Editor $shelfEditor 520
-    foreach($page in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage') {
+    foreach($page in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage','PopupPage') {
         $shelfEditor.ShowPage($page); Expand-All $shelfEditor
-        foreach($other in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage') { if(($shelfEditor.FindName($other).Visibility -eq 'Visible') -ne ($other -eq $page)) { throw "Shelf editor shows $other on the $page tab" } }
+        foreach($other in 'GamesPage','FiltersPage','RulesPage','LookPage','HoverPage','PopupPage') { if(($shelfEditor.FindName($other).Visibility -eq 'Visible') -ne ($other -eq $page)) { throw "Shelf editor shows $other on the $page tab" } }
         foreach($width in @(280,520)) { $shelfEditorHost.Width = $width; Flush-Layout; Assert-Fits $shelfEditorHost ("Shelf editor $page") }
     }
     if([Newtonsoft.Json.JsonConvert]::SerializeObject($shelfProps) -ne $shelfPropsBefore) { throw 'Opening every shelf editor page modified the shelf' }
+    # Step 25.12 (owner request): the popup settings are in the shelf's own window too, on its Popup tab: the widget's popup
+    # until the shelf gets its own copy.
+    $shelfEditor.ShowPage('PopupPage'); Flush-Layout; $popupEditor = $shelfEditor.FindName('PopupEditor')
+    if($shelfEditor.FindName('PopupPage').Children[0] -ne $shelfEditor.FindName('ShowPopupBox')) { throw 'The popup on/off switch must be the first setting of the Popup tab' }
+    if(!([object]::ReferenceEquals($popupEditor.DataContext,$shelfWidget.Popup)) -or $shelfEditor.FindName('WidgetPopupHint').Visibility -ne 'Visible') { throw 'The shelf Popup tab does not edit the widget''s popup' }
+    $shelfEditor.FindName('OwnPopupBox').IsChecked = $true; Flush-Layout
+    if($shelfProps.PopupOverride -eq $null -or !([object]::ReferenceEquals($popupEditor.DataContext,$shelfProps.PopupOverride)) -or $shelfEditor.FindName('OwnPopupHint').Visibility -ne 'Visible') { throw 'Own popup settings are not edited on the shelf Popup tab' }
+    foreach($width in @(280,520)) { $shelfEditorHost.Width = $width; Flush-Layout; Assert-Fits $shelfEditorHost 'Shelf editor Popup' }
+    $shelfEditor.FindName('OwnPopupBox').IsChecked = $false; Flush-Layout; if($shelfProps.PopupOverride -ne $null) { throw 'Own popup settings were not turned off' }
     $shelfEditor.ShowPage('HoverPage'); Flush-Layout
     if($shelfEditor.FindName('CustomHoverSection').Visibility -ne 'Collapsed' -or $shelfEditor.FindName('CustomizeHoverButton').Visibility -ne 'Visible') { throw 'Custom effect section shows for a built-in effect' }
     $shelfEditor.FindName('CustomizeHoverButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Expand-All $shelfEditor

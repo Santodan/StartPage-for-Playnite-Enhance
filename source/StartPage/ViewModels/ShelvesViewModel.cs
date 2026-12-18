@@ -39,7 +39,28 @@ namespace LandingPage.ViewModels
         public ICommand MoveShelveDownCommand { get; set;}
 
         private bool showDetails;
-        public bool ShowDetails { get => showDetails; set { hideDetailsTimer?.Stop(); SetValue(ref showDetails, value); } }
+        public bool ShowDetails { get => showDetails; set { hideDetailsTimer?.Stop(); showDetailsTimer?.Stop(); SetValue(ref showDetails, value); } }
+
+        // Step 25.12: the popup settings of the hovered shelf (its own or the widget's) and the shelf itself.
+        private LandingPage.Settings.ShelfPopupSettings popupSettings;
+        public LandingPage.Settings.ShelfPopupSettings PopupSettings { get => popupSettings; set { if (!ReferenceEquals(popupSettings, value)) SetValue(ref popupSettings, value); } }
+        private ShelveProperties popupShelf;
+        public ShelveProperties PopupShelf { get => popupShelf; set { if (!ReferenceEquals(popupShelf, value)) SetValue(ref popupShelf, value); } }
+
+        // Step 25.12: open after a delay (the pointer must rest on a game); a popup already open just follows the game.
+        private DispatcherTimer showDetailsTimer;
+        public bool ShowPending => showDetailsTimer?.IsEnabled == true;
+        public void RequestShowDetails(int delayMs)
+        {
+            hideDetailsTimer?.Stop();
+            if (showDetails || delayMs <= 0) { ShowDetails = true; return; }
+            if (showDetailsTimer == null)
+            {
+                showDetailsTimer = new DispatcherTimer();
+                showDetailsTimer.Tick += (sender, args) => { showDetailsTimer.Stop(); ShowDetails = true; };
+            }
+            showDetailsTimer.Stop(); showDetailsTimer.Interval = TimeSpan.FromMilliseconds(delayMs); showDetailsTimer.Start();
+        }
 
         // Step 25.11 (owner report: the details popup cost a lot and flashed black): moving from one game to the next used
         // to close the popup and open it again (a new transparent window, its fade and a new trailer each time). Leaving a
@@ -49,13 +70,16 @@ namespace LandingPage.ViewModels
         public bool HidePending => hideDetailsTimer?.IsEnabled == true;
         public void RequestHideDetails()
         {
+            showDetailsTimer?.Stop();
             if (!showDetails) return;
             if (hideDetailsTimer == null)
             {
                 hideDetailsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(HideDetailsDelayMs) };
                 hideDetailsTimer.Tick += (sender, args) => { hideDetailsTimer.Stop(); ShowDetails = false; };
             }
-            hideDetailsTimer.Stop(); hideDetailsTimer.Start();
+            // Step 25.12: the close delay is a popup setting (160 ms by default, as before).
+            var delay = Math.Max(1, PopupSettings?.CloseDelayMs ?? HideDetailsDelayMs);
+            hideDetailsTimer.Stop(); hideDetailsTimer.Interval = TimeSpan.FromMilliseconds(delay); hideDetailsTimer.Start();
         }
         public void CancelHideDetails() => hideDetailsTimer?.Stop();
 

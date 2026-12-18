@@ -370,10 +370,10 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <local:GameDetailsPopup IsOpen="{Binding ElementName=Shelves, Path=DataContext.ShowDetails}" PlacementTarget="{Binding ElementName=Shelves, Path=DataContext.PopupTarget}" DataContext="{Binding CurrentlyHoveredGameModel}"
-                                Volume="{Binding DataContext.Shelves.TrailerVolume, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
-                                ShowTrailer="{Binding DataContext.Shelves.PopupMedia, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:ShelfPopupMedia.Trailer}}"
-                                ImageOpacity="{Binding DataContext.Shelves.PopupImageOpacity, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
+        <!-- Step 25.12: the hovered shelf's popup settings (its own or the widget's) drive the whole popup. -->
+        <local:GameDetailsPopup x:Name="DetailsPopup" IsOpen="{Binding ElementName=Shelves, Path=DataContext.ShowDetails}" PlacementTarget="{Binding ElementName=Shelves, Path=DataContext.PopupTarget}" DataContext="{Binding CurrentlyHoveredGameModel}"
+                                Settings="{Binding DataContext.PopupSettings, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
+                                Shelf="{Binding DataContext.PopupShelf, RelativeSource={RelativeSource FindAncestor, AncestorType=Grid}}"
                                 utils:PopupHelper.IsNotTopmost="True"/>
         <Button x:Name="AddFirstShelfButton" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{DynamicResource LOC_SPG_AddShelve}" Click="AddShelfMenu_Click"
                     ToolTip="Choose a ready-made shelf; every option can be changed afterwards."

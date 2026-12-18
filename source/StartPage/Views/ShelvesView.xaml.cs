@@ -28,6 +28,9 @@ namespace LandingPage.Views
         public ShelvesView()
         {
             InitializeComponent();
+            // Step 25.12: the popup stays open while the pointer is over it (to scroll long details) and closes after it leaves.
+            DetailsPopup.PointerEntered += (sender, args) => (DataContext as ShelvesViewModel)?.CancelHideDetails();
+            DetailsPopup.PointerLeft += (sender, args) => (DataContext as ShelvesViewModel)?.RequestHideDetails();
         }
 
         // Step 25.2: the empty widget's Add shelf button lists the ready-made shelves.

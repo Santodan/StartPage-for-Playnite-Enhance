@@ -1,0 +1,228 @@
+﻿<UserControl x:Class="LandingPage.Views.Settings.ShelfPopupEditor"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:lps="clr-namespace:LandingPage.Settings" xmlns:lpm="clr-namespace:LandingPage.Models" xmlns:lpl="clr-namespace:LandingPage.Models.Layout"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:local="clr-namespace:LandingPage.Views.Settings"
+ xmlns:ext="clr-namespace:PlayniteCommon.Extensions;assembly=felixkmh.PlayniteCommon">
+ <!-- Step 25.12: every option of the game details popup. DataContext = a ShelfPopupSettings (the widget's or a shelf's own). -->
+ <StackPanel>
+  <StackPanel.Resources>
+   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    <Setter Property="Margin" Value="0,4,0,0"/>
+    <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
+   </Style>
+  </StackPanel.Resources>
+  <controls:SettingsTabs x:Name="Tabs" Key="ShelfPopup" Pills="True">
+   <controls:SettingsPage x:Name="ContentPage" Header="Content" Tip="Which parts show and in what order">
+    <StackPanel>
+     <controls:SettingsHint Text="Tick the parts to show; the arrows change their order. Parts without data for a game (no tags, no HowLongToBeat time) are left out."/>
+     <ItemsControl x:Name="PartList" Margin="0,4,0,0">
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <Grid Margin="0,1">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <CheckBox Content="{Binding Name}" IsChecked="{Binding Show}" Margin="0" VerticalAlignment="Center" Click="Part_Click"/>
+         <Button Grid.Column="1" Content="&#x25B2;" Padding="6,0" Margin="4,0,0,0" Click="PartUp_Click" ToolTip="Move up"/>
+         <Button Grid.Column="2" Content="&#x25BC;" Padding="6,0" Margin="2,0,0,0" Click="PartDown_Click" ToolTip="Move down"/>
+        </Grid>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <controls:SettingsHeading Text="Parts" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Logo or title"><ComboBox x:Name="HeaderBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupHeader}}}" SelectedItem="{Binding Header}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="Logo height" Value="{Binding LogoHeight}" Minimum="20" Maximum="160" Step="1" Precision="0"/>
+      <controls:SettingsField Label="Cover"><ComboBox x:Name="CoverBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupCover}}}" SelectedItem="{Binding Cover}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="Cover width" Value="{Binding CoverWidth}" Minimum="40" Maximum="300" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Description lines" Value="{Binding DescriptionLines}" Minimum="1" Maximum="30" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Names per list (0 = all)" Value="{Binding ListLimit}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <CheckBox Content="Show labels (Genres:, Time played:...)" IsChecked="{Binding ShowLabels}"/>
+     <CheckBox x:Name="PlayniteFormatsBox" Content="Time played and last played as Playnite shows them" IsChecked="{Binding PlayniteFormats}"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Time played"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfPlaytimeFormat}}}" SelectedItem="{Binding PlaytimeFormat}"/></controls:SettingsField>
+      <controls:SettingsField Label="Dates"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoDateFormat}}}" SelectedItem="{Binding DateFormat}"/></controls:SettingsField>
+      <controls:SettingsField Label="HowLongToBeat times"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:HltbTimeFormat}}}" SelectedItem="{Binding HltbFormat}"/></controls:SettingsField>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Achievements come from the shelf's achievement source (SuccessStory or PlayniteAchievements), HowLongToBeat times from the HowLongToBeat extension."/>
+    </StackPanel>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="AchievementsPage" Header="Achievements" Tip="The achievement progress graphic: the shelf's look or the popup's own">
+    <StackPanel>
+     <CheckBox x:Name="ShelfLookBox" Content="Same look as the shelf (its Look tab > achievement progress)" IsChecked="{Binding AchievementShelfLook}"/>
+     <controls:SettingsHint Text="Off: the popup's own look below, with the same options as every other progress graphic (graphic, bar type, ring, colors, text, trophy)."/>
+     <local:ProgressLookEditor x:Name="AchievementLookEditor" DataContext="{Binding AchievementLook}" Margin="0,6,0,0"
+                               Visibility="{Binding DataContext.AchievementShelfLook, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:SettingsLayoutConverters.Visible}, ConverterParameter=Invert}"/>
+    </StackPanel>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="SizePage" Header="Size and position" Tip="Width, height, where it opens and its spacing">
+    <StackPanel>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="WidthSlider" Label="Width" Value="{Binding Width}" Minimum="200" Maximum="1200" Step="2" Precision="0"/>
+      <controls:SettingsField Label="Height"><ComboBox x:Name="HeightModeBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupHeight}}}" SelectedItem="{Binding HeightMode}"/></controls:SettingsField>
+      <controls:SettingsSlider x:Name="HeightSlider" Label="Height (fixed or largest)" Value="{Binding Height}" Minimum="120" Maximum="1000" Step="2" Precision="0"/>
+      <controls:SettingsField Label="Opens"><ComboBox x:Name="PlacementBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupPlacement}}}" SelectedItem="{Binding Placement}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="Distance from the game" Value="{Binding Gap}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Padding" Value="{Binding Padding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="When there is no room on the chosen side (screen edge), Windows opens the popup on the other side."/>
+     <controls:SettingsHeading Text="Content taller than the popup" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Then"><ComboBox x:Name="OverflowBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupOverflow}}}" SelectedItem="{Binding Overflow}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="Scroll speed" Value="{Binding AutoScrollSpeed}" Minimum="5" Maximum="120" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Scroll: move the pointer onto the popup and use the mouse wheel or the scroll bar; the popup stays open while the pointer is over it (raise Close after on the Timing tab when it opens a distance away)."/>
+    </StackPanel>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="TimingPage" Header="Timing" Tip="Delays and animations">
+    <StackPanel>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="OpenDelaySlider" Label="Open after (ms)" Value="{Binding OpenDelayMs}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
+      <controls:SettingsSlider x:Name="CloseDelaySlider" Label="Close after (ms)" Value="{Binding CloseDelayMs}" Minimum="0" Maximum="2000" Step="10" Precision="0"/>
+      <controls:SettingsField Label="Open animation"><ComboBox x:Name="AnimationBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupAnimation}}}" SelectedItem="{Binding Animation}"/></controls:SettingsField>
+      <controls:SettingsSlider x:Name="TrailerDelaySlider" Label="Start the trailer after (ms)" Value="{Binding TrailerDelayMs}" Minimum="0" Maximum="5000" Step="50" Precision="0"/>
+     </controls:SettingsColumns>
+     <CheckBox Content="Fade the details when moving to the next game" IsChecked="{Binding FadeBetweenGames}"/>
+     <CheckBox Content="Follow the Windows animation preference (no animation when Windows animations are off)" IsChecked="{Binding FollowWindowsAnimations}"/>
+     <controls:SettingsHint Text="The popup stays open while the pointer moves from game to game; the close delay is how long it waits after the pointer leaves the games. The trailer only starts once the pointer rests on a game."/>
+    </StackPanel>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="BackgroundPage" Header="Background" Tip="Trailer, image, Glass or a color behind the details">
+    <StackPanel>
+     <controls:SettingsColumns>
+      <controls:SettingsField Label="Behind the details">
+       <ComboBox x:Name="PopupMediaBox" SelectedValue="{Binding Media}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Trailer (over the image)" Tag="{x:Static lps:ShelfPopupMedia.Trailer}"/>
+        <ComboBoxItem Content="Image only (no video is loaded)" Tag="{x:Static lps:ShelfPopupMedia.BackgroundImage}"/>
+        <ComboBoxItem Content="Glass (the dashboard background, blurred)" Tag="{x:Static lps:ShelfPopupMedia.Glass}"/>
+        <ComboBoxItem Content="Color only" Tag="{x:Static lps:ShelfPopupMedia.Color}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsField Label="Image"><ComboBox x:Name="ImageBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupImage}}}" SelectedItem="{Binding Image}"/></controls:SettingsField>
+      <controls:SettingsSlider x:Name="PopupImageOpacitySlider" Label="Image opacity" Value="{Binding ImageOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+      <controls:SettingsSlider x:Name="TrailerVolumeSlider" Label="Trailer volume" Value="{Binding Volume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+      <controls:SettingsSlider Label="Trailer opacity" Value="{Binding TrailerOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+      <controls:SettingsSlider Label="Glass blur" Value="{Binding GlassBlur}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+      <controls:SettingsSlider x:Name="GlassTintSlider" Label="Glass tint (higher = easier to read)" Value="{Binding GlassTint}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+     </controls:SettingsColumns>
+     <CheckBox Content="Fade the image toward the top right corner" IsChecked="{Binding ImageFade}"/>
+     <CheckBox Content="Prefer the micro trailer (short clip)" IsChecked="{Binding PreferMicroTrailer}"/>
+     <CheckBox Content="Repeat the trailer" IsChecked="{Binding LoopTrailer}"/>
+     <CheckBox x:Name="SteamTrailerBox" Content="Without a trailer file, play the game's Steam trailer (streamed)" IsChecked="{Binding TrailerFromSteam}"/>
+     <CheckBox Content="Download the newest Steam trailers once (they cannot be streamed)" IsChecked="{Binding TrailerDownloadFromSteam}" IsEnabled="{Binding TrailerFromSteam}"/>
+     <CheckBox Content="Steam trailer in high quality" IsChecked="{Binding TrailerSteamHighQuality}" IsEnabled="{Binding TrailerFromSteam}"/>
+     <controls:SettingsHint Text="Trailers and logos come from the Extra Metadata Loader extension's files, then from Steam (Steam games); without a trailer the image shows. Glass cannot blur a video background (the color shows instead)."/>
+     <!-- Step 25.12 (owner request): an overlay behind the text over the image, trailer or Glass, like the shelf's info background. -->
+     <controls:SettingsHeading Text="Overlay behind the text" Margin="0,8,0,0"/>
+     <CheckBox x:Name="OverlayBox" Content="Show an overlay behind the text (over the image, trailer or Glass)" IsChecked="{Binding Overlay}"/>
+     <StackPanel x:Name="OverlayOptions" IsEnabled="{Binding Overlay}">
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="Covers"><ComboBox x:Name="OverlayAreaBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupOverlayArea}}}" SelectedItem="{Binding OverlayArea}"/></controls:SettingsField>
+       <controls:PopupColorPicker Label="Overlay color" SelectedColor="{Binding OverlayColor,Mode=TwoWay}" ShowCustomColorOption="False"/>
+       <controls:SettingsSlider x:Name="OverlayOpacitySlider" Label="Overlay opacity" Value="{Binding OverlayOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+       <controls:SettingsField Label="Fade"><ComboBox x:Name="OverlayFadeBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupFadeEdge}}}" SelectedItem="{Binding OverlayFade}"/></controls:SettingsField>
+       <controls:SettingsSlider Label="How much of it fades" Value="{Binding OverlayFadeLength}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2"/>
+       <controls:SettingsSlider Label="Card padding" Value="{Binding OverlayPadding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Card corner radius" Value="{Binding OverlayCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+      </controls:SettingsColumns>
+      <controls:SettingsHint Text="The fade goes from clear at the chosen edge to the full color: 0.6 fades over 60 % of it, 1 over all of it. Padding and corners apply to the card (Behind the details only)."/>
+     </StackPanel>
+    </StackPanel>
+   </controls:SettingsPage>
+   <!-- Step 25.12 (owner request): the frame options widget panels have (shared panel appearance): fill, border, shadow, glow, lines. -->
+   <controls:SettingsPage x:Name="FramePage" Header="Frame" Tip="Fill, border, corners, shadow, glow and lines">
+    <StackPanel>
+     <controls:SettingsHeading Text="Fill" Margin="0,0,0,0"/>
+     <CheckBox x:Name="ThemeBackgroundBox" Content="Theme fill (Playnite's dark fill, as before)" IsChecked="{Binding ThemeBackground}"/>
+     <StackPanel IsEnabled="{Binding ThemeBackground, Converter={x:Static controls:SettingsLayoutConverters.Not}}">
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="Fill style"><ComboBox x:Name="FillStyleBox" SelectedValue="{Binding FillStyle}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Solid color" Tag="{x:Static lpl:PanelFill.Solid}"/>
+        <ComboBoxItem Content="Linear gradient" Tag="{x:Static lpl:PanelFill.LinearGradient}"/>
+        <ComboBoxItem Content="Radial gradient" Tag="{x:Static lpl:PanelFill.RadialGradient}"/>
+       </ComboBox></controls:SettingsField>
+       <controls:SettingsSlider Label="Fill opacity" Value="{Binding BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+       <controls:SettingsSlider Label="Gradient end opacity" Value="{Binding GradientEndOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+       <controls:SettingsSlider Label="Gradient angle" Value="{Binding GradientAngle}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
+      </controls:SettingsColumns>
+      <controls:PopupColorPicker Label="Fill color" SelectedColor="{Binding BackgroundColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+      <controls:PopupColorPicker Label="Gradient end color" SelectedColor="{Binding BackgroundColor2,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+     </StackPanel>
+     <controls:SettingsHint Text="The fill color is also the Glass tint (Background tab)."/>
+     <controls:SettingsHeading Text="Border and corners" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="CornerSlider" Label="Corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+      <controls:SettingsSlider x:Name="BorderWidthSlider" Label="Border width" Value="{Binding BorderWidth}" Minimum="0" Maximum="8" Step="0.5" Precision="1"/>
+      <controls:SettingsSlider Label="Border opacity" Value="{Binding BorderOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+      <controls:SettingsSlider Label="Border gradient angle" Value="{Binding BorderAngle}" Minimum="0" Maximum="360" Step="5" Precision="0" IsEnabled="{Binding BorderGradient}"/>
+     </controls:SettingsColumns>
+     <controls:PopupColorPicker Label="Border color" SelectedColor="{Binding BorderColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+     <CheckBox x:Name="BorderGradientBox" Content="Gradient border (two colors)" IsChecked="{Binding BorderGradient}"/>
+     <controls:PopupColorPicker Label="Border second color" SelectedColor="{Binding BorderColor2,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0" IsEnabled="{Binding BorderGradient}"/>
+     <controls:SettingsHeading Text="Shadow and glow" Margin="0,8,0,0"/>
+     <CheckBox x:Name="ShadowBox" Content="Shadow" IsChecked="{Binding Shadow}"/>
+     <StackPanel IsEnabled="{Binding Shadow}">
+      <controls:SettingsColumns>
+       <controls:SettingsSlider Label="Shadow blur" Value="{Binding ShadowSize}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Shadow distance" Value="{Binding ShadowDepth}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Shadow direction" Value="{Binding ShadowDirection}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
+       <controls:SettingsSlider Label="Shadow opacity" Value="{Binding ShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+      </controls:SettingsColumns>
+      <controls:PopupColorPicker Label="Shadow color" SelectedColor="{Binding ShadowColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+     </StackPanel>
+     <CheckBox x:Name="GlowBox" Content="Glow around the popup" IsChecked="{Binding Glow}"/>
+     <StackPanel IsEnabled="{Binding Glow}">
+      <controls:SettingsColumns>
+       <controls:SettingsSlider Label="Glow size" Value="{Binding GlowSize}" Minimum="2" Maximum="40" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Glow opacity" Value="{Binding GlowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+      </controls:SettingsColumns>
+      <controls:PopupColorPicker Label="Glow color" SelectedColor="{Binding GlowColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+     </StackPanel>
+     <controls:SettingsHeading Text="Lines" Margin="0,8,0,0"/>
+     <controls:SettingsColumns>
+      <CheckBox x:Name="TitleDividerBox" Content="Line under the logo or title" IsChecked="{Binding TitleDivider}"/>
+      <CheckBox x:Name="RowDividersBox" Content="Lines between the details" IsChecked="{Binding RowDividers}"/>
+      <controls:SettingsSlider Label="Line width" Value="{Binding DividerWidth}" Minimum="0.5" Maximum="6" Step="0.5" Precision="1"/>
+     </controls:SettingsColumns>
+     <controls:PopupColorPicker Label="Line color" SelectedColor="{Binding DividerColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+    </StackPanel>
+   </controls:SettingsPage>
+   <controls:SettingsPage x:Name="TextPage" Header="Text" Tip="Font, sizes, styles, colors and spacing of every text">
+    <StackPanel>
+     <controls:SettingsField Label="Font (blank = theme)"><ComboBox x:Name="PopupFontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/></controls:SettingsField>
+     <controls:SettingsField Label="Title size, style and color" Margin="0,6,0,0">
+      <controls:TextFormatBar x:Name="TitleFormatBar" TextSize="{Binding TitleSize}" Bold="{Binding TitleBold}" Italic="{Binding TitleItalic}" MinSize="8" MaxSize="60" Color="{Binding TitleColor}" UseCustomColor="{Binding TitleUseColor}" ColorLabel="Title color"/>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Labels (Genres:, Time played:...)" Margin="0,6,0,0">
+      <controls:TextFormatBar x:Name="LabelFormatBar" TextSize="{Binding LabelSize}" Bold="{Binding LabelBold}" Italic="{Binding LabelItalic}" MinSize="6" MaxSize="40" Color="{Binding LabelColor}" UseCustomColor="{Binding LabelUseColor}" ColorLabel="Label color"/>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Values" Margin="0,6,0,0">
+      <controls:TextFormatBar x:Name="ValueFormatBar" TextSize="{Binding TextSize}" Bold="{Binding TextBold}" Italic="{Binding TextItalic}" MinSize="6" MaxSize="40" Color="{Binding TextColor}" UseCustomColor="{Binding TextUseColor}" ColorLabel="Value color"/>
+     </controls:SettingsField>
+     <controls:SettingsField Label="Description" Margin="0,6,0,0">
+      <controls:TextFormatBar x:Name="DescriptionFormatBar" TextSize="{Binding DescriptionSize}" Bold="{Binding DescriptionBold}" Italic="{Binding DescriptionItalic}" MinSize="6" MaxSize="40" Color="{Binding DescriptionColor}" UseCustomColor="{Binding DescriptionUseColor}" ColorLabel="Description color"/>
+     </controls:SettingsField>
+     <controls:SettingsColumns Margin="0,6,0,0">
+      <controls:SettingsField Label="Title alignment">
+       <ComboBox x:Name="TitleAlignmentBox" SelectedValue="{Binding TitleAlignment}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/>
+        <ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/>
+        <ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
+       </ComboBox>
+      </controls:SettingsField>
+      <controls:SettingsSlider Label="Space between lines" Value="{Binding RowSpacing}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Space after labels" Value="{Binding LabelGap}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+     </controls:SettingsColumns>
+     <controls:SettingsHint Text="Without an own color, text follows the theme's text color."/>
+     <controls:SettingsHeading Text="Text shadow" Margin="0,8,0,0"/>
+     <CheckBox Content="Text shadow (easier to read over a bright trailer or Glass)" IsChecked="{Binding TextShadow}"/>
+     <StackPanel IsEnabled="{Binding TextShadow}">
+      <controls:PopupColorPicker Label="Shadow color" SelectedColor="{Binding TextShadowColor,Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,0"/>
+      <controls:SettingsSlider Label="Shadow opacity" Value="{Binding TextShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+     </StackPanel>
+    </StackPanel>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
+  <Button x:Name="ResetButton" Content="Reset the popup to its defaults" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0" Click="Reset_Click"/>
+ </StackPanel>
+</UserControl>

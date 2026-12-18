@@ -71,7 +71,7 @@ namespace LandingPage.Views.Settings
             {
                 hoverOnly = value;
                 var hidden = value ? Visibility.Collapsed : Visibility.Visible;
-                ShelfActions.Visibility = PageTabs.Visibility = HoverToAllShelvesButton.Visibility = HoverScopeBox.Visibility = HoverCopyStatus.Visibility = HoverDetailsBox.Visibility = hidden;
+                ShelfActions.Visibility = PageTabs.Visibility = HoverToAllShelvesButton.Visibility = HoverScopeBox.Visibility = HoverCopyStatus.Visibility = hidden;
                 if (value) ShowPage("HoverPage");
             }
         }
@@ -80,7 +80,7 @@ namespace LandingPage.Views.Settings
         {
             if (HoverOnly) page = "HoverPage";
             if (!(FindName(page) is FrameworkElement target)) page = "GamesPage";
-            foreach (var name in new[] { "GamesPage", "FiltersPage", "RulesPage", "LookPage", "HoverPage" })
+            foreach (var name in new[] { "GamesPage", "FiltersPage", "RulesPage", "LookPage", "HoverPage", "PopupPage" })
                 if (FindName(name) is FrameworkElement element) element.Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
             foreach (var child in PageButtons.Children)
                 if (child is RadioButton button && button.Tag as string == page && button.IsChecked != true) button.IsChecked = true;

@@ -296,6 +296,10 @@ namespace LandingPage.Models
         public double HoverGlowRadius { get => hoverGlowRadius; set => SetValue(ref hoverGlowRadius, ClampHover(value, 0, 24)); }
         private bool hoverShowDetails = true;
         public bool HoverShowDetails { get => hoverShowDetails; set => SetValue(ref hoverShowDetails, value); }
+        // Step 25.12: this shelf's own game details popup settings (null = the widget's). Not a Hover* name on purpose:
+        // CopyHover copies Hover* values by reference, and shelves must not share one popup object.
+        private global::LandingPage.Settings.ShelfPopupSettings popupOverride;
+        public global::LandingPage.Settings.ShelfPopupSettings PopupOverride { get => popupOverride; set => SetValue(ref popupOverride, value); }
         private bool hoverReserveSpace = true;
         public bool HoverReserveSpace { get => hoverReserveSpace; set => SetValue(ref hoverReserveSpace, value); }
         private bool hoverRespectWindowsAnimations = true;
@@ -906,7 +910,7 @@ namespace LandingPage.Models
             nameof(InfoShadowColor), nameof(MetadataGradientLength)
         };
         public static bool AffectsGameSelection(string propertyName)
-            => !string.IsNullOrEmpty(propertyName) && !propertyName.StartsWith("Hover", StringComparison.Ordinal) && !displayOnlyProperties.Contains(propertyName);
+            => !string.IsNullOrEmpty(propertyName) && !propertyName.StartsWith("Hover", StringComparison.Ordinal) && !displayOnlyProperties.Contains(propertyName) && propertyName != nameof(PopupOverride);
 
         public static ShelveProperties CreatePreset(ShelfPreset preset)
         {

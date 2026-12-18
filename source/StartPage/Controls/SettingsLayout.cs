@@ -99,7 +99,7 @@ namespace LandingPage.Controls
         }
         private sealed class ToVisibility : IValueConverter
         {
-            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => value is bool flag && flag ? Visibility.Visible : Visibility.Collapsed;
+            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => (value is bool flag && flag) != (parameter as string == "Invert") ? Visibility.Visible : Visibility.Collapsed; // "Invert": shown when false
             public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => value is Visibility visibility && visibility == Visibility.Visible;
         }
     }

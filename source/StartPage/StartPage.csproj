@@ -293,6 +293,7 @@
     <Compile Include="ScrollViewerHelper.cs" />
     <Compile Include="Settings\AchievementsProvider.cs" />
     <Compile Include="Settings\ShelvesSettings.cs" />
+    <Compile Include="Settings\ShelfPopupSettings.cs" />
     <Compile Include="Utils\PopupHelper.cs" />
     <Compile Include="ViewModels\AchievementsSettingsViewModel.cs" />
     <Compile Include="ViewModels\BackgroundViewModel.cs" />
@@ -325,6 +326,12 @@
     </Compile>
     <Compile Include="Views\GameDetailsPopup.xaml.cs">
       <DependentUpon>GameDetailsPopup.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\GameDetailsPopup.Content.cs">
+      <DependentUpon>GameDetailsPopup.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Settings\ShelfPopupEditor.xaml.cs">
+      <DependentUpon>ShelfPopupEditor.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\GameDetailsView.xaml.cs">
       <DependentUpon>GameDetailsView.xaml</DependentUpon>
@@ -604,6 +611,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\GameCover.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Settings\ShelfPopupEditor.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

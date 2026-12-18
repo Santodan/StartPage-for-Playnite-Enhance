@@ -76,13 +76,13 @@ try {
     [LandingPage.Controls.FloatingPanel]::SetEnabled($frame,$false)
     if (![object]::ReferenceEquals($frame.Child,$field)) { throw 'Detaching chrome did not restore the original editor' }
     $xml = [xml](Get-Content (Join-Path $root 'source/StartPage/Views/ShelveView.xaml') -Raw)
-    $namespaces = [Xml.XmlNamespaceManager]::new($xml.NameTable); $namespaces.AddNamespace('w','http://schemas.microsoft.com/winfx/2006/xaml/presentation')
+    $namespaces = [Xml.XmlNamespaceManager]::new($xml.NameTable); $namespaces.AddNamespace('w','http://schemas.microsoft.com/winfx/2006/xaml/presentation'); $namespaces.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
     # Step 25.2: the shelf popup hosts the tabbed shelf editor; the details popup option is on its Hover page.
     if (!$xml.OuterXml.Contains('ShelfEditorView')) { throw 'Shelf settings popup does not host the shelf editor' }
     $editorXml = [xml](Get-Content (Join-Path $root 'source/StartPage/Views/Settings/ShelfEditorView.xaml') -Raw)
-    $toggle = $editorXml.SelectSingleNode('//w:CheckBox[@Content="Show game details popup on hover"]',$namespaces)
-    # Step 25.11: the Hover page has sub-tabs, so the option sits on one of them (somewhere under HoverPage).
-    $onHover = $false; for ($n = $toggle; $n -and $n -is [Xml.XmlElement]; $n = $n.ParentNode) { if ($n.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml') -eq 'HoverPage') { $onHover = $true; break } }
-    if (!$toggle -or !$onHover) { throw 'Popup option is outside the Hover page' }
+    # Step 25.12 (owner requests): the details popup has its own Popup page, whose first setting is its on/off switch.
+    $popupPage = $editorXml.SelectSingleNode('//w:StackPanel[@x:Name="PopupPage"]',$namespaces)
+    $first = if ($popupPage) { @($popupPage.ChildNodes | Where-Object { $_ -is [Xml.XmlElement] })[0] } else { $null }
+    if (!$first -or $first.LocalName -ne 'CheckBox' -or $first.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml') -ne 'ShowPopupBox') { throw 'The popup switch is not the first setting of the Popup page' }
     'PASS: overlay dragging/resizing, host bounds, owner resize, popup dragging/resizing, preserved editor state, detach cleanup, and popup option placement.'
 } finally { if ($popup) { $popup.IsOpen = $false }; if ($window) { $window.Close() }; $app.Shutdown() }

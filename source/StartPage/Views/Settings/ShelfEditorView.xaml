@@ -59,7 +59,8 @@
     <RadioButton x:Name="FiltersTab" Content="Filters" Tag="FiltersPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Installed, favorites, hidden and include/exclude lists"/>
     <RadioButton x:Name="RulesTab" Content="Rules" Tag="RulesPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Activity, playtime, score, year and pattern rules"/>
     <RadioButton x:Name="LookTab" Content="Look" Tag="LookPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Display style, covers, titles, info and badges"/>
-    <RadioButton x:Name="HoverTab" Content="Hover" Tag="HoverPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Hover animation and details popup"/>
+    <RadioButton x:Name="HoverTab" Content="Hover" Tag="HoverPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="Hover animation of the covers"/>
+    <RadioButton x:Name="PopupTab" Content="Popup" Tag="PopupPage" Style="{StaticResource EditorTab}" GroupName="ShelfEditorPages" Checked="Page_Checked" ToolTip="The game details popup shown when a game is hovered"/>
    </WrapPanel>
   </Border>
 
@@ -371,7 +372,7 @@
   <!-- Hover -->
   <StackPanel x:Name="HoverPage" Visibility="Collapsed">
     <controls:SettingsTabs x:Name="HoverTabs" Key="ShelfHover">
-    <controls:SettingsPage x:Name="HoverEffectPage" Header="Effect" Tip="The effect, the details popup and the Custom effect">
+    <controls:SettingsPage x:Name="HoverEffectPage" Header="Effect" Tip="The effect and the Custom effect">
    <!-- Shown when Windows animations are off and this shelf follows that preference: effects then jump without motion
         and the repeating effects (Pulse, Float, Wiggle, Custom repeats) do not play. -->
    <Border x:Name="AnimationsOffNotice" Visibility="Collapsed" BorderThickness="1" BorderBrush="{DynamicResource WarningBrush}" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
@@ -381,7 +382,6 @@
              ToolTip="Turns off Follow Windows animation preference for this shelf."/>
     </StackPanel>
    </Border>
-   <CheckBox x:Name="HoverDetailsBox" Content="Show game details popup on hover" IsChecked="{Binding ShelveProperties.HoverShowDetails}" Margin="0" ToolTip="For this shelf. The popup itself (on or off for the whole widget, trailer or background image, volume) is in the widget's Shelf settings, Game details popup."/>
    <controls:SettingsField Label="Effect" Margin="0,6,0,0"><ComboBox x:Name="HoverEffectBox" SelectedValue="{Binding ShelveProperties.HoverEffect}" SelectedValuePath="Tag">
     <ComboBoxItem Content="Classic (original subtle zoom)" Tag="{x:Static lpm:ShelfHoverEffect.Classic}"/>
     <ComboBoxItem Content="None" Tag="{x:Static lpm:ShelfHoverEffect.None}"/>
@@ -534,6 +534,21 @@
    </controls:SettingsColumns>
    <controls:SettingsHint Text="With Windows animations off, hovered games still change but without motion, and pulse, float and wiggle do not play. Move over the games to try an effect."/>
    <Button Content="Reset hover animations" Click="ResetShelfHover_Click" Margin="0,8,0,0" Padding="8,3" HorizontalAlignment="Left"/>
+  </StackPanel>
+
+  <!-- Step 25.12 (owner request: the popup settings in the shelf's own window too): the widget's switch, this shelf's
+       switch, its own settings or the widget's, and the popup editor for whichever is in use. -->
+  <StackPanel x:Name="PopupPage" Visibility="Collapsed">
+   <!-- Step 25.12 (owner request): the on/off switch first, then everything else of the popup (enabled only when it shows). -->
+   <CheckBox x:Name="ShowPopupBox" Content="Show the game details popup when hovering this shelf's games" IsChecked="{Binding ShowPopup}" FontWeight="SemiBold" Margin="0"
+             ToolTip="Shows the popup with the game's details (and trailer) when the pointer rests on one of this shelf's games."/>
+   <StackPanel x:Name="PopupOptions" IsEnabled="{Binding ShowPopup}" Margin="0,6,0,0">
+   <CheckBox x:Name="OwnPopupBox" Content="This shelf has its own popup settings" IsChecked="{Binding HasOwnPopup}" Margin="0,4,0,0"
+             ToolTip="Off: this shelf uses the widget's popup settings (changing them below changes them for every shelf without its own). On: starts from a copy of them, changed only for this shelf."/>
+   <controls:SettingsHint x:Name="WidgetPopupHint" Text="You are editing the widget's popup settings: every shelf of this widget without its own settings uses them." Visibility="{Binding HasOwnPopup, Converter={x:Static controls:SettingsLayoutConverters.Visible}, ConverterParameter=Invert}"/>
+   <controls:SettingsHint x:Name="OwnPopupHint" Text="You are editing this shelf's own popup settings." Visibility="{Binding HasOwnPopup, Converter={x:Static controls:SettingsLayoutConverters.Visible}}"/>
+   <local:ShelfPopupEditor x:Name="PopupEditor" DataContext="{Binding EffectivePopup}" Margin="0,8,0,0"/>
+   </StackPanel>
   </StackPanel>
  </StackPanel>
 </UserControl>

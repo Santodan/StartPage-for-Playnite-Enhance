@@ -263,12 +263,16 @@ namespace LandingPage.Views
                     if (showDetails)
                     {
                         viewModel.ParentViewModel.CancelHideDetails(); // the popup stays open and moves to this game
+                        // Step 25.12: the hovered shelf's popup settings (its own or the widget's) before the target moves.
+                        viewModel.ParentViewModel.PopupShelf = viewModel.ShelveProperties;
+                        viewModel.ParentViewModel.PopupSettings = viewModel.EffectivePopup;
                         viewModel.ParentViewModel.PopupTarget = element;
                         viewModel.ParentViewModel.CurrentlyHoveredGameModel = model;
                     }
                     viewModel.ParentViewModel.CurrentlyHoveredGame = model.Game;
                     LandingPageExtension.Instance?.SetFeaturedHoveredGame(model.Game,element,viewModel.ParentViewModel);
-                    viewModel.ParentViewModel.ShowDetails = showDetails;
+                    if (showDetails) viewModel.ParentViewModel.RequestShowDetails(viewModel.EffectivePopup?.OpenDelayMs ?? 0);
+                    else viewModel.ParentViewModel.ShowDetails = false;
                 }
             }
             if (watch != null)

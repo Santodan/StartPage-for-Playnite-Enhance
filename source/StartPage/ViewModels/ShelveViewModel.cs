@@ -30,6 +30,37 @@ namespace LandingPage.ViewModels
         private LandingPage.Settings.ShelvesSettings shelveSettings = new LandingPage.Settings.ShelvesSettings();
         public LandingPage.Settings.ShelvesSettings ShelveSettings { get => shelveSettings; set => SetValue(ref shelveSettings, value); }
 
+        // Step 25.12: this shelf's own popup settings (a copy of the widget's when turned on) or the widget's.
+        public bool HasOwnPopup
+        {
+            get => ShelveProperties?.PopupOverride != null;
+            set
+            {
+                if (ShelveProperties == null || value == HasOwnPopup) return;
+                ShelveProperties.PopupOverride = value ? (ShelveSettings?.Popup?.Copy() ?? new LandingPage.Settings.ShelfPopupSettings()) : null;
+                OnPropertyChanged(); OnPropertyChanged(nameof(EffectivePopup));
+            }
+        }
+        // Step 25.12 (owner request: one switch, first on the Popup tab): whether this shelf shows the popup. It is on when the
+        // widget's popup is on and the shelf's own switch is on. Turning it on while the widget's switch is off turns that on and
+        // keeps the widget's other shelves as they were (off).
+        public bool ShowPopup
+        {
+            get => ShelveSettings?.ShowDetails != false && ShelveProperties?.HoverShowDetails == true;
+            set
+            {
+                if (ShelveProperties == null || value == ShowPopup) return;
+                if (value && ShelveSettings != null && !ShelveSettings.ShowDetails)
+                {
+                    foreach (var other in ShelveSettings.ShelveProperties.Where(item => item != null && !ReferenceEquals(item, ShelveProperties))) other.HoverShowDetails = false;
+                    ShelveSettings.ShowDetails = true;
+                }
+                ShelveProperties.HoverShowDetails = value;
+                OnPropertyChanged();
+            }
+        }
+        public LandingPage.Settings.ShelfPopupSettings EffectivePopup => ShelveProperties?.PopupOverride ?? ShelveSettings?.Popup;
+
         private CollectionViewSource collectionViewSource = new CollectionViewSource();
         public CollectionViewSource CollectionViewSource { get => collectionViewSource; set => SetValue(ref collectionViewSource, value); }
 
@@ -202,6 +233,7 @@ namespace LandingPage.ViewModels
                 }
                 if (e.PropertyName == nameof(ShelveProperties.UseCustomCoverWidth) || e.PropertyName == nameof(ShelveProperties.CoverWidth))
                     OnPropertyChanged(nameof(CoverWidth));
+                if (e.PropertyName == nameof(ShelveProperties.HoverShowDetails)) OnPropertyChanged(nameof(ShowPopup));
                 if (e.PropertyName == nameof(ShelveProperties.Name) || e.PropertyName == nameof(ShelveProperties.ShowGameCount))
                     OnPropertyChanged(nameof(ShelfTitle));
                 if (e.PropertyName == nameof(ShelveProperties.SortBy) || e.PropertyName == nameof(ShelveProperties.UseSecondarySort)
