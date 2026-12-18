@@ -78,6 +78,11 @@ try {
     Pump 300; if ([Math]::Abs($sidebar.RenderTransform.X) -gt 1) { throw "The shown sidebar did not slide in (X = $($sidebar.RenderTransform.X))" }
     if ([Math]::Abs($content.ActualWidth - $fullWidth) -gt 1) { throw 'The shown sidebar pushed the content instead of sliding over it' }
     [void]$C::ToggleSidebar(); Pump 300; if ($C::IsSidebarRevealed -or $sidebar.RenderTransform.X -gt -59) { throw 'The shortcut did not hide the sidebar again' }
+    # Step 25.12 (owner report): in the dashboard's Edit Mode the window edge does not bring the auto-hidden sidebar in.
+    $edgeAllowed = $C.GetMethod('EdgeRevealAllowed',[Reflection.BindingFlags]'Static,NonPublic')
+    $C::EditModeActive = [Func[bool]]{ $true }; if ($edgeAllowed.Invoke($null,@())) { throw 'The window edge brings the sidebar in during Edit Mode' }
+    $C::EditModeActive = [Func[bool]]{ $false }; if (!$edgeAllowed.Invoke($null,@())) { throw 'The window edge no longer brings the auto-hidden sidebar in' }
+    'PASS: the auto-hidden sidebar does not slide in from the window edge in Edit Mode, and does again afterwards.'
     $settings.SidebarMode = 'Visible'; Pump 20; $C::Apply($window,$settings,$true); Pump 60
     if ($sidebar.ReadLocalValue([Windows.FrameworkElement]::MarginProperty) -ne $unset -or $sidebar.ReadLocalValue([Windows.UIElement]::RenderTransformProperty) -ne $unset -or $sidebar.ReadLocalValue([Windows.UIElement]::IsHitTestVisibleProperty) -ne $unset -or $C::ChangedValueCount -ne 0) { throw 'Visible did not give the sidebar back without values of its own' }
     if ([Math]::Abs($content.ActualWidth - ($fullWidth - 60)) -gt 1) { throw 'The sidebar did not take its place again' }

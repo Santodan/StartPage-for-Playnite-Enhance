@@ -1034,7 +1034,10 @@ namespace LandingPage.Utils
         }
 
         // Hidden mode reveals only with the shortcut; without one it behaves as auto-hide, so the sidebar is never lost.
-        private static bool EdgeRevealAllowed() => current.SidebarMode == SidebarDisplayMode.AutoHide || string.IsNullOrEmpty(Gesture);
+        // Step 25.12 (owner report): in the dashboard's Edit Mode the window edge is where panels are dragged and resized, so
+        // the edge does not bring the sidebar in then (the shortcut still does). Replaceable in tests.
+        public static Func<bool> EditModeActive = () => LandingPageExtension.Instance?.startPageViewModel?.IsEditMode == true;
+        private static bool EdgeRevealAllowed() => (current.SidebarMode == SidebarDisplayMode.AutoHide || string.IsNullOrEmpty(Gesture)) && !EditModeActive();
 
         private static bool AtEdge(Point point)
         {
