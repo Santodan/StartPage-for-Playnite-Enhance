@@ -1018,6 +1018,81 @@ Testing in Playnite:
 
 Tests: StartupIntro (sequences in order, missing files, looping and with a GIF; new exits; sound fade; minimized/tray detection; waiting for a shown, restored window; defaults, round-trip and reset; editor tabs, sequence and minimized-start options), TransitionPresets (Random never twice in a row, covers every effect, saved and copied; Sequence kept out of transition media; sound fade default and reset), StarterProfiles, UtilityWidgets and DashboardPages (the 25.8 test dashboard and its two gallery previews). Full suite: 45/45 passed.
 
+## Step 25.12 findings: game shelf details popup (in progress, 0.25.12)
+
+What existed: the popup (`Views/GameDetailsPopup`) showed a fixed list (logo or title, source, features, time played, last
+played) over Playnite's dark fill, the faded background image and Extra Metadata Loader's trailer control; step 25.7 added
+trailer or background image only, the image opacity and the volume; step 25.11 kept it open between games and delayed the
+trailer. Shelves themselves already show much more per game (genres, developers, publishers, scores, completion status,
+play count, date added, platforms, achievement progress) and HowLongToBeat times are read for the HowLongToBeat widget.
+
+Built (version 0.25.12):
+
+- **Popup settings** (`Settings/ShelfPopupSettings.cs`, `ShelvesSettings.Popup`): parts and their order (21 parts, saved
+  by name as one text, new parts can be appended), logo or title, cover beside or above the details, description lines,
+  names per list, labels, formats, achievement bar; width, height (same as the cover / fixed / fit the content),
+  placement right, left, above or below, distance, padding; open delay, close delay, open animation, fade between games,
+  Windows animation preference, trailer delay; behind the details: trailer over the image, image only, **Glass** (the
+  dashboard background blurred under a tint, from the frosted panels' snapshots) or a color; background image or cover,
+  image opacity and fade, micro trailer, volume, trailer opacity, repeat; theme or own fill, corners, border, shadow;
+  own text sizes and colors, bold labels, text shadow. The step 25.7 options (`PopupMedia`, `PopupImageOpacity`,
+  `TrailerVolume`) now forward to it, so older widgets load and look the same.
+- **Per-shelf popup**: `ShelveProperties.PopupOverride` (null = the widget's; not a `Hover*` name so CopyHover does not
+  share one object between shelves, and it does not re-query the library). Shelf settings > Hover > **This shelf has its
+  own game details popup settings** copies the widget's popup and shows the editor (`ShelveViewModel.HasOwnPopup`).
+  The hovered shelf's settings reach the popup through `ShelvesViewModel.PopupSettings` / `PopupShelf`.
+- **Popup** rewritten: the details are built in code (`Views/GameDetailsPopup.Content.cs`), the look/size/placement in
+  `GameDetailsPopup.xaml.cs`, applied just before the window shows (no flash of the previous game). StartPage plays the
+  trailer itself with `BackgroundMediaArtwork` (Extra Metadata Loader's files) instead of the extension's video control:
+  one player, only once the pointer rests, stopped on close. Achievements (the shelf's source) and HowLongToBeat times are
+  read in the background, once per game per minute. Editor `Views/Settings/ShelfPopupEditor` (Content, Size and position,
+  Timing, Background, Text, Reset), used by the widget settings and by a shelf's Hover tab.
+- **Performance**: images, covers and logos decoded at the size shown and the last 24 kept (`PopupImages`); descriptions
+  converted to text once per game; no video load while sweeping; diagnostics log a `Shelf popup details` line with the
+  build time; animations off when Windows animations are off (unless the popup says otherwise).
+- **Owner feedback, first pass**: (1) the shelf widget settings use tabs (**Shelves**, **Widget**, **Game details popup**)
+  instead of the collapsible Shelves section. (2) The popup settings are also in each shelf's own window (the button beside
+  its name): a new **Popup** tab with the widget's switch, the shelf's switch, **This shelf has its own popup settings** and
+  the editor for whichever settings are in use (moved out of the Hover tab). (3) In the dashboard's Edit Mode the window
+  edge no longer slides in the auto-hidden sidebar (Ctrl+B still does; `PlayniteChrome.EditModeActive`). (4) Red marks on
+  number boxes: the log showed a saved value outside the box's range (Cover width 0 with 40-600); that mark is the number
+  box's own range check, which the earlier repair could not clear. `NumberBoxRepair` now widens a bound box's range to take
+  in the saved value (typed numbers outside the range are still refused), re-checks whenever a box gains an error, and
+  logs each box with an error once (up to 50) instead of only the first. Tests: SettingsLayout, PlayniteChrome, ExtensionWidgets.
+- **Owner feedback, second pass**: (1) no trailer played: the owner's ExtraMetadata folder has no trailer files at all
+  (the earlier popup used Extra Metadata Loader's player); the popup now plays the Steam trailer when there is no file
+  (`SteamTrailers`, as Featured game: streamed, newest downloaded once as an option, high quality), and closing or a
+  setting change stops it. (2) Glass unreadable: blur 12 (was 24) under its own **Glass tint** (0.65). (3) Achievements:
+  the shared progress graphic, **Same look as the shelf** by default, or the popup's own `ProgressLook` in the shared
+  editor (new Achievements tab). (4) Text: font; size, bold, italic and color for title, labels, values and description;
+  title alignment; line and label spacing; text shadow color and opacity. (5) Long content scrolls: Scroll (the popup
+  takes the pointer and stays open while it is over it), Scroll by itself (`ContentAutoScroll`) or Cut off. (6) Edit
+  Mode's shelf widget gear only keeps the widget-wide options (Layout, Covers); shelves and the popup are edited in each
+  shelf's window. Tests: ShelfLook, SettingsLayout, StarterProfiles.
+- **Owner request: overlay**: Background > **Overlay behind the text** (off by default), like the shelf's info background:
+  over the whole popup or as a card behind the details, color, opacity, fade in from a clear edge (top, bottom, left,
+  right) and how much fades, card padding and corners; drawn over the image, trailer or Glass (`OverlayBrush`). Test: ShelfLook.
+- **Owner request: frame options**: a **Frame** tab with what widget panels have (the fill and border brushes come from
+  `PanelAppearanceFrame`): solid or linear/radial gradient fill, border opacity and a two-color gradient border with its
+  angle, shadow color/blur/distance/direction/opacity, a separate glow (`GlowPlate`), lines under the title and between the
+  details; the popup leaves room for the shadow and glow. Test: ShelfLook.
+- **Owner request: the switch first**: the Popup tab starts with one **Show the game details popup** switch for the shelf
+  (`ShelveViewModel.ShowPopup`: the widget's switch and the shelf's together; turning it on while the widget's switch is off
+  turns that on and keeps the widget's other shelves off), and the rest of the tab is enabled only when it is on.
+  FloatingPanels now checks it (and is in the shelf rule of the test selector). Tests: ShelfLook, SettingsLayout, FloatingPanels.
+- Test dashboard: **Test: step 25.12 game details popup** (the step 25.11 page is retired). Tests: ShelfLook (defaults,
+  legacy options, parts, limits, reset, round-trip and per-shelf copies, open/close delays, rendered parts in order,
+  backgrounds, sizes, placements, animations, text, trailer only after resting and stopped on close, editor);
+  StarterProfiles and UtilityWidgets for the new page. Docs: SHELVES.md, SHELF-HOVER-EFFECTS.md.
+
+Testing in Playnite:
+
+- Add or update **Test: step 25.12 game details popup** (Manage dashboard pages > starters, Update my pages) and follow its
+  checklist: the top widget's popup (every part, cover on the left, trailer after a moment), its "Own popup" shelf (below,
+  image only, open delay, own text), the bottom widget's Glass popup on the left.
+- Widget settings > Game details popup: go through the five tabs; each change shows on the next hover.
+- An older dashboard: the popup looks as before (right of the game, trailer over the faded image).
+
 ## Step 25.11 findings: Playnite top bar and sidebar (released in 0.25.11)
 
 Checked in the Playnite 10 desktop app (by reflection) and in the templates of the eight installed desktop themes (Default,
