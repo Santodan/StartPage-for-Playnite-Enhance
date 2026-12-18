@@ -402,7 +402,10 @@ $body = @'
     $widgetShelves = [LandingPage.Settings.ShelvesSettings]::new()
     $widgetEditor = [LandingPage.Views.Settings.ShelvesSettingsView]::new(); $widgetEditor.DataContext = [LandingPage.ViewModels.ShelvesSettingsViewModel]::new($settingsModel,$widgetShelves)
     $widgetHost = Host-Editor $widgetEditor 520
-    if($widgetEditor.FindName('ShelfListSection').Visibility -ne 'Collapsed') { throw 'Shelf list shows without a live shelf widget' }
+    # Step 25.12 (owner request): tabs instead of a collapsible section.
+    $widgetTabs = $widgetEditor.FindName('WidgetTabs'); if((@($widgetTabs.Pages | ForEach-Object Header) -join ',') -ne 'Layout,Covers' -or $widgetEditor.FindName('PopupEditor') -or $widgetEditor.FindName('SelectedShelfEditor')) { throw 'The shelf widget editor must only have the widget-wide tabs (shelves and popup are in each shelf''s window)' }
+    if(@(Get-Descendants $widgetEditor | Where-Object { $_ -is [Windows.Controls.Expander] }).Count) { throw 'The shelf widget editor still has collapsible sections' }
+    $widgetTabs.ShowPage('Layout'); Flush-Layout
     $widgetEditor.FindName('ShelfAlignmentBox').SelectedIndex = 1; $widgetEditor.FindName('ShelfSpacingSlider').Slider.Value = 12; Flush-Layout
     if($widgetShelves.ShelfAlignment -ne [Windows.VerticalAlignment]::Top -or $widgetShelves.ShelfSpacing -ne 12) { throw 'Shelf placement and spacing are not saved' }
     foreach($width in @(260,520)) { $widgetHost.Width = $width; Flush-Layout; Assert-Fits $widgetHost 'Shelf widget editor' }

@@ -17,69 +17,36 @@
                 <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
             </Style>
         </StackPanel.Resources>
-        <!-- Step 25.2: edit every shelf of this widget here, as well as from each shelf's own settings button. -->
-        <Expander x:Name="ShelfListSection" Header="Shelves" IsExpanded="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"
-                  Visibility="{Binding HasShelves, Converter={x:Static controls:SettingsLayoutConverters.Visible}}">
-            <StackPanel Margin="8,6,0,8">
+        <!-- Step 25.12 (owner requests: tabs, and no settings twice): only what applies to the whole widget. Each shelf's
+             own settings (games, filters, rules, look, hover and the game details popup) are in its own window. -->
+        <controls:SettingsHint x:Name="ShelfWindowHint" Margin="0,0,0,6" Text="Each shelf's settings (games, filters, rules, look, hover and the game details popup) are in its own window: the settings button beside the shelf's name."/>
+        <controls:SettingsTabs x:Name="WidgetTabs" Key="ShelvesWidget">
+            <controls:SettingsPage x:Name="LayoutPage" Header="Layout" Tip="Where the shelves sit, their spacing, labels and cover width">
                 <controls:SettingsColumns>
-                    <controls:SettingsField Label="Shelf to edit">
-                        <ComboBox x:Name="ShelfPicker" ItemsSource="{Binding Shelves}" SelectedItem="{Binding SelectedShelf}">
-                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding ShelveProperties.Name, TargetNullValue=(unnamed shelf)}"/></DataTemplate></ComboBox.ItemTemplate>
+                    <controls:SettingsField Label="Place the shelves">
+                        <ComboBox x:Name="ShelfAlignmentBox" SelectedValue="{Binding ShelvesSettings.ShelfAlignment}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="At the bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+                            <ComboBoxItem Content="At the top" Tag="{x:Static VerticalAlignment.Top}"/>
+                            <ComboBoxItem Content="In the middle" Tag="{x:Static VerticalAlignment.Center}"/>
+                            <ComboBoxItem Content="Fill the widget" Tag="{x:Static VerticalAlignment.Stretch}"/>
                         </ComboBox>
                     </controls:SettingsField>
-                    <controls:SettingsField Label="Add a shelf">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <ComboBox x:Name="NewShelfPresetBox" ItemsSource="{Binding ShelfPresets}" SelectedItem="{Binding NewShelfPreset}"/>
-                            <Button Grid.Column="1" Content="Add" Command="{Binding AddShelfCommand}" Margin="6,0,0,0" Padding="10,2"/>
-                        </Grid>
-                    </controls:SettingsField>
+                    <controls:SettingsSlider x:Name="ShelfSpacingSlider" Label="Space between shelves" Value="{Binding ShelvesSettings.ShelfSpacing}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
                 </controls:SettingsColumns>
-                <controls:SettingsHint Text="Presets are starting points: every option can be changed afterwards. Each shelf also has its own settings button beside its name."/>
-                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource NormalBorderBrush}" Margin="0,8,0,0" Padding="0,8,0,0">
-                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding SelectedShelf}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                    <settingsViews:ShelfEditorView x:Name="SelectedShelfEditor" DataContext="{Binding SelectedShelf}"/>
-                </Border>
-            </StackPanel>
-        </Expander>
-        <TextBlock Text="Widget options" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
-        <controls:SettingsColumns x:Name="ShelfOptionColumns">
-            <CheckBox Content="{DynamicResource LOC_SPG_ShelvesHorizontalLabels}" IsChecked="{Binding ShelvesSettings.HorizontalLabels}"/>
-            <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding ShelvesSettings.ShowTitleOnCover}"/>
-            <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousShelves}" IsChecked="{Binding ShelvesSettings.SkipGamesInPreviousShelves}"/>
-            <CheckBox Content="{DynamicResource LOC_SPG_ShowInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowInstalledIndicator}"/>
-            <CheckBox Content="{DynamicResource LOC_SPG_ShowNotInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowNotInstalledIndicator}"/>
-        </controls:SettingsColumns>
-        <controls:SettingsSlider x:Name="MaxCoverWidthSlider" Label="{DynamicResource LOC_SPG_MaxCoverWidth}" Value="{Binding ShelvesSettings.MaxCoverWidth}" Minimum="0" Maximum="500" Step="1" Precision="0" Margin="0,4,0,0"/>
-        <!-- Step 25.7 (owner request): the hover popup's options together; each shelf can also turn it off (its Hover tab). -->
-        <TextBlock Text="Game details popup" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,2"/>
-        <CheckBox x:Name="ShowDetailsBox" Content="Show the game details popup when hovering a game" IsChecked="{Binding ShelvesSettings.ShowDetails}" Foreground="{DynamicResource TextBrush}"
-                  ToolTip="For every shelf of this widget. A single shelf can turn it off in its own settings (Hover tab)."/>
-        <StackPanel IsEnabled="{Binding ShelvesSettings.ShowDetails}">
-            <controls:SettingsColumns>
-                <controls:SettingsField Label="Behind the details">
-                    <ComboBox x:Name="PopupMediaBox" SelectedValue="{Binding ShelvesSettings.PopupMedia}" SelectedValuePath="Tag">
-                        <ComboBoxItem Content="Trailer (over the background image)" Tag="{x:Static settings:ShelfPopupMedia.Trailer}"/>
-                        <ComboBoxItem Content="Background image only" Tag="{x:Static settings:ShelfPopupMedia.BackgroundImage}"/>
-                    </ComboBox>
-                </controls:SettingsField>
-                <controls:SettingsSlider x:Name="PopupImageOpacitySlider" Label="Background image opacity" Value="{Binding ShelvesSettings.PopupImageOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
-            </controls:SettingsColumns>
-            <controls:SettingsSlider x:Name="TrailerVolumeSlider" Label="{DynamicResource LOC_SPG_VideoVolume}" Value="{Binding ShelvesSettings.TrailerVolume}" Minimum="0" Maximum="1" Step="0.01" Precision="2"
-                                     IsEnabled="{Binding ShelvesSettings.PopupMedia, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:ShelfPopupMedia.Trailer}}"/>
-            <controls:SettingsHint Text="Trailers come from the Extra Metadata Loader extension (when it is installed and the game has one)."/>
-        </StackPanel>
-        <controls:SettingsColumns Margin="0,4,0,0">
-            <controls:SettingsField Label="Place the shelves">
-                <ComboBox x:Name="ShelfAlignmentBox" SelectedValue="{Binding ShelvesSettings.ShelfAlignment}" SelectedValuePath="Tag">
-                    <ComboBoxItem Content="At the bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
-                    <ComboBoxItem Content="At the top" Tag="{x:Static VerticalAlignment.Top}"/>
-                    <ComboBoxItem Content="In the middle" Tag="{x:Static VerticalAlignment.Center}"/>
-                    <ComboBoxItem Content="Fill the widget" Tag="{x:Static VerticalAlignment.Stretch}"/>
-                </ComboBox>
-            </controls:SettingsField>
-            <controls:SettingsSlider x:Name="ShelfSpacingSlider" Label="Space between shelves" Value="{Binding ShelvesSettings.ShelfSpacing}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
-        </controls:SettingsColumns>
-        <controls:SettingsHint Text="The maximum cover width applies to shelves without their own cover width (shelf settings > Look)."/>
+                <controls:SettingsSlider x:Name="MaxCoverWidthSlider" Label="{DynamicResource LOC_SPG_MaxCoverWidth}" Value="{Binding ShelvesSettings.MaxCoverWidth}" Minimum="0" Maximum="500" Step="1" Precision="0" Margin="0,4,0,0"/>
+                <controls:SettingsHint Text="The maximum cover width applies to shelves without their own cover width (shelf settings > Look)."/>
+                <controls:SettingsColumns x:Name="ShelfOptionColumns" Margin="0,4,0,0">
+                    <CheckBox Content="{DynamicResource LOC_SPG_ShelvesHorizontalLabels}" IsChecked="{Binding ShelvesSettings.HorizontalLabels}"/>
+                    <CheckBox Content="{DynamicResource LOC_SPG_SkipGamesInPreviousShelves}" IsChecked="{Binding ShelvesSettings.SkipGamesInPreviousShelves}"/>
+                </controls:SettingsColumns>
+            </controls:SettingsPage>
+            <controls:SettingsPage x:Name="CoversPage" Header="Covers" Tip="Titles and installed badges on every shelf's covers">
+                <controls:SettingsColumns>
+                    <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding ShelvesSettings.ShowTitleOnCover}"/>
+                    <CheckBox Content="{DynamicResource LOC_SPG_ShowInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowInstalledIndicator}"/>
+                    <CheckBox Content="{DynamicResource LOC_SPG_ShowNotInstalledIndicator}" IsChecked="{Binding ShelvesSettings.ShowNotInstalledIndicator}"/>
+                </controls:SettingsColumns>
+            </controls:SettingsPage>
+        </controls:SettingsTabs>
     </StackPanel>
 </UserControl>
