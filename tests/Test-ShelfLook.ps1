@@ -14,6 +14,59 @@ $body = @'
     function Get-Tree($node) { $count = [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); for($i = 0; $i -lt $count; $i++) { $child = [Windows.Media.VisualTreeHelper]::GetChild($node,$i); $child; Get-Tree $child } }
     function Find-Visual($root,[string]$name) { @(Get-Tree $root | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.Name -eq $name }) }
     function Host-Look($element,$width,$height) { $border = [Windows.Controls.Border]::new(); $border.Width = $width; $border.Height = $height; $border.HorizontalAlignment = 'Left'; $border.VerticalAlignment = 'Top'; $border.Child = $element; [void]$view.Content.Children.Add($border); Flush-Look; $border }
+    function Check-CoverClicks($widget,$item,$look) {
+        $flags = [Reflection.BindingFlags]'Instance,NonPublic'
+        $single = $widget.GetType().GetMethod('ListBoxItem_MouseUp',$flags)
+        $double = $widget.GetType().GetMethod('ListBoxItem_MouseDoubleClick',$flags)
+        $timer = $widget.GetType().GetField('dispatcherTimer',[Reflection.BindingFlags]'Static,NonPublic')
+        $model = $item.DataContext
+        $open = $model.OpenCommand; $start = $model.StartCommand
+        $script:opened = 0; $script:started = 0
+        $model.GetType().GetProperty('OpenCommand').SetValue($model,[Playnite.SDK.RelayCommand]::new([Action]{ $script:opened++ }))
+        $model.GetType().GetProperty('StartCommand').SetValue($model,[Playnite.SDK.RelayCommand]::new([Action]{ $script:started++ }))
+        $oldClick = $look.ClickAction; $oldDoubleClick = $look.DoubleClickAction
+        try {
+            $look.ClickAction = 'Play'; $look.DoubleClickAction = 'Play'
+            foreach ($name in @('InfoButton','PlayButton')) {
+                $button = @(Find-Visual $item $name)[0]
+                $hit = $button.InputHitTest([Windows.Point]::new(1,1))
+                if (!$hit) { throw "$name padding is not clickable (visible=$($button.IsVisible), size=$($button.ActualWidth)x$($button.ActualHeight), parent=$($button.Parent))" }
+                # Hit-test through the whole card, including overlapping artwork and metadata.
+                foreach ($localPoint in @([Windows.Point]::new(1,1),[Windows.Point]::new($button.ActualWidth / 2,$button.ActualHeight / 2))) {
+                    $point = $button.TranslatePoint($localPoint,$item)
+                    $source = $item.InputHitTest($point)
+                    $ancestor = $source
+                    while ($ancestor -and $ancestor -ne $button) { $ancestor = [Windows.Media.VisualTreeHelper]::GetParent($ancestor) }
+                    if ($ancestor -ne $button) { throw "$name is covered by another visual: $source" }
+                    $args = [Windows.Input.MouseButtonEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,0,[Windows.Input.MouseButton]::Left)
+                    $args.RoutedEvent = [Windows.UIElement]::PreviewMouseLeftButtonDownEvent
+                    $args.Source = $source
+                    [void]$single.Invoke($widget,@($item,$args))
+                    if ($timer.GetValue($null) -and $timer.GetValue($null).IsEnabled) { throw "$name scheduled a cover click" }
+                    [void]$double.Invoke($widget,@($item,$args))
+                    if ($script:opened -ne 0 -or $script:started -ne 0) { throw "$name ran a cover double-click" }
+                }
+            }
+            $info = @(Find-Visual $item 'InfoButton')[0]; $play = @(Find-Visual $item 'PlayButton')[0]
+            $info.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent,$info))
+            $play.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent,$play))
+            if ($script:opened -ne 1 -or $script:started -ne 1) { throw 'Explicit Info and Play buttons did not run their own commands' }
+            $args = [Windows.Input.MouseButtonEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,0,[Windows.Input.MouseButton]::Left)
+            $args.RoutedEvent = [Windows.UIElement]::PreviewMouseLeftButtonDownEvent
+            $args.Source = @(Find-Visual $item 'CoverImage')[0]
+            $look.ClickAction = 'OpenInLibrary'
+            [void]$single.Invoke($widget,@($item,$args))
+            if (!$timer.GetValue($null).IsEnabled) { throw 'Cover single-click was suppressed' }
+            [void]$widget.GetType().GetMethod('DispatcherTimer_Tick',$flags).Invoke($widget,@($null,[EventArgs]::Empty))
+            [void]$double.Invoke($widget,@($item,$args))
+            if ($script:opened -ne 2 -or $script:started -ne 2) { throw 'Cover click settings stopped working' }
+        } finally {
+            if ($timer.GetValue($null)) { $timer.GetValue($null).Stop() }
+            $look.ClickAction = $oldClick; $look.DoubleClickAction = $oldDoubleClick
+            $model.GetType().GetProperty('OpenCommand').SetValue($model,$open)
+            $model.GetType().GetProperty('StartCommand').SetValue($model,$start)
+        }
+    }
     # Theme resources the shelf and Most Played templates use that the dashboard fixture does not define.
     $cover = [Windows.Media.DrawingImage]::new([Windows.Media.GeometryDrawing]::new([Windows.Media.Brushes]::Gray,$null,[Windows.Media.RectangleGeometry]::new([Windows.Rect]::new(0,0,2,3))))
     $nullImage = [DashboardTestNullConverter]::new()
@@ -228,6 +281,8 @@ $body = @'
     $buttons = @(Find-Visual $items[0] 'Buttons')[0]
     [LandingPage.Controls.ShelfHover]::SetIsHovered($items[0],$true); Flush-Look
     if($buttons.Visibility -ne 'Visible') { throw 'Play and info buttons do not show on the hovered cover' }
+    Check-CoverClicks $shelfView $items[0] $shelf
+    'PASS: shelf cover buttons and configurable cover clicks act independently.'
     $shelf.ShowCoverButtons = $false; Flush-Look
     if($buttons.Visibility -eq 'Visible') { throw 'Hidden play and info buttons still show' }
     [LandingPage.Controls.ShelfHover]::SetIsHovered($items[0],$false)
@@ -255,12 +310,19 @@ $body = @'
     if (@(Get-Tree $info | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -eq 'Look game 1' }).Count -ne 1) { throw 'The title is not shown below the artwork' }
     $shelf.MetadataPosition = [LandingPage.Models.ShelfMetadataPosition]::OverArtwork; Flush-Look
     if ([Windows.Controls.Grid]::GetRow($card) -ne 0 -or $card.VerticalAlignment -ne 'Bottom' -or $card.HorizontalAlignment -ne 'Stretch' -or $card.Margin.Left -ne 0) { throw 'Over artwork lost its earlier position' }
+    $shelf.ShowCoverButtons = $true; $shelf.MetadataOverlayVertical = 'Stretch'; Flush-Look
+    $overlayButtons = @(Find-Visual $items[0] 'Buttons')[0]
+    $overlayButtons.Visibility = 'Visible'; Flush-Look
+    Check-CoverClicks $shelfView $items[0] $shelf
+    'PASS: the metadata overlay leaves both cover buttons clickable through the complete card.'
+    $overlayButtons.ClearValue([Windows.UIElement]::VisibilityProperty)
+    $shelf.ShowCoverButtons = $false
     $shelf.MetadataOverlayVertical = [Windows.VerticalAlignment]::Top; $shelf.MetadataOverlayHorizontal = [Windows.HorizontalAlignment]::Right; $shelf.MetadataOverlayMargin = 6; Flush-Look
     if ($card.VerticalAlignment -ne 'Top' -or $card.HorizontalAlignment -ne 'Right' -or $card.Margin.Top -ne 6) { throw 'Over-artwork position is not applied' }
     $shelf.MetadataOverlayOnHover = $true; Flush-Look
-    if ($card.Opacity -ne 0) { throw 'Hover-only info shows without hovering' }
+    if ($card.Opacity -ne 0 -or $card.IsHitTestVisible) { throw 'Hover-only info shows or takes input without hovering' }
     [LandingPage.Controls.ShelfHover]::SetIsHovered($items[0],$true); Flush-Look
-    if ($card.Opacity -ne 1) { throw 'Hover-only info does not show on the hovered game' }
+    if ($card.Opacity -ne 1 -or !$card.IsHitTestVisible) { throw 'Hover-only info does not show or accept input on the hovered game' }
     [LandingPage.Controls.ShelfHover]::SetIsHovered($items[0],$false)
     $shelf.MetadataOverlayOnHover = $false; $shelf.MetadataPosition = [LandingPage.Models.ShelfMetadataPosition]::BelowArtwork; $shelf.ShowPlaytime = $false; Flush-Look
     'PASS: info placement keeps the title on the cover by default, can move it below, and positions the over-artwork card (also hover-only).'
@@ -488,6 +550,12 @@ $body = @'
     $groupList = @(Find-Visual $mpView 'GroupList')[0]
     $mpItem = $groupList.ItemContainerGenerator.ContainerFromIndex(0)
     if(!$mpItem -or $mpItem.Margin.Left -ne 7) { throw 'Most Played games are not rendered with the earlier spacing' }
+    # Most Played's buttons are revealed by the image grid's actual IsMouseOver.
+    $mpButtons = @(Find-Visual $mpItem 'Buttons')[0]
+    $mpButtons.Visibility = 'Visible'; Flush-Look
+    Check-CoverClicks $mpView $mpItem $mpLook
+    $mpButtons.ClearValue([Windows.UIElement]::VisibilityProperty); Flush-Look
+    'PASS: Most Played cover buttons and configurable cover clicks act independently.'
     $controllerProperty = [LandingPage.Controls.ShelfHover].GetField('ControllerProperty',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null)
     if($mpItem.GetValue($controllerProperty) -eq $null -or [LandingPage.Controls.ShelfHover]::GetSettings($mpItem) -ne $mpLook.Hover) { throw 'Most Played does not use the shelf hover effects' }
     $heading = @(Get-Tree $mpView | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Style -ne $null -and $_.Style.BasedOn -ne $null -and @(Get-Tree $_ | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -eq 'This month' }).Count })[0]

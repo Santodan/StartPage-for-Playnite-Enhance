@@ -306,6 +306,7 @@ namespace LandingPage.Views
 
         private void ListBoxItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (Controls.ShelfHover.FindCoverButton(e.OriginalSource as DependencyObject, sender as DependencyObject) != null) return;
             if (sender is ListBoxItem item)
             {
                 if (item.DataContext is GameModel model)
@@ -318,6 +319,7 @@ namespace LandingPage.Views
 
         private void ListBoxItem_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            if (Controls.ShelfHover.FindCoverButton(e.OriginalSource as DependencyObject, sender as DependencyObject) != null) return;
             if (sender is ListBoxItem item && (!(e.OriginalSource is TextBlock)
                 || (DataContext as ShelveViewModel)?.ShelveProperties.DisplayStyle != ShelfDisplayStyle.CoverRow))
             {
@@ -344,6 +346,8 @@ namespace LandingPage.Views
         {
             if (sender is Button bt && bt.DataContext is GameModel game)
             {
+                dispatcherTimer?.Stop();
+                e.Handled = true;
                 game.StartCommand?.Execute(null);
             }
         }
@@ -352,6 +356,8 @@ namespace LandingPage.Views
         {
             if (sender is Button bt && bt.DataContext is GameModel game)
             {
+                dispatcherTimer?.Stop();
+                e.Handled = true;
                 game.OpenCommand?.Execute(null);
             }
         }

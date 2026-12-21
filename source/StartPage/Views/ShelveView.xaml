@@ -106,7 +106,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Margin="{TemplateBinding Padding}">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -156,9 +156,11 @@
                         <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="False"/>
                     </MultiDataTrigger.Conditions>
                     <Setter Property="Opacity" Value="0"/>
+                    <Setter Property="IsHitTestVisible" Value="False"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter Property="Opacity" Value="1"/>
+                    <Setter Property="IsHitTestVisible" Value="True"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -244,16 +246,6 @@
                                    Padding="4" 
                                    Background="#7F000000"
                                    Visibility="Hidden"/>
-                        <Viewbox x:Name="Buttons" Visibility="Hidden">
-                            <StackPanel Orientation="Horizontal" Margin="1">
-                                <Button Background="Transparent" Padding="7,5,4,5" x:Name="PlayButton" Click="PlayButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
-                                    <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}" x:Name="PlayIcon"/>
-                                </Button>
-                                <Button Background="Transparent"  Padding="4,5,7,5" x:Name="InfoButton" Click="InfoButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
-                                    <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
-                                </Button>
-                            </StackPanel>
-                        </Viewbox>
                         <!-- Step 25.11 (owner report): the ready / not installed badge sits inside the cover so the cover's rounded corner clips it. -->
                         <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=ListBox, Mode=FindAncestor}, Path=DataContext.ShelveSettings.ShowNotInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Border Margin="0" Padding="7" CornerRadius="10"
@@ -290,6 +282,18 @@
                             Settings="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                     </ScrollViewer>
                 </Border>
+                <!-- Keep the controls above the metadata card as well as the artwork. -->
+                <Viewbox x:Name="Buttons" Grid.Row="0" Panel.ZIndex="3" Visibility="Hidden"
+                         Width="{Binding ActualWidth, ElementName=ImageGrid}" Height="{Binding ActualHeight, ElementName=ImageGrid}">
+                    <StackPanel Orientation="Horizontal" Margin="1">
+                        <Button Background="Transparent" Padding="7,5,4,5" x:Name="PlayButton" Click="PlayButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
+                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}" x:Name="PlayIcon"/>
+                        </Button>
+                        <Button Background="Transparent" Padding="4,5,7,5" x:Name="InfoButton" Click="InfoButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
+                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
+                        </Button>
+                    </StackPanel>
+                </Viewbox>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ListBox}, Path=DataContext.ShelveSettings.ShowTitleOnCover}" Value="{StaticResource True}">
@@ -298,9 +302,9 @@
                 <DataTrigger Binding="{Binding ElementName=CoverImage, Path=Source}" Value="{StaticResource DefaultGameCover}">
                     <Setter Property="Visibility" Value="Visible" TargetName="NameTextBlock"/>
                 </DataTrigger>
-                <Trigger Property="IsMouseOver" Value="True" SourceName="ImageGrid">
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>
-                </Trigger>
+                </DataTrigger>
                 <!-- Also while the hover effect is on, including when the pointer is over enlarged artwork outside the shelf. -->
                 <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>

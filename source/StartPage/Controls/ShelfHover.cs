@@ -96,6 +96,16 @@ namespace LandingPage.Controls
 
     public static class ShelfHover
     {
+        internal static ButtonBase FindCoverButton(DependencyObject source, DependencyObject container)
+        {
+            for (var current = source; current != null && current != container;
+                current = current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
+            {
+                if (current is ButtonBase button) return button;
+            }
+            return null;
+        }
+
         public static readonly DependencyProperty SettingsProperty = DependencyProperty.RegisterAttached("Settings", typeof(ShelveProperties), typeof(ShelfHover), new PropertyMetadata(null, Changed));
         public static void SetSettings(DependencyObject target, ShelveProperties value) => target.SetValue(SettingsProperty,value);
         public static ShelveProperties GetSettings(DependencyObject target) => (ShelveProperties)target.GetValue(SettingsProperty);
@@ -447,9 +457,12 @@ namespace LandingPage.Controls
                 args.Handled = true;
                 // The overlay's own transform maps the pointer back onto the unscaled artwork.
                 var point = args.GetPosition(state.Floating);
-                DependencyObject hit = state.Source.InputHitTest(point) as DependencyObject;
-                while (hit != null && !(hit is ButtonBase) && !ReferenceEquals(hit,state.Source)) hit = VisualTreeHelper.GetParent(hit);
-                if (hit is ButtonBase button && button.IsEnabled) { button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent,button)); return; }
+                var button = FindCoverButton(state.Source.InputHitTest(point) as DependencyObject, state.Source);
+                if (button != null)
+                {
+                    if (button.IsEnabled) button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent,button));
+                    return;
+                }
                 var forwarded = new MouseButtonEventArgs(args.MouseDevice,args.Timestamp,MouseButton.Left)
                     { RoutedEvent = args.ClickCount >= 2 ? Control.MouseDoubleClickEvent : UIElement.PreviewMouseLeftButtonDownEvent, Source = state.Element };
                 state.Element.RaiseEvent(forwarded);

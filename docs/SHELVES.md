@@ -61,7 +61,9 @@ On the Games tab:
 
 - **Click on a game** and **Double-click** choose between *Select it in the library* (the earlier click), *Play (or
   install)* (the earlier double-click) and *Nothing*. The play and info buttons on a cover always play and select the
-  game.
+  game. Their entire button area, including the padding, is clickable and does not trigger the cover's click or
+  double-click action. The buttons appear above the over-artwork info card and remain clickable when it overlaps
+  their position. The same independent button actions apply in Most Played.
 - **When no game matches > Show**: *Show an empty cover* (as before), *Show a message* (your own text, for example
   "Nothing installed right now"), or *Hide the shelf*. A hidden shelf still shows in Edit Mode, so you can find and
   edit it, and comes back as soon as a game matches again.
