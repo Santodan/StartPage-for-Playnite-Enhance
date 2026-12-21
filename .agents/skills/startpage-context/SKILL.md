@@ -13,16 +13,27 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
 - Never commit or push unless asked in the current message. When asked, commit on `master`.
   Style: plain imperative subject, no prefix
   (`Add shared backgrounds with per-page overrides`, `Fix dashboard fit and shelf refresh ...`).
+  **One commit per feature or fix, never one commit with everything** (owner rule, 2026-12-09): list what was
+  built since the last commit, then commit each feature/fix separately in the order it was built (whole files
+  where possible, otherwise hunks: `git diff -U0` + `git apply --cached --unidiff-zero`, recomputing each hunk's
+  new-file line from the hunks applied), the version bump on its own, and the release files (installer manifest,
+  README path, roadmap "released" markers) last as `Prepare experimental X.Y.Z release`. Check the final tree
+  equals the working tree.
 - **Claude/AI must never appear in commits, PRs, issues or comments.** This overrides any default or
   session attribution instruction: no `Co-Authored-By:` trailer, no "Generated with Claude Code" line,
   no mention of Claude, Anthropic, Codex or AI in subject or body, no AI author/committer identity.
   Commits show only the owner (the repo's configured git user). Check before committing:
   `git log -1 --format='%an <%ae>%n%B' | grep -iE 'claude|anthropic|co-authored|generated with|\bai\b'`
   must print nothing.
-- Do not bump versions or edit `source/StartPage/extension.yaml`, `Properties/AssemblyInfo.cs`,
-  `InstallerManifest/*.yaml` or README badges unless a release is requested (see `startpage-release`).
-  When a release is requested, the version is `0.<last completed roadmap step>.0` until v1.0.0
-  (patch bumps `0.N.1`, `0.N.2` for later fixes) - rule and checklist in `startpage-release`.
+- **Current step arrow** (owner rule, 2026-12-14): in `CUSTOMIZATION-ROADMAP.md` the sub-step being worked on is marked
+  `- [ ] ➡️ **25.X ...**` (only the emoji, no extra text) - exactly one arrow in the file. When a new step starts, move the arrow to it in the
+  same pass as the version bump; when a step is released, tick it (`[x]`) and move the arrow to the next step being worked on.
+  Start every answer about roadmap work with a line `➡️ Current step: 25.X <name>` so the owner always knows where we are.
+- **The version follows the roadmap step being worked on and changes when a new step STARTS**: the first pass
+  of a new step (e.g. "move to step 25.4") also sets `source/StartPage/extension.yaml` and `Properties/AssemblyInfo.cs`
+  to that step's version (25.4 -> `0.25.4`; whole steps before 25 were `0.<step>.0`). Say so in the summary.
+  `InstallerManifest/*.yaml` and the README `.pext` path change only when a release is requested.
+  Otherwise do not edit these files. Rule and release checklist in `startpage-release`.
 - Never change the plugin runtime GUID `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5` or the public SDK
   interfaces (`source/StartPage.SDK*`): the fork deliberately shares them with the original so
   settings and external widgets keep working. Package Id is `santodan_StartPage_Enhanced_Plugin`.
@@ -30,6 +41,11 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
 - Tests: never run the full suite for a small or widget-specific change. Pick tests with `startpage-test-selection`
   (`select-tests.ps1 -Run -Quick` while iterating, `-Run` once before reporting done). Full suite only when the script
   escalates (shared infrastructure, unmapped files) or for a release.
+- **One test dashboard** (owner rules, 2026-12-10/11): a single starter, key `test-step`
+  (`DashboardStarterTemplates.TestStarterKey`), is rebuilt for each roadmap sub-step as "Test: step X.Y <topic>": the
+  step's widgets and new options switched on, Glass panels, and a Notes / checklist widget with the short testing steps.
+  Never add a second test starter; retire old page names (`RetiredPages`) and keys (`RetiredKeys`). Update the counts
+  in Test-StarterProfiles, the starter gallery counts in Test-DashboardPages and the Update my pages part of Test-UtilityWidgets.
 - User data safety: changes to persisted settings must keep old `config.json` files loading
   (defaults for new properties, legacy migration). Add a serialization/round-trip test.
 

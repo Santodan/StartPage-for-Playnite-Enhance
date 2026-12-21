@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -37,8 +37,10 @@ $rules = @(
     # --- dashboard pages, profiles, layout model
     @('^Models/Layout/ViewProperties\.cs$', @('PanelAppearance','SettingsSerialization','DashboardProfiles','ConfigStartup','LayoutEditing','FeaturedGame','GameDetailWidgets','AchievementWidgets')),
     @('^Models/Layout/AdjacentPanelMerge', @('AdjacentPanelMerge','LayoutEditing')),
-    @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @($D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
-    @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles',$D)),
+    @('^(Models/DashboardThemes|ViewModels/DashboardThemesViewModel)', @('DashboardThemes','WidgetColors','StarterProfiles','LauncherDashboards')),
+    @('^(Models/DashboardStarterTemplates\.Launchers|Views/GameLibraryListView|Settings/GameLibraryListSettings|Views/Settings/GameLibraryListSettingsView)', @('LauncherDashboards','StarterProfiles')),
+    @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
+    @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
     @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
     @('^(ViewModels/Layout/|Views/GridNodeView|Views/StartPageView\.Editing)', @($D,'LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
     @('^Views/StartPageView\.Startup|^Controls/(StartupAnimator|RevealControl)|^Settings/StartupAnimationSettings', @('StartupAnimation','StartupIntro')),
@@ -52,15 +54,17 @@ $rules = @(
     @('^Settings/GameLaunchSettings|^Utils/GameLaunchCoordinator|^Controls/LaunchEffectOverlay|^Views/Settings/GameLaunchSettingsView', @('GameLaunch','SettingsWindow','SettingsSerialization')),
     @('^Views/StartPageView\.Intro|^Settings/StartupIntroSettings|^Utils/(IntroHost|LaunchIntro)|^Controls/IntroPresenter|^Views/Settings/StartupIntroSettingsView', @('StartupIntro','LaunchIntroOrder','MediaEndRepeat','SettingsLayout')),
     @('^Views/StartPageView\.PageTransition|^Controls/TransitionPlayer|^Views/Settings/TransitionSettingsView', @($D,'TransitionMediaFit','MediaEndRepeat','SettingsLayout')),
-    @('^Views/StartPageView', @($D,'LayoutEditing','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
+    @('^Views/StartPageView\.SettingsCenter', @('SettingsCenter','DashboardThemes')),
+    @('^Views/StartPageView', @($D,'DashboardThemes','SettingsCenter','LayoutEditing','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
     @('^(Models/DashboardTransitionPreset|Settings/PageTransitionSettings)', @('TransitionPresets','SettingsSerialization','TransitionMediaFit',$D)),
     @('^(Settings/TransitionMediaSettings|Controls/TransitionMediaLayer|Controls/TransitionPreviewBox|Views/Settings/TransitionMediaSettingsView)', @('TransitionMediaFit','MediaEndRepeat','SettingsLayout',$D)),
     @('^(Settings/StartupPageRule|Settings/ShortcutSettings|Utils/PlayniteRestart|Controls/ShortcutBox)', @('LayoutEditing','SettingsSerialization','SettingsWindow','PlayniteChrome')),
     @('^(Utils/PlayniteChrome|Utils/PlayniteWindowCommands|Settings/PlayniteChromeSettings)', @('PlayniteChrome','SettingsWindow','SettingsSerialization','ToolbarSizeAndSharing')),
     # --- backgrounds and media
+    @('^ViewModels/BackgroundViewModel\.cs$', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization','LauncherDashboards',$D)),
     @('^(Settings/BackgroundAppearanceSettings|Settings/BackgroundScheduleRule|Controls/BackgroundArtwork\.|Views/BackgroundView|ViewModels/BackgroundViewModel|Views/Settings/BackgroundEditorView|Views/Settings/BackgroundAppearanceSettingsView)', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization',$D)),
     @('^(Controls/MediaFileList|Utils/WindowBackdrop)', @('BackgroundPlaylist','SettingsLayout')),
-    @('^(Controls/GlassFrost|ViewModels/DashboardLooksViewModel)', @('BackgroundPlaylist','WidgetColors','PanelAppearance','FeaturedGame',$D)),
+    @('^(Controls/GlassFrost|ViewModels/DashboardLooksViewModel)', @('BackgroundPlaylist','WidgetColors','DashboardThemes','PanelAppearance','FeaturedGame',$D)),
     @('^Utils/MediaFolder', @('BackgroundPlaylist','DividerWidget','ImageWidgetMedia','StartupIntro','TransitionMediaFit')),
     @('^(Controls/BackgroundMediaArtwork|Utils/BackgroundGifDecoder|Utils/BackgroundMediaFiles)', @('BackgroundMedia','BackgroundPlaylist','ImageWidgetMedia','MediaEndRepeat','TransitionMediaFit')),
     # --- shared panel look and editor kit
@@ -89,7 +93,7 @@ $rules = @(
     @('^(Settings/ImageWidgetSettings|Views/ImageWidgetView|Views/Settings/ImageWidgetSettingsView)', @('ImageWidgetMedia','SettingsLayout','StartupAnimation','UtilityWidgets','ExtensionWidgets','GameFollow')),
     @('^(Settings/DividerWidgetSettings|Views/DividerWidgetView|Controls/Divider|Views/Settings/DividerWidgetSettingsView)', @('DividerWidget','SettingsLayout','UtilityWidgets')),
     @('^(Settings/ShortcutWidgetSettings|Views/ShortcutWidgetView|Utils/(ShortcutLauncher|ShortcutIcons|WebsiteIconCache)|Views/Settings/ShortcutWidgetSettingsView)', @('ShortcutWidget','WebsiteIcons','SettingsLayout','UtilityWidgets')),
-    @('^(Controls/(SettingsTabs|AnalogClockFace|WidgetMediaView|VideoControls)|Models/TextPlaceholders|Settings/NotesWidgetSettings|Views/NotesWidgetView|Views/Settings/NotesWidgetSettingsView|Settings/RandomGameSettings|Views/RandomGameView|Views/Settings/RandomGameSettingsView)', @('UtilityWidgets','SettingsLayout')),
+    @('^(Controls/(SettingsTabs|AnalogClockFace|WidgetMediaView|VideoControls)|Models/TextPlaceholders|Settings/NotesWidgetSettings|Views/NotesWidgetView|Views/Settings/NotesWidgetSettingsView|Settings/RandomGameSettings|Views/RandomGameView|Views/Settings/RandomGameSettingsView)', @('UtilityWidgets','SettingsLayout','DashboardThemes','StartupAnimation')),
     @('^(Controls/AchievementBadges|Settings/(AchievementWidgetSettings|AchievementLevels|AchievementsProvider)|PlayniteAchievementsProvider|IAchievementsProvider|Models/(GameAchievementList|ShelfAchievementProgress|AchievementDataWatcher|IAchievement|IGameAchievementsInfo|SuccessStory/)|ViewModels/(PlayniteAchievements/|SuccessStory/|RecentAchievementsViewModel|AchievementsSettingsViewModel)|Views/(AchievementWidgetView|RecentAchievementsView|Settings/AchievementWidgetSettingsView|Settings/AchievementsSettingsView))', @('AchievementWidgets','ShelfLook','SettingsLayout','SettingsSerialization',$D)),
     @('^(Settings/LibraryStatisticsSettings|Models/(LibraryStatistics|PeriodPlaytime|AchievementStatistics|StatisticsPeriod)|Views/LibraryStatisticsView|Controls/LibraryChartPlot|Views/Settings/LibraryStatisticsSettingsView)', @('LibraryStatistics','LibraryChartPlot','PeriodPlaytime','SettingsLayout',$D)),
     @('^(Settings/(FeaturedGameSettings|GameListFilter)|Models/(FeaturedDescription|FeaturedGameSelection|GameDetailWidgets|SimilarGames|StoreSimilarGames)|Views/FeaturedGameView|Controls/LibraryDescriptionRenderer|Views/Settings/(FeaturedGameSettingsView|GameDetailSettingsView|GameWidgetOptionsView))', @('FeaturedGame','GameDetailWidgets','LibraryDescription','SettingsLayout',$D)),

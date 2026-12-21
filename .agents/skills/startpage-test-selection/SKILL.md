@@ -61,7 +61,8 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `GridNodeView`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
 | `Models/Layout/AdjacentPanelMerge` | AdjacentPanelMerge, LayoutEditing | no |
 | Pages/profiles models: `DashboardPage(s)`, `DashboardProfile(s)`, `GridNode` | DashboardProfiles, SettingsSerialization, ConfigStartup, StarterProfiles, LayoutEditing, OriginalSettingsImport | yes |
-| Starter templates, `DashboardTemplatePreview` | StarterProfiles | yes |
+| Starter templates, `DashboardTemplatePreview` | StarterProfiles, UtilityWidgets | yes |
+| Launcher layouts (`DashboardStarterTemplates.Launchers`), Game library list | LauncherDashboards, StarterProfiles | no |
 | `StartPageViewModel`, `DashboardPagesViewModel`, `DashboardProfilesViewModel` | LayoutEditing, DashboardProfiles, StartupIntro, ToolbarSizeAndSharing | yes |
 | Other `StartPageView` parts (`StartPageView.xaml/.cs`) | LayoutEditing, StartupAnimation, StartupIntro, ToolbarSizeAndSharing | yes |
 | Startup animation (`StartupAnimator`, `StartPageView.Startup`, settings) | StartupAnimation, StartupIntro | no |
@@ -74,9 +75,12 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Page transitions (`TransitionPlayer`, `StartPageView.PageTransition`, `TransitionSettingsView`) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
 | Transition presets / `PageTransitionSettings` | TransitionPresets, SettingsSerialization, TransitionMediaFit | yes |
 | Transition media (`TransitionMediaSettings/Layer`, `TransitionPreviewBox`, editor) | TransitionMediaFit, MediaEndRepeat, SettingsLayout | yes |
-| Backgrounds (`BackgroundAppearanceSettings`, `BackgroundScheduleRule`, `BackgroundArtwork`, `BackgroundView` (+ `.Motion`), `BackgroundViewModel`, `BackgroundEditorView`) | BackgroundAppearance, BackgroundPlaylist, SettingsSerialization | yes |
+| Backgrounds (`BackgroundAppearanceSettings`, `BackgroundScheduleRule`, `BackgroundArtwork`, `BackgroundView` (+ `.Motion`), `BackgroundEditorView`) | BackgroundAppearance, BackgroundPlaylist, SettingsSerialization | yes |
+| `BackgroundViewModel` (including hover background delay) | BackgroundAppearance, BackgroundPlaylist, SettingsSerialization, LauncherDashboards | yes |
 | `MediaFileList`, `WindowBackdrop` | BackgroundPlaylist, SettingsLayout | no |
-| `GlassFrost` (frosted panels), `DashboardLooksViewModel` (Page look) | BackgroundPlaylist, PanelAppearance, FeaturedGame | yes |
+| `GlassFrost` (frosted panels), `DashboardLooksViewModel` (panel looks) | BackgroundPlaylist, PanelAppearance, FeaturedGame, DashboardThemes | yes |
+| `DashboardThemes`, `DashboardThemesViewModel` (dashboard themes, step 25.13) | DashboardThemes, WidgetColors, StarterProfiles, LauncherDashboards | no |
+| `StartPageView.SettingsCenter` ("One window" dashboard settings) | SettingsCenter, DashboardThemes | yes |
 | GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
 | Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |
 | `ShelfHover` | ShelfHover, ShelfLook | yes |
