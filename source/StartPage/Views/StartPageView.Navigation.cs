@@ -1,0 +1,350 @@
+using LandingPage.Models;
+using LandingPage.ViewModels;
+using LandingPage.ViewModels.Layout;
+using Playnite.SDK.Events;
+using Playnite.SDK.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace LandingPage.Views
+{
+    public partial class StartPageView
+    {
+        private readonly Dictionary<Guid, (Guid Widget, Guid Game)> navigationFocus = new Dictionary<Guid, (Guid, Guid)>();
+        private AdornerLayer navigationLayer;
+        private NavigationOutline navigationOutline;
+        private ContextMenu navigationMenu;
+        private bool restoreNavigationFocus;
+        private bool navigationActive;
+
+        private void HookDashboardNavigation()
+        {
+            Focusable = true;
+            PreviewKeyDown += DashboardNavigationKeyDown;
+            GotKeyboardFocus += (sender, args) => UpdateNavigationFocus();
+            LostKeyboardFocus += (sender, args) => Dispatcher.BeginInvoke(new Action(UpdateNavigationFocus));
+            PreviewMouseDown += (sender, args) => EndNavigationFocus();
+            Unloaded += (sender, args) =>
+            {
+                if (navigationMenu != null) navigationMenu.IsOpen = false;
+                navigationActive = restoreNavigationFocus = false;
+                UpdateNavigationFocus();
+            };
+        }
+
+        private void EndNavigationFocus()
+        {
+            if (!navigationActive) return;
+            navigationActive = false;
+            UpdateNavigationFocus();
+        }
+
+        private bool CanNavigateDashboard =>
+            IsLoaded && IsVisible && Window.GetWindow(this)?.IsActive == true &&
+            DataContext is StartPageViewModel model && model.CanChangePages && model.IsSelectedPageInitialized &&
+            !model.IsEditMode && !AnyOverlayOpen && SettingsCenterOverlay.Visibility != Visibility.Visible &&
+            Utils.IntroHost.Current == null && !Utils.LaunchIntro.IsRunning &&
+            Utils.GameLaunchCoordinator.Current == null &&
+            (LandingPageExtension.Instance?.RunningGames.Count ?? 0) == 0;
+
+        private void DashboardNavigationKeyDown(object sender, KeyEventArgs args)
+        {
+            if (args.Key == Key.Tab && (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift))
+            {
+                navigationActive = true;
+                return;
+            }
+            if (Keyboard.Modifiers != ModifierKeys.None && !(args.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)) return;
+            if (args.IsRepeat && (args.Key == Key.Enter || args.Key == Key.Escape || args.Key == Key.Apps || args.Key == Key.F10))
+            {
+                args.Handled = CanNavigateDashboard && !IsTyping(Keyboard.FocusedElement) && Keyboard.FocusedElement is ListBoxItem;
+                return;
+            }
+            args.Handled = NavigateDashboard(args.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift ? Key.Apps : args.Key, false);
+        }
+
+        internal void NavigateWithController(ControllerInput button)
+        {
+            if (DataContext is StartPageViewModel model)
+                NavigateDashboard(model.Settings.Settings.Shortcuts.ControllerKey(button), true);
+        }
+
+        private bool NavigateDashboard(Key key, bool controller)
+        {
+            if (!CanNavigateDashboard || key == Key.None) return false;
+            if (navigationMenu?.IsOpen == true)
+            {
+                if (key == Key.Escape) { navigationMenu.IsOpen = false; return true; }
+                if (!controller || !(Keyboard.FocusedElement is MenuItem item)) return false;
+                if (key == Key.Enter) return InvokeNavigationButton(item);
+                if (key == Key.Up || key == Key.Down)
+                    return item.MoveFocus(new TraversalRequest(key == Key.Up ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
+                return false;
+            }
+
+            var focused = Keyboard.FocusedElement as FrameworkElement;
+            var direction = NavigationDirection(key);
+            if (direction == null && key != Key.Enter && key != Key.Escape && key != Key.Apps &&
+                !(controller && (key == Key.PageUp || key == Key.PageDown))) return false;
+            if (!IsKeyboardFocusWithin)
+            {
+                // A direction can enter the dashboard from the Playnite shell. Leave popups and editors alone.
+                if (!controller || direction == null || IsTyping(focused) || focused is MenuItem ||
+                    focused == null || Window.GetWindow(focused) != Window.GetWindow(this)) return false;
+                navigationActive = true;
+                return RestoreDashboardFocus();
+            }
+            if (IsTyping(focused) || focused is ComboBox || focused is MenuItem || focused is Slider) return false;
+            if (!navigationActive)
+            {
+                navigationActive = true;
+                UpdateNavigationFocus();
+            }
+            if (direction.HasValue) return MoveDashboardFocus(focused, direction.Value);
+            var model = (StartPageViewModel)DataContext;
+            if (controller && key == Key.PageUp) return Execute(model.PreviousPageCommand);
+            if (controller && key == Key.PageDown) return Execute(model.NextPageCommand);
+            if (key == Key.Escape && LandingPageExtension.Instance is LandingPageExtension plugin)
+            {
+                plugin.PlayniteApi.MainView.SwitchToLibraryView();
+                return true;
+            }
+            if (focused is ListBoxItem gameItem && NavigationGame(gameItem) is Game game)
+            {
+                if (key == Key.Apps) return OpenNavigationMenu(gameItem, game);
+                if (key == Key.Enter) return ActivateNavigationGame(gameItem);
+            }
+            return controller && key == Key.Enter && focused != null && InvokeNavigationButton(focused);
+        }
+
+        private static FocusNavigationDirection? NavigationDirection(Key key)
+        {
+            switch (key)
+            {
+                case Key.Left: return FocusNavigationDirection.Left;
+                case Key.Right: return FocusNavigationDirection.Right;
+                case Key.Up: return FocusNavigationDirection.Up;
+                case Key.Down: return FocusNavigationDirection.Down;
+                default: return null;
+            }
+        }
+
+        private bool MoveDashboardFocus(FrameworkElement focused, FocusNavigationDirection direction)
+        {
+            if (focused == null || focused == this) return RestoreDashboardFocus();
+            var library = NavigationAncestor<GameLibraryListView>(focused);
+            if (library != null && focused is ListBoxItem item &&
+                (direction == FocusNavigationDirection.Up || direction == FocusNavigationDirection.Down))
+            {
+                var list = library.List;
+                var index = list.ItemContainerGenerator.IndexFromContainer(item) + (direction == FocusNavigationDirection.Up ? -1 : 1);
+                while (index >= 0 && index < list.Items.Count)
+                {
+                    if (list.Items[index] is GameListRow row && row.Game != null)
+                    {
+                        list.ScrollIntoView(row);
+                        list.UpdateLayout();
+                        if (FocusNavigationTarget(list.ItemContainerGenerator.ContainerFromItem(row) as FrameworkElement)) return true;
+                        break;
+                    }
+                    index += direction == FocusNavigationDirection.Up ? -1 : 1;
+                }
+            }
+            if (focused.PredictFocus(direction) is FrameworkElement next && IsAncestorOf(next) && FocusNavigationTarget(next)) return true;
+            if (direction == FocusNavigationDirection.Up && StartPageScrollViewer.VerticalOffset > 0)
+            {
+                StartPageScrollViewer.LineUp();
+                return true;
+            }
+            if (direction == FocusNavigationDirection.Down && StartPageScrollViewer.VerticalOffset < StartPageScrollViewer.ScrollableHeight)
+            {
+                StartPageScrollViewer.LineDown();
+                return true;
+            }
+            return false;
+        }
+
+        private static bool FocusNavigationTarget(FrameworkElement target)
+        {
+            if (target == null || !target.Focus()) return false;
+            if (target is ListBoxItem item && NavigationGame(item) != null) item.SetCurrentValue(ListBoxItem.IsSelectedProperty, true);
+            target.BringIntoView();
+            return true;
+        }
+
+        private bool RestoreDashboardFocus()
+        {
+            var model = (StartPageViewModel)DataContext;
+            var targets = NavigationTargets(StartPageScrollViewer).ToList();
+            if (model.SelectedPage != null && navigationFocus.TryGetValue(model.SelectedPage.Id, out var saved))
+            {
+                var panelTargets = targets.Where(target => NavigationWidget(target) == saved.Widget).ToList();
+                var library = targets.OfType<GameLibraryListView>().FirstOrDefault(view => NavigationWidget(view) == saved.Widget);
+                if (library != null && saved.Game != Guid.Empty)
+                {
+                    var row = library.List.Items.OfType<GameListRow>().FirstOrDefault(candidate => candidate.Game?.Id == saved.Game);
+                    if (row != null)
+                    {
+                        library.List.ScrollIntoView(row);
+                        library.List.UpdateLayout();
+                        if (FocusNavigationTarget(library.List.ItemContainerGenerator.ContainerFromItem(row) as FrameworkElement)) return true;
+                    }
+                }
+                if (FocusNavigationTarget(panelTargets.FirstOrDefault(target => NavigationGame(target)?.Id == saved.Game)) ||
+                    FocusNavigationTarget(panelTargets.FirstOrDefault())) return true;
+            }
+            return FocusNavigationTarget(targets.FirstOrDefault(target => NavigationGame(target) != null)) ||
+                FocusNavigationTarget(targets.FirstOrDefault(target => target.Focusable && target.IsEnabled));
+        }
+
+        private static IEnumerable<FrameworkElement> NavigationTargets(DependencyObject root)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+            {
+                var child = VisualTreeHelper.GetChild(root, index);
+                if (child is UIElement element && !element.IsVisible) continue;
+                if (child is FrameworkElement target &&
+                    (target is GameLibraryListView || (target.Focusable && target.IsEnabled && (target is ListBoxItem || target is Button))))
+                    yield return target;
+                foreach (var descendant in NavigationTargets(child)) yield return descendant;
+            }
+        }
+
+        private void DashboardNavigationPageChanged(string propertyName)
+        {
+            if (propertyName != nameof(StartPageViewModel.CanChangePages) || !(DataContext is StartPageViewModel model)) return;
+            if (!model.CanChangePages)
+            {
+                if (!restoreNavigationFocus && model.IsSwitchingPage && navigationActive && IsKeyboardFocusWithin &&
+                    !AnyOverlayOpen && SettingsCenterOverlay.Visibility != Visibility.Visible)
+                {
+                    restoreNavigationFocus = true;
+                    Focus();
+                }
+                return;
+            }
+            if (!restoreNavigationFocus) return;
+            restoreNavigationFocus = false;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (navigationActive && CanNavigateDashboard &&
+                    (IsKeyboardFocusWithin || Keyboard.FocusedElement == Window.GetWindow(this) || Keyboard.FocusedElement == null))
+                    RestoreDashboardFocus();
+            }));
+        }
+
+        private void UpdateNavigationFocus()
+        {
+            if (navigationOutline != null) navigationLayer.Remove(navigationOutline);
+            navigationLayer = null;
+            navigationOutline = null;
+            var target = navigationActive && IsKeyboardFocusWithin && CanNavigateDashboard
+                ? Keyboard.FocusedElement as FrameworkElement : null;
+            if (target == null || target == this) return;
+
+            var page = ((StartPageViewModel)DataContext).SelectedPage;
+            var widget = NavigationWidget(target);
+            if (page != null && widget != Guid.Empty)
+                navigationFocus[page.Id] = (widget, NavigationGame(target)?.Id ?? Guid.Empty);
+            navigationLayer = AdornerLayer.GetAdornerLayer(target);
+            if (navigationLayer == null) return;
+            navigationOutline = new NavigationOutline(target);
+            navigationLayer.Add(navigationOutline);
+        }
+
+        private static Guid NavigationWidget(FrameworkElement target) =>
+            (NavigationAncestor<GridNodeView>(target)?.DataContext as GridNodeViewModel)?.GridNode?.ViewProperties?.InstanceId ?? Guid.Empty;
+
+        private static T NavigationAncestor<T>(DependencyObject source) where T : DependencyObject
+        {
+            for (var node = source; node is Visual; node = VisualTreeHelper.GetParent(node))
+                if (node is T result) return result;
+            return null;
+        }
+
+        private static Game NavigationGame(FrameworkElement target)
+        {
+            if (!(target is ListBoxItem item)) return null;
+            return (item.DataContext as GameModel)?.Game ?? (item.DataContext as GameListRow)?.Game;
+        }
+
+        private static bool ActivateNavigationGame(ListBoxItem item)
+        {
+            if (NavigationGame(item)?.IsLaunching == true) return true;
+            if (item.DataContext is GameModel game)
+            {
+                var shelf = NavigationAncestor<ShelveView>(item);
+                var mostPlayed = NavigationAncestor<MostPlayedView>(item);
+                return game.Execute(shelf?.DoubleClickAction ?? mostPlayed?.Look?.DoubleClickAction ?? GameClickAction.Play);
+            }
+            var library = NavigationAncestor<GameLibraryListView>(item);
+            if (library == null || !(item.DataContext is GameListRow row) || row.Game == null) return false;
+            library.RunAction(row.Game, library.Settings?.DoubleClickAction ?? GameClickAction.Play);
+            return true;
+        }
+
+        private bool OpenNavigationMenu(ListBoxItem item, Game game)
+        {
+            var plugin = LandingPageExtension.Instance;
+            if (plugin == null) return false;
+            var menu = new ContextMenu { PlacementTarget = item, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            var activate = new MenuItem { Header = game.IsInstalled ? "Play" : "Install", IsEnabled = !game.IsLaunching };
+            activate.Click += (sender, args) =>
+            {
+                if (game.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(game, "Dashboard navigation");
+                else plugin.PlayniteApi.InstallGame(game.Id);
+            };
+            var details = new MenuItem { Header = "Show on dashboard" };
+            details.Click += (sender, args) => plugin.ShowGameOnDashboard(game);
+            var library = new MenuItem { Header = "Open in library" };
+            library.Click += (sender, args) =>
+            {
+                plugin.PlayniteApi.MainView.SwitchToLibraryView();
+                plugin.PlayniteApi.MainView.SelectGame(game.Id);
+            };
+            menu.Items.Add(activate);
+            menu.Items.Add(details);
+            menu.Items.Add(library);
+            menu.Opened += (sender, args) => activate.Focus();
+            menu.Closed += (sender, args) =>
+            {
+                navigationMenu = null;
+                if (CanNavigateDashboard) item.Focus();
+            };
+            navigationMenu = menu;
+            menu.IsOpen = true;
+            return true;
+        }
+
+        private static bool InvokeNavigationButton(FrameworkElement element)
+        {
+            var peer = UIElementAutomationPeer.CreatePeerForElement(element);
+            if (!element.IsEnabled || !(peer?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke)) return false;
+            invoke.Invoke();
+            return true;
+        }
+
+        private sealed class NavigationOutline : Adorner
+        {
+            public NavigationOutline(UIElement target) : base(target) { IsHitTestVisible = false; }
+
+            protected override void OnRender(DrawingContext drawing)
+            {
+                var bounds = new Rect(AdornedElement.RenderSize);
+                if (bounds.Width < 5 || bounds.Height < 5) return;
+                bounds.Inflate(-2, -2);
+                drawing.DrawRoundedRectangle(null, new Pen(Brushes.Black, 4), bounds, 3, 3);
+                drawing.DrawRoundedRectangle(null, new Pen(Brushes.White, 2), bounds, 3, 3);
+            }
+        }
+    }
+}

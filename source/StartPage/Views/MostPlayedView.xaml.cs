@@ -141,7 +141,7 @@ namespace LandingPage.Views
 
         private static GameClickAction clickedAction = GameClickAction.OpenInLibrary;
         // Step 25.2 second pass: click and double-click actions from the Most Played look settings.
-        private LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPage.ViewModels.GameActivity.MostPlayedViewModel)?.Look;
+        internal LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPage.ViewModels.GameActivity.MostPlayedViewModel)?.Look;
 
         private void DispatcherTimer_Tick(object sender, EventArgs e)
         {

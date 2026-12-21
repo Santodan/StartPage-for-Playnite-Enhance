@@ -235,7 +235,7 @@ namespace LandingPage.Views
 
         // Step 25.2 second pass: click and double-click actions chosen per shelf (defaults: select in library, play).
         private GameClickAction ClickAction => ClickSettings?.ClickAction ?? GameClickAction.OpenInLibrary;
-        private GameClickAction DoubleClickAction => ClickSettings?.DoubleClickAction ?? GameClickAction.Play;
+        internal GameClickAction DoubleClickAction => ClickSettings?.DoubleClickAction ?? GameClickAction.Play;
 
         public override void OnApplyTemplate()
         {

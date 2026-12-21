@@ -1,4 +1,6 @@
 using Playnite.SDK;
+using Playnite.SDK.Events;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +11,37 @@ namespace LandingPage.Settings
     // Step 25.1: dashboard keyboard shortcuts. Each one is a gesture such as "Ctrl+PageDown" or "F6"; empty turns it off.
     public class ShortcutSettings : ObservableObject
     {
+        private List<ControllerBinding> controllerBindings = ControllerBinding.Defaults();
+
+        [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public List<ControllerBinding> ControllerBindings
+        {
+            get => controllerBindings;
+            set
+            {
+                var bindings = ControllerBinding.Defaults();
+                foreach (var binding in bindings)
+                {
+                    var saved = value?.LastOrDefault(entry => entry?.Button == binding.Button);
+                    if (saved != null && ControllerBinding.Actions.ContainsKey(saved.Action))
+                        binding.Action = saved.Action;
+                }
+                SetValue(ref controllerBindings, bindings);
+            }
+        }
+
+        public void ResetControllerBindings() => ControllerBindings = null;
+
+        internal Key ControllerKey(ControllerInput button) =>
+            ControllerBindings.FirstOrDefault(binding => binding.Button == button)?.Action ?? Key.None;
+
+        internal ControllerBinding BindControllerInput(ControllerInput button, Key action)
+        {
+            var binding = ControllerBindings.FirstOrDefault(entry => entry.Button == button);
+            if (binding != null) binding.Action = action;
+            return binding;
+        }
+
         private string previousPage = "Ctrl+PageUp";
         public string PreviousPage { get => previousPage; set => SetValue(ref previousPage, Clean(value)); }
         private string nextPage = "Ctrl+PageDown";
@@ -144,5 +177,67 @@ namespace LandingPage.Settings
             if (key >= Key.NumPad1 && key <= Key.NumPad9) return key - Key.NumPad1 + 1;
             return 0;
         }
+    }
+
+    public sealed class ControllerBinding : ObservableObject
+    {
+        public ControllerInput Button { get; set; }
+        private Key action;
+        public Key Action { get => action; set => SetValue(ref action, value); }
+
+        public static IReadOnlyDictionary<Key, string> Actions { get; } = new Dictionary<Key, string>
+        {
+            [Key.None] = "Unassigned",
+            [Key.Up] = "Move up",
+            [Key.Down] = "Move down",
+            [Key.Left] = "Move left",
+            [Key.Right] = "Move right",
+            [Key.Enter] = "Activate",
+            [Key.Escape] = "Back",
+            [Key.Apps] = "Game actions",
+            [Key.PageUp] = "Previous page",
+            [Key.PageDown] = "Next page"
+        };
+
+        public static IReadOnlyList<KeyValuePair<Key, string>> BindableActions { get; } =
+            Actions.Where(action => action.Key != Key.None).ToList();
+
+        [JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public string Label
+        {
+            get
+            {
+                switch (Button)
+                {
+                    case ControllerInput.LeftShoulder: return "Left bumper";
+                    case ControllerInput.RightShoulder: return "Right bumper";
+                    case ControllerInput.TriggerLeft: return "Left trigger";
+                    case ControllerInput.TriggerRight: return "Right trigger";
+                    case ControllerInput.LeftStick: return "Left stick press";
+                    case ControllerInput.RightStick: return "Right stick press";
+                }
+                var name = Button.ToString();
+                if (name.StartsWith("DPad", StringComparison.Ordinal)) return "D-pad " + name.Substring(4).ToLowerInvariant();
+                if (name.StartsWith("LeftStick", StringComparison.Ordinal)) return "Left stick " + name.Substring(9).ToLowerInvariant();
+                if (name.StartsWith("RightStick", StringComparison.Ordinal)) return "Right stick " + name.Substring(10).ToLowerInvariant();
+                return name;
+            }
+        }
+
+        internal static List<ControllerBinding> Defaults() => new Dictionary<ControllerInput, Key>
+        {
+            [ControllerInput.A] = Key.Enter, [ControllerInput.B] = Key.Escape,
+            [ControllerInput.X] = Key.Apps, [ControllerInput.Y] = Key.None,
+            [ControllerInput.LeftShoulder] = Key.PageUp, [ControllerInput.RightShoulder] = Key.PageDown,
+            [ControllerInput.TriggerLeft] = Key.PageUp, [ControllerInput.TriggerRight] = Key.PageDown,
+            [ControllerInput.DPadUp] = Key.Up, [ControllerInput.DPadDown] = Key.Down,
+            [ControllerInput.DPadLeft] = Key.Left, [ControllerInput.DPadRight] = Key.Right,
+            [ControllerInput.LeftStickUp] = Key.Up, [ControllerInput.LeftStickDown] = Key.Down,
+            [ControllerInput.LeftStickLeft] = Key.Left, [ControllerInput.LeftStickRight] = Key.Right,
+            [ControllerInput.RightStickUp] = Key.None, [ControllerInput.RightStickDown] = Key.None,
+            [ControllerInput.RightStickLeft] = Key.None, [ControllerInput.RightStickRight] = Key.None,
+            [ControllerInput.LeftStick] = Key.None, [ControllerInput.RightStick] = Key.None,
+            [ControllerInput.Back] = Key.None, [ControllerInput.Start] = Key.None
+        }.Select(pair => new ControllerBinding { Button = pair.Key, Action = pair.Value }).ToList();
     }
 }

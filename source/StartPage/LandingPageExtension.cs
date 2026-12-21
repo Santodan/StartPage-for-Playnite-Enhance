@@ -241,6 +241,20 @@ namespace LandingPage
             return items;
         }
 
+        public override void OnDesktopControllerButtonStateChanged(OnControllerButtonStateChangedArgs args)
+        {
+            if (args.State != ControllerInputState.Pressed) return;
+            Application.Current?.Dispatcher.InvokeAsync(() =>
+            {
+                if (PlayniteApi.ApplicationInfo.Mode != ApplicationMode.Desktop) return;
+                try
+                {
+                    if (isViewOpen) startPageView?.NavigateWithController(args.Button);
+                }
+                catch (Exception ex) { logger.Warn(ex, "Dashboard controller navigation failed."); }
+            });
+        }
+
         private Control ViewOpened()
         {
             Task initTask = Task.CompletedTask;
