@@ -16,7 +16,7 @@ $settingsType.GetProperty('BackgroundImagePath').SetValue($context,'Z:\Private\m
 $settingsType.GetProperty('BackgroundImageUri').SetValue($context,[uri]'file:///Z:/Private/my-background.jpg')
 $builtin = [guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5'
 $templates = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin)
-if ($templates.Count -ne 10 -or (@($templates | ForEach-Object Key) -join ',') -ne 'beginner,expert,retro-arcade,minimal,achievements,library,spotlight,inspector,insights,achievement-cards') { throw 'Expected ten starter templates' }
+if ($templates.Count -ne 11 -or (@($templates | ForEach-Object Key) -join ',') -ne 'beginner,expert,retro-arcade,minimal,achievements,library,spotlight,inspector,insights,achievement-cards,test-step') { throw 'Expected eleven starter templates' }
 if ($settingsType.GetProperty('DashboardPages').GetValue($context).Count -ne 0 -or $settingsType.GetProperty('BackgroundImagePath').GetValue($context) -ne 'Z:\Private\my-background.jpg') { throw 'Generating templates changed the live dashboard' }
 $allowed = @('DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','GameDetailDetails','GameLibraryList','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame','ExtensionElement','HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped')
 $previewHashes = [Collections.Generic.HashSet[string]]::new()
@@ -103,7 +103,7 @@ foreach ($id in $ids) {
     $views.Add($view)
 }
 $integrated = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views)
-if ($integrated.Count -ne 11) { throw 'Enabled provider should offer the achievement dashboard starter' }
+if ($integrated.Count -ne 12) { throw 'Enabled provider should offer the achievement dashboard starter' }
 $dashboard = $integrated | Where-Object Key -eq 'provider-achievements'
 [LandingPage.Models.DashboardProfiles]::Validate($dashboard.Profile)
 $nodes = @($dashboard.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object ViewProperties)
@@ -119,10 +119,10 @@ $again = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builti
 $againIds = @($again.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.PluginId -eq $externalPlugin } | ForEach-Object { $_.ViewProperties.InstanceId })
 if (@($external | Where-Object { $_.ViewProperties.InstanceId -in $againIds }).Count) { throw 'New starter generations must not reuse external widget instances' }
 $views[0].AllowMultipleInstances = $false
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 10) { throw 'Single-instance providers must not be duplicated by a starter' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Single-instance providers must not be duplicated by a starter' }
 $views[0].AllowMultipleInstances = $true
 $views[0].PluginId = [guid]::NewGuid()
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 10) { throw 'Capabilities from unrelated providers must not be combined' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Capabilities from unrelated providers must not be combined' }
 $views.RemoveAt(0)
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 10) { throw 'Incomplete providers must keep the portable fallback gallery' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'

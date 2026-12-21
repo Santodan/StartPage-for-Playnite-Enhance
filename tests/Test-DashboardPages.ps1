@@ -812,6 +812,8 @@ try {
     $layoutTabs.ShowPage('Individual layouts')
     $window.UpdateLayout()
     $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
+    $navigationStarter = @($templates | Where-Object Key -eq 'test-step')
+    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages.Count -ne 2) { throw 'Expected one controller and keyboard test dashboard with two pages' }
     $expectedPreviewCount = @($templates | ForEach-Object { $_.Profile.Snapshot.Pages }).Count
     if ($starterPreviews.Count -ne $expectedPreviewCount -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw "Starter gallery preview layout/shelf bindings failed ($($starterPreviews.Count) of $expectedPreviewCount previews)" }
     if ($starterButtons.Count -ne $templates.Count -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }

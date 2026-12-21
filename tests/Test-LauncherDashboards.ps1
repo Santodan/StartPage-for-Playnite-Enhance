@@ -23,7 +23,7 @@ $body = @'
     # ---- the launcher layouts ----
     $launchers = @([LandingPage.Models.DashboardStarterTemplates]::CreateLaunchers($settings,$plugin.Id))
     if((@($launchers | ForEach-Object Key) -join ',') -ne 'launcher-steam,launcher-epic,launcher-gog,launcher-xbox,launcher-playstation,launcher-switch,launcher-big-picture') { throw 'The seven launcher dashboards are missing' }
-    if(@([LandingPage.Models.DashboardStarterTemplates]::Create($settings,$plugin.Id)).Count -ne 10) { throw 'Launcher dashboards must not change the starter gallery' }
+    if(@([LandingPage.Models.DashboardStarterTemplates]::Create($settings,$plugin.Id)).Count -ne 11) { throw 'Launcher dashboards must not change the starter gallery' }
     foreach($launcher in $launchers) {
         $theme = @([LandingPage.Models.DashboardThemes]::Launchers | Where-Object { 'launcher-' + $_.Key -eq $launcher.Key })[0]
         $pages = @($launcher.Profile.Snapshot.Pages)
