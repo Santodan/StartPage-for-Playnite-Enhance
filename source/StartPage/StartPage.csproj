@@ -381,6 +381,9 @@
     <Compile Include="Views\StartPageView.Editing.cs">
       <DependentUpon>StartPageView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\StartPageView.SettingsCenter.cs">
+      <DependentUpon>StartPageView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\StartPageView.Intro.cs">
       <DependentUpon>StartPageView.xaml</DependentUpon>
     </Compile>

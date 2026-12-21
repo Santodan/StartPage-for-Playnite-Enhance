@@ -367,6 +367,11 @@ namespace LandingPage.Views
         private bool pagesClosing;
         public void ShowPages()
         {
+            if (UseSettingsCenter && !settingsCenterSwitching) { ShowSettingsCenter(SettingsCenterEntry.PagesKind); return; }
+            ShowPagesCore();
+        }
+        private void ShowPagesCore()
+        {
             if (pagesClosing || !(DataContext is ViewModels.StartPageViewModel model) || model.IsSwitchingPage) return;
             if (AppearanceOverlay.Visibility == Visibility.Visible) CloseAppearance();
             model.BeginPageEditing();
@@ -394,6 +399,7 @@ namespace LandingPage.Views
                     await model.EndPageEditingAsync(save);
                 }
                 PagesOverlay.Visibility = Visibility.Collapsed;
+                EditorClosedBySettingsUser();
             }
             catch (Exception ex)
             {
@@ -422,8 +428,13 @@ namespace LandingPage.Views
         {
             try
             {
-                CloseProfiles();
-                ShowPages();
+                if (UseSettingsCenter || settingsCenterOpen)
+                    await OpenSettingsCenterAsync(new SettingsCenterEntry { Kind = SettingsCenterEntry.PagesKind });
+                else
+                {
+                    CloseProfiles();
+                    ShowPagesCore();
+                }
                 if (PagesOverlay.Visibility != Visibility.Visible) return;
                 PageManagerTabs.ShowPage("Theme");
                 ThemeTabs.ShowPage("Dashboard layouts");
@@ -434,6 +445,11 @@ namespace LandingPage.Views
 
         private void ManageProfiles_Click(object sender, RoutedEventArgs e) => ShowProfiles();
         public void ShowProfiles()
+        {
+            if (UseSettingsCenter && !settingsCenterSwitching) { ShowSettingsCenter(SettingsCenterEntry.ProfilesKind); return; }
+            ShowProfilesCore();
+        }
+        private void ShowProfilesCore()
         {
             if (!(DataContext is ViewModels.StartPageViewModel model) || model.IsSwitchingPage) return;
             if (AppearanceOverlay.Visibility == Visibility.Visible) CloseAppearance();
@@ -453,6 +469,7 @@ namespace LandingPage.Views
                 model.RequestCleanup(ViewModels.StartPageViewModel.ProfileCleanup.None);
                 if (model.CanChangePages) model.SaveCurrentPage();
             }
+            EditorClosedBySettingsUser();
         }
         private void PageOrderList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -534,6 +551,14 @@ namespace LandingPage.Views
 
         internal void ShowAppearance(ViewModels.Layout.GridNodeViewModel model)
         {
+            if (UseSettingsCenter && !settingsCenterSwitching && model?.GridNode?.ViewProperties != null && DataContext is ViewModels.StartPageViewModel dashboard)
+            {
+                ShowSettingsCenter(SettingsCenterEntry.Widget(dashboard.SelectedPage, model.GridNode.ViewProperties)); return;
+            }
+            ShowAppearanceCore(model);
+        }
+        private void ShowAppearanceCore(ViewModels.Layout.GridNodeViewModel model)
+        {
             appearancePreviousFocus = Keyboard.FocusedElement;
             if (PanelPropertiesOverlay.Visibility == Visibility.Visible) ClosePanelProperties();
             BeginEditorSession();
@@ -569,6 +594,7 @@ namespace LandingPage.Views
             if (wasOpen) EndEditorSession();
             if (appearancePreviousFocus != null) Keyboard.Focus(appearancePreviousFocus);
             appearancePreviousFocus = null;
+            if (wasOpen) EditorClosedBySettingsUser();
         }
 
         private void CloseAppearance_Click(object sender, RoutedEventArgs e) => CloseAppearance();

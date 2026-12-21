@@ -20,6 +20,8 @@ namespace LandingPage
 {
     // Step 25.8: Random = a different built-in effect (fade, slides, zooms, wipe) on every switch.
     public enum DashboardTransition { None, Fade, Slide, SlideFade, ZoomIn, ZoomOut, Wipe, Custom, Random }
+    // Step 25.13: how the dashboard settings open: separate panels (as before) or one window with every page, widget and the profiles listed on the left.
+    public enum DashboardSettingsWindowStyle { Panels, OneWindow }
     public enum DashboardSlideDirection { Automatic, Left, Right, Up, Down }
 
     [TypeConverter(typeof(EnumDescriptionTypeConverter))]
@@ -377,6 +379,8 @@ namespace LandingPage
 
         private bool lockLayout = false;
         public bool LockLayout { get => lockLayout; set => SetValue(ref lockLayout, value); }
+        private DashboardSettingsWindowStyle dashboardSettingsWindow = DashboardSettingsWindowStyle.Panels;
+        public DashboardSettingsWindowStyle DashboardSettingsWindow { get => dashboardSettingsWindow; set => SetValue(ref dashboardSettingsWindow, Enum.IsDefined(typeof(DashboardSettingsWindowStyle), value) ? value : DashboardSettingsWindowStyle.Panels); }
 
         private bool showCurrentlyPlayedBackground = true;
         public bool ShowCurrentlyPlayedBackground { get => showCurrentlyPlayedBackground; set => SetValue(ref showCurrentlyPlayedBackground, value); }

@@ -209,6 +209,12 @@
                     <controls:SettingsHint Text="{DynamicResource LOC_SPG_FixGridHeight_Tooltip}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_ShowGlobalProgressBar}" IsChecked="{Binding Settings.EnableGlobalProgressBar}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
                     <controls:SettingsHint Text="Options marked (Unsupported) rely on Playnite internals that are not part of its extension API and may stop working with some themes or Playnite versions."/>
+                    <TextBlock Text="Dashboard settings" Style="{StaticResource SectionHeader}"/>
+                    <ComboBox x:Name="SettingsWindowSelector" HorizontalAlignment="Left" MinWidth="320" Margin="0,4,0,0" SelectedValue="{Binding Settings.DashboardSettingsWindow}" SelectedValuePath="Tag">
+                        <ComboBoxItem Content="Separate panels (pages, profiles and each widget on their own)" Tag="{x:Static local:DashboardSettingsWindowStyle.Panels}"/>
+                        <ComboBoxItem Content="One window: pages, profiles and every widget listed on the left" Tag="{x:Static local:DashboardSettingsWindowStyle.OneWindow}"/>
+                    </ComboBox>
+                    <controls:SettingsHint Text="One window lists Pages, Profiles and every widget of every page on the left (with a search box); pick one to edit it on the right, then the next, without closing anything. Manage dashboard pages, Dashboard profiles and a widget's gear open it at that item. All dashboard settings (dashboard right-click menu or a toolbar button) opens it in either mode."/>
 
                 </StackPanel>
             </ScrollViewer>

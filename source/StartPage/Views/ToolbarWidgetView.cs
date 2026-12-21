@@ -443,6 +443,7 @@ namespace LandingPage.Views
                     else if (option.Id == "page.first") button.Command = model?.FirstPageCommand;
                     else if (option.Id == "page.last") button.Command = model?.LastPageCommand;
                     else if (option.Id == "profile.manage") button.Click += (sender, args) => host?.ShowProfiles();
+                    else if (option.Id == "dashboard.settings") button.Click += (sender, args) => host?.ShowSettingsCenter();
                     else if (option.Id == "window.size") button.Click += (sender, args) => OpenWindowSizeMenu(button);
                     else if (option.Id == "app.restart") button.Click += (sender, args) => Utils.PlayniteRestart.Request(LandingPageExtension.Instance);
                     else if (option.Id == "window.minimize" || option.Id == "window.maximize" || option.Id == "window.close" || option.Id == "app.exit")

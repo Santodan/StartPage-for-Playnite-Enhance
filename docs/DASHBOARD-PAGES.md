@@ -4,8 +4,8 @@
 
 1. Enter StartPage **Edit Mode**.
 2. Select a panel and choose **Add view > StartPage > Toolbar**.
-3. Open **Appearance > Toolbar settings** for that panel.
-4. Under **Toolbar items**, choose an item by its actual icon preview and name, then click **Add item**. Each item is one row: change its dropdown to replace it, use the up/down arrows to reorder, ✕ to remove, and ⋯ to set its group, a custom label and (for extensions) how it opens.
+3. Open the toolbar panel’s gear menu and choose **Widget**.
+4. Under **Items**, choose an item by its actual icon preview and name, then click **Add item**. Each item is one row: change its dropdown to replace it, use the up/down arrows to reorder, ✕ to remove, and ⋯ to set its group, a custom label and (for extensions) how it opens.
 5. Under **Toolbar layout**, choose horizontal/vertical layout, icons, labels, text size, and spacing. Horizontal toolbars wrap when necessary.
 6. Leave Edit Mode to use the toolbar normally.
 
@@ -13,7 +13,7 @@ The initial items are previous page, page selector, next page, and manage pages.
 
 ### Toolbar buttons (step 25.7)
 
-**Toolbar settings > Buttons** changes how the buttons look. **Button style**: **Theme** (Playnite's own buttons, as before), **Flat** (transparent until hovered), **Filled**, **Outlined** or **Pill** (fully rounded). Then the button, hover, pressed-in (Edit Mode, notifications, open menus) and outline colors, a **Text and icon color**, opacity, corner radius, outline width, height (0 = automatic), side and top/bottom padding, **Icon size**, **Label under the icon** and a **Hover effect** (Grow, Lift, Glow). Padding, height, icon size, text color and the hover effect also work with the Theme style. Each item in **Toolbar items** can have its **Own button color**. **Reset buttons** returns to the theme look. Older toolbars load unchanged.
+**Toolbar settings > Buttons** changes how the buttons look. **Button style**: **Theme** (Playnite's own buttons, as before), **Flat** (transparent until hovered), **Filled**, **Outlined** or **Pill** (fully rounded). Then the button, hover, pressed-in (Edit Mode, notifications, open menus) and outline colors, a **Text and icon color**, opacity, corner radius, outline width, height (0 = automatic), side and top/bottom padding, **Icon size**, **Label under the icon** and a **Hover effect** (Grow, Lift, Glow). Padding, height, icon size, text color and the hover effect also work with the Theme style. Each item in **Items** can have its **Own button color**. **Reset buttons** returns to the theme look. Older toolbars load unchanged.
 
 ### Window buttons (step 25.11)
 
@@ -30,7 +30,11 @@ Without a toolbar, right-click StartPage's background and select **Manage dashbo
 
 Your original layout becomes **Main**. New pages start empty and copy the current page's background settings independently. Add your preferred widgets and toolbar to each page. Layouts, widget settings, background settings, page order, and the selected page persist across restarts. Switching pages exits Edit Mode.
 
-**Page look** (step 25.7) restyles every widget panel of the page, or of every page, with the frosted **Glass** look, with a backup profile and **Undo the last look change**; see [Panel appearance](PANEL-APPEARANCE.md#page-look).
+**One window** (step 25.13, Extension settings > Dashboard > **Dashboard settings**): instead of separate panels, Manage dashboard pages, Dashboard profiles and a widget's gear open one settings window. On the left it lists **Pages**, **Profiles** and every widget of every page (grouped by page, by panel title or widget name, with a search box); the chosen item's usual editor opens on the right, in the same window (move or resize it as one). Picking another item keeps the page manager's changes (like Done) and switches to the widget's page when needed; closing the editor (Close, Escape or a click beside it) or the list's **Close** closes the window, and **Extension settings...** opens the extension settings. **All dashboard settings** (dashboard right-click menu, or the toolbar button of that name) opens it in either mode.
+
+The page manager has four tabs (step 25.13): **This page** (name, icon, layout spacing, background), **Pages** (order, create, navigation and start page, delete), **Motion** (transitions, page intro, dashboard reveal) and **Theme**. It reopens on the last tab. Dashboard profiles has **My profiles** and **Clean up**, plus a shortcut to **Theme > Dashboard layouts**.
+
+**Theme** (step 25.13, was Page look; with **Save my current look**) restyles the page, or every page, at once: Glass, Material You, Color palette and launcher-style themes for panels, toolbar buttons, shelves and the game popup, transitions, background tint and page accent, with a backup profile and **Reset to the previous look**; see [Dashboard themes](DASHBOARD-THEMES.md).
 
 The page manager remains inside Playnite. Close it with Done, Escape, or a click outside it. Deletion requires confirmation and leaves at least one page; it removes that page's widget configuration, not games or local images.
 
@@ -70,7 +74,7 @@ Extension actions appear as **Extension: <name>** with an icon preview. If the n
 
 ## Groups and alignment
 
-Open **Toolbar settings > Groups and alignment**. The initial **Main** group contains existing items. Center that group to center a single icon row, or add groups and choose left/center/right and top/center/bottom alignment independently. Assign each toolbar item using its **Group** dropdown. Groups can fill weighted shares of available space, fit their contents, or use fixed pixel sizes; items keep their configured order inside each group. Removing a group moves its items to a remaining group.
+Open **Toolbar settings > Groups**. The initial **Main** group contains existing items. Center that group to center a single icon row, or add groups and choose left/center/right and top/center/bottom alignment independently. Assign each toolbar item using its **Group** dropdown. Groups can fill weighted shares of available space, fit their contents, or use fixed pixel sizes; items keep their configured order inside each group. Removing a group moves its items to a remaining group.
 
 Labels and editor text use the theme's text brush. Native icons prefer the active theme's templates and original icon visuals; missing templates use Playnite's corresponding default icon-font glyphs. Page management has its own page icon, distinct from view settings.
 
@@ -83,7 +87,7 @@ Extension buttons also fall back to the loaded extension?s SDK toolbar items, in
 
 ## Choose how an extension opens
 
-Each extension item has **Open extension** under **Toolbar settings > Toolbar items**:
+Each extension item has **Open extension** under **Toolbar settings > Items**:
 
 - **Automatic (overlay when supported)** preserves PlayniteAchievements' existing overlay action. Other extensions open their real extension page when one is available.
 - **Extension page (when available)** opens the native extension page, including for PlayniteAchievements, instead of its toolbar overlay action.
@@ -102,7 +106,7 @@ Sidebar entries use their provided icons and the native sidebar navigation/actio
 
 ## Group sizing and appearance
 
-Under **Toolbar settings > Groups and alignment**, expand a group's **Group size**:
+Under **Toolbar settings > Groups**, select a group and use **Group size**:
 
 - **Fill available space:** shares remaining room with the other Fill groups. A share of 2 gets twice the room of a share of 1 along the toolbar direction.
 - **Fit contents:** sizes the group to its items, padding, and border.
@@ -114,7 +118,7 @@ In **Group appearance**, enable a background and use the color picker, opacity s
 
 ## Delete several pages without opening them
 
-Open **Manage dashboard pages > Delete pages**. Tick the pages in the list; this does not navigate to them. Choose **Delete selected pages...**, then confirm with **Delete**. At least one page must remain, so selecting every page disables deletion. Removing inactive pages keeps the current page and its live widgets in place; removing the active page switches to a surviving page first. Press **Done** to save the deletions. Closing or dismissing the manager without Done restores the pending changes.
+Open **Manage dashboard pages > Pages**. Select pages from the list with Ctrl-click or Shift-click. Selecting them keeps the current dashboard open. Choose **Delete selected pages...**, then confirm with **Delete**. At least one page must remain, so selecting every page disables deletion. Removing inactive pages keeps the current page and its live widgets in place; removing the active page switches to a surviving page first. Press **Done** to save the deletions. Closing or dismissing the manager without Done restores the pending changes.
 
 New Toolbar widgets include previous page, page selection, next page, Manage dashboard pages, Manage dashboard profiles, quick Add page and quick Remove page by default. Profiles use a stacked-layouts bookmark icon. Existing customized toolbar item lists are preserved; add Manage dashboard profiles from their settings if needed.
 
@@ -124,11 +128,11 @@ New toolbar widgets include **Add dashboard page** (+) and **Remove current dash
 
 ## Organize toolbar items by group
 
-In **Toolbar settings > Toolbar items**, select a group to show only its items. **Add item** uses that group, and the arrows reorder items within it. Each item still has a Group selector for moving it to another group; it immediately leaves the current list. Groups and alignment remains available for naming, sizing, styling and ordering the groups. Removing a group moves its items to a remaining group.
+In **Toolbar settings > Items**, select a group to show only its items. **Add item** uses that group, and the arrows reorder items within it. Each item still has a Group selector for moving it to another group; it immediately leaves the current list. The **Groups** tab is available for naming, sizing, styling and ordering the groups. Removing a group moves its items to a remaining group.
 
 ## Reorder pages without opening them
 
-Open **Manage dashboard pages > Page order**, select a page in the list, and choose **Move up**, **Move down**, **Move to first** or **Move to last**. Selecting this list does not open the page. The order controls the toolbar page selector and previous/next navigation. Press **Done** to save; dismissing the manager restores the previous order. Moving a page to first does not rename it or change the existing behavior of reopening the last active dashboard.
+Open **Manage dashboard pages > Pages**, select one page in the list, and choose **Move up**, **Move down**, **Move to first** or **Move to last**. Selecting this list does not open the page. The order controls the toolbar page selector and previous/next navigation. Press **Done** to save; dismissing the manager restores the previous order. Moving a page to first does not rename it or change the existing behavior of reopening the last active dashboard.
 
 ## Unified widget settings
 
@@ -168,7 +172,7 @@ Choosing a size resizes Playnite's window to that many physical pixels, taking d
 
 ## Shared toolbar
 
-Open a toolbar widget's settings (Edit Mode > gear > Appearance > Toolbar settings). The **Shared toolbar** section at the top controls whether every dashboard shows the same toolbar:
+Open a toolbar widget’s settings (Edit Mode → gear → **Widget**). The **Shared toolbar** section at the top controls whether every dashboard shows the same toolbar:
 
 - **Use this toolbar on every dashboard** makes this toolbar the shared one. Toolbars on every other dashboard then show its items, groups and layout.
 - On another dashboard, the section says which dashboard the shared toolbar comes from, and the toolbar editor below edits the shared toolbar, so it can be changed from any dashboard.
@@ -189,7 +193,7 @@ When the toolbar is shown outside a dashboard, the same item toggles Playnite's 
 
 ## Navigation, hidden pages and the start page
 
-Open **Manage dashboard pages > Navigation and start page**:
+Open **Manage dashboard pages > Pages** and scroll to **Navigation and start page**.
 
 - **Open StartPage on**: the last page used (default) or a chosen page, shown when Playnite starts.
 - **By time of day**: rules such as "18:00 - 23:59, every day, Evening" or "09:00 - 17:30, Weekdays, Work". The first matching
@@ -211,13 +215,13 @@ rotation, but stay editable here (choose them under **Current page**). The curre
 
 ## Duplicate and create pages
 
-**Create a page > Start from** offers an empty page (toolbar and one empty panel), a copy of the current page, or any page of a
+Choose **Create page...** below the list and enter a name. **Start from** offers an empty page (toolbar and one empty panel), a copy of the current page, or any page of a
 saved or starter profile. **Duplicate current page** inserts a copy right after the current page and opens it. Copied pages
 keep the layout, widget settings, background, intro and transition; their widgets get their own settings, so editing the copy
 does not change the original. Extension widgets that allow a single copy are left out (the status line says how many).
 Cancelling the page manager removes pages created while it was open, like any other change there.
 
-**Page order** also accepts drag and drop: drag a page onto another to move it there.
+The page list also accepts drag and drop: drag a page onto another to move it there.
 
 **Export this page...** saves the current page (layout, widget settings, shelves, background, intro and transition) to a
 file in the dashboard profile format. **Import pages...** adds the pages of such a file, or of any dashboard profile file, as
@@ -225,7 +229,7 @@ new independent pages; your pages stay. Media files are referenced by their full
 
 ## More toolbar items
 
-Add these from **Toolbar settings > Toolbar items**: **Dashboard page dots** (one dot per page, the current one filled, tinted
+Add these from **Toolbar settings > Items**: **Dashboard page dots** (one dot per page, the current one filled, tinted
 by the page accent color; click to switch), **First / Last dashboard page**, **Duplicate current dashboard page** and
 **Edit Mode** (toggles Edit Mode, Ctrl+E) and **Restart Playnite**. The page selector shows page icons and leaves out hidden pages. See
 [LAYOUT-EDITING.md](LAYOUT-EDITING.md) for Edit Mode itself.

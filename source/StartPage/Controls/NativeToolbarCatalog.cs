@@ -425,6 +425,7 @@ namespace LandingPage.Controls
                 new ToolbarOption { Id = "page.duplicate", Title = "Duplicate current dashboard page", Glyph = "\u29C9" },
                 new ToolbarOption { Id = "page.edit", Title = "Edit Mode", Glyph = "\u270E" },
                 new ToolbarOption { Id = "profile.manage", Title = "Manage dashboard profiles", Glyph = "\u25A5", IconTemplate = SavedProfilesIcon() },
+                new ToolbarOption { Id = "dashboard.settings", Title = "All dashboard settings", Glyph = "\u2699" },
                 new ToolbarOption { Id = "page.starter-update", Title = "Update this page from its starter", Glyph = "\u21BA" },
                 new ToolbarOption { Id = "window.size", Title = "Playnite window size", Glyph = "\u2922" },
                 new ToolbarOption { Id = "app.restart", Title = "Restart Playnite", Glyph = "\u21BB" },

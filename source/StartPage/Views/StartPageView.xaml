@@ -105,6 +105,7 @@
             <Separator/>
             <MenuItem Header="Manage dashboard pages..." Click="ManagePages_Click"/>
             <MenuItem Header="Dashboard profiles..." Click="ManageProfiles_Click"/>
+            <MenuItem x:Name="AllSettingsEntry" Header="All dashboard settings..." Click="AllSettings_Click"/>
             <MenuItem Header="Previous dashboard page" Command="{Binding PreviousPageCommand}"/>
             <MenuItem Header="Next dashboard page" Command="{Binding NextPageCommand}"/>
             <Separator/>
@@ -527,9 +528,9 @@
         <Grid x:Name="PagesOverlay" shell:WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed" Panel.ZIndex="1100" Background="#66000000"
               Focusable="True" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="PagesOverlay_PreviewKeyDown" MouseDown="PagesOverlay_MouseDown">
             <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
-            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="440" MaxWidth="{Binding ActualWidth, ElementName=PagesOverlay}"
+            <Border x:Name="PagesPanel" controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="440" MaxWidth="{Binding ActualWidth, ElementName=PagesOverlay}"
                     Margin="16,64,16,24" Padding="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="PagesContent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,12">
                             <Button Content="Close" DockPanel.Dock="Right" Click="ClosePages_Click" MinWidth="64" Margin="12,0,0,0"/>
@@ -988,9 +989,9 @@
               shell:WindowChrome.IsHitTestVisibleInChrome="True" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="ProfilesOverlay_PreviewKeyDown" MouseDown="ProfilesOverlay_MouseDown">
             <Grid.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style></Grid.Resources>
-            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="480" MaxWidth="{Binding ActualWidth, ElementName=ProfilesOverlay}"
+            <Border x:Name="ProfilesPanel" controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="480" MaxWidth="{Binding ActualWidth, ElementName=ProfilesOverlay}"
                     Margin="16,64,16,24" Padding="16" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="ProfilesContent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,12">
                             <Button Content="Close" DockPanel.Dock="Right" Click="CloseProfiles_Click" MinWidth="64" Margin="12,0,0,0"/>
@@ -1122,6 +1123,30 @@
                 </ScrollViewer>
             </Border>
         </Grid>
+        <!-- Step 25.13 (owner request): "One window" for the dashboard settings: Pages, Profiles and every widget of every page on
+             the left; the chosen item's editor (the page manager, the profiles or the widget editor) opens on its right. -->
+        <Grid x:Name="SettingsCenterOverlay" Visibility="Collapsed" Panel.ZIndex="1300" Background="#66000000" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
+              PreviewKeyDown="SettingsCenterNav_PreviewKeyDown" MouseDown="SettingsCenterOverlay_MouseDown" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <!-- One floating window: moving or resizing it moves the list and the editor together. The chosen editor's content
+                 (page manager, profiles or widget editor) is shown in SettingsCenterEditorHost while it is open. -->
+            <Border x:Name="SettingsCenterPanel" controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="860" MinWidth="560" MaxWidth="{Binding ActualWidth, ElementName=SettingsCenterOverlay}"
+                    Margin="16,64,16,24" Padding="10" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}" AutomationProperties.Name="Dashboard settings">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <DockPanel x:Name="SettingsCenterNav" Margin="0,0,10,0">
+                        <DockPanel DockPanel.Dock="Top" Margin="2,0,2,8">
+                            <Button x:Name="SettingsCenterCloseButton" Content="Close" DockPanel.Dock="Right" Click="SettingsCenterClose_Click" MinWidth="56" ToolTip="Close the dashboard settings (the page manager keeps its changes)"/>
+                            <TextBlock Text="Dashboard settings" FontSize="18" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                        </DockPanel>
+                        <TextBox x:Name="SettingsCenterSearch" DockPanel.Dock="Top" Margin="0,0,0,8" TextChanged="SettingsCenterSearch_TextChanged" ToolTip="Find a page or widget by name"/>
+                        <Button x:Name="SettingsCenterExtensionButton" DockPanel.Dock="Bottom" Content="Extension settings..." Margin="0,8,0,0" Click="SettingsCenterExtension_Click"/>
+                        <ListBox x:Name="SettingsCenterList" SelectionChanged="SettingsCenterList_SelectionChanged" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Dashboard settings sections"/>
+                    </DockPanel>
+                    <Border x:Name="SettingsCenterEditorHost" Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="10,0,0,0"/>
+                </Grid>
+            </Border>
+        </Grid>
         <Grid x:Name="QuickDeletePageOverlay" Visibility="Collapsed" Panel.ZIndex="1400" Background="#88000000"
               shell:WindowChrome.IsHitTestVisibleInChrome="True" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="QuickDeletePageOverlay_PreviewKeyDown" MouseDown="QuickDeletePageOverlay_MouseDown">
@@ -1225,7 +1250,7 @@
         <Grid x:Name="AppearanceOverlay" Visibility="Collapsed" Panel.ZIndex="1000"
               Background="#66000000" Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
               PreviewKeyDown="AppearanceOverlay_PreviewKeyDown" MouseDown="AppearanceOverlay_MouseDown">
-            <Border controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="460" MaxWidth="{Binding ActualWidth, ElementName=AppearanceOverlay}"
+            <Border x:Name="AppearancePanel" controls:FloatingPanel.Enabled="True" HorizontalAlignment="Right" Width="460" MaxWidth="{Binding ActualWidth, ElementName=AppearanceOverlay}"
                     Margin="16,64,16,24" Padding="8" CornerRadius="12" Background="{DynamicResource PopupBackgroundBrush}">
                 <!-- Step 25.8: the editor (PanelAppearanceView, seconds to build) is created the first time it opens (AppearanceEditor). -->
                 <Grid x:Name="AppearanceEditorHost">
