@@ -249,6 +249,7 @@ namespace LandingPage
                 if (PlayniteApi.ApplicationInfo.Mode != ApplicationMode.Desktop) return;
                 try
                 {
+                    if (LandingPageSettingsView.TryCaptureControllerInput(args.Button)) return;
                     if (isViewOpen) startPageView?.NavigateWithController(args.Button);
                 }
                 catch (Exception ex) { logger.Warn(ex, "Dashboard controller navigation failed."); }

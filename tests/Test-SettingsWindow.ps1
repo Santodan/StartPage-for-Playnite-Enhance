@@ -46,6 +46,27 @@ $body = @'
     foreach ($tab in $tabs.Items) {
         $tabs.SelectedItem = $tab; Pump-For 120
         $content = $tab.Content
+        if ($tab.Name -eq 'ShortcutsTab') {
+            $keymapTabs = $settingsView.FindName('KeymapTabs')
+            if ($tab.Header -ne 'Keymaps' -or (@($keymapTabs.Pages | ForEach-Object Header) -join ',') -ne 'Keyboard,Controller') {
+                throw 'Keymaps must contain separate Keyboard and Controller pages'
+            }
+            $keymapTabs.ShowPage('Keyboard'); Pump-For 120
+            foreach ($path in @(Get-BindingPaths $content)) { [void]$paths.Add($path) }
+            $keymapTabs.ShowPage('Controller'); Pump-For 120
+            $captureAction = $settingsView.FindName('ControllerCaptureAction')
+            $captureAction.SelectedValue = [Windows.Input.Key]::Enter
+            if ($captureAction.SelectedValue -ne [Windows.Input.Key]::Enter -or !$settingsView.FindName('ControllerCaptureButton').IsVisible) {
+                throw 'The Controller tab must offer an action selector and button capture'
+            }
+            $binding = @(Get-Descendants $content | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.DataContext -is [LandingPage.Settings.ControllerBinding] -and $_.DataContext.Button -eq 'A' })[0]
+            if (!$binding -or $binding.SelectedValue -ne [Windows.Input.Key]::Enter) { throw 'Controller keymap did not display the default A action' }
+            $label = @(Get-Descendants $content | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.DataContext -eq $binding.DataContext -and $_.Text -eq 'A' })[0]
+            if (!$label -or $label.Foreground -ne $label.FindResource('TextBrush')) { throw 'The controller button label must use the theme text brush' }
+            $binding.SetCurrentValue([Windows.Controls.ComboBox]::SelectedValueProperty,[Windows.Input.Key]::Apps)
+            if ($binding.DataContext.Action -ne [Windows.Input.Key]::Apps) { throw 'Changing the controller dropdown did not update its action' }
+            $binding.SetCurrentValue([Windows.Controls.ComboBox]::SelectedValueProperty,[Windows.Input.Key]::Enter)
+        }
         foreach ($path in @(Get-BindingPaths $content)) { [void]$paths.Add($path) }
         # Step 25.7: the shared background editor binds relative to the settings (DataContext = Settings).
         foreach ($editor in @(Get-Descendants $content | Where-Object { $_ -is [LandingPage.Views.Settings.BackgroundEditorView] })) { foreach ($path in @(Get-BindingPaths $editor)) { [void]$paths.Add('Settings.' + $path) } }

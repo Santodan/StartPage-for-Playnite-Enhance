@@ -243,40 +243,70 @@
             </ScrollViewer>
         </TabItem>
 
-        <!-- Rebindable dashboard keyboard shortcuts. -->
-        <TabItem x:Name="ShortcutsTab" Header="Keyboard shortcuts">
+        <TabItem x:Name="ShortcutsTab" Header="Keymaps">
             <ScrollViewer Style="{StaticResource TabScroll}">
-                <StackPanel x:Name="ShortcutSettingsPanel" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Text="Keyboard shortcuts" Style="{StaticResource FirstSectionHeader}"/>
-                    <CheckBox x:Name="PageShortcutsToggle" Style="{StaticResource SettingCheck}" Content="Keyboard shortcuts" IsChecked="{Binding Settings.EnablePageKeyboardShortcuts}"/>
-                    <Grid x:Name="ShortcutGrid" Margin="24,6,0,0" MaxWidth="640" HorizontalAlignment="Stretch" IsEnabled="{Binding Settings.EnablePageKeyboardShortcuts}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <Grid.Resources>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,2,8,2"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
-                            <Style TargetType="controls:ShortcutBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2"/></Style>
-                        </Grid.Resources>
-                        <TextBlock Text="Previous page"/><controls:ShortcutBox Grid.Column="1" Text="{Binding Settings.Shortcuts.PreviousPage}"/>
-                        <TextBlock Grid.Column="3" Text="Next page"/><controls:ShortcutBox Grid.Column="4" Text="{Binding Settings.Shortcuts.NextPage}"/>
-                        <TextBlock Grid.Row="1" Text="First page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Shortcuts.FirstPage}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="3" Text="Last page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="4" Text="{Binding Settings.Shortcuts.LastPage}"/>
-                        <TextBlock Grid.Row="2" Text="Page 1-9 with"/>
-                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,2" ItemsSource="{x:Static settings:ShortcutSettings.PageNumberModifiers}" SelectedItem="{Binding Settings.Shortcuts.PageNumberModifier}"
-                                  ToolTip="Key held with 1 to 9. None uses the number keys alone; Off turns it off."/>
-                        <TextBlock Grid.Row="2" Grid.Column="3" Text="Edit Mode"/><controls:ShortcutBox Grid.Row="2" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleEditMode}"/>
-                        <TextBlock Grid.Row="3" Text="Undo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="1" Text="{Binding Settings.Shortcuts.Undo}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="3" Text="Redo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="4" Text="{Binding Settings.Shortcuts.Redo}"/>
-                        <TextBlock Grid.Row="4" Text="Redo (2nd key)"/><controls:ShortcutBox Grid.Row="4" Grid.Column="1" Text="{Binding Settings.Shortcuts.RedoAlternative}"/>
-                        <TextBlock Grid.Row="4" Grid.Column="3" Text="Copy widget"/><controls:ShortcutBox Grid.Row="4" Grid.Column="4" Text="{Binding Settings.Shortcuts.CopyWidget}"/>
-                        <TextBlock Grid.Row="5" Text="Cut widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.Shortcuts.CutWidget}"/>
-                        <TextBlock Grid.Row="5" Grid.Column="3" Text="Paste widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="4" Text="{Binding Settings.Shortcuts.PasteWidget}"/>
-                        <TextBlock Grid.Row="6" Text="Duplicate widget"/><controls:ShortcutBox Grid.Row="6" Grid.Column="1" Text="{Binding Settings.Shortcuts.DuplicateWidget}"/>
-                        <TextBlock Grid.Row="6" Grid.Column="3" Text="Playnite sidebar"/><controls:ShortcutBox Grid.Row="6" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleSidebar}" ToolTip="Shows or hides Playnite's sidebar when it is set to auto-hide or hidden (Sidebar and top bar). Works in every view."/>
-                        <Button Grid.Row="7" Grid.Column="3" Grid.ColumnSpan="2" Content="Reset" HorizontalAlignment="Left" Margin="0,2" Click="ResetShortcuts_Click"/>
-                    </Grid>
-                    <TextBlock Margin="24,4,0,0" TextWrapping="Wrap" Foreground="OrangeRed" Text="{Binding Settings.Shortcuts.Conflicts}"/>
-                    <controls:SettingsHint Text="Click a box and press the keys; Backspace clears it. Shortcuts work while StartPage is shown and you are not typing. The widget shortcuts act on the panel under the mouse in Edit Mode."/>
-                </StackPanel>
+                <controls:SettingsTabs x:Name="KeymapTabs" Key="Keymaps" Pills="True" MaxWidth="900" HorizontalAlignment="Stretch">
+                    <controls:SettingsPage Header="Keyboard">
+                        <CheckBox x:Name="PageShortcutsToggle" Style="{StaticResource SettingCheck}" Content="Keyboard shortcuts" IsChecked="{Binding Settings.EnablePageKeyboardShortcuts}"/>
+                        <Grid x:Name="ShortcutGrid" Margin="24,6,0,0" MaxWidth="640" HorizontalAlignment="Stretch" IsEnabled="{Binding Settings.EnablePageKeyboardShortcuts}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="70"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <Grid.Resources>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,2,8,2"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+                                <Style TargetType="controls:ShortcutBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2"/></Style>
+                            </Grid.Resources>
+                            <TextBlock Text="Previous page"/><controls:ShortcutBox Grid.Column="1" Text="{Binding Settings.Shortcuts.PreviousPage}"/>
+                            <TextBlock Grid.Column="3" Text="Next page"/><controls:ShortcutBox Grid.Column="4" Text="{Binding Settings.Shortcuts.NextPage}"/>
+                            <TextBlock Grid.Row="1" Text="First page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Shortcuts.FirstPage}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Last page"/><controls:ShortcutBox Grid.Row="1" Grid.Column="4" Text="{Binding Settings.Shortcuts.LastPage}"/>
+                            <TextBlock Grid.Row="2" Text="Page 1-9 with"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,2" ItemsSource="{x:Static settings:ShortcutSettings.PageNumberModifiers}" SelectedItem="{Binding Settings.Shortcuts.PageNumberModifier}"
+                                      ToolTip="Key held with 1 to 9. None uses the number keys alone; Off turns it off."/>
+                            <TextBlock Grid.Row="2" Grid.Column="3" Text="Edit Mode"/><controls:ShortcutBox Grid.Row="2" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleEditMode}"/>
+                            <TextBlock Grid.Row="3" Text="Undo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="1" Text="{Binding Settings.Shortcuts.Undo}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="3" Text="Redo"/><controls:ShortcutBox Grid.Row="3" Grid.Column="4" Text="{Binding Settings.Shortcuts.Redo}"/>
+                            <TextBlock Grid.Row="4" Text="Redo (2nd key)"/><controls:ShortcutBox Grid.Row="4" Grid.Column="1" Text="{Binding Settings.Shortcuts.RedoAlternative}"/>
+                            <TextBlock Grid.Row="4" Grid.Column="3" Text="Copy widget"/><controls:ShortcutBox Grid.Row="4" Grid.Column="4" Text="{Binding Settings.Shortcuts.CopyWidget}"/>
+                            <TextBlock Grid.Row="5" Text="Cut widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.Shortcuts.CutWidget}"/>
+                            <TextBlock Grid.Row="5" Grid.Column="3" Text="Paste widget"/><controls:ShortcutBox Grid.Row="5" Grid.Column="4" Text="{Binding Settings.Shortcuts.PasteWidget}"/>
+                            <TextBlock Grid.Row="6" Text="Duplicate widget"/><controls:ShortcutBox Grid.Row="6" Grid.Column="1" Text="{Binding Settings.Shortcuts.DuplicateWidget}"/>
+                            <TextBlock Grid.Row="6" Grid.Column="3" Text="Playnite sidebar"/><controls:ShortcutBox Grid.Row="6" Grid.Column="4" Text="{Binding Settings.Shortcuts.ToggleSidebar}" ToolTip="Shows or hides Playnite's sidebar when it is set to auto-hide or hidden (Sidebar and top bar). Works in every view."/>
+                            <Button Grid.Row="7" Grid.Column="3" Grid.ColumnSpan="2" Content="Reset" HorizontalAlignment="Left" Margin="0,2" Click="ResetShortcuts_Click"/>
+                        </Grid>
+                        <TextBlock Margin="24,4,0,0" TextWrapping="Wrap" Foreground="OrangeRed" Text="{Binding Settings.Shortcuts.Conflicts}"/>
+                        <controls:SettingsHint Text="Click a box and press the keys; Backspace clears it. Shortcuts work while StartPage is shown and you are not typing. The widget shortcuts act on the panel under the mouse in Edit Mode."/>
+                    </controls:SettingsPage>
+                    <controls:SettingsPage Header="Controller">
+                        <controls:SettingsHint Text="Enable Desktop controller support in Playnite's Input settings. Multiple buttons can run the same action."/>
+                        <WrapPanel Margin="24,6,0,0">
+                            <ComboBox x:Name="ControllerCaptureAction" Width="150" Margin="0,2,8,2"
+                                      AutomationProperties.Name="Controller action to bind"
+                                      ItemsSource="{x:Static settings:ControllerBinding.BindableActions}"
+                                      DisplayMemberPath="Value" SelectedValuePath="Key" SelectedIndex="0"/>
+                            <Button x:Name="ControllerCaptureButton" Content="Bind with controller" Margin="0,2,0,2"
+                                    Click="ControllerCapture_Click" LostKeyboardFocus="ControllerCapture_LostKeyboardFocus"
+                                    IsVisibleChanged="ControllerCapture_IsVisibleChanged" PreviewKeyDown="ControllerCapture_PreviewKeyDown"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="ControllerCaptureStatus" Margin="24,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                        <ItemsControl ItemsSource="{Binding Settings.Shortcuts.ControllerBindings}" Margin="24,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Width="260" Margin="0,2,16,2">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                        <ComboBox Grid.Column="1" ItemsSource="{x:Static settings:ControllerBinding.Actions}"
+                                                  DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding Label}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Reset controller keymap" HorizontalAlignment="Left" Margin="24,6,0,0" Click="ResetControllerKeymap_Click"/>
+                    </controls:SettingsPage>
+                </controls:SettingsTabs>
             </ScrollViewer>
         </TabItem>
 
@@ -428,7 +458,7 @@
                                 <controls:SettingsSlider Label="Edge that shows it (px)" Value="{Binding RevealEdge}" Minimum="2" Maximum="60" Step="1" Precision="0"/>
                                 <controls:SettingsSlider Label="Hide after (ms)" Value="{Binding HideDelay}" Minimum="0" Maximum="3000" Step="50" Precision="0"/>
                             </controls:SettingsColumns>
-                            <controls:SettingsHint Text="Auto-hide and Hidden give the dashboard the whole width; the sidebar slides in over it. The Playnite sidebar shortcut (Keyboard shortcuts, Ctrl+B by default) shows or hides it in both modes. Without keyboard shortcuts, Hidden works like Auto-hide so the sidebar is never lost."/>
+                            <controls:SettingsHint Text="Auto-hide and Hidden give the dashboard the whole width; the sidebar slides in over it. The Playnite sidebar shortcut (Keymaps, Ctrl+B by default) shows or hides it in both modes. Without keyboard shortcuts, Hidden works like Auto-hide so the sidebar is never lost."/>
                             <TextBlock Text="Style" Style="{StaticResource SectionHeader}"/>
                             <controls:SettingsColumns>
                                 <controls:SettingsField Label="Sidebar style">

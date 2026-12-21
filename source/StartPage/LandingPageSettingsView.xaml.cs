@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Playnite.SDK.Events;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -17,6 +18,62 @@ namespace LandingPage
 {
     public partial class LandingPageSettingsView : UserControl
     {
+        private static LandingPageSettingsView controllerCaptureView;
+        private Key controllerCaptureAction;
+
+        private void ControllerCapture_Click(object sender, RoutedEventArgs e)
+        {
+            if (controllerCaptureView == this) { EndControllerCapture(); return; }
+            if (!(ControllerCaptureAction.SelectedValue is Key action) || !ControllerCaptureButton.Focus()) return;
+            controllerCaptureView?.EndControllerCapture();
+            controllerCaptureView = this;
+            controllerCaptureAction = action;
+            ControllerCaptureButton.Content = "Cancel binding";
+            ControllerCaptureStatus.Text = $"Press a controller button for {Settings.ControllerBinding.Actions[action]}.";
+        }
+
+        private void ControllerCapture_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => EndControllerCapture();
+
+        private void ControllerCapture_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(bool)e.NewValue) EndControllerCapture();
+        }
+
+        private void ControllerCapture_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Escape || controllerCaptureView != this) return;
+            EndControllerCapture();
+            e.Handled = true;
+        }
+
+        private void EndControllerCapture(string status = "")
+        {
+            if (controllerCaptureView != this) return;
+            controllerCaptureView = null;
+            ControllerCaptureButton.Content = "Bind with controller";
+            ControllerCaptureStatus.Text = status;
+        }
+
+        internal static bool TryCaptureControllerInput(ControllerInput button)
+        {
+            var view = controllerCaptureView;
+            if (view == null) return false;
+            if (!view.ControllerCaptureButton.IsKeyboardFocused || Window.GetWindow(view)?.IsActive != true)
+            {
+                view.EndControllerCapture();
+                return false;
+            }
+            var shortcuts = (view.DataContext as LandingPageSettingsViewModel)?.Settings?.Shortcuts;
+            var binding = shortcuts?.BindControllerInput(button, view.controllerCaptureAction);
+            if (binding == null)
+            {
+                view.ControllerCaptureStatus.Text = "That input cannot be assigned. Press another controller button.";
+                return true;
+            }
+            view.EndControllerCapture($"{binding.Label} assigned to {Settings.ControllerBinding.Actions[binding.Action]}.");
+            return true;
+        }
+
         // Cover shape presets on the Covers and shelves page.
         private void CoverPreset_Click(object sender, RoutedEventArgs e)
         {
@@ -47,6 +104,11 @@ namespace LandingPage
         private void ResetShortcuts_Click(object sender, RoutedEventArgs e)
         {
             ((DataContext as LandingPageSettingsViewModel)?.Settings?.Shortcuts)?.Reset();
+        }
+
+        private void ResetControllerKeymap_Click(object sender, RoutedEventArgs e)
+        {
+            ((DataContext as LandingPageSettingsViewModel)?.Settings?.Shortcuts)?.ResetControllerBindings();
         }
 
         private void ImportOriginalSettings_Click(object sender, RoutedEventArgs e)

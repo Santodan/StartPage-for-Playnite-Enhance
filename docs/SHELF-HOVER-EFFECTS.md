@@ -2,6 +2,8 @@
 
 Open a shelf's settings (the button beside its name, or the shelf widget's gear > Shelves) and choose the **Hover** tab. Settings apply to that shelf and persist in dashboard profiles. The text under **Effect** describes the chosen effect. The Most Played widget uses the same effects: its gear > Widget tab > **Hover** page shows this tab for all Most Played widgets (default: Classic growing from the center).
 
+Keyboard and controller navigation applies the chosen effect to the focused game. Moving the mouse hands hover back to the pointer. To change the controller inputs, open **Extension settings → Keymaps → Controller**. Select an action, choose **Bind with controller**, and press the button you want to use.
+
 - **Classic:** the previous subtle 5% hover zoom (the default).
 - **None:** no movement or magnification; optional glow/dimming still work.
 - **Dock magnification:** cards near the pointer grow smoothly, with a falloff across neighboring games. The focused item is raised above nearby cards. Horizontal rows use horizontal distance; grids/lists use two-dimensional proximity.

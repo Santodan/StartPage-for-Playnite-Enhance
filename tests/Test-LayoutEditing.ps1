@@ -16,6 +16,37 @@ $body = @'
     function Get-Member($target,$name) { $target.GetType().GetProperty($name,$flags).GetValue($target) }
     function Idle { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle) }
     $gridType = [LandingPage.ViewModels.Layout.GridNodeViewModel]
+    $controllerCases = @{
+        DPadUp = 'Up'; DPadDown = 'Down'; DPadLeft = 'Left'; DPadRight = 'Right'
+        LeftStickUp = 'Up'; LeftStickDown = 'Down'; LeftStickLeft = 'Left'; LeftStickRight = 'Right'
+        A = 'Enter'; B = 'Escape'; X = 'Apps'
+        LeftShoulder = 'PageUp'; TriggerLeft = 'PageUp'; RightShoulder = 'PageDown'; TriggerRight = 'PageDown'
+        Guide = 'None'
+    }
+    $controllerShortcuts = [LandingPage.Settings.ShortcutSettings]::new()
+    foreach ($button in $controllerCases.Keys) {
+        $argument = [Enum]::Parse([Playnite.SDK.Events.ControllerInput], $button)
+        $key = Call-Member $controllerShortcuts 'ControllerKey' @($argument)
+        $expectedKey = [Enum]::Parse([Windows.Input.Key], $controllerCases[$button])
+        if ($key -ne $expectedKey) { throw "Controller button $button mapped to $key" }
+    }
+    $bound = Call-Member $controllerShortcuts 'BindControllerInput' @([Playnite.SDK.Events.ControllerInput]::A,[Windows.Input.Key]::Apps)
+    if (!$bound -or $bound.Button -ne 'A' -or $bound.Action -ne 'Apps') { throw 'A captured controller button did not bind to the selected action' }
+    if (Call-Member $controllerShortcuts 'BindControllerInput' @([Playnite.SDK.Events.ControllerInput]::Guide,[Windows.Input.Key]::Apps)) {
+        throw 'An unsupported controller input was bound'
+    }
+    ($controllerShortcuts.ControllerBindings | Where-Object Button -eq 'X').Action = [Windows.Input.Key]::None
+    $roundTrip = [LandingPage.Models.DashboardProfiles]::Clone($controllerShortcuts)
+    if ($roundTrip.ControllerBindings.Count -ne $controllerShortcuts.ControllerBindings.Count -or
+        (Call-Member $roundTrip 'ControllerKey' @([Playnite.SDK.Events.ControllerInput]::A)) -ne [Windows.Input.Key]::Apps -or
+        (Call-Member $roundTrip 'ControllerKey' @([Playnite.SDK.Events.ControllerInput]::X)) -ne [Windows.Input.Key]::None) {
+        throw 'Controller remapping or unassignment did not survive serialization'
+    }
+    $roundTrip.ResetControllerBindings()
+    if ((Call-Member $roundTrip 'ControllerKey' @([Playnite.SDK.Events.ControllerInput]::A)) -ne [Windows.Input.Key]::Enter) {
+        throw 'Reset did not restore the default controller mapping'
+    }
+    'PASS: Desktop controller defaults, remapping, unassignment, persistence and reset.'
     $plugin.GetType().GetField('startPageViewModel',$flags).SetValue($plugin,$vm)
     $textArgs = [LandingPage.Models.Layout.StartPageViewArgs]::new(); $textArgs.ViewId = 'TextWidget'; $textArgs.Name = 'Text'; $textArgs.PluginId = $plugin.Id; $textArgs.AllowMultipleInstances = $true
     $plugin.AllAvailableViews['StartPage'].Add($textArgs)
