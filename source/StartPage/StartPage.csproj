@@ -60,6 +60,7 @@
     <Compile Include="Controls\VideoControls.cs" />
     <Compile Include="Settings\NotesWidgetSettings.cs" />
     <Compile Include="Settings\GameLibraryListSettings.cs" />
+    <Compile Include="Models\DashboardStarterTemplates.Launchers.cs" />
     <Compile Include="Settings\RandomGameSettings.cs" />
     <Compile Include="Settings\ExtensionElementSettings.cs" />
     <Compile Include="Settings\ExtensionIntegrationSettings.cs" />
@@ -122,6 +123,8 @@
     <Compile Include="Controls\AdaptiveColors.cs" />
     <Compile Include="Controls\ToolbarButtonLook.cs" />
     <Compile Include="ViewModels\DashboardLooksViewModel.cs" />
+    <Compile Include="ViewModels\DashboardThemesViewModel.cs" />
+    <Compile Include="Models\DashboardThemes.cs" />
     <Compile Include="Utils\WindowBackdrop.cs" />
     <Compile Include="Utils\DisplayCulture.cs" />
     <Compile Include="Views\BackgroundView.Motion.cs"><DependentUpon>BackgroundView.xaml</DependentUpon></Compile>

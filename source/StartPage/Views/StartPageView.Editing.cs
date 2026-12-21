@@ -219,10 +219,13 @@ namespace LandingPage.Views
         // ----- Page order drag and drop -----
 
         private Point? pageDragStart;
+        private ListBoxItem pageDragItem;
 
         private void PageOrderList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            pageDragStart = ItemAt(e.OriginalSource as DependencyObject) != null ? e.GetPosition(PageOrderList) : (Point?)null;
+            pageDragItem = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0
+                ? ItemAt(e.OriginalSource as DependencyObject) : null;
+            pageDragStart = pageDragItem != null ? e.GetPosition(PageOrderList) : (Point?)null;
         }
 
         private static ListBoxItem ItemAt(DependencyObject source)
@@ -238,9 +241,9 @@ namespace LandingPage.Views
             var position = e.GetPosition(PageOrderList);
             if (Math.Abs(position.X - pageDragStart.Value.X) < SystemParameters.MinimumHorizontalDragDistance
                 && Math.Abs(position.Y - pageDragStart.Value.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-            var item = ItemAt(e.OriginalSource as DependencyObject);
+            var item = pageDragItem;
             pageDragStart = null;
-            if (!(item?.DataContext is Models.DashboardPage page)) return;
+            if (PageOrderList.SelectedItems.Count != 1 || item?.IsSelected != true || !(item.DataContext is Models.DashboardPage page)) return;
             try { DragDrop.DoDragDrop(item, new DataObject("StartPage.DashboardPage", page), DragDropEffects.Move); }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Page order drag failed."); }
         }

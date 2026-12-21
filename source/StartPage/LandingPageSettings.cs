@@ -421,6 +421,10 @@ namespace LandingPage
         public bool MaterialSurfaces { get => materialSurfaces; set => SetValue(ref materialSurfaces, value); }
         private double materialSurfaceOpacity = .78;
         public double MaterialSurfaceOpacity { get => materialSurfaceOpacity; set => SetValue(ref materialSurfaceOpacity, double.IsNaN(value) || double.IsInfinity(value) ? .78 : Math.Max(0, Math.Min(1, value))); }
+        // Step 25.13: my dashboard themes (saved, imported). Older configs load with none.
+        private System.Collections.ObjectModel.ObservableCollection<Models.DashboardTheme> customDashboardThemes = new System.Collections.ObjectModel.ObservableCollection<Models.DashboardTheme>();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.ObjectModel.ObservableCollection<Models.DashboardTheme> CustomDashboardThemes { get => customDashboardThemes; set => SetValue(ref customDashboardThemes, value ?? new System.Collections.ObjectModel.ObservableCollection<Models.DashboardTheme>()); }
 
         // Step 25.7 (owner report): the language of dates and times (month/weekday names, date and time patterns): "" = Windows
         // regional format (as before), "windows-language", "playnite", or a culture name. Not part of dashboard profiles.

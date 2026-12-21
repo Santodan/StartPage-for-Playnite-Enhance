@@ -151,7 +151,7 @@ $body = @'
     $toolbar.ResetButtons(); if($toolbar.ButtonStyle -ne 'Theme' -or $toolbar.ButtonHeight -ne 0 -or $toolbar.UseButtonTextColor) { throw 'Reset buttons does not restore the defaults' }
     $round = [LandingPage.Models.DashboardProfiles]::Clone($toolbar); $toolbar.Items[0].UseColor = $true; $round = [LandingPage.Models.DashboardProfiles]::Clone($toolbar); if(!$round.Items[0].UseColor) { throw 'Button colors do not round-trip' }
     $editor = [LandingPage.Views.Settings.ToolbarSettingsView]::new(); $editor.DataContext = $toolbar; $editorHost = [Windows.Controls.Border]::new(); $editorHost.Width = 300; $editorHost.Child = $editor; [void]$view.Content.Children.Add($editorHost); Flush-Layout
-    $editor.FindName('ButtonsSection').IsExpanded = $true; Flush-Layout
+    $editor.FindName('ToolbarTabs').ShowPage('Buttons'); Flush-Layout
     $editor.FindName('ButtonStyleSelector').SelectedValue = [LandingPage.Settings.ToolbarButtonStyle]::Flat; if($toolbar.ButtonStyle -ne 'Flat') { throw 'The toolbar editor does not change the button style' }
     [void]$view.Content.Children.Remove($editorHost)
     'PASS: toolbar buttons keep the theme by default, or use Flat/Filled/Outlined/Pill looks with colors, a button''s own color, text/icon color, size, padding, hover effect, pressed-in state, reset, round-trip and the editor.'

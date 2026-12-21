@@ -795,11 +795,26 @@ try {
     Wait-Task ($vm.ApplyDashboardProfileAsync($invalidProfile))
     if ($vm.Profiles.Count -ne $profileCountBeforeInvalid -or ![object]::ReferenceEquals($externalProbe,[LandingPage.Models.Layout.ViewProperties].GetField('view',$flags).GetValue($vm.RootNodeViewModel.GridNode.ViewProperties))) { throw 'Invalid profile changed the running dashboard' }
     'PASS: runtime profile save/import/apply, automatic backups, independent snapshots, missing-provider placeholders, external instance reuse/lifecycle, invalid-profile isolation, and in-app manager.'
-    $view.ShowProfiles(); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
-    $starterPreviews = @([ToolbarTestVisuals]::Previews($view.FindName('ProfilesOverlay')))
-    if ($starterPreviews.Count -ne 9 -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw 'Starter gallery preview layout/shelf bindings failed' }
-    $starterButtons = @([ToolbarTestVisuals]::Buttons($view.FindName('ProfilesOverlay')) | Where-Object { $_.Content -eq 'Add profile' })
-    if ($starterButtons.Count -ne 8 -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }
+    $view.ShowProfiles()
+    $view.FindName('BrowseDashboardLayoutsButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    if ($view.FindName('ThemeTabs').CurrentPage -ne 'Dashboard layouts' -or $view.FindName('ProfilesOverlay').IsVisible) { throw 'Browse dashboard layouts did not navigate to the shared gallery' }
+    $gallery = $view.FindName('DashboardLayoutsPage')
+    $layoutTabs = $view.FindName('DashboardLayoutTabs')
+    $starterPreviews = @()
+    $starterButtons = @()
+    foreach ($tab in $layoutTabs.Pages) {
+        $layoutTabs.ShowPage($tab.Header)
+        $window.UpdateLayout()
+        $starterPreviews += @([ToolbarTestVisuals]::Previews($tab))
+        $starterButtons += @([ToolbarTestVisuals]::Buttons($tab) | Where-Object Content -eq 'Add profile')
+    }
+    $layoutTabs.ShowPage('Individual layouts')
+    $window.UpdateLayout()
+    $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
+    $expectedPreviewCount = @($templates | ForEach-Object { $_.Profile.Snapshot.Pages }).Count
+    if ($starterPreviews.Count -ne $expectedPreviewCount -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw "Starter gallery preview layout/shelf bindings failed ($($starterPreviews.Count) of $expectedPreviewCount previews)" }
+    if ($starterButtons.Count -ne $templates.Count -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }
     $minimalCard = $starterButtons | Where-Object { $_.CommandParameter.Key -eq 'minimal' }
     $recipe = $minimalCard.CommandParameter
     $rootBeforeTemplate = $vm.RootNodeViewModel; $profileCount = $vm.Profiles.Count
@@ -823,9 +838,8 @@ try {
     $pendingMostPlayedUpdate = $mostPlayed.UpdateMostPlayedAsync()
     # Profiles already exported by older builds may explicitly contain null options.
     $recipe.Profile.Snapshot.SharedSettings['MostPlayedOptions'] = [Newtonsoft.Json.Linq.JValue]::CreateNull()
-    $applyCard = [ToolbarTestVisuals]::Buttons($view.FindName('ProfilesOverlay')) | Where-Object { $_.Content -eq 'Apply' -and $_.CommandParameter.Key -eq 'minimal' } | Select-Object -First 1
+    $applyCard = [ToolbarTestVisuals]::Buttons($gallery) | Where-Object { $_.Content -eq 'Use as my dashboard' -and $_.CommandParameter.Key -eq 'minimal' } | Select-Object -First 1
     $profileCount = $vm.Profiles.Count
-    $vm.AppendProfilePages = $false # Explicit replacement remains available.
     $applyCard.Command.Execute($applyCard.CommandParameter)
     $applyDeadline = [datetime]::UtcNow.AddSeconds(15)
     while ($vm.IsSwitchingPage -or $vm.IsLoading) { if ([datetime]::UtcNow -gt $applyDeadline) { throw 'Starter profile apply timed out' }; $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 5 }
@@ -837,7 +851,7 @@ try {
     $activityModel.GetType().GetField('timer',$flags).GetValue($activityModel).Stop()
     if ($vm.SelectedPage.Name -ne 'Home' -or $vm.Profiles.Count -ne $profileCount + 2) { throw ('Applying starter failed or missed its automatic backup: ' + $vm.ProfileStatus) }
     if ($recipe.Profile.Snapshot.Pages[0].Name -ne 'Home') { throw 'Applying starter mutated its source recipe' }
-    $view.GetType().GetMethod('CloseProfiles_Click',$flags).Invoke($view,@($null,[Windows.RoutedEventArgs]::new()))
+    Wait-Task ($view.GetType().GetMethod('ClosePagesAsync',$flags).Invoke($view,@($true)))
     'PASS: starter gallery previews/commands, add-without-applying, independent template copies, and apply with automatic backup.'
     $localSettings = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.LandingPageSettingsViewModel]); $localSettings.Settings = [LandingPage.LandingPageSettings]::new()
     $localActivity = [LandingPage.ViewModels.GameActivity.GameActivityViewModel].GetConstructors()[0].Invoke([object[]]@($null,$api,$localSettings))
@@ -2966,13 +2980,24 @@ try {
     'PASS: Auto toolbar shrinks after a stretched allocation and dropdown anchoring replaces invalid screen coordinates.'
     $persistedNewPageIds = @()
     foreach ($attempt in @(1,2)) {
-        $view.ShowPages(); $vm.NewPageName = 'Saved new page attempt ' + $attempt
-        $view.FindName('CreatePageSection').IsExpanded = $true; $window.UpdateLayout()
+        $view.ShowPages(); $view.FindName('PageManagerTabs').ShowPage('Pages'); $window.UpdateLayout()
+        $openCreate = $view.FindName('OpenCreatePageButton')
+        $createPopup = $view.FindName('CreatePagePopup')
+        $nameBox = $view.FindName('CreatePageNameBox')
+        $beforeCreate = $vm.Pages.Count
+        [void]$openCreate.GetType().GetMethod('OnClick',$flags).Invoke($openCreate,@())
+        if (!$createPopup.IsOpen -or $vm.Pages.Count -ne $beforeCreate -or !$view.FindName('PageStartPicker').SelectedItem) { throw 'Create page did not open the editor with a start option' }
+        $nameBox.Text = 'Discarded draft'
+        $cancelCreate = $view.FindName('CancelCreatePageButton')
+        [void]$cancelCreate.GetType().GetMethod('OnClick',$flags).Invoke($cancelCreate,@())
+        if ($createPopup.IsOpen -or $vm.Pages.Count -ne $beforeCreate -or $vm.NewPageName -eq 'Discarded draft') { throw 'Cancelling Create page committed a draft' }
+        [void]$openCreate.GetType().GetMethod('OnClick',$flags).Invoke($openCreate,@())
+        $nameBox.Text = 'Saved new page attempt ' + $attempt
         $createButton = $view.FindName('CreatePageButton')
         [void]$createButton.GetType().GetMethod('OnClick',$flags).Invoke($createButton,@())
         $createDeadline = [datetime]::UtcNow.AddSeconds(15)
         while ($vm.IsSwitchingPage -and [datetime]::UtcNow -lt $createDeadline) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 10 }
-        if ($vm.SelectedPage.Name -ne $vm.NewPageName) { throw 'Create page button did not select the created page' }
+        if ($createPopup.IsOpen -or $vm.SelectedPage.Name -ne ('Saved new page attempt ' + $attempt)) { throw 'Create page did not close the editor and select the named page' }
         $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
         if ($vm.RootNodeViewModel.View.RowDefinitions[0].ActualHeight -gt 160) { throw 'New page toolbar consumed the empty content section' }
         $createdId = $vm.SelectedPage.Id
@@ -2999,9 +3024,11 @@ try {
     $bulkTwo = [LandingPage.Models.DashboardPages]::Add($vm.Settings.Settings,'Inactive bulk deletion B')
     $vm.SaveCurrentPage()
     $beforeBulkRoot = $vm.RootNodeViewModel; $beforeBulkActive = $vm.SelectedPage.Id; $beforeBulkCount = $vm.Pages.Count
-    $view.ShowPages(); $view.FindName('DeletePagesSection').IsExpanded = $true; $window.UpdateLayout()
-    $pageDeleteList = $view.FindName('PagesToDeleteList')
+    $view.ShowPages(); $view.FindName('PageManagerTabs').ShowPage('Pages'); $window.UpdateLayout()
+    $pageDeleteList = $view.FindName('PageOrderList')
+    if ($pageDeleteList.SelectionMode -ne [Windows.Controls.SelectionMode]::Extended) { throw 'The page order list does not support extended selection' }
     $pageDeleteList.SelectedItems.Add($bulkOne); $pageDeleteList.SelectedItems.Add($bulkTwo)
+    if ($vm.MoveOrderedPageFirstCommand.CanExecute($null) -or $vm.MoveOrderedPageLastCommand.CanExecute($null)) { throw 'Reordering is enabled with multiple pages selected' }
     if (!$view.FindName('RequestDeleteSelectedPagesButton').IsEnabled) { throw 'Bulk delete button waited for a dispatcher requery after selection changed' }
     if ($vm.PagesSelectedForDeletion.Count -ne 2 -or $vm.SelectedPage.Id -ne $beforeBulkActive -or ![object]::ReferenceEquals($beforeBulkRoot,$vm.RootNodeViewModel)) { throw 'Selecting deletion targets navigated or replaced the active dashboard' }
     $vm.RequestDeleteSelectedPagesCommand.Execute($null)

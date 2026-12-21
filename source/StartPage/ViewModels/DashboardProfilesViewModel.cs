@@ -20,7 +20,6 @@ namespace LandingPage.ViewModels
         public ObservableCollection<DashboardProfile> Profiles => Settings.Settings.DashboardProfiles;
         public IReadOnlyList<DashboardStarterTemplate> StarterProfiles { get; private set; }
         public ICommand AddStarterProfileCommand { get; private set; }
-        public ICommand ApplyStarterProfileCommand { get; private set; }
         public ICommand UpdateStarterPagesCommand { get; private set; }
         // Toolbar: update the starter the current page came from.
         public ICommand UpdateCurrentStarterCommand { get; private set; }
@@ -63,12 +62,6 @@ namespace LandingPage.ViewModels
             SelectedProfile = Profiles.FirstOrDefault();
             RefreshStarterProfiles();
             AddStarterProfileCommand = new RelayCommand<DashboardStarterTemplate>(template => ProfileAction(() => AddStarterProfile(template)), template => CanChangePages && template != null);
-            ApplyStarterProfileCommand = new RelayCommand<DashboardStarterTemplate>(async template =>
-            {
-                if (template == null || !CanChangePages) return;
-                try { await ApplyDashboardProfileAsync(AddStarterProfile(template), AppendProfilePages); }
-                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Unable to apply starter profile."); ProfileStatus = "Could not apply starter profile: " + ex.Message; }
-            }, template => CanChangePages && template != null);
             UpdateStarterPagesCommand = new RelayCommand<DashboardStarterTemplate>(async template =>
             {
                 if (template == null || !CanChangePages) return;
@@ -170,7 +163,11 @@ namespace LandingPage.ViewModels
         {
             StarterProfiles = DashboardStarterTemplates.Create(Settings.Settings, plugin.Id,
                 plugin.AllAvailableViews.Values.SelectMany(views => views));
+            launcherDashboards = null;
             OnPropertyChanged(nameof(StarterProfiles));
+            OnPropertyChanged(nameof(CompleteDashboards));
+            OnPropertyChanged(nameof(LauncherDashboards));
+            OnPropertyChanged(nameof(IndividualLayouts));
         }
         public DashboardProfile AddStarterProfile(DashboardStarterTemplate template)
         {
@@ -211,8 +208,20 @@ namespace LandingPage.ViewModels
                     if (replacement != null) merged.SharedSettings[nameof(LandingPageSettings.SharedToolbarId)] = Newtonsoft.Json.Linq.JToken.FromObject(replacement.InstanceId);
                 }
                 foreach (var node in match.Layout.Enumerate()) if (node.ViewProperties != null) merged.Shelves.Remove(node.ViewProperties.InstanceId);
-                page.Background = match.Background; page.UseGlobalBackground = match.UseGlobalBackground; page.HideFromNavigation = match.HideFromNavigation;
-                page.Icon = match.Icon; page.AccentColor = match.AccentColor; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
+                // The original Switch starter inherited the shared background and used a white base.
+                // Refresh that legacy background with the new Switch layout; preserve custom page backgrounds.
+                var legacySwitchBackground = key == DashboardStarterTemplates.LauncherPrefix + "switch"
+                    && match.AccentColor == "#00A6C8"
+                    && (match.UseGlobalBackground || (match.Background?.Appearance?.BaseColor == "#EBEBEB"
+                        && match.Background.Appearance.ImageOpacity == 0));
+                if (!legacySwitchBackground)
+                {
+                    page.Background = match.Background;
+                    page.UseGlobalBackground = match.UseGlobalBackground;
+                    page.AccentColor = match.AccentColor;
+                }
+                page.HideFromNavigation = match.HideFromNavigation;
+                page.Icon = match.Icon; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
                 page.Id = match.Id;
                 merged.Pages[merged.Pages.IndexOf(match)] = page; ++replaced;
             }
@@ -234,6 +243,9 @@ namespace LandingPage.ViewModels
         {
             if (page == null) return null;
             RefreshStarterProfiles();
+            // Step 25.13: launcher dashboards are starters too (Update this page from its starter).
+            if (!string.IsNullOrEmpty(page.StarterKey) && page.StarterKey.StartsWith(DashboardStarterTemplates.LauncherPrefix, StringComparison.Ordinal))
+                return LauncherDashboards.FirstOrDefault(template => template.Key == page.StarterKey);
             if (!string.IsNullOrEmpty(page.StarterKey)) return StarterProfiles.FirstOrDefault(template => template.Key == page.StarterKey)
                 ?? StarterProfiles.FirstOrDefault(template => (template.RetiredKeys ?? new string[0]).Contains(page.StarterKey));
             return StarterProfiles.FirstOrDefault(template => template.Profile?.Snapshot?.Pages.Any(starterPage => string.Equals(starterPage.Name, page.Name, StringComparison.OrdinalIgnoreCase)) == true

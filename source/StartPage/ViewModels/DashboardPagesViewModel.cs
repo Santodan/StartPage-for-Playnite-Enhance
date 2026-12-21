@@ -89,7 +89,7 @@ namespace LandingPage.ViewModels
             pageEditBaseline = Newtonsoft.Json.JsonConvert.SerializeObject(Settings.Settings);
             pageGapRoot = RootNodeViewModel?.GridNode; pageGapBaseline = pageGapRoot?.PanelGap ?? -1;
             draftPageNames = Pages.ToDictionary(page => page.Id,page => page.Name);
-            PageSelectedForOrdering = Pages.FirstOrDefault(page => page.Id == PageSelectedForOrdering?.Id) ?? SelectedPage;
+            PageSelectedForOrdering = null;
             RefreshPageStartOptions();
             PageCreationStatus = null;
             RefreshPageDeletionCommands();
@@ -183,7 +183,8 @@ namespace LandingPage.ViewModels
         public ICommand MoveOrderedPageDownCommand { get; private set; }
         public ICommand MoveOrderedPageFirstCommand { get; private set; }
         public ICommand MoveOrderedPageLastCommand { get; private set; }
-        private bool CanOrderPage => CanChangePages && PageSelectedForOrdering != null && Pages.Contains(PageSelectedForOrdering);
+        private bool CanOrderPage => CanChangePages && PagesSelectedForDeletion.Count <= 1
+            && PageSelectedForOrdering != null && Pages.Contains(PageSelectedForOrdering);
         // Page order drag and drop in the page manager.
         public void MovePageTo(DashboardPage page, int destination)
         {

@@ -538,6 +538,9 @@
                         <StackPanel IsEnabled="{Binding CanChangePages}">
                             <TextBlock Text="Current page"/>
                             <ComboBox ItemsSource="{Binding Pages}" SelectedValue="{Binding SelectedPageId, Mode=TwoWay}" SelectedValuePath="Id" DisplayMemberPath="DisplayName" Margin="0,4,0,8"/>
+                            <!-- Step 25.13 (owner request: too many sections): the page manager is split into tabs; it reopens on the last one. -->
+                            <controls:SettingsTabs x:Name="PageManagerTabs" Key="PageManager" Margin="0,4,0,0">
+                            <controls:SettingsPage x:Name="ThisPageTab" Header="This page" Tip="Name, icon, layout spacing and background of the page selected above">
                             <Expander Header="Page name" IsExpanded="True">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Text="Page name"/>
@@ -560,23 +563,121 @@
 
                                 </StackPanel>
                             </Expander>
-                            <Expander x:Name="PageOrderSection" Header="Page order" IsExpanded="True" Margin="0,6,0,0">
+                            <Expander IsExpanded="True" x:Name="PageLayoutSection" Header="Page layout" Margin="0,6,0,0">
                                 <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Select a page to move without opening it. Move to first places it at the start of the toolbar selector and navigation order. Press Done to save." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                                    <ListBox x:Name="PageOrderList" ItemsSource="{Binding Pages}" DisplayMemberPath="DisplayName" AllowDrop="True"
-                                             PreviewMouseLeftButtonDown="PageOrderList_PreviewMouseLeftButtonDown" PreviewMouseMove="PageOrderList_PreviewMouseMove" Drop="PageOrderList_Drop" DragOver="PageOrderList_DragOver"
-                                             ToolTip="Drag a page to reorder, or use the buttons below."
-                                             SelectedItem="{Binding PageSelectedForOrdering, Mode=TwoWay}" IsSynchronizedWithCurrentItem="False"
-                                             MinHeight="100" MaxHeight="240" Margin="0,8,0,8" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                                    <WrapPanel>
-                                        <Button Content="Move up" Command="{Binding MoveOrderedPageUpCommand}" Margin="0,0,6,6"/>
-                                        <Button Content="Move down" Command="{Binding MoveOrderedPageDownCommand}" Margin="0,0,6,6"/>
-                                        <Button Content="Move to first" Command="{Binding MoveOrderedPageFirstCommand}" Margin="0,0,6,6"/>
-                                        <Button Content="Move to last" Command="{Binding MoveOrderedPageLastCommand}" Margin="0,0,6,6"/>
-                                    </WrapPanel>
+                                    <TextBlock Text="Space between panels on this page (px)" Foreground="{DynamicResource TextBrush}"/>
+                                    <DockPanel Margin="0,4,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" Text="{Binding PageGap, UpdateSourceTrigger=LostFocus}"/>
+                                        <Slider x:Name="PageGapSlider" Minimum="0" Maximum="40" Value="{Binding PageGap}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
                                 </StackPanel>
                             </Expander>
-                            <Expander x:Name="PageTransitionSection" Header="Dashboard transitions" Margin="0,6,0,0">
+                            <Expander Header="Page background" Margin="0,6,0,0">
+                                <StackPanel Margin="8,6,0,8">
+                                    <CheckBox Content="Use global background" IsChecked="{Binding UseGlobalBackgroundForPage}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="When one background for every dashboard is on, checked pages share it. Uncheck to use and edit this page's own background. With it checked, edits below change the shared background." TextWrapping="Wrap" Margin="0,0,0,4" Opacity=".8"/>
+                                    <settingsViews:BackgroundEditorView x:Name="PageBackgroundEditor" DataContext="{Binding Settings.Settings}"/>
+                                </StackPanel>
+                            </Expander>
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="PagesTab" Header="Pages" Tip="Order, new pages, navigation and the start page, delete pages">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Text="Select one page to move, or use Ctrl or Shift to select several to delete. Press Done to save." TextWrapping="Wrap"/>
+                                <ListBox x:Name="PageOrderList" ItemsSource="{Binding Pages}" DisplayMemberPath="DisplayName" AllowDrop="True"
+                                         SelectionMode="Extended" SelectionChanged="PageOrderList_SelectionChanged"
+                                         PreviewMouseLeftButtonDown="PageOrderList_PreviewMouseLeftButtonDown" PreviewMouseMove="PageOrderList_PreviewMouseMove" Drop="PageOrderList_Drop" DragOver="PageOrderList_DragOver"
+                                         ToolTip="Drag a page to reorder, or use the buttons below."
+                                         SelectedItem="{Binding PageSelectedForOrdering, Mode=TwoWay}" IsSynchronizedWithCurrentItem="False"
+                                         MinHeight="100" MaxHeight="240" Margin="0,8,0,8" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                                <WrapPanel>
+                                    <Button Content="Move up" Command="{Binding MoveOrderedPageUpCommand}" Margin="0,0,6,6"/>
+                                    <Button Content="Move down" Command="{Binding MoveOrderedPageDownCommand}" Margin="0,0,6,6"/>
+                                    <Button Content="Move to first" Command="{Binding MoveOrderedPageFirstCommand}" Margin="0,0,6,6"/>
+                                    <Button Content="Move to last" Command="{Binding MoveOrderedPageLastCommand}" Margin="0,0,6,6"/>
+                                    <Button x:Name="RequestDeleteSelectedPagesButton" Content="Delete selected pages..." Command="{Binding RequestDeleteSelectedPagesCommand}" Margin="0,0,0,6"
+                                            ToolTipService.ShowOnDisabled="True" ToolTip="Delete the selected layouts and their widget settings. At least one page must remain."/>
+                                </WrapPanel>
+                                <StackPanel Visibility="{Binding ConfirmPageDeletion, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,4,0,8">
+                                    <TextBlock Text="{Binding PageDeletionSummary}" TextWrapping="Wrap"/>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button x:Name="ConfirmDeleteSelectedPagesButton" Content="Delete" Command="{Binding DeleteSelectedPagesCommand}" Margin="0,0,6,0"/>
+                                        <Button Content="Cancel" Command="{Binding CancelDeletePageCommand}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button x:Name="OpenCreatePageButton" Content="Create page..." Click="OpenCreatePage_Click" IsVisibleChanged="OpenCreatePageButton_IsVisibleChanged" Margin="0,0,6,6"/>
+                                    <Button x:Name="DuplicatePageButton" Content="Duplicate current page" Command="{Binding DuplicatePageCommand}" Margin="0,0,6,6"
+                                            ToolTip="Insert a copy of this page (layout, widget settings, background, intro and transition) right after it."/>
+                                    <Button x:Name="ExportPageButton" Content="Export this page..." Command="{Binding ExportPageCommand}" Margin="0,0,6,6"
+                                            ToolTip="Save the current page (layout, widget settings, shelves, background, intro and transition) to a file you can share."/>
+                                    <Button x:Name="ImportPagesButton" Content="Import pages..." Command="{Binding ImportPagesCommand}" Margin="0,0,0,6"
+                                            ToolTip="Add the pages of an exported page or of a dashboard profile file as new pages. Your current pages stay."/>
+                                </WrapPanel>
+                                <Popup x:Name="CreatePagePopup" PlacementTarget="{Binding ElementName=OpenCreatePageButton}" Placement="Bottom"
+                                       DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                                       StaysOpen="False" AllowsTransparency="True" Opened="CreatePagePopup_Opened">
+                                    <Border Background="{DynamicResource PopupBackgroundBrush}" Padding="12" CornerRadius="8" MinWidth="250"
+                                            KeyboardNavigation.TabNavigation="Cycle" KeyDown="CreatePagePopup_KeyDown">
+                                        <StackPanel>
+                                            <TextBlock Text="Name"/>
+                                            <TextBox x:Name="CreatePageNameBox" Text="{Binding NewPageName, UpdateSourceTrigger=Explicit}" Margin="0,4,0,8"
+                                                     AutomationProperties.Name="Name"/>
+                                            <TextBlock Text="Start from"/>
+                                            <ComboBox x:Name="PageStartPicker" ItemsSource="{Binding PageStartOptions}" SelectedItem="{Binding SelectedPageStart, UpdateSourceTrigger=Explicit}" DisplayMemberPath="Name" Margin="0,4,0,8"
+                                                      AutomationProperties.Name="Start from"
+                                                      ToolTip="An empty page, a copy of the current page, or any page of a saved or starter profile. Copied widgets get their own settings."/>
+                                            <WrapPanel>
+                                                <Button x:Name="CreatePageButton" Content="Create page" Command="{Binding AddPageCommand}" Click="CreatePage_Click" Margin="0,0,6,0"/>
+                                                <Button x:Name="CancelCreatePageButton" Content="Cancel" Click="CloseCreatePage_Click"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                                <TextBlock Text="{Binding PageCreationStatus}" TextWrapping="Wrap"/>
+                                <controls:SettingsHeading Text="Navigation and start page" Margin="0,16,0,8"/>
+                                <TextBlock Text="Open StartPage on (when no time rule below matches)" Foreground="{DynamicResource TextBrush}"/>
+                                <ComboBox x:Name="StartupPagePicker" ItemsSource="{Binding StartupPageChoices}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                          SelectedValue="{Binding StartupPageId, Mode=TwoWay}" Margin="0,4,0,8" ToolTip="The page shown when Playnite starts."/>
+                                <TextBlock Text="By time of day (the first matching rule wins)" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                <ItemsControl x:Name="StartupRulesList" ItemsSource="{Binding Settings.Settings.StartupPageRules}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="52"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="From (for example 08:00)"/>
+                                                <TextBlock Grid.Column="1" Text="-" Margin="4,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                                                <TextBox Grid.Column="2" Text="{Binding To, UpdateSourceTrigger=LostFocus}" ToolTip="Until (for example 18:00; a time before From runs past midnight)"/>
+                                                <ComboBox Grid.Column="3" Margin="4,0,0,0" ItemsSource="{x:Static settings:StartupPageRule.DayChoices}" SelectedItem="{Binding Days}"/>
+                                                <ComboBox Grid.Column="4" Margin="4,0,0,0" ItemsSource="{Binding DataContext.Pages, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectedValue="{Binding PageId}"/>
+                                                <Button Grid.Column="5" Content="&#x2715;" Margin="4,0,0,0" ToolTip="Remove this rule"
+                                                        Command="{Binding DataContext.RemoveStartupRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="Add time rule" Command="{Binding AddStartupRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                <CheckBox Content="Also switch to a rule's page when its time starts while Playnite runs" IsChecked="{Binding Settings.Settings.SwitchByScheduleWhileRunning}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                                <CheckBox Content="Wrap around (after the last page comes the first)" IsChecked="{Binding Settings.Settings.PageNavigationWrapAround}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                <CheckBox Content="Keyboard shortcuts" IsChecked="{Binding Settings.Settings.EnablePageKeyboardShortcuts}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2"
+                                          ToolTip="Ctrl+PageUp/PageDown: previous/next page. Ctrl+Home/End: first/last page. Ctrl+1 to Ctrl+9: page by position. Ctrl+E: Edit Mode. In Edit Mode: Ctrl+Z/Ctrl+Y undo/redo."/>
+                                <TextBlock Text="Ctrl+PageUp/PageDown previous/next, Ctrl+Home/End first/last, Ctrl+1 to 9 page by position, Ctrl+E Edit Mode. Change them in the extension settings (General)." TextWrapping="Wrap" Opacity=".8" Margin="22,0,0,4" Foreground="{DynamicResource TextBrush}"/>
+                                <CheckBox Content="Mouse back/forward buttons and the wheel over the page selector" IsChecked="{Binding Settings.Settings.EnableMouseButtonPageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                <CheckBox Content="Swipe and touchpad sideways scrolling" IsChecked="{Binding Settings.Settings.EnableSwipePageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                <CheckBox x:Name="AutoRotateToggle" Content="Switch pages automatically" IsChecked="{Binding Settings.Settings.AutoRotatePages}" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
+                                <StackPanel Margin="22,0,0,0" IsEnabled="{Binding Settings.Settings.AutoRotatePages}">
+                                    <DockPanel Margin="0,2,0,2">
+                                        <TextBlock Text="Every (seconds)" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0"/>
+                                        <TextBox Text="{Binding Settings.Settings.AutoRotateSeconds, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left"/>
+                                    </DockPanel>
+                                    <CheckBox Content="Pause while the mouse is over the dashboard" IsChecked="{Binding Settings.Settings.AutoRotatePauseOnHover}" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="Hidden pages are skipped. Rotation pauses in Edit Mode and while this manager is open." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="MotionTab" Header="Motion" Tip="Page transitions, page intros and the dashboard reveal">
+                            <Expander IsExpanded="True" x:Name="PageTransitionSection" Header="Dashboard transitions" Margin="0,6,0,0">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,6" Text="The global transition plays when you switch to any page without its own; it is also in the extension settings (Transitions tab). The current dashboard stays visible while the next one prepares."/>
                                     <CheckBox x:Name="PageOwnTransitionToggle" Content="Use its own transition when switching to this page" Foreground="{DynamicResource TextBrush}" Click="PageOwnTransition_Click" Margin="0,0,0,4"/>
@@ -641,124 +742,242 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Expander>
-                            <Expander x:Name="CreatePageSection" Header="Create a page" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <TextBox Text="{Binding NewPageName, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Text="Start from" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,0"/>
-                                    <ComboBox x:Name="PageStartPicker" ItemsSource="{Binding PageStartOptions}" SelectedItem="{Binding SelectedPageStart}" DisplayMemberPath="Name" Margin="0,4,0,0"
-                                              ToolTip="An empty page, a copy of the current page, or any page of a saved or starter profile. Copied widgets get their own settings."/>
-                                    <WrapPanel Margin="0,6,0,0">
-                                        <Button x:Name="CreatePageButton" Content="Create page" Command="{Binding AddPageCommand}" Margin="0,0,6,0"/>
-                                        <Button x:Name="DuplicatePageButton" Content="Duplicate current page" Command="{Binding DuplicatePageCommand}"
-                                                ToolTip="Insert a copy of this page (layout, widget settings, background, intro and transition) right after it."/>
-                                    </WrapPanel>
-                                    <WrapPanel Margin="0,6,0,0">
-                                        <Button x:Name="ExportPageButton" Content="Export this page..." Command="{Binding ExportPageCommand}" Margin="0,0,6,0"
-                                                ToolTip="Save the current page (layout, widget settings, shelves, background, intro and transition) to a file you can share."/>
-                                        <Button x:Name="ImportPagesButton" Content="Import pages..." Command="{Binding ImportPagesCommand}"
-                                                ToolTip="Add the pages of an exported page or of a dashboard profile file as new pages. Your current pages stay."/>
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding PageCreationStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="An empty page starts with a toolbar, one empty panel and a copy of this page's background settings. Add widgets in Edit Mode." TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                </StackPanel>
-                            </Expander>
-                            <Expander x:Name="PageNavigationSection" Header="Navigation and start page" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Open StartPage on (when no time rule below matches)" Foreground="{DynamicResource TextBrush}"/>
-                                    <ComboBox x:Name="StartupPagePicker" ItemsSource="{Binding StartupPageChoices}" SelectedValuePath="Id" DisplayMemberPath="Name"
-                                              SelectedValue="{Binding StartupPageId, Mode=TwoWay}" Margin="0,4,0,8" ToolTip="The page shown when Playnite starts."/>
-                                    <TextBlock Text="By time of day (the first matching rule wins)" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                    <ItemsControl x:Name="StartupRulesList" ItemsSource="{Binding Settings.Settings.StartupPageRules}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,4">
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="52"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                    <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="From (for example 08:00)"/>
-                                                    <TextBlock Grid.Column="1" Text="-" Margin="4,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
-                                                    <TextBox Grid.Column="2" Text="{Binding To, UpdateSourceTrigger=LostFocus}" ToolTip="Until (for example 18:00; a time before From runs past midnight)"/>
-                                                    <ComboBox Grid.Column="3" Margin="4,0,0,0" ItemsSource="{x:Static settings:StartupPageRule.DayChoices}" SelectedItem="{Binding Days}"/>
-                                                    <ComboBox Grid.Column="4" Margin="4,0,0,0" ItemsSource="{Binding DataContext.Pages, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                              SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectedValue="{Binding PageId}"/>
-                                                    <Button Grid.Column="5" Content="&#x2715;" Margin="4,0,0,0" ToolTip="Remove this rule"
-                                                            Command="{Binding DataContext.RemoveStartupRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="ThemeTab" Header="Theme" Tip="Dashboard themes: launcher styles, Glass, Material You, palettes, my themes and saved looks">
+                            <StackPanel x:Name="PageLookSection">
+                                <StackPanel.Resources>
+                                    <!-- Lists without their own ScrollViewer: the wheel scrolls the page manager, not the list. -->
+                                    <ControlTemplate x:Key="ThemeListTemplate" TargetType="{x:Type ListBox}"><ItemsPresenter/></ControlTemplate>
+                                    <DataTemplate x:Key="ThemeCardTemplate" DataType="{x:Type models:DashboardTheme}">
+                                        <StackPanel Width="132" Margin="2" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}">
+                                            <Border Height="74" CornerRadius="6" Background="{Binding PreviewPage}" ClipToBounds="True">
+                                                <Grid Margin="6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+                                                    <Border Background="{Binding PreviewSurface}" BorderBrush="{Binding PreviewBorder}" BorderThickness="{Binding PreviewBorderThickness}" CornerRadius="{Binding PreviewCorner}" Padding="5,3" Margin="0,0,4,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="Shelf" FontSize="9" FontWeight="Bold" Foreground="{Binding PreviewTitle}"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,3,0,2">
+                                                                <Border Width="15" Height="21" CornerRadius="{Binding PreviewCoverCorner}" Background="{Binding PreviewAccent}" Margin="0,0,3,0"/>
+                                                                <Border Width="15" Height="21" CornerRadius="{Binding PreviewCoverCorner}" Background="{Binding PreviewSurface2}" Margin="0,0,3,0"/>
+                                                                <Border Width="15" Height="21" CornerRadius="{Binding PreviewCoverCorner}" Background="{Binding PreviewSurface2}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="12 h played" FontSize="7" Foreground="{Binding PreviewText}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1">
+                                                        <Border Height="12" CornerRadius="{Binding PreviewButtonCorner}" Background="{Binding PreviewAccent}" Margin="0,0,0,3"/>
+                                                        <Border Height="12" CornerRadius="{Binding PreviewButtonCorner}" Background="{Binding PreviewSurface}" BorderBrush="{Binding PreviewBorder}" BorderThickness="{Binding PreviewBorderThickness}" Margin="0,0,0,3"/>
+                                                        <Border Height="12" CornerRadius="{Binding PreviewButtonCorner}" Background="{Binding PreviewSurface}" BorderBrush="{Binding PreviewBorder}" BorderThickness="{Binding PreviewBorderThickness}"/>
+                                                    </StackPanel>
                                                 </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <Button Content="Add time rule" Command="{Binding AddStartupRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
-                                    <CheckBox Content="Also switch to a rule's page when its time starts while Playnite runs" IsChecked="{Binding Settings.Settings.SwitchByScheduleWhileRunning}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                                    <CheckBox Content="Wrap around (after the last page comes the first)" IsChecked="{Binding Settings.Settings.PageNavigationWrapAround}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                    <CheckBox Content="Keyboard shortcuts" IsChecked="{Binding Settings.Settings.EnablePageKeyboardShortcuts}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2"
-                                              ToolTip="Ctrl+PageUp/PageDown: previous/next page. Ctrl+Home/End: first/last page. Ctrl+1 to Ctrl+9: page by position. Ctrl+E: Edit Mode. In Edit Mode: Ctrl+Z/Ctrl+Y undo/redo."/>
-                                    <TextBlock Text="Ctrl+PageUp/PageDown previous/next, Ctrl+Home/End first/last, Ctrl+1 to 9 page by position, Ctrl+E Edit Mode. Change them in the extension settings (General)." TextWrapping="Wrap" Opacity=".8" Margin="22,0,0,4" Foreground="{DynamicResource TextBrush}"/>
-                                    <CheckBox Content="Mouse back/forward buttons and the wheel over the page selector" IsChecked="{Binding Settings.Settings.EnableMouseButtonPageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                    <CheckBox Content="Swipe and touchpad sideways scrolling" IsChecked="{Binding Settings.Settings.EnableSwipePageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                    <CheckBox x:Name="AutoRotateToggle" Content="Switch pages automatically" IsChecked="{Binding Settings.Settings.AutoRotatePages}" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
-                                    <StackPanel Margin="22,0,0,0" IsEnabled="{Binding Settings.Settings.AutoRotatePages}">
-                                        <DockPanel Margin="0,2,0,2">
-                                            <TextBlock Text="Every (seconds)" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0"/>
-                                            <TextBox Text="{Binding Settings.Settings.AutoRotateSeconds, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left"/>
-                                        </DockPanel>
-                                        <CheckBox Content="Pause while the mouse is over the dashboard" IsChecked="{Binding Settings.Settings.AutoRotatePauseOnHover}" Foreground="{DynamicResource TextBrush}"/>
-                                        <TextBlock Text="Hidden pages are skipped. Rotation pauses in Edit Mode and while this manager is open." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Expander>
-                            <Expander x:Name="PageLayoutSection" Header="Page layout" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Space between panels on this page (px)" Foreground="{DynamicResource TextBrush}"/>
-                                    <DockPanel Margin="0,4,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" Text="{Binding PageGap, UpdateSourceTrigger=LostFocus}"/>
-                                        <Slider x:Name="PageGapSlider" Minimum="0" Maximum="40" Value="{Binding PageGap}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                    <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
-                                </StackPanel>
-                            </Expander>
-                            <Expander x:Name="PageLookSection" Header="Page look" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Restyle every widget panel at once. The Glass look gives each panel a frosted, translucent card with a soft light border; the Material You look gives rounded tonal panels whose colors come from the background (titles, text colors and spacing stay). It shows best over a colorful background with little blur; Windows 11 can also show the desktop through Playnite (extension settings, Background, Whole Playnite window)." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                                    <WrapPanel Margin="0,6,0,0">
-                                        <Button x:Name="GlassLookPageButton" Content="Glass look on this page" Command="{Binding ApplyGlassLookToPageCommand}" Margin="0,0,6,6" Padding="10,4"/>
-                                        <Button x:Name="GlassLookAllButton" Content="Glass look on every page" Command="{Binding ApplyGlassLookToAllCommand}" Margin="0,0,6,6" Padding="10,4"/>
-                                        <Button x:Name="MaterialLookPageButton" Content="Material You look on this page" Command="{Binding ApplyMaterialLookToPageCommand}" Margin="0,0,6,6" Padding="10,4"/>
-                                        <Button x:Name="MaterialLookAllButton" Content="Material You look on every page" Command="{Binding ApplyMaterialLookToAllCommand}" Margin="0,0,6,6" Padding="10,4"/>
-                                        <Button x:Name="UndoLookButton" Content="Undo the last look change" Command="{Binding UndoLookCommand}" Margin="0,0,0,6" Padding="10,4"/>
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding LookStatus}" TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="A dashboard profile is saved before each change. One panel at a time: Edit Mode, Appearance, Quick presets and Background and border (Frosted glass)." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
-                                </StackPanel>
-                            </Expander>
-                            <Expander Header="Page background" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <CheckBox Content="Use global background" IsChecked="{Binding UseGlobalBackgroundForPage}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                                    <TextBlock Text="When one background for every dashboard is on, checked pages share it. Uncheck to use and edit this page's own background. With it checked, edits below change the shared background." TextWrapping="Wrap" Margin="0,0,0,4" Opacity=".8"/>
-                                    <settingsViews:BackgroundEditorView x:Name="PageBackgroundEditor" DataContext="{Binding Settings.Settings}"/>
-                                </StackPanel>
-                            </Expander>
-                            <Expander x:Name="DeletePagesSection" Header="Delete pages" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Deleting a page removes its layout and widget settings. At least one page must remain." TextWrapping="Wrap"/>
-                                    <ListBox x:Name="PagesToDeleteList" ItemsSource="{Binding Pages}" SelectionMode="Multiple" IsSynchronizedWithCurrentItem="False"
-                                             SelectionChanged="PagesToDelete_SelectionChanged" MinHeight="100" MaxHeight="240" Margin="0,8,0,6"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Content="{Binding Name}" Foreground="{DynamicResource TextBrush}" Padding="4"
-                                                          IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}"/>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                    <TextBlock Text="{Binding PageDeletionSummary}" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,4"/>
-                                    <Button x:Name="RequestDeleteSelectedPagesButton" Content="Delete selected pages..." Command="{Binding RequestDeleteSelectedPagesCommand}" Margin="0,6,0,0"/>
-                                    <StackPanel Visibility="{Binding ConfirmPageDeletion, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,8,0,0">
-                                        <TextBlock Text="Confirm deletion of the selected pages." Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <Button x:Name="ConfirmDeleteSelectedPagesButton" Content="Delete" Command="{Binding DeleteSelectedPagesCommand}" Margin="0,0,6,0"/>
-                                            <Button Content="Cancel" Command="{Binding CancelDeletePageCommand}"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Name}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBlock Text="{Binding Group}" FontSize="11" Opacity=".7" Foreground="{DynamicResource TextBrush}"/>
                                         </StackPanel>
+                                    </DataTemplate>
+                                </StackPanel.Resources>
+                                <StackPanel Margin="8,6,0,8">
+                                    <TextBlock TextWrapping="Wrap" Opacity=".8" Margin="0,0,0,6" Foreground="{DynamicResource TextBrush}"><Run Text="Theme on this page: "/><Run Text="{Binding CurrentPageThemeName, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                                    <!-- Step 25.13 (owner request): keep the look made before themes existed, and bring it back later. -->
+                                    <Border x:Name="SaveLookBox" BorderBrush="{DynamicResource NormalBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="Keep your current look" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBlock Text="Save the look you have now (every page, widget panel, toolbar, shelf, game popup, transition, background tint and widget colors) before trying themes. It is listed under Saved look in Themes and My themes: select it and Apply to every page to bring it back exactly. Games, shelf rules and layouts are not part of a look." TextWrapping="Wrap" Opacity=".85" Margin="0,2,0,6" Foreground="{DynamicResource TextBrush}"/>
+                                            <DockPanel>
+                                                <Button x:Name="SaveCurrentLookButton" DockPanel.Dock="Right" Content="Save my current look" Command="{Binding SaveCurrentLookCommand}" Margin="6,0,0,0" Padding="10,4"/>
+                                                <TextBox x:Name="NewLookNameBox" Text="{Binding NewLookName, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" ToolTip="Name of the saved look (blank: My look and the date)"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <controls:SettingsTabs x:Name="ThemeTabs" Key="DashboardTheme" Pills="True">
+                                        <controls:SettingsPage x:Name="ThemesPage" Header="Themes" Tip="Pick a theme">
+                                            <TextBlock Text="Restyle the whole dashboard at once. Launcher styles only borrow colors and shapes (no logos or artwork). Everything stays adjustable afterwards in each widget." TextWrapping="Wrap" Opacity=".85" Foreground="{DynamicResource TextBrush}"/>
+                                            <ListBox x:Name="ThemeList" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" Margin="0,6,0,0" Template="{StaticResource ThemeListTemplate}"
+                                                     ItemTemplate="{StaticResource ThemeCardTemplate}" AutomationProperties.Name="Dashboard themes">
+                                                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                            </ListBox>
+                                            <TextBlock Text="{Binding SelectedTheme.Description}" TextWrapping="Wrap" Margin="0,4,0,0" Opacity=".85" Foreground="{DynamicResource TextBrush}"/>
+                                        </controls:SettingsPage>
+                                        <controls:SettingsPage x:Name="DashboardLayoutsPage" Header="Dashboard layouts" Tip="Complete dashboards and individual layouts, including launcher styles">
+                                            <controls:SettingsPage.Resources>
+                                                <DataTemplate x:Key="DashboardLayoutCard">
+                                                    <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity=".85" Margin="0,2,0,6" Foreground="{DynamicResource TextBrush}"/>
+                                                            <ItemsControl ItemsSource="{Binding Profile.Snapshot.Pages}">
+                                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <StackPanel Margin="0,0,10,8" Width="230">
+                                                                            <TextBlock Text="{Binding Name}" Opacity=".8" Margin="0,0,0,4" Foreground="{DynamicResource TextBrush}"/>
+                                                                            <controls:DashboardTemplatePreview Layout="{Binding Layout}" Shelves="{Binding DataContext.Profile.Snapshot.Shelves, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                                                        </StackPanel>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" Opacity=".8" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
+                                                            <WrapPanel>
+                                                                <Button Content="Add these pages" Command="{Binding DataContext.AddLayoutPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4"/>
+                                                                <Button Content="Use as my dashboard" Command="{Binding DataContext.UseDashboardLayoutCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4" ToolTip="Replaces every page and saves a backup profile"/>
+                                                                <Button Content="Add profile" Command="{Binding DataContext.AddStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4" ToolTip="Save a copy in Dashboard profiles"/>
+                                                                <Button Content="Update my pages" Command="{Binding DataContext.UpdateStarterPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,0,6" Padding="10,4" ToolTip="Refresh pages previously added from this layout"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </controls:SettingsPage.Resources>
+                                            <TextBlock Text="Add pages to your dashboard or replace it with a layout. Your previous dashboard is backed up. Select Done to keep your changes." TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBlock Text="{Binding ProfileStatus}" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
+                                            <controls:SettingsTabs x:Name="DashboardLayoutTabs" Key="DashboardLayoutTypes" Margin="0,6,0,0">
+                                                <controls:SettingsPage Header="Complete dashboards" Tip="Ready-to-use dashboards for different levels of detail">
+                                                    <ItemsControl x:Name="CompleteDashboardList" ItemsSource="{Binding CompleteDashboards}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
+                                                </controls:SettingsPage>
+                                                <controls:SettingsPage Header="Launcher layouts" Tip="Layouts inspired by PC launchers and console home screens">
+                                                    <ItemsControl x:Name="LauncherDashboardList" ItemsSource="{Binding LauncherDashboards}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
+                                                </controls:SettingsPage>
+                                                <controls:SettingsPage Header="Individual layouts" Tip="Pages focused on a particular activity or style">
+                                                    <ItemsControl x:Name="IndividualDashboardList" ItemsSource="{Binding IndividualLayouts}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
+                                                </controls:SettingsPage>
+                                            </controls:SettingsTabs>
+                                        </controls:SettingsPage>
+                                        <controls:SettingsPage x:Name="CustomizePage" Header="Customize" Tip="Colors and shapes of the selected theme; save it as your own">
+                                            <DockPanel>
+                                                <ContentControl DockPanel.Dock="Left" Content="{Binding SelectedTheme}" ContentTemplate="{StaticResource ThemeCardTemplate}" Margin="0,0,10,0" VerticalAlignment="Top" Focusable="False"/>
+                                                <StackPanel VerticalAlignment="Center"><TextBlock Text="Changes show in the preview at once and are used by Apply. Save them as your own theme to keep them." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}"/><TextBlock x:Name="SavedLookNote" Text="This is a saved look: Apply puts back every widget's own look exactly. The colors below are only used for widgets added after it was saved." TextWrapping="Wrap" Margin="0,4,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Visibility="{Binding IsSavedLookSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/></StackPanel>
+                                            </DockPanel>
+                                            <StackPanel x:Name="PaletteThemeOptions" Margin="0,6,0,0" Visibility="{Binding IsPaletteThemeSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <controls:SettingsHeading Text="Palette"/>
+                                                <ItemsControl ItemsSource="{Binding ThemePalettes}">
+                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type models:ThemePalette}">
+                                                            <Button Command="{Binding DataContext.UsePaletteCommand, RelativeSource={RelativeSource AncestorType=controls:SettingsTabs}}" CommandParameter="{Binding}" Margin="0,0,4,4" Padding="4,2" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <Border Width="14" Height="14" CornerRadius="7" Background="{Binding BaseBrush}" BorderBrush="#80808080" BorderThickness="1"/>
+                                                                    <Border Width="14" Height="14" CornerRadius="7" Background="{Binding AccentBrush}" Margin="-4,0,4,0"/>
+                                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <WrapPanel>
+                                                    <controls:PopupColorPicker Label="Base color" SelectedColor="{Binding PaletteBase, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Accent" SelectedColor="{Binding PaletteAccent, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                </WrapPanel>
+                                                <CheckBox Content="Light theme (light panels, dark text)" IsChecked="{Binding PaletteLight}" Foreground="{DynamicResource TextBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="MaterialThemeOptions" Margin="0,6,0,0" Visibility="{Binding IsMaterialThemeSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <controls:SettingsHeading Text="Material You colors"/>
+                                                <CheckBox Content="Take the colors from the background (they follow it)" IsChecked="{Binding ThemeMaterialFromBackground}" Foreground="{DynamicResource TextBrush}"/>
+                                                <controls:PopupColorPicker Label="Seed color" SelectedColor="{Binding ThemeMaterialSeed, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"
+                                                                           ToolTip="Used when the colors do not come from the background, and for the toolbar buttons, shelves and popup."/>
+                                                <CheckBox Content="Light tone" IsChecked="{Binding ThemeMaterialLight}" Foreground="{DynamicResource TextBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="ThemeEditor" DataContext="{Binding SelectedTheme}">
+                                                <controls:SettingsHeading Text="Colors"/>
+                                                <WrapPanel>
+                                                    <controls:PopupColorPicker Label="Panels" SelectedColor="{Binding Surface, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Second panel color" SelectedColor="{Binding Surface2, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4" ToolTip="Gradient end, highlights, info chips"/>
+                                                    <controls:PopupColorPicker Label="Accent" SelectedColor="{Binding Accent, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Text" SelectedColor="{Binding Text, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Titles" SelectedColor="{Binding Title, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Borders" SelectedColor="{Binding Border, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Background tint" SelectedColor="{Binding Page, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                    <controls:PopupColorPicker Label="Preview backdrop" SelectedColor="{Binding Page2, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                                                </WrapPanel>
+                                                <TextBlock Text="Glass and Material You panels take their colors from the background; their colors here are used for the toolbar, shelves and popup." TextWrapping="Wrap" Opacity=".7" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
+                                                <controls:SettingsHeading Text="Panels"/>
+                                                <controls:SettingsSlider Label="Panel opacity" Value="{Binding SurfaceOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <controls:SettingsSlider Label="Corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                                <controls:SettingsSlider Label="Border width" Value="{Binding BorderWidth}" Minimum="0" Maximum="6" Step="0.5" Precision="1"/>
+                                                <controls:SettingsSlider Label="Border opacity" Value="{Binding BorderOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <controls:SettingsSlider Label="Background tint opacity" Value="{Binding TintOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <CheckBox Content="Gradient" IsChecked="{Binding SurfaceGradient}" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,4"/>
+                                                    <CheckBox Content="Shadow" IsChecked="{Binding Shadow}" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,4"/>
+                                                    <CheckBox Content="Bold titles" IsChecked="{Binding TitleBold}" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,4"/>
+                                                    <CheckBox Content="Light theme" IsChecked="{Binding Light}" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,4" ToolTip="Softer shadows for light panels"/>
+                                                </WrapPanel>
+                                                <controls:SettingsHeading Text="Toolbar, shelves and motion"/>
+                                                <controls:SettingsField Label="Toolbar buttons"><ComboBox x:Name="ThemeToolbarStyle" ItemsSource="{x:Static viewModels:StartPageViewModel.ToolbarStyleChoices}" SelectedItem="{Binding ToolbarStyle}"/></controls:SettingsField>
+                                                <controls:SettingsField Label="Toolbar hover"><ComboBox ItemsSource="{x:Static viewModels:StartPageViewModel.ToolbarHoverChoices}" SelectedItem="{Binding ToolbarHover}"/></controls:SettingsField>
+                                                <controls:SettingsSlider Label="Button corner radius" Value="{Binding ButtonCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                                <controls:SettingsField Label="Shelf hover effect"><ComboBox ItemsSource="{x:Static viewModels:StartPageViewModel.ShelfHoverChoices}" SelectedItem="{Binding ShelfHover}"/></controls:SettingsField>
+                                                <CheckBox Content="Glow on the hovered cover" IsChecked="{Binding ShelfGlow}" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,4"/>
+                                                <controls:SettingsSlider Label="Cover corner radius" Value="{Binding CoverCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+                                                <controls:SettingsField Label="Page transition"><ComboBox ItemsSource="{x:Static viewModels:StartPageViewModel.TransitionChoices}" SelectedItem="{Binding Transition}"/></controls:SettingsField>
+                                                <controls:SettingsSlider Label="Transition duration (ms)" Value="{Binding TransitionMs}" Minimum="0" Maximum="1500" Step="10" Precision="0"/>
+                                            </StackPanel>
+                                            <controls:SettingsHeading Text="Save"/>
+                                            <DockPanel>
+                                                <Button x:Name="SaveThemeAsButton" DockPanel.Dock="Right" Content="Save as my theme" Command="{Binding SaveThemeAsCommand}" Margin="6,0,0,0" Padding="10,4"/>
+                                                <TextBox x:Name="NewThemeNameBox" Text="{Binding NewThemeName, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" ToolTip="Name of the new theme (blank: the theme's name with (mine))"/>
+                                            </DockPanel>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <Button x:Name="SaveThemeChangesButton" Content="Save changes to my theme" Command="{Binding SaveThemeChangesCommand}" Margin="0,0,6,6" Padding="10,4"
+                                                        Visibility="{Binding IsCustomThemeSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                <Button x:Name="RestoreThemeButton" Content="Undo my edits to this theme" Command="{Binding RestoreThemeCommand}" Margin="0,0,6,6" Padding="10,4" ToolTip="A built-in theme as it comes, a theme of mine as saved"/>
+                                            </WrapPanel>
+                                            <StackPanel Visibility="{Binding IsCustomThemeSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <controls:SettingsField Label="Name of my theme"><TextBox Text="{Binding SelectedTheme.Name, UpdateSourceTrigger=LostFocus}"/></controls:SettingsField>
+                                            </StackPanel>
+                                        </controls:SettingsPage>
+                                        <controls:SettingsPage x:Name="ThemePartsPage" Header="What changes" Tip="The parts of the dashboard a theme restyles">
+                                            <TextBlock Text="Untick the parts a theme should leave as they are." TextWrapping="Wrap" Opacity=".85" Margin="0,0,0,4" Foreground="{DynamicResource TextBrush}"/>
+                                            <CheckBox Content="Widget panels (and Featured / game detail sections with their own look)" IsChecked="{Binding ThemePanels}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                            <CheckBox Content="Toolbar buttons" IsChecked="{Binding ThemeToolbars}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                            <CheckBox Content="Shelves and the game details popup" IsChecked="{Binding ThemeShelves}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                            <CheckBox Content="Page transition" IsChecked="{Binding ThemeTransitions}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"
+                                                      ToolTip="On this page: the page gets its own transition. On every page: the global transition."/>
+                                            <CheckBox Content="Background tint" IsChecked="{Binding ThemeBackground}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                            <CheckBox Content="Page accent color" IsChecked="{Binding ThemePageAccent}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                        </controls:SettingsPage>
+                                        <controls:SettingsPage x:Name="MyThemesPage" Header="My themes" Tip="Your saved and imported themes: export, import, delete">
+                                            <TextBlock Text="Save a theme in Customize. Your themes also appear in Themes. Export them to share or back them up." TextWrapping="Wrap" Opacity=".85" Margin="0,0,0,4" Foreground="{DynamicResource TextBrush}"/>
+                                            <ListBox x:Name="MyThemeList" ItemsSource="{Binding MyThemes}" SelectedItem="{Binding SelectedTheme}" Template="{StaticResource ThemeListTemplate}" ItemTemplate="{StaticResource ThemeCardTemplate}" AutomationProperties.Name="My themes">
+                                                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                            </ListBox>
+                                            <TextBlock Text="No themes of yours yet." Opacity=".7" Foreground="{DynamicResource TextBrush}"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding MyThemes.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <Button x:Name="ImportThemesButton" Content="Import..." Command="{Binding ImportThemesCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                                <Button x:Name="ExportThemeButton" Content="Export the selected theme..." Command="{Binding ExportThemeCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                                <Button x:Name="ExportMyThemesButton" Content="Export all my themes..." Command="{Binding ExportMyThemesCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                                <Button x:Name="DeleteThemeButton" Content="Delete the selected theme" Command="{Binding RequestDeleteThemeCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                            </WrapPanel>
+                                            <StackPanel Visibility="{Binding ConfirmDeleteTheme, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"><Run Text="Delete "/><Run Text="{Binding SelectedTheme.Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="? Pages that use it keep their look."/></TextBlock>
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Button x:Name="ConfirmDeleteThemeButton" Content="Delete" Command="{Binding DeleteThemeCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                                    <Button Content="Keep it" Command="{Binding CancelDeleteThemeCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </controls:SettingsPage>
+                                    </controls:SettingsTabs>
+                                    <StackPanel>
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=DashboardLayoutsPage}" Value="Visible">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <TextBlock Text="{Binding ThemeStatus}" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                        <WrapPanel Margin="0,8,0,0">
+                                            <Button x:Name="ApplyThemePageButton" Content="Apply to this page" Command="{Binding ApplyThemeToPageCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                            <Button x:Name="ApplyThemeAllButton" Content="Apply to every page" Command="{Binding ApplyThemeToAllCommand}" Margin="0,0,6,6" Padding="10,4"/>
+                                            <Button x:Name="UndoLookButton" Content="Reset to the previous look" Command="{Binding UndoLookCommand}" Margin="0,0,0,6" Padding="10,4"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding LookStatus}" TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock Text="A dashboard profile is saved before each theme, so the previous dashboard can be applied again from Dashboard profiles after a restart. One panel at a time: Edit Mode, Appearance, Quick presets." TextWrapping="Wrap" Opacity=".7" Margin="0,4,0,0" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
                                     </StackPanel>
                                 </StackPanel>
-                            </Expander>
+                            </StackPanel>
+                            </controls:SettingsPage>
+                            </controls:SettingsTabs>
                         </StackPanel>
                         <Button x:Name="SavePagesButton" Content="Done" Click="SavePages_Click" Margin="0,16,0,0"/>
                     </StackPanel>
@@ -781,47 +1000,17 @@
                         <StackPanel IsEnabled="{Binding CanChangePages}">
                             <CheckBox Content="Add profile pages to the existing dashboard" IsChecked="{Binding AppendProfilePages}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
                             <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Checked: keep existing pages and shared settings. Unchecked: replace the entire dashboard. Both modes save a backup." TextWrapping="Wrap" Margin="0,0,0,10"/>
-                            <Expander Header="Starter profiles" IsExpanded="True" Margin="0,0,0,10">
-                                <StackPanel Margin="0,8,0,0">
-                                    <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Choose a starting layout. Previews show the layout structure; your theme, artwork, and data determine the final appearance." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <ItemsControl ItemsSource="{Binding StarterProfiles}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
-                                                    <StackPanel>
-                                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding Name}" FontSize="18"/>
-                                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,8"/>
-                                                        <ItemsControl ItemsSource="{Binding Profile.Snapshot.Pages}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <StackPanel Margin="0,0,0,8">
-                                                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding Name}" Margin="0,0,0,4"/>
-                                                                        <controls:DashboardTemplatePreview Layout="{Binding Layout}" Shelves="{Binding DataContext.Profile.Snapshot.Shelves, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
-                                                                    </StackPanel>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                                        <WrapPanel>
-                                                            <Button Content="Add profile" Command="{Binding DataContext.AddStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,8,0"/>
-                                                            <Button Content="Apply" Command="{Binding DataContext.ApplyStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,8,0"/>
-                                                            <Button Content="Update my pages" Command="{Binding DataContext.UpdateStarterPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" ToolTip="Refresh the pages you added earlier from this starter (same names) to its current version; they keep their place, background, icon and color. New pages are added, pages it no longer has are removed, your other pages stay. A backup is saved first."/>
-                                                        </WrapPanel>
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Add profile saves a copy. Apply uses the option above and saves a backup. Update my pages refreshes pages added earlier from a starter, in place." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                </StackPanel>
-                            </Expander>
-                            <Expander Header="Save current dashboard" IsExpanded="True">
-                                <StackPanel Margin="8,6,0,10">
+                            <!-- Step 25.13 (owner request): profiles in tabs. -->
+                            <Button x:Name="BrowseDashboardLayoutsButton" Content="Browse dashboard layouts" Click="BrowseDashboardLayouts_Click" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="10,4"/>
+                            <controls:SettingsTabs x:Name="ProfileTabs" Key="Profiles" Margin="0,4,0,0">
+
+                            <controls:SettingsPage x:Name="MyProfilesTab" Header="My profiles" Tip="Save, apply, rename, delete, import and export profiles">
+                            <controls:SettingsHeading Text="Save the current dashboard" Margin="0,0,0,4"/>
+                                <StackPanel Margin="0,0,0,10">
                                     <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Profile name"/>
                                     <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,6"/>
                                     <Button Content="Save new profile" Command="{Binding SaveDashboardProfileCommand}"/>
                                 </StackPanel>
-                            </Expander>
                             <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Saved profiles" Margin="0,6,0,4"/>
                             <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="1" CornerRadius="6" Padding="4" Margin="0,2,0,4">
                                 <Grid>
@@ -890,23 +1079,26 @@
                             <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Use Ctrl or Shift to select multiple profiles for deletion. Apply, rename and export use the active selection." TextWrapping="Wrap" Margin="0,4,0,4"/>
                             <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Rename selected profile" Margin="0,8,0,4"/>
                             <TextBox Text="{Binding SelectedProfile.Name, UpdateSourceTrigger=LostFocus}"/>
-                            <Button Content="Apply selected profile" Command="{Binding ApplyDashboardProfileCommand}" Margin="0,8,0,4"/>
+                            <WrapPanel Margin="0,8,0,4">
+                                <Button Content="Apply selected profile" Command="{Binding ApplyDashboardProfileCommand}" Margin="0,0,6,0"/>
+                                <Button Content="Delete selected profiles..." Command="{Binding RequestDeleteProfileCommand}"/>
+                            </WrapPanel>
                             <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Apply uses the add-pages option above. Your current dashboard is backed up first." TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <StackPanel Visibility="{Binding ConfirmDeleteProfile, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,10">
+                                <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Delete all selected saved profiles? The active dashboard is kept." TextWrapping="Wrap"/>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Content="Delete" Command="{Binding DeleteDashboardProfileCommand}" Margin="0,0,6,0"/>
+                                    <Button Content="Cancel" Command="{Binding CancelDeleteProfileCommand}"/>
+                                </WrapPanel>
+                            </StackPanel>
                             <WrapPanel>
                                 <Button Content="Import JSON..." Command="{Binding ImportDashboardProfileCommand}" Margin="0,0,6,6"/>
                                 <Button Content="Export selected JSON..." Command="{Binding ExportDashboardProfileCommand}" Margin="0,0,0,6"/>
                             </WrapPanel>
-                            <Expander Header="Delete saved profiles" Margin="0,6,0,0">
-                                <StackPanel Margin="8,6,0,8">
-                                    <Button Content="Delete selected profiles..." Command="{Binding RequestDeleteProfileCommand}"/>
-                                    <StackPanel Visibility="{Binding ConfirmDeleteProfile, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,6,0,0">
-                                        <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Delete all selected saved profiles? The active dashboard is kept." TextWrapping="Wrap"/>
-                                        <WrapPanel Margin="0,4,0,0">
-                                            <Button Content="Delete" Command="{Binding DeleteDashboardProfileCommand}" Margin="0,0,6,0"/>
-                                            <Button Content="Cancel" Command="{Binding CancelDeleteProfileCommand}"/>
-                                        </WrapPanel>
-                                    </StackPanel>
-                                    <WrapPanel Margin="0,10,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="CleanUpTab" Header="Clean up" Tip="Delete automatic backups and unused profiles">
+                                <StackPanel Margin="0,0,0,8">
+                                    <WrapPanel>
                                         <Button Content="Delete all backups..." Command="{Binding RequestDeleteBackupsCommand}" Margin="0,0,6,6"
                                                 ToolTip="Deletes the automatic &quot;Before applying ...&quot; and &quot;Before the ... look&quot; profiles."/>
                                         <Button Content="Delete profiles not in use..." Command="{Binding RequestDeleteUnusedCommand}" Margin="0,0,0,6"
@@ -920,7 +1112,8 @@
                                         </WrapPanel>
                                     </StackPanel>
                                 </StackPanel>
-                            </Expander>
+                            </controls:SettingsPage>
+                            </controls:SettingsTabs>
                         </StackPanel>
                         <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="{Binding ProfileStatus}" TextWrapping="Wrap" Margin="0,12,0,6"/>
                         <TextBlock Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" Text="Local images are referenced, not embedded. Other extensions retain their own settings. Missing extensions keep placeholders and their layout data." TextWrapping="Wrap" Margin="0,0,0,8"/>

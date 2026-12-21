@@ -464,6 +464,7 @@ namespace LandingPage.Views
             if (target == null) return;
             if (action == GameClickAction.Play) Run(() => { if (target.IsInstalled) Utils.GameLaunchCoordinator.StartFromStartPage(target,"Featured game"); else Api.InstallGame(target.Id); },"Play");
             else if (action == GameClickAction.OpenInLibrary) Run(() => { Api.MainView.SwitchToLibraryView(); Api.MainView.SelectGame(target.Id); },"Open in library");
+            else if (action == GameClickAction.ShowOnDashboard) Run(() => LandingPageExtension.Instance?.ShowGameOnDashboard(target),"Show on the dashboard");
         }
 
         // ---- Buttons and link icons ----

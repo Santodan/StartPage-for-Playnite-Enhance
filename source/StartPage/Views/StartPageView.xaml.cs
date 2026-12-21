@@ -370,15 +370,18 @@ namespace LandingPage.Views
             if (pagesClosing || !(DataContext is ViewModels.StartPageViewModel model) || model.IsSwitchingPage) return;
             if (AppearanceOverlay.Visibility == Visibility.Visible) CloseAppearance();
             model.BeginPageEditing();
+            model.RefreshStarterProfiles();
             UpdateTransitionEditor();
             PagesOverlay.Visibility = Visibility.Visible;
             PagesOverlay.Focus();
         }
 
-        private async void ClosePages(bool save = false)
+        private async void ClosePages(bool save = false) => await ClosePagesAsync(save);
+        private async Task ClosePagesAsync(bool save)
         {
             if (PagesOverlay.Visibility != Visibility.Visible || pagesClosing) return;
             pagesClosing = true;
+            CreatePagePopup.IsOpen = false;
             PagesOverlay.Focus();
             PagesOverlay.IsEnabled = false;
             LandingPageExtension.logger.Info($"Dashboard page window closing: save={save}; loaded={IsLoaded}.");
@@ -409,12 +412,26 @@ namespace LandingPage.Views
         }
         private void PagesOverlay_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Escape) { ClosePages(); e.Handled = true; }
+            if (e.Key == Key.Escape && !CreatePagePopup.IsOpen) { ClosePages(); e.Handled = true; }
         }
         private void PagesOverlay_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.OriginalSource == PagesOverlay) { ClosePages(); e.Handled = true; }
         }
+        private async void BrowseDashboardLayouts_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                CloseProfiles();
+                ShowPages();
+                if (PagesOverlay.Visibility != Visibility.Visible) return;
+                PageManagerTabs.ShowPage("Theme");
+                ThemeTabs.ShowPage("Dashboard layouts");
+                PagesContent.ScrollToTop();
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Error(ex, "Unable to open the dashboard layout gallery."); }
+        }
+
         private void ManageProfiles_Click(object sender, RoutedEventArgs e) => ShowProfiles();
         public void ShowProfiles()
         {
@@ -437,10 +454,45 @@ namespace LandingPage.Views
                 if (model.CanChangePages) model.SaveCurrentPage();
             }
         }
-        private void PagesToDelete_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void PageOrderList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (DataContext is ViewModels.StartPageViewModel model && sender is ListBox list)
+            if (ReferenceEquals(e.Source, sender) && DataContext is ViewModels.StartPageViewModel model && sender is ListBox list)
                 model.SetPagesSelectedForDeletion(list.SelectedItems.Cast<Models.DashboardPage>().ToArray());
+        }
+
+        private void OpenCreatePage_Click(object sender, RoutedEventArgs e) => CreatePagePopup.IsOpen = true;
+
+        private void OpenCreatePageButton_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(bool)e.NewValue && CreatePagePopup != null) CreatePagePopup.IsOpen = false;
+        }
+
+        private void CreatePagePopup_Opened(object sender, EventArgs e)
+        {
+            CreatePageNameBox.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+            PageStartPicker.GetBindingExpression(ComboBox.SelectedItemProperty)?.UpdateTarget();
+            CreatePageNameBox.Focus();
+            CreatePageNameBox.SelectAll();
+        }
+
+        private void CreatePage_Click(object sender, RoutedEventArgs e)
+        {
+            CreatePageNameBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            PageStartPicker.GetBindingExpression(ComboBox.SelectedItemProperty)?.UpdateSource();
+            CloseCreatePage_Click(sender, e);
+        }
+
+        private void CloseCreatePage_Click(object sender, RoutedEventArgs e)
+        {
+            CreatePagePopup.IsOpen = false;
+            OpenCreatePageButton.Focus();
+        }
+
+        private void CreatePagePopup_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Escape || PageStartPicker.IsDropDownOpen) return;
+            CloseCreatePage_Click(sender, e);
+            e.Handled = true;
         }
         private void SavedProfiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

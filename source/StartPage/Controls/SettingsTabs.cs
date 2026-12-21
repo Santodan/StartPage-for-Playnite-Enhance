@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Media;
 
 namespace LandingPage.Controls
 {
@@ -41,6 +42,12 @@ namespace LandingPage.Controls
             if (Pills) strip.Margin = new Thickness(0,2,0,8);
             else { var border = new Border { BorderThickness = new Thickness(0,0,0,1), Margin = new Thickness(0,0,0,8), Child = strip }; border.SetResourceReference(Border.BorderBrushProperty,"NormalBorderBrush"); header = border; }
             Children.Insert(0,header);
+            // Step 25.13: a section opened on a hidden tab (from code, a shortcut or a test) brings its tab forward.
+            AddHandler(Expander.ExpandedEvent,new RoutedEventHandler((s,a) =>
+            {
+                for (var node = a.OriginalSource as DependencyObject; node != null && !ReferenceEquals(node,this); node = LogicalTreeHelper.GetParent(node) ?? (node is Visual || node is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : null))
+                    if (node is SettingsPage page && pages.Contains(page)) { if (page.Header != CurrentPage) ShowPage(page.Header); return; }
+            }));
             string last = null;
             if (!string.IsNullOrEmpty(Key)) lastPages.TryGetValue(Key,out last);
             ShowPage(last);

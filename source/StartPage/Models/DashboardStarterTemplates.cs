@@ -23,13 +23,11 @@ namespace LandingPage.Models
         public string[] RetiredKeys { get; set; } = new string[0];
     }
 
-    public static class DashboardStarterTemplates
+    public static partial class DashboardStarterTemplates
     {
-        // Step 25.7 (owner request): one test dashboard for the step being worked on, replacing the earlier test starters.
-        public const string TestStarterKey = "test-step";
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId)
-            => new[] { Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
-                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId), Build(TestStarterKey, context, builtinPluginId) };
+            => new[] { Build("beginner", context, builtinPluginId), Build("expert", context, builtinPluginId), Build("retro-arcade", context, builtinPluginId), Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
+                Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId), Build("achievement-cards", context, builtinPluginId) };
 
         // Use only views advertised by one enabled provider; no dependency on its assemblies or private settings.
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId,
@@ -83,7 +81,80 @@ namespace LandingPage.Models
             };
             var result = new DashboardStarterTemplate { Key = key };
             Func<string, GridNode> widget = id => Widget(id, pluginId);
-            if (key == "minimal")
+            if (key.StartsWith(LauncherPrefix, StringComparison.Ordinal)) BuildLauncher(key, settings, pluginId, result);
+            else if (key == "beginner")
+            {
+                result.Name = "Beginner";
+                result.Description = "One page with a searchable game list, a featured game and a row of recently played covers.";
+                result.Notes = "Search or select a game to see it on the dashboard. Use Play on the featured game or double-click a title to launch it.";
+                var list = LibraryList(pluginId, "Find a game");
+                var feature = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.SelectedGame);
+                feature.ViewProperties.FeaturedGameSettings.DescriptionLength = 180;
+                var recent = LauncherRule("Recently played", SortingField.LastActivity, 10, ShelfDisplayStyle.CoverRow);
+                AddPage(settings, "Beginner: Home", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(list, 1), Weight(Stack(Orientation.Vertical,
+                        Weight(feature, 1.8), Weight(LauncherShelves(settings, pluginId, "", recent), 1)), 2.5))));
+            }
+            else if (key == "expert")
+            {
+                result.Name = "Expert";
+                result.Description = "Three pages for inspecting games, planning your backlog and reviewing library and achievement progress.";
+                result.Notes = "Select a game in Library to update its details. Insights uses your achievement provider for progress cards. The backlog checklist can be edited directly.";
+                var list = LibraryList(pluginId, "Game library", options => options.Grouping = LibraryListGrouping.Source);
+                var title = GameWidget(pluginId, "GameDetailTitle", "", FeaturedGameSource.SelectedGame);
+                var artwork = GameWidget(pluginId, "GameDetailArtwork", "", FeaturedGameSource.SelectedGame);
+                var details = GameWidget(pluginId, "GameDetailDetails", "Game details", FeaturedGameSource.SelectedGame);
+                var activity = GameWidget(pluginId, "GameDetailActivity", "Play activity", FeaturedGameSource.SelectedGame);
+                var actions = GameWidget(pluginId, "GameDetailActions", "", FeaturedGameSource.SelectedGame);
+                AddPage(settings, "Expert: Library", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(list, 1), Weight(Stack(Orientation.Vertical,
+                        Height(title, 76), Weight(artwork, 1.3),
+                        Split(Orientation.Horizontal, 1, Weight(details, 1), Weight(activity, 1)),
+                        Height(actions, 66)), 2.6))));
+
+                var backlog = Rule("Unplayed games", SortingField.DateAdded, 30, ShelfDisplayStyle.CoverGrid);
+                backlog.NeverPlayedOnly = true;
+                backlog.ShowInstallationStatus = true;
+                var random = widget("RandomGame"); Decorate(random, "Pick an installed game");
+                random.ViewProperties.RandomGameSettings.InstalledOnly = true;
+                var notes = widget("NotesWidget"); Decorate(notes, "Backlog notes");
+                AddPage(settings, "Expert: Backlog", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(Shelves(settings, pluginId, "", backlog), 2),
+                        Weight(Stack(Orientation.Vertical, Weight(random, 1.3), Weight(notes, 1)), 1))));
+
+                var chart = widget("LibraryChart"); Decorate(chart, "Playtime by source");
+                chart.ViewProperties.LibraryStatisticsSettings = Chart(StatisticsBreakdown.Sources, StatisticsMetric.Playtime, StatisticsChartStyle.Bars);
+                var progress = widget("AchievementProgress"); Decorate(progress, "Achievement progress");
+                AddPage(settings, "Expert: Insights", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Height(Statistics(pluginId, false), 142),
+                    Split(Orientation.Horizontal, 1, Weight(chart, 1), Weight(progress, 1))));
+            }
+            else if (key == "retro-arcade")
+            {
+                result.Name = "Retro Arcade";
+                result.Description = "An arcade dashboard with a platform browser, a favorites shelf and a random game picker.";
+                result.Notes = "The platform list groups games using your Playnite metadata. Adjust the list and shelves if you want to focus on specific platforms.";
+                var theme = DashboardThemes.RetroArcade();
+                LauncherBackground(settings, BackgroundImageSource.LastPlayed, 24, .55, theme.Page);
+                var platforms = LibraryList(pluginId, "Browse by platform", options =>
+                {
+                    options.Grouping = LibraryListGrouping.Platform;
+                    options.ShowFavorites = false;
+                    options.RecentCount = 0;
+                });
+                var feature = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.SelectedGame);
+                feature.ViewProperties.FeaturedGameSettings.ShowDescription = false;
+                var random = widget("RandomGame"); Decorate(random, "Random game");
+                var favorites = LauncherRule("Favorites", SortingField.Name, 16, ShelfDisplayStyle.CoverRow);
+                favorites.FavoritesOnly = true;
+                AddPage(settings, "Retro Arcade", Stack(Orientation.Vertical, Toolbar(pluginId),
+                    Split(Orientation.Horizontal, 1, Weight(platforms, 1), Weight(Stack(Orientation.Vertical,
+                        Split(Orientation.Horizontal, 1.5, Weight(feature, 2), Weight(random, 1)),
+                        Weight(LauncherShelves(settings, pluginId, "", favorites), 1)), 3.2))));
+                settings.DashboardPages[0].UseGlobalBackground = false;
+                ApplyStarterTheme(settings, theme);
+            }
+            else if (key == "minimal")
             {
                 result.Name = "Minimal";
                 result.Description = "A clean home page with page navigation, a clock, and a recently played shelf.";
@@ -183,67 +254,6 @@ namespace LandingPage.Models
                 AddPage(settings, "Library insights", Stack(Orientation.Vertical, Toolbar(pluginId),
                     Split(Orientation.Horizontal, 1, Weight(counters, 1.2), Weight(chart, 2))));
             }
-            else if (key == TestStarterKey)
-            {
-                // The test dashboard of the current step (step 25.12): the game details popup of the shelves. One widget uses
-                // its own popup settings (trailer, every part, cover beside the details), one of its shelves has its own popup
-                // (below the game, image only, open delay, own text), and a second widget shows the Glass popup on the left.
-                // The step 25.11 page is retired.
-                result.Name = "Test: step 25.12 game details popup";
-                result.Description = "Shelves with different game details popups (trailer, image, Glass; right, below, left) and a checklist.";
-                result.Notes = "The test dashboard for the step being worked on. Update my pages refreshes it and removes the pages of earlier test dashboards (a backup profile is saved first). Tick the checklist as you go.";
-                result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
-                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer", "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar",
-                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch", "Step 25.10 extensions", "Step 25.11 sidebar and top bar" };
-                settings.BackgroundAppearance = new BackgroundAppearanceSettings { Fit = BackgroundFit.Fill, UseBaseColor = true, BaseColor = "#1C2436", HideSidebarSeparator = true, HideTopBarSeparator = true };
-                var popupNotes = widget("NotesWidget"); Decorate(popupNotes, "Step 25.12 checklist: game details popup"); Glass(popupNotes);
-                popupNotes.ViewProperties.NotesSettings.DoneHandling = NotesDoneHandling.MoveToBottom;
-                foreach (var step in new[] {
-                    "Top widget, Recently played: hover a game: logo or title, description, genres, tags, time played, last played, scores, achievements and HowLongToBeat times, the cover on the left",
-                    "Rest on a game with a trailer (Extra Metadata Loader): it starts after a moment; sweep along the shelf: no trailer loads until the pointer rests; the popup stays open between games",
-                    "Widget settings (gear) > Game details popup tab, or a shelf's settings button > Popup tab > Content: untick and reorder parts with the arrows; the popup follows on the next hover",
-                    "Size and position: width, Height (same as the cover, fixed, fit the content), Opens right/left/above/below, distance and padding; near the screen edge it opens on the other side",
-                    "Timing: Open after 400 ms, Close after 600 ms, Open animation Fade/Slide/Unfold/None, Fade the details when moving to the next game",
-                    "Background: Trailer, Image only (no video loads), Glass (blurred dashboard) and Color only; image opacity and fade, micro trailer, volume, repeat; fill color, corners, border, shadow",
-                    "Background > Overlay behind the text: the top widget has a black overlay fading in from the right over the trailer; try Behind the details only (a card), its color, opacity, fade, padding and corners",
-                    "Frame tab: gradient fill, border width, opacity and a two-color border with its angle, corner radius, shadow (color, blur, distance, direction, opacity), glow, and lines under the title and between details; the bottom widget's Glass popup has a gradient border, a glow and lines",
-                    "Text: font, then size, bold, italic and color for the title, labels, values and description; title alignment, line spacing, text shadow",
-                    "Achievements tab: Same look as the shelf (change the shelf's achievement look: the popup follows), then off for the popup's own look (ring, segments, colors, text)",
-                    "Top widget: the description is long: move the pointer onto the popup and scroll it with the wheel; Size and position > Content taller than the popup > Scroll by itself",
-                    "A Steam game without an Extra Metadata Loader trailer: its Steam trailer starts after a moment (Background > Without a trailer file, play the Steam trailer)",
-                    "Top widget, Own popup shelf: its popup opens below the game after a delay, image only, with its own font and colors; its settings button > Popup tab > This shelf has its own popup settings",
-                    "Edit Mode > the shelf widget's gear: only Layout and Covers (whole widget); every shelf and popup option is in the shelf's own window",
-                    "Turn the own popup off on that shelf: it follows the widget's popup again",
-                    "Bottom widget: the Glass popup opens on the left with a border and shadow, over the background; text stays readable; try Glass blur and Glass tint",
-                    "Windows animations off (Settings > Accessibility > Visual effects): no popup animation; untick Follow the Windows animation preference to animate anyway",
-                    "Performance: Extension settings > Debug > dashboard diagnostics on, hover along a long shelf, then check the 'Shelf popup details' lines in the extension log (build time per game)",
-                    "Save a profile, change the popup, apply the profile: the popup comes back; older widgets look as before (trailer over the faded image, right of the game)" })
-                    popupNotes.ViewProperties.NotesSettings.Items.Add(new NoteItem { Text = step });
-                var popupRecent = Rule("Recently played", SortingField.LastActivity, 16, ShelfDisplayStyle.CoverRow);
-                var popupOwn = Rule("Own popup: below, image only", SortingField.DateAdded, 12, ShelfDisplayStyle.CoverRow);
-                var popupWidget = Shelves(settings, pluginId, "Popup: widget settings", popupRecent, popupOwn); Glass(popupWidget);
-                var popupShelves = settings.ShelveInstanceSettings[popupWidget.ViewProperties.InstanceId];
-                popupShelves.ShowDetails = true;
-                popupShelves.Popup.Parts = "Header,Description,Genres,Tags,Playtime,LastPlayed,Scores,Achievements,HowLongToBeat,Source";
-                popupShelves.Popup.Cover = ShelfPopupCover.Left; popupShelves.Popup.Width = 560; popupShelves.Popup.HeightMode = ShelfPopupHeight.Fixed; popupShelves.Popup.Height = 320;
-                popupShelves.Popup.Overlay = true; popupShelves.Popup.OverlayFade = ShelfPopupFadeEdge.Right; popupShelves.Popup.OverlayOpacity = .7; popupShelves.Popup.DescriptionLines = 12; popupShelves.Popup.Overflow = ShelfPopupOverflow.Scroll; popupShelves.Popup.DescriptionItalic = true; popupShelves.Popup.TextShadow = true; popupShelves.Popup.FadeBetweenGames = true;
-                var own = popupShelves.Popup.Copy();
-                own.Placement = ShelfPopupPlacement.Below; own.Media = ShelfPopupMedia.BackgroundImage; own.ImageOpacity = .5; own.OpenDelayMs = 400; own.HeightMode = ShelfPopupHeight.FitContent;
-                own.Cover = ShelfPopupCover.Hidden; own.Width = 420; own.Parts = "Header,Genres,Playtime,ReleaseDate,CompletionStatus";
-                own.TitleSize = 22; own.TitleBold = true; own.TitleUseColor = true; own.TitleColor = "#FFD27F"; own.LabelUseColor = true; own.LabelColor = "#9FC3FF"; own.LabelBold = true; own.FontFamily = "Segoe UI Semibold"; own.CornerRadius = 14;
-                popupOwn.PopupOverride = own;
-                var glassRule = Rule("Recently added", SortingField.DateAdded, 16, ShelfDisplayStyle.CoverRow);
-                var glassWidget = Shelves(settings, pluginId, "Glass popup (left)", glassRule); Glass(glassWidget);
-                var glassShelves = settings.ShelveInstanceSettings[glassWidget.ViewProperties.InstanceId];
-                glassShelves.ShowDetails = true;
-                glassShelves.Popup.Media = ShelfPopupMedia.Glass; glassShelves.Popup.Placement = ShelfPopupPlacement.Left; glassShelves.Popup.Gap = 8;
-                glassShelves.Popup.ThemeBackground = false; glassShelves.Popup.BackgroundColor = "#1C2436"; glassShelves.Popup.GlassTint = .6; glassShelves.Popup.TextShadow = true;
-                glassShelves.Popup.BorderWidth = 1.5; glassShelves.Popup.BorderGradient = true; glassShelves.Popup.BorderColor = "#A0FFFFFF"; glassShelves.Popup.BorderColor2 = "#62B6FF"; glassShelves.Popup.Glow = true; glassShelves.Popup.TitleDivider = true; glassShelves.Popup.RowDividers = true; glassShelves.Popup.Shadow = true; glassShelves.Popup.CornerRadius = 12; glassShelves.Popup.Animation = ShelfPopupAnimation.Slide;
-                glassShelves.Popup.Parts = "Header,Platforms,Genres,Playtime,LastPlayed,Installation";
-                AddPage(settings, "Step 25.12 game details popup", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 2, Weight(popupWidget, 2.4), Weight(popupNotes, 1.2)),
-                    glassWidget));
-            }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;
             settings.GridLayout = settings.DashboardPages[0].Layout;
@@ -251,16 +261,6 @@ namespace LandingPage.Models
             return result;
         }
 
-        // Media shipped with the extension for test dashboards (blank when the file is missing).
-        internal static string TestMedia(string file)
-        {
-            try
-            {
-                var path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(DashboardStarterTemplates).Assembly.Location) ?? string.Empty, "Resources", "TestMedia", file);
-                return System.IO.File.Exists(path) ? path : string.Empty;
-            }
-            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is System.IO.PathTooLongException) { return string.Empty; }
-        }
         private static GridNode Statistics(Guid pluginId, bool periods)
         {
             var node = Widget("LibraryStatistics", pluginId); Decorate(node, "Library overview");
@@ -290,8 +290,6 @@ namespace LandingPage.Models
             properties.Appearance = new PanelAppearance { Enabled = true, Title = title, Background = "#16191F", BackgroundOpacity = 0.48,
                 CornerRadius = 12, Padding = 10, Margin = 4 };
         }
-        // The Glass panel look (frosted, translucent, light border) on a decorated widget.
-        private static void Glass(GridNode node) => node.ViewProperties.Appearance.ApplyPreset("Glass");
         private static GridNode Toolbar(Guid pluginId)
         {
             var node = Widget("ToolbarWidget", pluginId); node.Size = GridLength.Auto;

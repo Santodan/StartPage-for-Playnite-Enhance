@@ -16,7 +16,7 @@ namespace LandingPage.ViewModels
         private Dictionary<string, string> lookUndo;
         private string lookStatus = string.Empty;
         public string LookStatus { get => lookStatus; set => SetValue(ref lookStatus, value ?? string.Empty); }
-        public bool CanUndoLook => lookUndo != null && lookUndo.Count > 0;
+        public bool CanUndoLook => lookUndo != null && lookUndo.Count > 0 || themeUndo != null && themeUndo.Count > 0;
         public ICommand ApplyGlassLookToPageCommand { get; private set; }
         public ICommand ApplyGlassLookToAllCommand { get; private set; }
         public ICommand ApplyMaterialLookToPageCommand { get; private set; }
@@ -30,6 +30,7 @@ namespace LandingPage.ViewModels
             ApplyMaterialLookToPageCommand = new RelayCommand(() => ApplyLook("Material You", false), () => CanChangePages);
             ApplyMaterialLookToAllCommand = new RelayCommand(() => ApplyLook("Material You", true), () => CanChangePages);
             UndoLookCommand = new RelayCommand(() => UndoLook(), () => CanUndoLook);
+            InitializeThemes();
         }
 
         // Every panel look a page owns: widget panels, and Featured game / game detail sections that already have a look.
@@ -56,6 +57,7 @@ namespace LandingPage.ViewModels
             var looks = pages.Where(page => page != null).SelectMany(Looks).Where(item => item.Value != null).ToList();
             if (looks.Count == 0) { LookStatus = "No widgets to restyle."; return 0; }
             var backup = SafeBackup("Before the " + preset + " look");
+            themeUndo = null;
             lookUndo = looks.ToDictionary(item => item.Key, item => Newtonsoft.Json.JsonConvert.SerializeObject(item.Value));
             foreach (var item in looks) item.Value.ApplyPreset(preset);
             SaveCurrentPage();
@@ -69,6 +71,7 @@ namespace LandingPage.ViewModels
         public int UndoLook()
         {
             if (!CanUndoLook) return 0;
+            if (themeUndo != null && themeUndo.Count > 0) return UndoTheme(); // Step 25.13: the last change was a dashboard theme.
             var restored = 0;
             foreach (var page in Pages.ToList())
                 foreach (var item in Looks(page).ToList())

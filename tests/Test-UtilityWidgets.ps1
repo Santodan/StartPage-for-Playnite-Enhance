@@ -347,58 +347,53 @@ $body = @'
     if($notes.Items.Count -ne 3 -or $notes.Items[0].Id -ne $keptId -or $notes.Items[1].Text -ne 'Four' -or !$notes.Items[1].Done -or $notes.Items[2].Done) { throw 'Editor text form is not applied or loses item ids' }
     'PASS: notes widget ticks, counts, moves or hides done items, saves dashboard edits, has read-only and free-notes modes, and the editor list form keeps items.'
 
-    # The test dashboard has a shelf widget: give the fixture plugin its shelf registry (Test-DashboardPages sets it later).
+    # Update my pages: exercise in-place refresh with a regular production template and synthetic retired pages.
     if(!$plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'shelvesViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.ShelvesViewModel]]::new()) }
-    # Step 25.7: one test dashboard (the current step's) replaces the earlier test starters; its media is bundled with the extension.
-    $testTemplate = @([LandingPage.Models.DashboardStarterTemplates]::Create([LandingPage.LandingPageSettings]::new(),[guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5') | Where-Object Key -eq 'test-step')[0]
-    if(@($testTemplate.Profile.Snapshot.Pages).Count -ne 1) { throw 'The test dashboard should have one page' }
-    'PASS: the test dashboard has its one page.'
-
-    # Update my pages: refresh pages added earlier from a starter in place (including pages from before the stamp existed).
-    $vmTemplate = @($vm.StarterProfiles | Where-Object Key -eq 'test-step')[0]
-    if($testTemplate.Profile.Snapshot.Pages.Count -ne 1 -or $vmTemplate.RetiredPages -notcontains 'Step 25.6 trailer') { throw 'The test template still has the trailer page or does not retire it' }
+    $vmTemplate = @($vm.StarterProfiles | Where-Object Key -eq 'spotlight')[0]
+    $vmTemplate.RetiredPages = @('Retired spotlight page')
+    $vmTemplate.RetiredKeys = @('retired-spotlight')
     $vm.AppendProfilePages = $true
     $task = $vm.ApplyDashboardProfileAsync($vm.AddStarterProfile($vmTemplate),$true); Wait-Task $task
-    if(!$task.Result) { throw 'Could not add the test starter pages' }
-    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0]
-    if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'test-step') { throw 'Starter pages are not stamped with their starter' }
-    # Make it look like a page added by an older build: no stamp, an older layout, plus the retired trailer page.
+    if(!$task.Result) { throw 'Could not add the starter pages' }
+    $widgetsPage = @($vm.Pages | Where-Object Name -eq 'Spotlight')[0]
+    if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'spotlight') { throw 'Starter pages are not stamped with their starter' }
+    # Make it look like a page added by an older build: no stamp, an older layout, plus a retired page.
     $widgetsPage.StarterKey = $null; $widgetsPage.Icon = 'T'; $widgetsPage.Layout = [LandingPage.Models.DashboardPages]::CreateDefaultLayout()
-    $oldTrailer = [LandingPage.Models.DashboardPage]::new(); $oldTrailer.Name = 'Step 25.6 trailer'; $vm.Pages.Add($oldTrailer)
-    # A page from an earlier test starter (retired key): removed by Update my pages of the current test dashboard.
-    $oldKeyed = [LandingPage.Models.DashboardPage]::new(); $oldKeyed.Name = 'Step 25.5 leftovers'; $oldKeyed.StarterKey = 'test-utility'; $vm.Pages.Add($oldKeyed)
+    $oldTrailer = [LandingPage.Models.DashboardPage]::new(); $oldTrailer.Name = 'Retired spotlight page'; $vm.Pages.Add($oldTrailer)
+    # Simulate another page from a retired starter key.
+    $oldKeyed = [LandingPage.Models.DashboardPage]::new(); $oldKeyed.Name = 'Old spotlight layout'; $oldKeyed.StarterKey = 'retired-spotlight'; $vm.Pages.Add($oldKeyed)
     foreach($fixturePage in $vm.Pages) { if(!($fixturePage.Background.RenderScale -gt 0)) { $fixturePage.Background = [LandingPage.Models.DashboardBackground]::Capture($settingsModel.Settings) } }
-    $ownNames = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' } | ForEach-Object Name) -join ','
+    $ownNames = @($vm.Pages | Where-Object { $_.Name -notin @('Spotlight','Retired spotlight page','Old spotlight layout') } | ForEach-Object Name) -join ','
     $widgetsIndex = $vm.Pages.IndexOf($widgetsPage); $profilesBefore = $vm.Profiles.Count
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result) { throw ('Update my pages failed: '+$vm.ProfileStatus) }
-    $updated = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')
-    if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Step 25.6 trailer').Count) { throw 'The starter page was duplicated or the retired page was kept' }
-    $updatedDividers = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'NotesWidget' })
-    if($updatedDividers.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'test-step' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
-    if((@($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' } | ForEach-Object Name) -join ',') -ne $ownNames) { throw 'Update my pages changed other pages' }
-    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 2 removed' -or @($vm.Pages | Where-Object Name -eq 'Step 25.5 leftovers').Count) { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
+    $updated = @($vm.Pages | Where-Object Name -eq 'Spotlight')
+    if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Retired spotlight page').Count) { throw 'The starter page was duplicated or the retired page was kept' }
+    $updatedWidgets = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'FeaturedGame' })
+    if($updatedWidgets.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'spotlight' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }
+    if((@($vm.Pages | Where-Object { $_.Name -notin @('Spotlight','Retired spotlight page','Old spotlight layout') } | ForEach-Object Name) -join ',') -ne $ownNames) { throw 'Update my pages changed other pages' }
+    if($vm.Profiles.Count -le $profilesBefore -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 2 removed' -or @($vm.Pages | Where-Object Name -eq 'Old spotlight layout').Count) { throw ('Update did not back up or report: '+$vm.ProfileStatus) }
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result -or $vm.ProfileStatus -notmatch '1 page\(s\) refreshed, 0 added, 0 removed') { throw 'A second update does not refresh the stamped page' }
     # Toolbar button: updates the starter of the page shown; a page not from a starter has nothing to update.
     if(!([LandingPage.Controls.NativeToolbarCatalog]::Discover($null,$null) | Where-Object Id -eq 'page.starter-update')) { throw 'The toolbar does not offer Update this page from its starter' }
-    $starterPage = @($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0]
+    $starterPage = @($vm.Pages | Where-Object Name -eq 'Spotlight')[0]
     $task = $vm.SwitchPageAsync($starterPage); Wait-Task $task
-    if($vm.StarterForPage($vm.SelectedPage).Key -ne 'test-step') { throw 'The current page does not find its starter' }
+    if($vm.StarterForPage($vm.SelectedPage).Key -ne 'spotlight') { throw 'The current page does not find its starter' }
     $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
     if(!$task.Result -or $vm.ProfileStatus -notmatch '\d page\(s\) refreshed') { throw ('The toolbar update did not refresh the current page: '+$vm.ProfileStatus) }
-    $ownPage = @($vm.Pages | Where-Object { $_.Name -notlike 'Step 25.*' })[0]
+    $ownPage = @($vm.Pages | Where-Object { $_.Name -notin @('Spotlight','Retired spotlight page','Old spotlight layout') })[0]
     $task = $vm.SwitchPageAsync($ownPage); Wait-Task $task
     $pagesBefore = $vm.Pages.Count; $task = $vm.UpdateCurrentStarterAsync(); Wait-Task $task
     if($task.Result -or $vm.Pages.Count -ne $pagesBefore) { throw 'The toolbar update changed a page that was not added from a starter' }
     if(!$vm.UpdateCurrentStarterCommand) { throw 'The toolbar command is missing' }
     # Shared toolbar: kept through Update my pages and full profile applies; Follow the main dashboard's toolbar reconnects it.
     $appSettings = $settingsModel.Settings
-    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Step 25.12 game details popup')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
+    $starterToolbar = @(@($vm.Pages | Where-Object Name -eq 'Spotlight')[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'ToolbarWidget' })[0].ViewProperties
     Set-Setting $appSettings 'SharedToolbarId' $starterToolbar.InstanceId; Set-Setting $appSettings 'UseSharedToolbar' $true
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     $sharedPage = $null; $sharedSource = [LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)
-    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Step 25.12 game details popup') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
+    if(!$task.Result -or !$sharedSource -or $sharedPage.Name -ne 'Spotlight') { throw 'Update my pages lost the shared toolbar that was on the refreshed page' }
     $savedShared = $vm.SaveDashboardProfile('Shared toolbar check')
     $task = $vm.ApplyDashboardProfileAsync($savedShared,$false); Wait-Task $task
     if(!$task.Result -or ![LandingPage.Models.SharedToolbar]::FindSource($appSettings,[ref]$sharedPage)) { throw 'Applying a profile lost the shared toolbar' }
@@ -508,7 +503,7 @@ $body = @'
         if(![object]::ReferenceEquals($layer.Parent,$startArea)) { throw 'The media did not return to StartPage after the transition' }
     } finally { $fake.Close() }
     'PASS: the background keeps the sidebar and top bar options apart (old settings unchanged); intros and transition media cover the whole Playnite window, with or without the sidebar and top bar, and return afterwards.'
-    'PASS: Update my pages refreshes starter pages in place (also unstamped older ones), keeps their icon and position, removes the retired trailer page, leaves other pages alone and saves a backup.'
+    'PASS: Update my pages refreshes starter pages in place (also unstamped older ones), keeps their icon and position, removes retired pages, leaves other pages alone and saves a backup.'
 
     # Running along the line: the image moves across (or back and forth, turning around), hops, and stops when turned off.
     $runView = [LandingPage.Views.DividerWidgetView]::new(); $runOptions = [LandingPage.Settings.DividerWidgetSettings]::new(); $runView.Settings = $runOptions

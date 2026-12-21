@@ -41,6 +41,11 @@ namespace LandingPage.Models
         // Step 25.10: the saved profile this page was applied from, so "Delete profiles not in use" keeps that profile.
         public Guid? SourceProfileId { get; set; }
         public bool ShouldSerializeSourceProfileId() => SourceProfileId.HasValue;
+        // Step 25.13: the dashboard theme last applied to this page (Models.DashboardThemes key), null for none. Only shown in
+        // the theme menu; every value the theme set is an ordinary option of the widgets.
+        private string themeKey;
+        public string ThemeKey { get => themeKey; set => SetValue(ref themeKey, string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
+        public bool ShouldSerializeThemeKey() => themeKey != null;
     }
 
     // The existing settings remain the active-page projection, so existing controls,

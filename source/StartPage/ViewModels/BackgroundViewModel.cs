@@ -20,6 +20,7 @@ namespace LandingPage.ViewModels
         internal ObservableCollection<BackgroundQueueItem> backgroundImageQueue = new ObservableCollection<BackgroundQueueItem>();
         internal DispatcherTimer backgroundImageTimer;
         internal DispatcherTimer backgroundRefreshTimer;
+        private DispatcherTimer hoverBackgroundTimer;
         internal GameModel backgroundSourceGame = null;
         internal Game currentlyHoveredGame;
         internal Game lastHoveredGame;
@@ -97,12 +98,28 @@ namespace LandingPage.ViewModels
             get => lastHoveredGame;
             set
             {
+                if (ReferenceEquals(lastHoveredGame, value)) return;
                 SetValue(ref lastHoveredGame, value);
-                if (Settings.Settings.BackgroundImageSource == BackgroundImageSource.LastHovered
-                    && (!Settings.Settings.ShowCurrentlyPlayedBackground || plugin.RunningGames.Count == 0))
-                    UpdateBackgroundImagePath(false);
+                hoverBackgroundTimer?.Stop();
+                if (!CanRefreshHoverBackground()) return;
+                // Let the pointer settle before loading full-screen artwork for a newly hovered tile.
+                if (hoverBackgroundTimer == null)
+                {
+                    hoverBackgroundTimer = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher)
+                    { Interval = TimeSpan.FromMilliseconds(250) };
+                    hoverBackgroundTimer.Tick += (sender, args) =>
+                    {
+                        hoverBackgroundTimer.Stop();
+                        if (CanRefreshHoverBackground()) UpdateBackgroundImagePath(false);
+                    };
+                }
+                hoverBackgroundTimer.Start();
             }
         }
+
+        private bool CanRefreshHoverBackground() => !IsApplyingPage
+            && Settings.Settings.BackgroundImageSource == BackgroundImageSource.LastHovered
+            && (!Settings.Settings.ShowCurrentlyPlayedBackground || plugin.RunningGames.Count == 0);
 
         public Game LastSelectedGame
         {
@@ -124,6 +141,7 @@ namespace LandingPage.ViewModels
 
         public void Unsubscribe()
         {
+            hoverBackgroundTimer?.Stop();
             playniteAPI.Database.Games.ItemUpdated -= Games_ItemUpdated;
             playniteAPI.Database.Games.ItemCollectionChanged -= Games_ItemCollectionChanged;
         }
@@ -506,6 +524,7 @@ namespace LandingPage.ViewModels
 
         internal void RefreshPageBackground()
         {
+            hoverBackgroundTimer?.Stop();
             backgroundImageTimer?.Stop();
             BackgroundImageQueue.Clear();
             backgroundImagePath = null;

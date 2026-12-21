@@ -41,7 +41,7 @@ The same boomerang choice is in the Image widget's Playback tab, and as **Play i
 
 ## Whole Playnite window: see-through backdrop (Windows 11)
 
-**Extension settings > Background > Whole Playnite window** (step 25.7, a prototype for the Glass theme of step 25.14): **Window backdrop** Off, **Mica**, **Acrylic** (frosted glass) or **Mica Alt**, **Theme background opacity** (how much of the theme's own window color stays) and **Dark backdrop**. Lowering the background opacity (**Shared background opacity**, or **Image opacity** in Framing) then shows the desktop through Playnite itself, not only through the StartPage area.
+**Extension settings > Background > Whole Playnite window** (step 25.7, a prototype for the Glass theme of step 25.13): **Window backdrop** Off, **Mica**, **Acrylic** (frosted glass) or **Mica Alt**, **Theme background opacity** (how much of the theme's own window color stays) and **Dark backdrop**. Lowering the background opacity (**Shared background opacity**, or **Image opacity** in Framing) then shows the desktop through Playnite itself, not only through the StartPage area.
 
 - Needs Windows 11 version 22H2 or later; elsewhere the status says so and the window is left alone.
 - Switches on, changes and turns off without a restart, also while the settings window is open (Cancel puts the previous choice back). Off restores the normal window.

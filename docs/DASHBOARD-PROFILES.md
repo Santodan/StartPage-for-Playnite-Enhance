@@ -44,10 +44,13 @@ Shelf metadata selections use Playnite IDs. A profile shared with another librar
 
 ## Starter profiles
 
-Expand **Starter profiles** in the manager to choose:
+Choose **Browse dashboard layouts** from Dashboard profiles, or open **Manage dashboard pages > Theme > Dashboard layouts**. Beginner, Expert and Library are under **Complete dashboards**. The **Launcher layouts** tab contains launcher-inspired dashboards. **Individual layouts** contains the focused starters, including Retro Arcade.
 
 | Starter | Included layout |
 | --- | --- |
+| Beginner | One home page with a searchable library, selected-game details and recent games. |
+| Expert | Three pages for browsing detailed game information, planning a backlog with notes and a random picker, and reviewing library and achievement insights. Achievement progress uses your selected provider. |
+| Retro Arcade | A platform-grouped game browser, featured game, favorites and a random picker in the Retro Arcade theme. |
 | Minimal | Home page with toolbar, clock, welcome note, and a dock-style recently played shelf with source icons. |
 | Achievements | Recent unlocks alongside game cards with progress and trophy metadata. Uses your selected achievement provider. |
 | Library | Library overview counters and recent/favorite shelves, plus a Backlog page with unplayed/installed shelves. Navigation on both pages. |
@@ -56,15 +59,14 @@ Expand **Starter profiles** in the manager to choose:
 | Achievement dashboard | StartPage progress cards and finish-next games, with independent ring/bar/card/text customization. |
 | PlayniteAchievements dashboard (when available) | Existing PlayniteAchievements game summaries, recent unlocks, statistics and activity calendar. See [setup and provider settings](ACHIEVEMENT-DASHBOARD.md). |
 | Library insights | Library and period playtime counters, plus source game-count doughnut, source playtime bars and installation vertical bars. |
-| Test: step 25.6 utility widgets | A test page for the step 25.6 utility widgets: text with live values, three clocks, folder slideshow, three image dividers (GIF, PNG and a running horse, bundled with the extension), launcher grid and a Notes checklist of what to try. |
 
 Each card shows a schematic preview for every page, including shelf styles. These diagrams represent layout structure rather than screenshots; your theme, artwork, library, window size, and achievement data determine the rendered dashboard.
 
-**Add profile** puts an independent copy in the saved list and leaves the current dashboard unchanged. **Apply** adds a copy and applies it using the add-pages option, first saving a backup of your current dashboard. All widgets remain editable afterward. To share a customized starter, save it as a new profile and export that saved copy.
+**Add profile** saves an independent copy in Dashboard profiles. **Add these pages** adds the layout alongside your current dashboard. **Use as my dashboard** replaces all pages. Both install actions create a backup. Select **Done** to keep the changes. You can edit the widgets and export a copy through Dashboard profiles.
 
 **Update my pages** (step 25.6) refreshes the pages you added earlier from that starter to its current version, in place: pages are matched by the starter they came from (or by name for pages added before this button existed), keep their position, background, icon, accent color, navigation, intro and transition, and get the starter's current widgets. Pages the starter gained are added, pages it no longer has are removed, and your other pages are not touched. Like Apply, it saves a backup profile first. The toolbar item **Update this page from its starter** does the same for the page you are on, without opening the profile manager, and shows the result as a Playnite notification.
 
-Starters do not reference local images or require library-specific tags (the test starters use media bundled with the extension). They retain your selected achievement provider and relevant notification/global-background preferences. The Achievements starter can have empty sections until its provider has data; it does not download achievements or change provider configuration.
+Starters do not reference local images or require library-specific tags. They retain your selected achievement provider and relevant notification/global-background preferences. The Achievements starter can have empty sections until its provider has data; it does not download achievements or change provider configuration.
 
 
 ## Keep existing pages and delete multiple profiles
@@ -73,6 +75,6 @@ Starters do not reference local images or require library-specific tags (the tes
 
 Uncheck the option to replace the entire dashboard and load the profile's shared settings. Both modes save an automatic backup first.
 
-The saved profiles list supports Ctrl-click and Shift-click selection. Choose **Delete selected profiles...**, then **Delete** to remove all selected saved snapshots together. This leaves the active dashboard intact. Apply, rename and export use the active profile selection.
+The saved profiles list supports Ctrl-click and Shift-click selection. In **My profiles**, choose **Delete selected profiles...** next to **Apply selected profile**, then choose **Delete** to remove all selected saved snapshots together. This leaves the active dashboard intact. Apply, rename and export use the active profile selection.
 
 The six starter recipes include newer widget features without editing your previously saved profiles. Add a fresh copy from the gallery to try them. Period playtime needs GameActivity session history; lifetime playtime charts use Playnite totals. Starter charts have animations disabled. Toolbar height follows its content.
