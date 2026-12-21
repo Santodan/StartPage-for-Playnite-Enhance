@@ -59,8 +59,7 @@
     <controls:SettingsSlider Label="Tile columns" Value="{Binding TileColumns}" Minimum="1" Maximum="6" Step="1" Precision="0"/>
     <CheckBox Content="Show the percentage" IsChecked="{Binding ShowPercent}"/>
     <CheckBox Content="Show your playtime" IsChecked="{Binding ShowPlaytime}"/>
-   </controls:SettingsPage>
-   <controls:SettingsPage Header="Progress" Tip="Your playtime against each time">
+   <controls:SettingsHeading Text="Progress"/>
     <CheckBox Content="Show your playtime against each time" IsChecked="{Binding ShowProgress}"/>
     <TextBlock Text="Progress look" FontWeight="SemiBold" Margin="0,10,0,0"/>
     <settingsViews:ProgressLookEditor x:Name="LookEditor" DataContext="{Binding ProgressLook}" Margin="0,4,0,4"/>

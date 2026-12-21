@@ -567,6 +567,7 @@ try {
         $groupSettings.Items.Add($entry); $groupEntries += $entry
     }
     $groupEditor = [LandingPage.Views.Settings.ToolbarSettingsView]::new(); $groupEditor.DataContext = $groupSettings
+    $groupEditor.FindName('ToolbarTabs').ShowPage('Items')
     $groupEditor.Measure([Windows.Size]::new(400,2000)); $groupEditor.Arrange([Windows.Rect]::new(0,0,400,2000)); $groupEditor.UpdateLayout()
     if ((@($groupEditor.ItemsView | ForEach-Object Label) -join ',') -ne 'A,B,C' -or $groupEditor.FindName('GroupItemsList').Items.Count -ne 3) { throw 'Toolbar group selector did not filter the real item list' }
     $secondGroupEditor = [LandingPage.Views.Settings.ToolbarSettingsView]::new(); $secondGroupEditor.DataContext = $groupSettings; $secondGroupEditor.SelectedGroup = $otherGroup
@@ -591,7 +592,7 @@ try {
     'PASS: independent group-filtered item lists, selected-group adds, group-only reorder, live reassignment, deleted-group recovery and settings replacement.'
     $editor = [LandingPage.Views.Settings.ToolbarSettingsView]::new(); $editor.DataContext = $toolbar.Settings
     $editor.Measure([Windows.Size]::new(400,2000)); $editor.Arrange([Windows.Rect]::new(0,0,400,2000))
-    if ($editor.Content.Children[0].Foreground.ToString() -ne [Windows.Media.Brushes]::Lime.ToString()) { throw 'Toolbar editor text ignores the theme TextBrush' }
+    if ($editor.FindName('ToolbarTabs').Tabs[0].Foreground.ToString() -ne [Windows.Media.Brushes]::Lime.ToString()) { throw 'Toolbar editor text ignores the theme TextBrush' }
     $idsBefore = @($toolbar.Settings.Items | ForEach-Object Id) -join '|'
     $editor.RefreshOptions()
     if (!$editor.FindName('OptionPicker').ItemTemplate) { throw 'Native item picker must preview toolbar icons' }
@@ -1872,26 +1873,25 @@ try {
     $statsEditor = [LandingPage.Views.Settings.LibraryStatisticsSettingsView]::new(); $statsEditor.DataContext = $statsWidget.Settings
     [void]$layout.Children.Add($statsEditor); $window.UpdateLayout(); $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
     if($statsEditor.FindName('Statuses') -or $statsEditor.FindName('CompletionMappingOptions')) { throw 'Statistics editor still contains the removed completion mapping' }
-    $totalSection = $statsEditor.FindName('CounterOptions').Children[1]; $totalSection.IsExpanded = $true; $window.UpdateLayout()
-    $colorEditor = $totalSection.Content.Children[0]
+    $statsEditor.ShowPage('CountersPage')
+    $counterPicker = $statsEditor.FindName('CounterPicker')
+    $counterPicker.SelectedIndex = 0; $window.UpdateLayout()
+    $counterFields = [ToolbarTestVisuals]::Named($statsEditor,'SelectedCounterFields')
     $totalColorModel = @($statsWidget.Settings.CounterPlacements | Where-Object Counter -eq ([LandingPage.Settings.StatisticsCounter]::Total))[0].Colors
-    if(![object]::ReferenceEquals($colorEditor.Content,$totalColorModel)) { throw 'Per-statistic color editor did not bind to the correct statistic' }
-    $colorSection = [ToolbarTestVisuals]::Named($colorEditor,'StatisticColorsExpander')
-    if(!$colorSection -or [ToolbarTestVisuals]::Named($colorSection,'StatisticValueColorPicker')) { throw 'Statistic color pickers were instantiated before opening Colors' }
-    $colorSection.IsExpanded = $true; $window.UpdateLayout()
-    if(![ToolbarTestVisuals]::Named($colorSection,'StatisticValueColorPicker')) { throw 'Opening statistic Colors did not create its color pickers' }
-    $totalSection.IsExpanded = $false
+    if(![object]::ReferenceEquals($counterFields.Children[1].Content,$totalColorModel) -or ![ToolbarTestVisuals]::Named($counterFields,'StatisticValueColorPicker')) { throw 'Selected statistic colors are missing or bound to the wrong statistic' }
+    $enableCounter = [ToolbarTestVisuals]::Named($counterFields,'SelectedCounterEnabled')
+    $enableCounter.IsChecked = $false
+    if($statsWidget.Settings.ShowTotal) { throw 'Selected built-in statistic was not disabled' }
+    $enableCounter.IsChecked = $true
     if($statsEditor.FindName('SelectedCounterPlacements')) { throw 'A separate per-statistic positions list is still present' }
     if(![object]::ReferenceEquals($statsEditor.FindName('LayoutSection').Children[0],$statsEditor.FindName('CounterGridOptions'))) { throw 'Global grid setup is not at the top of the Layout page' }
-    $totalSection.IsExpanded = $true; $window.UpdateLayout()
-    $positionEditor = $totalSection.Content.Children[1]
+    $positionEditor = $counterFields.Children[2]
     $storedPosition = @($statsWidget.Settings.CounterPlacements | Where-Object Counter -eq ([LandingPage.Settings.StatisticsCounter]::Total))[0]
     if(![object]::ReferenceEquals($positionEditor.Content,$storedPosition)) { throw 'Inline position editor did not bind to its own statistic' }
-    $positionSection = [ToolbarTestVisuals]::Named($positionEditor,'StatisticPositionExpander')
+    $positionSection = [ToolbarTestVisuals]::Named($positionEditor,'StatisticPositionSection')
     if($positionSection.Visibility -ne [Windows.Visibility]::Collapsed) { throw 'Inline positions should be hidden when grid mode is disabled' }
     $statsWidget.Settings.UseCounterGrid = $true; $window.UpdateLayout()
     if($positionSection.Visibility -ne [Windows.Visibility]::Visible) { throw 'Enabling grid mode did not reveal inline statistic positions' }
-    $positionSection.IsExpanded = $true; $window.UpdateLayout()
     $rowInput = [ToolbarTestVisuals]::Named($positionSection,'StatisticPositionRow'); $rowInput.Value = 3
     if($storedPosition.Row -ne 3) { throw 'Inline row input did not update the persisted statistic position' }
     $statsWidget.Settings.ShowTotal = $false; $statsWidget.Settings.ShowTotal = $true
@@ -2329,7 +2329,13 @@ try {
     foreach($counterOption in $statsWidget.Settings.AdditionalCounters) { if($allStatisticText -notcontains $counterOption.Label) { throw ('Extended statistic did not render: '+$counterOption.Label) } }
     foreach($groupTitle in @('Games by source','Games by platform','Games by genre','Games by category','Games by tag','Games by feature','Games by developer','Games by publisher','Games by completion status')) { if($allStatisticText -notcontains $groupTitle) { throw ('Metadata breakdown did not render: '+$groupTitle) } }
     if($allStatisticText -contains 'Unavailable' -or $allStatisticText -match 'NaN|Infinity') { throw 'Expanded counters produced unavailable or invalid numbers' }
-    if($statsEditor.FindName('AdditionalCounterOptions').Visibility -ne [Windows.Visibility]::Visible -or $selectedChartEditor.FindName('AdditionalCounterOptions').Visibility -ne [Windows.Visibility]::Collapsed) { throw 'Additional statistics settings are missing from counters or leaking into charts' }
+    $extraCounter = $statsWidget.Settings.AdditionalCounters[0]
+    if (!$counterPicker.Items.Contains($extraCounter) -or $selectedChartEditor.FindName('CounterOptions').Visibility -ne [Windows.Visibility]::Collapsed) { throw 'Additional statistics settings are missing from the picker or leaking into charts' }
+    $statsEditor.ShowPage('CountersPage'); $counterPicker.SelectedItem = $extraCounter; $window.UpdateLayout()
+    $extraCounterToggle = [ToolbarTestVisuals]::Named($statsEditor,'SelectedCounterEnabled')
+    $extraCounterToggle.IsChecked = $false
+    if ($extraCounter.Enabled -or !$statsWidget.Settings.ShowTotal) { throw 'The counter picker edited the wrong counter' }
+    $extraCounterToggle.IsChecked = $true
     $sourceGroup = @($statsWidget.Settings.StatisticGroups | Where-Object Group -eq ([LandingPage.Settings.StatisticGroup]::Sources))[0]
     $sourceGroup.Metric = [LandingPage.Settings.StatisticsMetric]::Playtime
     $window.UpdateLayout(); Wait-ChartRender

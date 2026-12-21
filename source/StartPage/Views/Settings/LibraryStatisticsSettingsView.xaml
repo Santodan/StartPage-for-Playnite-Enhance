@@ -9,12 +9,16 @@
   <StackPanel.Resources>
    <local:InverseGlobalColorConverter x:Key="InverseGlobalColor"/>
    <local:StatisticColorLookup x:Key="StatisticColorLookup"/>
-   <DataTemplate x:Key="EmptyStatisticColors"><Border/></DataTemplate>
    <DataTemplate x:Key="StatisticColorFields"><UniformGrid Columns="3" Margin="8,4">
     <controls:PopupColorPicker x:Name="StatisticValueColorPicker" Label="Value" Margin="0,4,8,4" SelectedColor="{Binding ValueColor,Mode=TwoWay}" UseCustomColor="{Binding UseGlobalValueColor,Mode=TwoWay,Converter={StaticResource InverseGlobalColor}}"/>
     <controls:PopupColorPicker Label="Label" Margin="0,4,8,4" SelectedColor="{Binding LabelColor,Mode=TwoWay}" UseCustomColor="{Binding UseGlobalLabelColor,Mode=TwoWay,Converter={StaticResource InverseGlobalColor}}"/>
    </UniformGrid></DataTemplate>
-   <DataTemplate x:Key="StatisticColorTemplate"><Expander x:Name="StatisticColorsExpander" Header="Colors" Foreground="{DynamicResource TextBrush}" Content="{Binding}" ContentTemplate="{StaticResource EmptyStatisticColors}" Expanded="StatisticColors_Expanded"/></DataTemplate>
+   <DataTemplate x:Key="StatisticColorTemplate">
+    <StackPanel x:Name="StatisticColorsSection">
+     <controls:SettingsHeading Text="Colors"/>
+     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatisticColorFields}"/>
+    </StackPanel>
+   </DataTemplate>
    <Style x:Key="StatisticColorEditor" TargetType="ContentControl"><Setter Property="ContentTemplate" Value="{StaticResource StatisticColorTemplate}"/><Setter Property="Content"><Setter.Value><MultiBinding Converter="{StaticResource StatisticColorLookup}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="DataContext.CounterPlacements" RelativeSource="{RelativeSource AncestorType={x:Type local:LibraryStatisticsSettingsView}}"/></MultiBinding></Setter.Value></Setter></Style>
 
    <DataTemplate x:Key="StatisticPositionFields"><StackPanel x:Name="StatisticPositionFields" Margin="8,4"><controls:SettingsColumns><controls:SettingsField Label="Row"><numeric:IntBox x:Name="StatisticPositionRow" Value="{Binding Row,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
@@ -22,13 +26,34 @@
     <controls:SettingsField Label="Row span"><numeric:IntBox Value="{Binding RowSpan,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Column span"><numeric:IntBox Value="{Binding ColumnSpan,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
 </StackPanel></DataTemplate>
-   <DataTemplate x:Key="StatisticPositionTemplate"><Expander x:Name="StatisticPositionExpander" Header="Position" Foreground="{DynamicResource TextBrush}" Content="{Binding}" ContentTemplate="{StaticResource EmptyStatisticColors}" Expanded="StatisticPosition_Expanded"><Expander.Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding DataContext.UseCounterGrid,RelativeSource={RelativeSource AncestorType={x:Type local:LibraryStatisticsSettingsView}}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Expander.Style></Expander></DataTemplate>
+   <DataTemplate x:Key="StatisticPositionTemplate">
+    <StackPanel x:Name="StatisticPositionSection">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding DataContext.UseCounterGrid, RelativeSource={RelativeSource AncestorType=local:LibraryStatisticsSettingsView}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
+     <controls:SettingsHeading Text="Position"/>
+     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatisticPositionFields}"/>
+    </StackPanel>
+   </DataTemplate>
    <Style x:Key="StatisticPositionEditor" TargetType="ContentControl"><Setter Property="ContentTemplate" Value="{StaticResource StatisticPositionTemplate}"/><Setter Property="Content"><Setter.Value><MultiBinding Converter="{StaticResource StatisticColorLookup}" ConverterParameter="Position"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="DataContext.CounterPlacements" RelativeSource="{RelativeSource AncestorType={x:Type local:LibraryStatisticsSettingsView}}"/></MultiBinding></Setter.Value></Setter></Style>
    <!-- Step 25.4: a goal per statistic (stored with its position and colors). -->
    <DataTemplate x:Key="StatisticGoalFields"><StackPanel Margin="8,4"><controls:SettingsField Label="Goal (0 = none)"><numeric:DoubleBox x:Name="StatisticGoalInput" Value="{Binding Goal,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1000000000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsHint Text="Hours for playtime, percent for percentages, otherwise a number of games, days or sessions."/></StackPanel></DataTemplate>
-   <DataTemplate x:Key="StatisticGoalTemplate"><Expander x:Name="StatisticGoalExpander" Header="Goal" Foreground="{DynamicResource TextBrush}" Content="{Binding}" ContentTemplate="{StaticResource StatisticGoalFields}"/></DataTemplate>
+   <DataTemplate x:Key="StatisticGoalTemplate">
+    <StackPanel x:Name="StatisticGoalSection">
+     <controls:SettingsHeading Text="Goal"/>
+     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatisticGoalFields}"/>
+    </StackPanel>
+   </DataTemplate>
    <Style x:Key="StatisticGoalEditor" TargetType="ContentControl"><Setter Property="ContentTemplate" Value="{StaticResource StatisticGoalTemplate}"/><Setter Property="Content"><Setter.Value><MultiBinding Converter="{StaticResource StatisticColorLookup}" ConverterParameter="Position"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="DataContext.CounterPlacements" RelativeSource="{RelativeSource AncestorType={x:Type local:LibraryStatisticsSettingsView}}"/></MultiBinding></Setter.Value></Setter></Style>
-   <DataTemplate x:Key="CounterOptionTemplate"><Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="{Binding Label}" IsChecked="{Binding Enabled}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{Binding Counter}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{Binding Counter}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{Binding Counter}"/></StackPanel></Expander></DataTemplate>
+   <DataTemplate x:Key="SelectedCounterTemplate">
+    <StackPanel x:Name="SelectedCounterFields">
+     <CheckBox x:Name="SelectedCounterEnabled" Content="Show this counter" Loaded="CounterEnabled_Loaded" DataContextChanged="CounterEnabled_DataContextChanged"/>
+     <ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{Binding Counter}"/>
+     <ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{Binding Counter}"/>
+     <ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{Binding Counter}"/>
+    </StackPanel>
+   </DataTemplate>
    <!-- Step 25.4: custom periods (shared in the StartPage settings) and counters for them. -->
    <Style x:Key="PeriodAmountField" TargetType="controls:SettingsField"><Style.Triggers><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.SinceDate}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.DateRange}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
    <Style x:Key="PeriodUnitField" TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.CalendarPeriods}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
@@ -55,11 +80,12 @@
     </StackPanel></Expander>
    </DataTemplate>
    <DataTemplate x:Key="CustomCounterTemplate">
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="{Binding Title}" IsChecked="{Binding Enabled}"/></Expander.Header>
-     <StackPanel Margin="8,4">
+
+     <StackPanel>
+      <CheckBox Content="Show this counter" IsChecked="{Binding Enabled}"/>
       <controls:SettingsColumns>
        <controls:SettingsField Label="Period"><ComboBox x:Name="CustomPeriodBox" ItemsSource="{Binding Source={x:Static lpm:StatisticsPeriod.Shared}}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding PeriodId}"/></controls:SettingsField>
-       <controls:SettingsField Label="Shows"><ComboBox x:Name="CustomMeasureBox" ItemsSource="{Binding Tag,RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Measure}"/></controls:SettingsField>
+       <controls:SettingsField Label="Shows"><ComboBox x:Name="CustomMeasureBox" ItemsSource="{Binding Tag,RelativeSource={RelativeSource AncestorType=ContentControl}}" SelectedItem="{Binding Measure}"/></controls:SettingsField>
        <controls:SettingsField Label="Label (empty = automatic)"><TextBox Text="{Binding Label,UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
       </controls:SettingsColumns>
       <ContentControl Content="{Binding Placement.Colors}" ContentTemplate="{StaticResource StatisticColorTemplate}"/>
@@ -67,10 +93,7 @@
       <ContentControl Content="{Binding Placement}" ContentTemplate="{StaticResource StatisticGoalTemplate}"/>
       <Button Content="Remove this counter" Click="RemoveCustomCounter_Click" HorizontalAlignment="Left" Padding="8,2" Margin="0,6,0,0"/>
      </StackPanel>
-    </Expander>
    </DataTemplate>
-   <CollectionViewSource x:Key="AchievementCounterGroups" Source="{Binding AchievementCounters}"><CollectionViewSource.GroupDescriptions><PropertyGroupDescription PropertyName="Section"/></CollectionViewSource.GroupDescriptions></CollectionViewSource>
-   <CollectionViewSource x:Key="AdditionalCounterGroups" Source="{Binding AdditionalCounters}"><CollectionViewSource.GroupDescriptions><PropertyGroupDescription PropertyName="Section"/></CollectionViewSource.GroupDescriptions></CollectionViewSource>
    <Style x:Key="CustomValueSizeStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding ValueSizePreset}" Value="{x:Static settings:StatisticsTextSize.Custom}"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style>
    <Style x:Key="CustomLabelSizeStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding LabelSizePreset}" Value="{x:Static settings:StatisticsTextSize.Custom}"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style>
    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0"/></DataTemplate></Setter.Value></Setter></Style>
@@ -173,22 +196,14 @@
   <!-- Counters -->
   <StackPanel x:Name="CountersSection" Tag="CountersPage">
    <StackPanel x:Name="CounterOptions">
-    <TextBlock Text="Counters" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Total games" IsChecked="{Binding ShowTotal}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Total}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Total}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Total}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Installed games" IsChecked="{Binding ShowInstalled}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Installed}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Installed}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Installed}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Unplayed games" IsChecked="{Binding ShowUnplayed}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Unplayed}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Unplayed}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Unplayed}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Completed games" IsChecked="{Binding ShowCompleted}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Completed}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Completed}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Completed}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Total playtime" IsChecked="{Binding ShowPlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.TotalPlaytime}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.TotalPlaytime}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.TotalPlaytime}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Average playtime (games with recorded time)" IsChecked="{Binding ShowAveragePlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.AveragePlaytime}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.AveragePlaytime}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.AveragePlaytime}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Games with recorded playtime" IsChecked="{Binding ShowPlayedGames}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.PlayedGames}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.PlayedGames}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.PlayedGames}"/></StackPanel></Expander>
-   </StackPanel>
-   <StackPanel x:Name="AdditionalCounterOptions">
-    <TextBlock Text="More statistics" Style="{StaticResource SectionHeading}"/>
-    <ItemsControl ItemsSource="{Binding Source={StaticResource AdditionalCounterGroups}}" ItemTemplate="{StaticResource CounterOptionTemplate}">
-     <ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><Expander Header="{Binding Name}" Foreground="{DynamicResource TextBrush}"><ItemsPresenter Margin="8,4"/></Expander></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ItemsControl.GroupStyle>
-    </ItemsControl>
-   </StackPanel>
+    <controls:SettingsField Label="Counter">
+     <ComboBox x:Name="CounterPicker" SelectedIndex="0" DisplayMemberPath="Label" IsSynchronizedWithCurrentItem="False"/>
+    </controls:SettingsField>
+    <ContentControl Content="{Binding SelectedItem, ElementName=CounterPicker}" ContentTemplate="{StaticResource SelectedCounterTemplate}" HorizontalContentAlignment="Stretch"/>
+
   </StackPanel>
+
+   </StackPanel>
 
   <!-- Library scope and number format: Counters page for statistics, Data page for charts -->
   <StackPanel x:Name="ScopeSection" Tag="CountersPage DataPage">
@@ -203,18 +218,22 @@
   <StackPanel x:Name="PeriodsSection" Tag="PeriodsPage">
    <StackPanel x:Name="PeriodOptions">
     <TextBlock Text="Playtime by period" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Playtime today" IsChecked="{Binding ShowTodayPlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Today}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Today}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Today}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Playtime this week" IsChecked="{Binding ShowWeekPlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Week}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Week}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Week}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Playtime this month" IsChecked="{Binding ShowMonthPlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Month}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Month}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Month}"/></StackPanel></Expander>
-    <Expander Foreground="{DynamicResource TextBrush}"><Expander.Header><CheckBox Content="Playtime this year" IsChecked="{Binding ShowYearPlaytime}"/></Expander.Header><StackPanel Margin="8,4"><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{x:Static settings:StatisticsCounter.Year}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{x:Static settings:StatisticsCounter.Year}"/><ContentControl Style="{StaticResource StatisticGoalEditor}" Tag="{x:Static settings:StatisticsCounter.Year}"/></StackPanel></Expander>
-    <ItemsControl x:Name="PeriodCounterList" ItemsSource="{Binding PeriodCounters}" ItemTemplate="{StaticResource CounterOptionTemplate}"/>
+    <controls:SettingsField Label="Counter">
+     <ComboBox x:Name="PeriodCounterPicker" SelectedIndex="0" DisplayMemberPath="Label" IsSynchronizedWithCurrentItem="False"/>
+    </controls:SettingsField>
+    <ContentControl Content="{Binding SelectedItem, ElementName=PeriodCounterPicker}" ContentTemplate="{StaticResource SelectedCounterTemplate}" HorizontalContentAlignment="Stretch"/>
     <controls:SettingsField Label="Week starts on"><ComboBox SelectedValue="{Binding WeekStartsOn}" SelectedValuePath="Tag"><ComboBoxItem Content="Monday" Tag="{x:Static sys:DayOfWeek.Monday}"/><ComboBoxItem Content="Sunday" Tag="{x:Static sys:DayOfWeek.Sunday}"/><ComboBoxItem Content="Tuesday" Tag="{x:Static sys:DayOfWeek.Tuesday}"/><ComboBoxItem Content="Wednesday" Tag="{x:Static sys:DayOfWeek.Wednesday}"/><ComboBoxItem Content="Thursday" Tag="{x:Static sys:DayOfWeek.Thursday}"/><ComboBoxItem Content="Friday" Tag="{x:Static sys:DayOfWeek.Friday}"/><ComboBoxItem Content="Saturday" Tag="{x:Static sys:DayOfWeek.Saturday}"/></ComboBox></controls:SettingsField>
     <controls:SettingsHint Text="Uses recorded GameActivity sessions in local time. Sessions crossing midnight or a period boundary are split; time still running is counted up to now. The last 7 and 30 days end now. A play streak counts days in a row with any recorded play and still counts today until it ends. Hidden/installed filters also apply. Missing history is not estimated from lifetime playtime."/>
    </StackPanel>
    <StackPanel x:Name="CustomPeriodOptions">
     <TextBlock Text="Custom periods" Style="{StaticResource SectionHeading}"/>
     <ContentControl Content="{Binding Source={x:Static lpm:StatisticsPeriod.Shared}}" ContentTemplate="{StaticResource PeriodManagerTemplate}"/>
-    <ItemsControl x:Name="CustomPlaytimeCounterList" ItemTemplate="{StaticResource CustomCounterTemplate}"/>
+    <controls:SettingsField Label="Custom counter">
+     <ComboBox x:Name="CustomPlaytimeCounterList" DisplayMemberPath="Title" SelectedIndex="0"/>
+    </controls:SettingsField>
+    <ContentControl x:Name="CustomPlaytimeCounterListEditor" Content="{Binding SelectedItem, ElementName=CustomPlaytimeCounterList}" ContentTemplate="{StaticResource CustomCounterTemplate}" HorizontalContentAlignment="Stretch">
+     <ContentControl.Style><Style TargetType="ContentControl"><Style.Triggers><Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></ContentControl.Style>
+    </ContentControl>
     <Button Content="Add a custom-period counter" Tag="Playtime" Click="AddCustomCounter_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"/>
     <controls:SettingsHint Text="Playtime, games played, sessions, days played or the average per day in one of your periods, from GameActivity sessions. The comparison compares with the same length right before the period."/>
    </StackPanel>
@@ -241,12 +260,18 @@
     <TextBlock Text="Achievements" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
     <!-- Step 25.5: the extension the achievement counters read. -->
     <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static settings:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static settings:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static settings:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
-    <ItemsControl x:Name="AchievementCounterList" ItemsSource="{Binding Source={StaticResource AchievementCounterGroups}}" ItemTemplate="{StaticResource CounterOptionTemplate}">
-     <ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><TextBlock Text="{Binding Name}" Opacity="0.8" Margin="0,8,0,2"/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ItemsControl.GroupStyle>
-    </ItemsControl>
+    <controls:SettingsField Label="Counter">
+     <ComboBox x:Name="AchievementCounterPicker" ItemsSource="{Binding AchievementCounters}" SelectedIndex="0" DisplayMemberPath="Label" IsSynchronizedWithCurrentItem="False"/>
+    </controls:SettingsField>
+    <ContentControl Content="{Binding SelectedItem, ElementName=AchievementCounterPicker}" ContentTemplate="{StaticResource SelectedCounterTemplate}" HorizontalContentAlignment="Stretch"/>
     <TextBlock Text="Custom periods" Style="{StaticResource SectionHeading}"/>
     <ContentControl Content="{Binding Source={x:Static lpm:StatisticsPeriod.Shared}}" ContentTemplate="{StaticResource PeriodManagerTemplate}"/>
-    <ItemsControl x:Name="CustomAchievementCounterList" ItemTemplate="{StaticResource CustomCounterTemplate}"/>
+    <controls:SettingsField Label="Custom counter">
+     <ComboBox x:Name="CustomAchievementCounterList" DisplayMemberPath="Title" SelectedIndex="0"/>
+    </controls:SettingsField>
+    <ContentControl x:Name="CustomAchievementCounterListEditor" Content="{Binding SelectedItem, ElementName=CustomAchievementCounterList}" ContentTemplate="{StaticResource CustomCounterTemplate}" HorizontalContentAlignment="Stretch">
+     <ContentControl.Style><Style TargetType="ContentControl"><Style.Triggers><Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></ContentControl.Style>
+    </ContentControl>
     <Button Content="Add a custom-period achievement counter" Tag="Achievements" Click="AddCustomCounter_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"/>
     <controls:SettingsHint Text="Achievements come from SuccessStory or Playnite Achievements (chosen in StartPage settings) and follow the Library scope on the Counters page. Periods use the unlock dates in local time and the week start on the Periods page; comparisons with the previous period (Periods page) and goals (each counter's Goal) work here too. Data is read again every 5 minutes, at midnight and when the scope changes."/>
    </StackPanel>
@@ -255,8 +280,12 @@
   <StackPanel x:Name="BreakdownsSection" Tag="BreakdownsPage">
    <StackPanel x:Name="StatisticGroupOptions">
     <TextBlock Text="Breakdowns by source and metadata" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
-    <ItemsControl ItemsSource="{Binding StatisticGroups}"><ItemsControl.ItemTemplate><DataTemplate>
-     <Expander Header="{Binding Label}" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4"><CheckBox Content="Show this breakdown" IsChecked="{Binding Enabled}"/><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{Binding Counter}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{Binding Counter}"/>
+    <controls:SettingsField Label="Breakdown">
+     <ComboBox x:Name="BreakdownPicker" ItemsSource="{Binding StatisticGroups}" DisplayMemberPath="Label" SelectedIndex="0"/>
+    </controls:SettingsField>
+    <ContentControl Content="{Binding SelectedItem, ElementName=BreakdownPicker}" HorizontalContentAlignment="Stretch">
+     <ContentControl.ContentTemplate><DataTemplate>
+     <StackPanel><CheckBox Content="Show this breakdown" IsChecked="{Binding Enabled}"/><ContentControl Style="{StaticResource StatisticColorEditor}" Tag="{Binding Counter}"/><ContentControl Style="{StaticResource StatisticPositionEditor}" Tag="{Binding Counter}"/>
       <controls:SettingsField Label="Statistic" Style="{StaticResource MetricField}" ToolTip="Achievement charts always count achievements or games."><ComboBox SelectedValue="{Binding Metric}" SelectedValuePath="Tag"><ComboBoxItem Content="Games" Tag="{x:Static settings:StatisticsMetric.GameCount}"/><ComboBoxItem Content="Recorded playtime" Tag="{x:Static settings:StatisticsMetric.Playtime}"/></ComboBox></controls:SettingsField>
       <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding SupportsSelection}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
        <CheckBox Content="Show only the selected source / platform" IsChecked="{Binding SelectedOnly}"/>
@@ -267,8 +296,9 @@
       <controls:SettingsColumns><CheckBox Content="Show name text" IsChecked="{Binding ShowName}"/><CheckBox Content="Show breakdown heading" IsChecked="{Binding ShowHeading}"/>
       <CheckBox Content="Include games with no assigned value" IsChecked="{Binding IncludeUnassigned}"/><CheckBox Content="Show percentages" IsChecked="{Binding ShowPercentages}"/></controls:SettingsColumns>
       <controls:SettingsField Label="Maximum entries (0 = all)"><numeric:IntBox Value="{Binding Limit,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="2147483647" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-     </StackPanel></Expander>
-    </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+     </StackPanel>
+    </DataTemplate></ContentControl.ContentTemplate>
+    </ContentControl>
    </StackPanel>
   </StackPanel>
 

@@ -124,8 +124,9 @@ $body = @'
     # Toolbar: default items/groups render with paired fields; opening does not change settings.
     $toolbarSettings = [LandingPage.Settings.ToolbarWidgetSettings]::new(); $toolbarBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($toolbarSettings)
     $toolbarEditor = [LandingPage.Views.Settings.ToolbarSettingsView]::new(); $toolbarEditor.DataContext = $toolbarSettings
-    $toolbarHost = Host-Editor $toolbarEditor 520; Expand-All $toolbarEditor
+    $toolbarHost = Host-Editor $toolbarEditor 520; $toolbarEditor.FindName('ToolbarTabs').ShowPage('Items'); Flush-Layout
     if($toolbarEditor.FindName('GroupItemsList').Items.Count -lt 1 -or !$toolbarEditor.FindName('OptionPicker')) { throw 'Toolbar editor lost its item list or option picker' }
+    $toolbarEditor.FindName('ToolbarTabs').ShowPage('Groups'); Flush-Layout
     $groupOpacity = @(Get-Descendants $toolbarEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Background opacity' })
     if(!$groupOpacity.Count -or $groupOpacity[0].NumberBox.Value -ne $toolbarSettings.Groups[0].BackgroundOpacity) { throw 'Toolbar group opacity slider inside the group template does not show the saved value' }
     # Inside a DataTemplate the binding is a template value; inner write-backs must not replace it.
@@ -217,6 +218,18 @@ $body = @'
         foreach($width in @(280,520)) { $featuredHost.Width = $width; Flush-Layout; Assert-Fits $featuredHost ("Featured game editor $page") }
     }
     $featuredHost.Width = 520; $featuredEditor.ShowPage('TextPage'); Flush-Layout
+    $featuredEditor.ShowPage('ContentPage'); $featuredEditor.FindName('ContentTabs').ShowPage('Similar games'); Flush-Layout
+    $filterCategory = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.Name -eq 'SimilarFilterCategory' -and $_.IsVisible })[0]
+    if (!$filterCategory) { throw 'Similar games is missing its filter category picker' }
+    $filterCategory.SelectedValue = 'Genres'; Flush-Layout
+    $visibleFilters = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.IsVisible -and $_.Tag -match '\|(Include|Exclude)$' })
+    if ((@($visibleFilters | ForEach-Object Tag) -join ',') -ne 'Genres|Include,Genres|Exclude') { throw 'Similar games did not show only the selected filter category' }
+    $featuredEditor.ShowPage('SectionsPage'); $featuredEditor.FindName('SectionTabs').ShowPage('Appearance'); Flush-Layout
+    $sectionPicker = $featuredEditor.FindName('SectionAppearancePicker')
+    if ($sectionPicker.Items.Count -ne ($featuredEditor.DataContext.SectionLayouts.Count + 1)) { throw 'Featured appearance picker is missing shared or individual sections' }
+    $sectionPicker.SelectedIndex = 1; Flush-Layout
+    if ($featuredEditor.FindName('IndividualSectionStyle').Visibility -ne 'Visible' -or $featuredEditor.FindName('SharedSectionStyle').Visibility -ne 'Collapsed') { throw 'The Featured appearance picker did not switch to the selected section' }
+    $featuredEditor.ShowPage('TextPage'); Flush-Layout
     $titleBar = $featuredEditor.FindName('TitleFormatBar')
     if(!$titleBar -or $titleBar.SizeBox.Value -ne $featuredSettings.TitleSize -or $titleBar.BoldButton.Visibility -ne 'Visible') { throw 'Featured title size/style/color is not a format bar bound to the title' }
     $titleBar.BoldButton.IsChecked = $false; Flush-Layout
@@ -224,8 +237,9 @@ $body = @'
     $featuredSettings.TitleBold = $true; Flush-Layout
     $featuredEditor.ShowPage('SectionsPage'); Expand-All $featuredEditor
     $sectionSliders = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Background opacity' })
-    if($sectionSliders.Count -lt 2) { throw 'Shared and per-section appearance opacity sliders are missing' }
-    $perSection = $sectionSliders[$sectionSliders.Count-1]; $sectionAppearance = $perSection.DataContext; $sectionOpacity = $sectionAppearance.BackgroundOpacity
+    $perSection = @($sectionSliders | Where-Object { $_.IsVisible -and $featuredEditor.FindName('IndividualSectionStyle').IsAncestorOf($_) })[0]
+    if (!$perSection) { throw 'The selected section appearance opacity slider is missing' }
+    $sectionAppearance = $perSection.DataContext; $sectionOpacity = $sectionAppearance.BackgroundOpacity
     $perSection.Slider.Value = 0.33; Flush-Layout
     if([Math]::Abs($sectionAppearance.BackgroundOpacity - 0.33) -gt 0.001 -or ![Windows.Data.BindingOperations]::GetBindingExpression($perSection,[LandingPage.Controls.SettingsSlider]::ValueProperty)) { throw 'Per-section appearance slider inside the section template lost its binding' }
     $sectionAppearance.BackgroundOpacity = $sectionOpacity; Flush-Layout
@@ -293,16 +307,19 @@ $body = @'
     $panelNode = [LandingPage.Models.Layout.GridNode]::new(); $panelNode.ViewProperties = [LandingPage.Models.Layout.ViewProperties]::new(); $panelNode.ViewProperties.ViewId = 'TextWidget'
     $panelAppearance = [LandingPage.Views.PanelAppearanceView]::new(); $panelAppearance.DataContext = [LandingPage.ViewModels.Layout.GridNodeViewModel]::new($panelNode)
     $panelHost = Host-Editor $panelAppearance 520; Expand-All $panelAppearance
+    $appearanceTabs = $panelAppearance.FindName('AppearanceTabs')
+    $appearanceTabs.ShowPage('Frame'); Flush-Layout
     $panelDimensions = Find-Named $panelAppearance 'PanelDimensionColumns'
     if(!$panelDimensions -or @($panelDimensions.Children | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] }).Count -ne 4) { throw 'Panel border/radius/padding/spacing are not labeled sliders with numeric boxes' }
     @($panelDimensions.Children)[0].Slider.Value = 3; Flush-Layout
     if($panelNode.ViewProperties.Appearance.BorderWidth -ne 3) { throw 'Panel border width slider does not save the width' }
-    foreach($section in @('BackgroundBorderSection','ShadowSection','TitleSection','HoverSection','AnimationSection')) { if(!(Find-Named $panelAppearance $section)) { throw "Panel appearance editor is missing $section" } }
+    if ((@($appearanceTabs.Pages | ForEach-Object Header) -join ',') -ne 'Frame,Title,Effects') { throw 'Panel appearance subtabs are missing' }
     if((Find-Named $panelAppearance 'AppearanceOptions').IsEnabled) { throw 'Panel appearance options are editable while custom appearance is off' }
     $presetButtons = @((Find-Named $panelAppearance 'AppearancePresets').Children)
     if($presetButtons.Count -ne [LandingPage.Models.Layout.PanelAppearance]::PresetNames.Count) { throw 'Panel appearance presets are not listed' }
     $presetButtons[0].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Flush-Layout
     if(!$panelNode.ViewProperties.Appearance.Enabled -or !(Find-Named $panelAppearance 'AppearanceOptions').IsEnabled) { throw 'Applying a panel preset did not turn on and unlock custom appearance' }
+    $appearanceTabs.ShowPage('Effects'); Flush-Layout
     (Find-Named $panelAppearance 'IdleAnimationSelector').SelectedValue = [LandingPage.Models.Layout.PanelIdleAnimation]::Float; Flush-Layout
     if($panelNode.ViewProperties.Appearance.IdleAnimation -ne 'Float') { throw 'Panel animation selector does not save the animation' }
     $panelNode.ViewProperties.Appearance = [LandingPage.Models.Layout.PanelAppearance]::new(); $panelNode.ViewProperties.Appearance.BorderWidth = 3; Flush-Layout

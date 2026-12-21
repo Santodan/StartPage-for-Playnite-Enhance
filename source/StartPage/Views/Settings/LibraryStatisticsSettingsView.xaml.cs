@@ -75,7 +75,7 @@ namespace LandingPage.Views.Settings
         private void UpdateMode()
         {
             if(CounterOptions == null) return;
-            foreach(var element in new FrameworkElement[] {CounterOptions,AchievementCounterOptions,CounterGridOptions,PeriodOptions,ComparisonOptions,GoalOptions,ComparisonColorOptions,AdditionalCounterOptions,StatisticGroupOptions,RowsOption,ValueTextOptions,CounterLabelStrikeToggle,CounterLabelTextOptions,CounterRenderingOptions,ValueSizeLabel,ValueSizeInput,TileWidthLabel,TileWidthInput}) element.Visibility = ChartOnly ? Visibility.Collapsed : Visibility.Visible;
+            foreach(var element in new FrameworkElement[] {CounterOptions,AchievementCounterOptions,CounterGridOptions,PeriodOptions,ComparisonOptions,GoalOptions,ComparisonColorOptions,StatisticGroupOptions,RowsOption,ValueTextOptions,CounterLabelStrikeToggle,CounterLabelTextOptions,CounterRenderingOptions,ValueSizeLabel,ValueSizeInput,TileWidthLabel,TileWidthInput}) element.Visibility = ChartOnly ? Visibility.Collapsed : Visibility.Visible;
             ChartOptions.Visibility = ChartDataOptions.Visibility = ChartLabelOptions.Visibility = ChartPaletteOptions.Visibility = ChartOnly && ChildChart ? Visibility.Visible : Visibility.Collapsed;
             ColorsHeading.Text = ChartOnly ? "Colors" : "Global colors";
             GlobalTextColorToggle.CustomColorLabel = ChartOnly ? "Use custom label color" : "Use custom global text color";
@@ -92,12 +92,66 @@ namespace LandingPage.Views.Settings
             GoalLookEditor.Presets = ProgressLookEditor.GoalPresets; GoalLookEditor.Placeholders = ProgressLookEditor.GoalPlaceholders; GoalLookEditor.Defaults = () => LibraryStatisticsSettings.DefaultGoalLook();
             UpdateMode();
             // Measures offered by each custom counter list (set here: XAML cannot create these enum values from text).
-            CustomPlaytimeCounterList.Tag = new[] { Models.CustomPeriodMeasure.Playtime,Models.CustomPeriodMeasure.GamesPlayed,Models.CustomPeriodMeasure.Sessions,Models.CustomPeriodMeasure.DaysPlayed,Models.CustomPeriodMeasure.AveragePerDay };
-            CustomAchievementCounterList.Tag = new[] { Models.CustomPeriodMeasure.Achievements,Models.CustomPeriodMeasure.AchievementDays,Models.CustomPeriodMeasure.AchievementGames };
+            CustomPlaytimeCounterListEditor.Tag = new[] { Models.CustomPeriodMeasure.Playtime,Models.CustomPeriodMeasure.GamesPlayed,Models.CustomPeriodMeasure.Sessions,Models.CustomPeriodMeasure.DaysPlayed,Models.CustomPeriodMeasure.AveragePerDay };
+            CustomAchievementCounterListEditor.Tag = new[] { Models.CustomPeriodMeasure.Achievements,Models.CustomPeriodMeasure.AchievementDays,Models.CustomPeriodMeasure.AchievementGames };
+            ConfigureCounterPicker(CounterPicker, nameof(LibraryStatisticsSettings.AdditionalCounters),
+                StatisticsCounter.Total, StatisticsCounter.Installed, StatisticsCounter.Unplayed, StatisticsCounter.Completed,
+                StatisticsCounter.TotalPlaytime, StatisticsCounter.AveragePlaytime, StatisticsCounter.PlayedGames);
+            ConfigureCounterPicker(PeriodCounterPicker, nameof(LibraryStatisticsSettings.PeriodCounters),
+                StatisticsCounter.Today, StatisticsCounter.Week, StatisticsCounter.Month, StatisticsCounter.Year);
             DataContextChanged += (s,e) => { WatchCharts(); UpdateCustomLists(); };
             UpdateCustomLists();
             Loaded += (s,e) => { WatchCharts(); }; Unloaded += (s,e) => { if(observedCharts != null) observedCharts.CollectionChanged -= ChartsChanged; observedCharts = null; };
         }
+        private static readonly Dictionary<StatisticsCounter, string> BuiltInCounterProperties =
+            new Dictionary<StatisticsCounter, string>
+            {
+                { StatisticsCounter.Total, nameof(LibraryStatisticsSettings.ShowTotal) },
+                { StatisticsCounter.Installed, nameof(LibraryStatisticsSettings.ShowInstalled) },
+                { StatisticsCounter.Unplayed, nameof(LibraryStatisticsSettings.ShowUnplayed) },
+                { StatisticsCounter.Completed, nameof(LibraryStatisticsSettings.ShowCompleted) },
+                { StatisticsCounter.TotalPlaytime, nameof(LibraryStatisticsSettings.ShowPlaytime) },
+                { StatisticsCounter.AveragePlaytime, nameof(LibraryStatisticsSettings.ShowAveragePlaytime) },
+                { StatisticsCounter.PlayedGames, nameof(LibraryStatisticsSettings.ShowPlayedGames) },
+                { StatisticsCounter.Today, nameof(LibraryStatisticsSettings.ShowTodayPlaytime) },
+                { StatisticsCounter.Week, nameof(LibraryStatisticsSettings.ShowWeekPlaytime) },
+                { StatisticsCounter.Month, nameof(LibraryStatisticsSettings.ShowMonthPlaytime) },
+                { StatisticsCounter.Year, nameof(LibraryStatisticsSettings.ShowYearPlaytime) },
+            };
+
+        private void ConfigureCounterPicker(ComboBox picker, string collectionName, params StatisticsCounter[] builtIn)
+        {
+            var choices = new CompositeCollection();
+            foreach (var counter in builtIn) choices.Add(new StatisticCounterOption { Counter = counter });
+            var extras = new CollectionContainer();
+            BindingOperations.SetBinding(extras, CollectionContainer.CollectionProperty,
+                new Binding("DataContext." + collectionName) { Source = this });
+            choices.Add(extras);
+            picker.ItemsSource = choices;
+            picker.SelectedIndex = 0;
+        }
+
+        private void CounterEnabled_Loaded(object sender, RoutedEventArgs args) => BindCounterEnabled((CheckBox)sender);
+
+        private void CounterEnabled_DataContextChanged(object sender, DependencyPropertyChangedEventArgs args) =>
+            BindCounterEnabled((CheckBox)sender);
+
+        private void BindCounterEnabled(CheckBox checkBox)
+        {
+            if (!(checkBox.DataContext is StatisticCounterOption option))
+            {
+                BindingOperations.ClearBinding(checkBox, CheckBox.IsCheckedProperty);
+                return;
+            }
+
+            BuiltInCounterProperties.TryGetValue(option.Counter, out var property);
+            checkBox.SetBinding(CheckBox.IsCheckedProperty, new Binding(property == null ? nameof(StatisticCounterOption.Enabled) : "DataContext." + property)
+            {
+                Source = property == null ? (object)option : this,
+                Mode = BindingMode.TwoWay
+            });
+        }
+
         private void WatchCharts()
         {
             if(!ChartOnly && DataContext is LibraryStatisticsSettings statisticSettings)
@@ -144,19 +198,11 @@ namespace LandingPage.Views.Settings
         }
         private void ResetLabelOffsets_Click(object sender,RoutedEventArgs args)
         { if(DataContext is LibraryStatisticsSettings settings) { settings.LabelOffsetX = settings.LabelOffsetY = 0; foreach(var label in settings.LabelOffsets) label.X = label.Y = 0; } }
-        private void StatisticPosition_Expanded(object sender,RoutedEventArgs args)
-        {
-            if(ReferenceEquals(sender,args.OriginalSource) && sender is Expander expander) expander.ContentTemplate = (DataTemplate)expander.FindResource("StatisticPositionFields");
-        }
         private void GlobalTextColor_Editing(object sender,RoutedEventArgs args)
         {
             if(!(DataContext is LibraryStatisticsSettings settings)) return;
             if(sender is LandingPage.Controls.PopupColorPicker picker) settings.CustomLabelColor = picker.UseCustomColor;
             if(!ChartOnly) settings.ValueColorMode = settings.CustomLabelColor ? StatisticsValueColor.MatchLabels : StatisticsValueColor.Theme;
-        }
-        private void StatisticColors_Expanded(object sender,RoutedEventArgs args)
-        {
-            if(ReferenceEquals(sender,args.OriginalSource) && sender is Expander expander) expander.ContentTemplate = (DataTemplate)expander.FindResource("StatisticColorFields");
         }
         private void ThemeValueFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.ValueFontFamily = string.Empty; }
         private void ThemeFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.LabelFontFamily = string.Empty; }
@@ -167,6 +213,8 @@ namespace LandingPage.Views.Settings
             var settings = DataContext as LibraryStatisticsSettings;
             CustomPlaytimeCounterList.ItemsSource = settings == null ? null : new ListCollectionView(settings.CustomCounters) { Filter = item => item is Models.CustomPeriodCounter counter && !counter.IsAchievement };
             CustomAchievementCounterList.ItemsSource = settings == null ? null : new ListCollectionView(settings.CustomCounters) { Filter = item => item is Models.CustomPeriodCounter counter && counter.IsAchievement };
+            CustomPlaytimeCounterList.SelectedIndex = CustomPlaytimeCounterList.HasItems ? 0 : -1;
+            CustomAchievementCounterList.SelectedIndex = CustomAchievementCounterList.HasItems ? 0 : -1;
         }
         private void AddPeriod_Click(object sender,RoutedEventArgs args)
         {
@@ -184,11 +232,17 @@ namespace LandingPage.Views.Settings
             if(periods.Count == 0) periods.Add(new Models.StatisticsPeriod { Name = "Last 14 days" });
             var achievements = (sender as FrameworkElement)?.Tag as string == "Achievements";
             var row = settings.CounterPlacements.Where(item => item != null).Select(item => item.Row+item.RowSpan-1).Concat(settings.CustomCounters.Select(item => item.Placement.Row+item.Placement.RowSpan-1)).DefaultIfEmpty(0).Max()+1;
-            settings.CustomCounters.Add(new Models.CustomPeriodCounter { PeriodId = periods[0].Id, Measure = achievements ? Models.CustomPeriodMeasure.Achievements : Models.CustomPeriodMeasure.Playtime, Placement = new CounterPlacement { Row = Math.Min(100,row) } });
+            var counter = new Models.CustomPeriodCounter { PeriodId = periods[0].Id, Measure = achievements ? Models.CustomPeriodMeasure.Achievements : Models.CustomPeriodMeasure.Playtime, Placement = new CounterPlacement { Row = Math.Min(100,row) } };
+            settings.CustomCounters.Add(counter);
+            (achievements ? CustomAchievementCounterList : CustomPlaytimeCounterList).SelectedItem = counter;
         }
         private void RemoveCustomCounter_Click(object sender,RoutedEventArgs args)
         {
-            if(DataContext is LibraryStatisticsSettings settings && (sender as FrameworkElement)?.DataContext is Models.CustomPeriodCounter counter) settings.CustomCounters.Remove(counter);
+            if (!(DataContext is LibraryStatisticsSettings settings) || !((sender as FrameworkElement)?.DataContext is Models.CustomPeriodCounter counter)) return;
+            var picker = counter.IsAchievement ? CustomAchievementCounterList : CustomPlaytimeCounterList;
+            var index = picker.SelectedIndex;
+            settings.CustomCounters.Remove(counter);
+            if (picker.HasItems) picker.SelectedIndex = Math.Min(Math.Max(0, index), picker.Items.Count - 1);
         }
         private void ResetCounterPositions_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.ResetCounterPositions(); }
         private void AddChart_Click(object sender,RoutedEventArgs args)

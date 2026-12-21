@@ -35,8 +35,6 @@ namespace LandingPage.Views
                 var settings = model.ViewSettings;
                 if (settings == null) return;
                 ProviderSettingsHost.Content = settings;
-                var id = model.GridNode.ViewProperties.ViewId;
-                ProviderSettingsSection.Header = id == "GameShelves" ? "Shelf settings" : id == "MostPlayed" ? "Most Played settings" : "Widget-specific settings";
                 ProviderSettingsSection.Visibility = Visibility.Visible;
             } catch (Exception ex) {
                 LandingPageExtension.logger?.Warn(ex,"Unable to open widget-specific settings in the unified editor.");
@@ -68,7 +66,7 @@ namespace LandingPage.Views
             SyncTabs();
         }
 
-        internal bool HasWidgetSettings => WidgetPage.Children.OfType<Expander>().Any(section => section.Visibility == Visibility.Visible);
+        internal bool HasWidgetSettings => WidgetPage.Children.OfType<FrameworkElement>().Any(section => section.Visibility == Visibility.Visible);
 
         // Shows the page for the checked tab; the Appearance tab is the expanded state of GeneralAppearanceSection.
         private void SyncTabs()

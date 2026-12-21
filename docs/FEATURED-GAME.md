@@ -51,6 +51,8 @@ The Featured game settings are split into pages like the shelf editor: **Game**,
 
 **Content**
 
+Use the **Description**, **Activity & details**, **Library & scores**, **Links & buttons**, and **Similar games** subtabs.
+
 - Description: show the description, the notes, or one when the other is empty, and an optional heading.
 - Activity: play count, completion status, favorite, installed/not installed and date added, plus every option of the shelf's achievement progress through the shared progress look editor (step 25.4: also bar position, complete text, text size/bold/color, corners, width, ring thickness and percent, segments, track outline, gradient color, animation length, trophy and hiding at 0% or 100%).
 - Game details: series, age rating and region. Library information: library, last played, playtime, play count, favorite, last updated and installation folder.
@@ -78,4 +80,4 @@ The Featured game settings are split into pages like the shelf editor: **Game**,
 - Slow zoom, pan, or pan and zoom with cycle length and amount; a fade, slide or zoom when the game changes. Both follow the Windows animation preference unless **Play movement and changes even when Windows animations are off** is on.
 - Click and double-click on the artwork: select the game in the library, play it, or nothing.
 
-**Sections** adds the space between sections in the automatic layout.
+**Sections → Layout** controls automatic spacing and custom positioning. In **Sections → Appearance**, choose **Shared appearance** or an individual section under **Style target**.

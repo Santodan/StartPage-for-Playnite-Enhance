@@ -83,18 +83,17 @@
    <CheckBox Content="Show Open in library button" IsChecked="{Binding ShowLibraryButton}"/>
    <CheckBox Content="Show similar games" IsChecked="{Binding ShowSimilarGames}"/></controls:SettingsColumns>
    <controls:SettingsHint Text="Achievements use the provider selected in StartPage settings and show only when data is available." Margin="0,6,0,0"/>
-   <Expander Header="Description">
-    <StackPanel Margin="8,6,0,8">
+   <controls:SettingsTabs x:Name="ContentTabs" Key="FeaturedContent" Pills="True">
+<controls:SettingsPage Header="Description">
      <controls:SettingsField Label="Description length (characters; 0 = all)">
      <numeric:IntBox Value="{Binding DescriptionLength}" MinValue="0" MaxValue="2147483647" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsColumns><CheckBox Content="Preserve HTML formatting (same renderer as the library)" IsChecked="{Binding PreserveDescriptionFormatting}"/>
      <CheckBox Content="Show images from the description" IsChecked="{Binding ShowDescriptionImages}"/></controls:SettingsColumns>
      <local:GameWidgetOptionsView Parts="Description"/>
      <controls:SettingsHint Text="Images appear in their original order with the text. Small images keep their natural size; larger images shrink to fit the section width. Remote images require an internet connection. Turn off Show description to hide all description content." Margin="0,6,0,0"/>
-    </StackPanel>
-   </Expander>
-   <Expander Header="Activity"><StackPanel Margin="8,6,0,8"><local:GameWidgetOptionsView Parts="Activity"/></StackPanel></Expander>
-   <Expander Header="Game details"><StackPanel Margin="8,6,0,8">
+</controls:SettingsPage>
+<controls:SettingsPage Header="Activity &amp; details"><controls:SettingsHeading Text="Activity"/><local:GameWidgetOptionsView Parts="Activity"/>
+<controls:SettingsHeading Text="Game details"/>
     <CheckBox Content="Show game details section" IsChecked="{Binding ShowGameDetails}" Margin="0,3"/>
     <StackPanel IsEnabled="{Binding ShowGameDetails}" Margin="12,4,0,0">
      <controls:SettingsColumns><CheckBox Content="Platforms" IsChecked="{Binding ShowPlatforms}"/>
@@ -103,8 +102,8 @@
      <CheckBox Content="Developers" IsChecked="{Binding ShowDevelopers}"/>
      <CheckBox Content="Publishers" IsChecked="{Binding ShowPublishers}"/></controls:SettingsColumns>
      <local:GameWidgetOptionsView Parts="Details"/>
-    </StackPanel></StackPanel></Expander>
-   <Expander Header="Library information"><StackPanel Margin="8,6,0,8">
+    </StackPanel></controls:SettingsPage>
+<controls:SettingsPage Header="Library &amp; scores"><controls:SettingsHeading Text="Library information"/>
     <CheckBox Content="Show library information section" IsChecked="{Binding ShowLibraryDetails}" Margin="0,3"/>
     <StackPanel IsEnabled="{Binding ShowLibraryDetails}" Margin="12,4,0,0">
      <controls:SettingsColumns><CheckBox Content="Completion status" IsChecked="{Binding ShowCompletionStatus}"/>
@@ -115,22 +114,22 @@
      <CheckBox Content="Installation status" IsChecked="{Binding ShowInstallationStatus}"/>
      <CheckBox Content="Game version" IsChecked="{Binding ShowVersion}"/></controls:SettingsColumns>
      <local:GameWidgetOptionsView Parts="Library"/>
-    </StackPanel></StackPanel></Expander>
-   <Expander Header="Scores"><StackPanel Margin="8,6,0,8">
+    </StackPanel>
+<controls:SettingsHeading Text="Scores"/>
     <CheckBox Content="Show scores section" IsChecked="{Binding ShowScores}" Margin="0,3"/>
     <StackPanel IsEnabled="{Binding ShowScores}" Margin="12,4,0,0">
      <controls:SettingsColumns><CheckBox Content="User score" IsChecked="{Binding ShowUserScore}"/>
      <CheckBox Content="Critic score" IsChecked="{Binding ShowCriticScore}"/>
      <CheckBox Content="Community score" IsChecked="{Binding ShowCommunityScore}"/></controls:SettingsColumns>
      <local:GameWidgetOptionsView Parts="Scores"/>
-    </StackPanel></StackPanel></Expander>
-   <Expander Header="Links"><StackPanel Margin="8,6,0,8"><CheckBox Content="Show game links" IsChecked="{Binding ShowLinks}"/>
+    </StackPanel></controls:SettingsPage>
+<controls:SettingsPage Header="Links &amp; buttons"><controls:SettingsHeading Text="Links"/><CheckBox Content="Show game links" IsChecked="{Binding ShowLinks}"/>
     <StackPanel IsEnabled="{Binding ShowLinks}"><local:GameWidgetOptionsView Parts="Links"/></StackPanel>
-    <TextBlock Text="Show website links from the game details. Empty fields and sections are hidden automatically." TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Expander>
-   <Expander Header="Buttons"><StackPanel Margin="8,6,0,8"><local:GameWidgetOptionsView Parts="Actions"/></StackPanel></Expander>
-   <Expander Header="Similar games"><StackPanel Margin="8,6,0,8">
-    <StackPanel IsEnabled="{Binding ShowSimilarGames}"><local:GameWidgetOptionsView Parts="Similar"/></StackPanel>
-   </StackPanel></Expander>
+    <TextBlock Text="Show website links from the game details. Empty fields and sections are hidden automatically." TextWrapping="Wrap" Margin="0,6,0,0"/>
+<controls:SettingsHeading Text="Buttons"/><local:GameWidgetOptionsView Parts="Actions"/></controls:SettingsPage>
+<controls:SettingsPage Header="Similar games">
+    <StackPanel IsEnabled="{Binding ShowSimilarGames}"><local:GameWidgetOptionsView Parts="Similar"/></StackPanel></controls:SettingsPage>
+</controls:SettingsTabs>
   </StackPanel>
 
   <!-- Text -->
@@ -190,21 +189,9 @@
 
   <!-- Sections -->
   <StackPanel x:Name="SectionsPage" Tag="SectionsPage" Visibility="Collapsed">
-   <local:GameWidgetOptionsView Parts="Spacing"/>
-   <Expander Header="Shared section appearance" IsExpanded="True"><StackPanel Margin="8,6,0,8">
-    <controls:SettingsHint Text="Applies to all sections unless a section overrides it. Works with both automatic and custom section layouts." Margin="0,0,0,6"/>
-    <local:SectionAppearanceSettingsView DataContext="{Binding SectionAppearance}"/>
-   </StackPanel></Expander>
-   <Expander Header="Individual section appearance"><StackPanel Margin="8,6,0,8">
-    <controls:SettingsHint Text="Enable an override to style a section independently. Uncheck it to return to the shared appearance. Custom layout positions replace automatic spacing." Margin="0,0,0,6"/>
-    <!-- Pick a section, then edit only that one (both section pickers follow the same selection). -->
-    <controls:SettingsField Label="Section"><ComboBox x:Name="SectionAppearancePicker" ItemsSource="{Binding SectionLayouts}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="True"/></controls:SettingsField>
-    <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionAppearancePicker}" Margin="0,6,0,0">
-     <CheckBox Content="Override shared section appearance" IsChecked="{Binding OverrideAppearance}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
-     <local:SectionAppearanceSettingsView DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
-    </StackPanel>
-   </StackPanel></Expander>
-   <Expander Header="Section layout"><StackPanel Margin="8,6,0,8">
+   <controls:SettingsTabs x:Name="SectionTabs" Key="FeaturedSections" Pills="True">
+<controls:SettingsPage Header="Layout">   <local:GameWidgetOptionsView Parts="Spacing"/>
+
     <CheckBox Content="Use custom section layout" IsChecked="{Binding UseCustomSectionLayout}"/>
     <controls:SettingsHint Text="Press Edit sections on widget to close Appearance and show the section handles. Drag anywhere inside a section, including its text, to move it. Use corner grips to resize. Press Done sections, Escape, or exit dashboard Edit Mode to lock the layout. Positions are relative to this widget; exact values can also be entered below." Margin="0,6,0,8"/>
     <Button Content="Edit sections on widget" Click="BeginSectionEditing_Click" IsEnabled="{Binding UseCustomSectionLayout}" Margin="0,0,0,8"/>
@@ -215,8 +202,20 @@
       <controls:SettingsField Label="Width"><numeric:DoubleBox Value="{Binding Width}" MinValue="120" MaxValue="1400" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
       <controls:SettingsField Label="Height"><numeric:DoubleBox Value="{Binding Height}" MinValue="48" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
     </StackPanel>
-    <Button Content="Reset section layout" Click="ResetSectionLayout_Click" Margin="0,8,0,0"/>
-   </StackPanel></Expander>
+    <Button Content="Reset section layout" Click="ResetSectionLayout_Click" Margin="0,8,0,0"/></controls:SettingsPage>
+<controls:SettingsPage Header="Appearance"><controls:SettingsField Label="Style target">
+     <ComboBox x:Name="SectionAppearancePicker" DisplayMemberPath="Name" SelectionChanged="SectionAppearancePicker_SelectionChanged"/>
+    </controls:SettingsField>
+    <StackPanel x:Name="SharedSectionStyle">
+    <controls:SettingsHint Text="Applies to all sections unless a section overrides it. Works with both automatic and custom section layouts." Margin="0,0,0,6"/>
+    <local:SectionAppearanceSettingsView DataContext="{Binding SectionAppearance}"/></StackPanel>
+    <StackPanel x:Name="IndividualSectionStyle" Visibility="Collapsed">
+    <controls:SettingsHint Text="Enable an override to style a section independently. Uncheck it to return to the shared appearance. Custom layout positions replace automatic spacing." Margin="0,0,0,6"/>
+    <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionAppearancePicker}" Margin="0,6,0,0">
+     <CheckBox Content="Override shared section appearance" IsChecked="{Binding OverrideAppearance}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
+     <local:SectionAppearanceSettingsView DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
+    </StackPanel></StackPanel></controls:SettingsPage>
+</controls:SettingsTabs>
   </StackPanel>
 
   <!-- Scrolling -->

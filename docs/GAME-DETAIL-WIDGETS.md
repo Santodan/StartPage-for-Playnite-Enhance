@@ -58,7 +58,9 @@ Normal hover/selection and keep-last-hovered behavior still take priority. Hidde
 
 The Game: widget settings have pages: **Game**, **Content**, **Look** and **Scrolling** (**Game: Artwork** has **Game** and **Artwork**). Each widget still shows only its own options. They have the same new options as the Featured game widget (see [Featured game](FEATURED-GAME.md#editor-pages-and-more-options-step-253)): every source, first N games, rotation, favorites only, what to show when no game matches, the title logo and subtitle, field layouts and formats, headings, score/link/button styles, more buttons, the artwork types (icon, logo, trailer, slideshow) and effects, transitions and artwork clicks.
 
-**Game: Similar games** is a new widget: covers of games similar to the shown game, matched by series, developers, genres, tags and more. By default a click shows that game in the page's game widgets (as if it were hovered), so you can browse from game to game.
+Use **Filter category** to switch between the include and exclude lists for each category.
+
+**Game: Similar games** shows covers of games similar to the shown game, matched by series, developers, genres, tags and more. By default a click shows that game in the page's game widgets (as if it were hovered), so you can browse from game to game.
 
 It can also ask the store: **Suggestions from** your library, the store (Steam and GOG games) or both, and **Group the games by** library/store or platform. Store games you do not own show a Steam/GOG label and open their store page.
 

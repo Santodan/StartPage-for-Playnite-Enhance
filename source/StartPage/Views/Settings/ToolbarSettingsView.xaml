@@ -19,16 +19,9 @@
   </DataTemplate>
  </UserControl.Resources>
  <StackPanel>
-  <controls:SettingsHint Margin="0,0,0,4" Text="Add page navigation or native Playnite toolbar items, then choose their order. Native commands keep Playnite's own availability rules. The picker includes native toolbar buttons, extension actions, and Sidebar entries such as Aniki Helper. Turn off Show labels for an icon-only toolbar."/>
-  <controls:SettingsField Label="Notification badge">
-   <ComboBox SelectedValue="{Binding NotificationBadgeStyle}" SelectedValuePath="Tag">
-    <ComboBoxItem Content="Dot" Tag="{x:Static settings:NotificationBadgeStyle.Dot}"/>
-    <ComboBoxItem Content="Count" Tag="{x:Static settings:NotificationBadgeStyle.Count}"/>
-   </ComboBox>
-   <controls:SettingsHint Text="The badge is hidden when there are no notifications."/>
-  </controls:SettingsField>
-  <Expander Header="Toolbar items" IsExpanded="True" Margin="0,8,0,0">
-   <StackPanel Margin="8,6,0,8">
+  <controls:SettingsTabs x:Name="ToolbarTabs" Key="Toolbar">
+  <controls:SettingsPage Header="Items">
+
     <controls:SettingsField Label="Group">
      <ComboBox x:Name="ItemGroupSelector" ItemsSource="{Binding Groups}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="False"
                SelectedItem="{Binding SelectedGroup, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}, Mode=TwoWay}"/>
@@ -81,14 +74,17 @@
       </DataTemplate>
      </ItemsControl.ItemTemplate>
     </ItemsControl>
-   </StackPanel>
-  </Expander>
-  <Expander Header="Groups and alignment" Margin="0,6,0,0">
-   <StackPanel Margin="8,6,0,8">
-    <controls:SettingsHint Margin="0,0,0,6" Text="Assign items to groups above. Choose Fill, Fit contents, or Fixed size, then customize each group independently."/>
+   </controls:SettingsPage>
+  <controls:SettingsPage Header="Groups">
+
+    <controls:SettingsHint Margin="0,0,0,6" Text="Use the Items tab to assign buttons to groups."/>
     <Button Content="Add group" Click="AddGroup_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,0,0,6"/>
-    <ItemsControl ItemsSource="{Binding Groups}">
-     <ItemsControl.ItemTemplate>
+    <controls:SettingsField Label="Group">
+     <ComboBox x:Name="GroupSettingsPicker" ItemsSource="{Binding Groups}" DisplayMemberPath="Name" IsSynchronizedWithCurrentItem="False"
+               SelectedItem="{Binding SelectedGroup, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}, Mode=TwoWay}"/>
+    </controls:SettingsField>
+    <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding SelectedGroup, RelativeSource={RelativeSource AncestorType=local:ToolbarSettingsView}}">
+     <ContentControl.ContentTemplate>
       <DataTemplate>
        <Border BorderBrush="{DynamicResource NormalBrush}" BorderThickness="0,0,0,1" Padding="0,4,0,8">
         <StackPanel>
@@ -109,7 +105,7 @@
            </ComboBox>
           </controls:SettingsField>
          </controls:SettingsColumns>
-         <Expander Header="Group size" Margin="0,6,0,0">
+         <controls:SettingsHeading Text="Group size"/>
           <StackPanel Margin="8,6,0,8">
            <controls:SettingsColumns>
             <controls:SettingsField Label="Width sizing">
@@ -131,8 +127,8 @@
             <controls:SettingsField Label="Share of remaining space (Fill groups)"><numeric:DoubleBox Value="{Binding Weight}" MinValue="0.1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
            </controls:SettingsColumns>
           </StackPanel>
-         </Expander>
-         <Expander Header="Group appearance" Margin="0,6,0,0">
+
+         <controls:SettingsHeading Text="Group appearance"/>
           <StackPanel Margin="8,6,0,8">
            <CheckBox Content="Show background" IsChecked="{Binding ShowBackground}" Margin="0"/>
            <controls:SettingsSlider Label="Background opacity" Value="{Binding BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
@@ -142,13 +138,13 @@
             <controls:SettingsField Label="Internal padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
             <controls:SettingsField Label="Outer spacing"><numeric:DoubleBox Value="{Binding Margin}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
            </controls:SettingsColumns>
-           <Expander Header="Colors" Margin="0,6,0,0"><UniformGrid Columns="3" Margin="8,6,0,8">
+           <controls:SettingsHeading Text="Colors"/><UniformGrid Columns="3" Margin="8,6,0,8">
             <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding Background, Mode=TwoWay, ValidatesOnExceptions=True}"/>
             <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding BorderColor, Mode=TwoWay, ValidatesOnExceptions=True}"/>
-           </UniformGrid></Expander>
+           </UniformGrid>
            <Button Content="Reset group appearance" Click="ResetGroupAppearance_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
           </StackPanel>
-         </Expander>
+
          <WrapPanel Margin="0,6,0,0">
           <Button Content="Move earlier" Click="MoveGroupEarlier_Click" Style="{StaticResource RowButton}"/>
           <Button Content="Move later" Click="MoveGroupLater_Click" Style="{StaticResource RowButton}"/>
@@ -157,12 +153,11 @@
         </StackPanel>
        </Border>
       </DataTemplate>
-     </ItemsControl.ItemTemplate>
-    </ItemsControl>
-   </StackPanel>
-  </Expander>
-  <Expander Header="Toolbar layout" Margin="0,6,0,0">
-   <StackPanel Margin="8,6,0,8">
+     </ContentControl.ContentTemplate>
+    </ContentControl>
+   </controls:SettingsPage>
+  <controls:SettingsPage Header="Layout">
+
     <controls:SettingsField Label="Direction">
      <ComboBox SelectedValue="{Binding Orientation}" SelectedValuePath="Tag">
       <ComboBoxItem Content="Horizontal" Tag="{x:Static Orientation.Horizontal}"/>
@@ -177,10 +172,17 @@
      <controls:SettingsField Label="Text size"><numeric:DoubleBox Value="{Binding FontSize}" MinValue="8" MaxValue="48" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
      <controls:SettingsField Label="Item spacing"><numeric:DoubleBox Value="{Binding Spacing}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     </controls:SettingsColumns>
-   </StackPanel>
-  </Expander>
-  <Expander x:Name="ButtonsSection" Header="Buttons" Margin="0,6,0,0">
-   <StackPanel Margin="8,6,0,8">
+   </controls:SettingsPage>
+  <controls:SettingsPage x:Name="ButtonsSection" Header="Buttons">
+  <controls:SettingsField Label="Notification badge">
+   <ComboBox SelectedValue="{Binding NotificationBadgeStyle}" SelectedValuePath="Tag">
+    <ComboBoxItem Content="Dot" Tag="{x:Static settings:NotificationBadgeStyle.Dot}"/>
+    <ComboBoxItem Content="Count" Tag="{x:Static settings:NotificationBadgeStyle.Count}"/>
+   </ComboBox>
+   <controls:SettingsHint Text="The badge is hidden when there are no notifications."/>
+  </controls:SettingsField>
+
+
     <controls:SettingsColumns>
      <controls:SettingsField Label="Button style">
       <ComboBox x:Name="ButtonStyleSelector" SelectedValue="{Binding ButtonStyle}" SelectedValuePath="Tag">
@@ -217,10 +219,10 @@
      <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="10" Maximum="64" Step="1" Precision="0"/>
     </controls:SettingsColumns>
     <CheckBox Content="Label under the icon" IsChecked="{Binding IconAboveLabel}"/>
-    <controls:SettingsHint Text="Padding, height, icon size, text color and the hover effect work with every style; colors and corners need a style other than Theme. Each item can have its own button color (Toolbar items)."/>
+    <controls:SettingsHint Text="Padding, height, icon size, text color and the hover effect work with every style; colors and corners need a style other than Theme. Each item can have its own button color (Items tab)."/>
     <Button x:Name="ResetButtonsButton" Content="Reset buttons" Click="ResetButtons_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
-   </StackPanel>
-  </Expander>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
   <controls:SettingsHint Margin="0,8,0,0" Text="Native dropdowns reuse Playnite's existing menus. A theme that omits a native control may make its item unavailable. Extension buttons appear when supplied by the native toolbar. Manage pages is also available from StartPage's right-click menu."/>
  </StackPanel>
 </UserControl>

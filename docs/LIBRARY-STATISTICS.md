@@ -52,7 +52,7 @@ Use **Add chart**, **Duplicate**, **Remove**, and move buttons to manage the lis
 
 ## Statistic rows and columns
 
-Enable **Place counters in a grid** in **Counter grid** at the top. Set minimum row/column counts, then expand each statistic's own **Position** section for its row, column and optional spans. Positions start at 1; the grid expands to fit enabled counters. Turn counters on/off through the existing Counters/Playtime by period sections. Disabled counters keep their positions. Avoid assigning the same cells to counters unless overlap is intended. Grid mode uses stacked value/caption tiles; the older Rows option applies outside grid mode. Reset counter positions restores the default three-column placement.
+Enable **Place counters in a grid** in **Counter grid** at the top. Set minimum row/column counts, then select a statistic to set its row, column, and spans under **Position**. Positions start at 1; the grid expands to fit enabled counters. Turn counters on/off through the existing Counters/Playtime by period sections. Disabled counters keep their positions. Avoid assigning the same cells to counters unless overlap is intended. Grid mode uses stacked value/caption tiles; the older Rows option applies outside grid mode. Reset counter positions restores the default three-column placement.
 
 Chart collections, label typography/colors and nested counter placements persist independently with dashboard profiles. Additional chart controls are reused during redraws, share the library cache, and detach listeners when removed.
 
@@ -74,7 +74,7 @@ In this mode, drag a label directly to change its individual saved offset. Outsi
 
 Pie/doughnut rotation is a slider in the selected chart's Chart section. Inside placement checks the text bounds against the actual LiveCharts slice. It remains distinct from Beside on sufficiently large charts; small slices still place labels outside when they cannot fit, as requested.
 
-General Appearance settings starts collapsed when the widget has its own settings section. Editors that only have general Appearance keep it expanded.
+The editor opens on **Widget** when the widget has its own settings. **Appearance** opens the shared panel styling controls.
 
 Chart scrolling uses pixel offsets and routes wheel input to the chart widget, including through the dashboard edit overlay. Redraws retain the current scroll position. Action buttons reserve spacing when they wrap to another row. Inside labels moved beyond their slice gain a connector automatically, including during dragging; returning them inside removes the connector. Connector visibility/color/style settings still apply.
 
@@ -143,7 +143,7 @@ Changes that affect chart content or styling still refresh the graph. If one arr
 
 Open **Appearance > Library statistics settings**. All additions are opt-in and use the same hidden/installed filters, typography, colors and counter grid as the existing statistics.
 
-Under **More statistics**, expand a category:
+The **Counter** picker also includes these statistics.
 
 | Category | Additional counters |
 | --- | --- |
@@ -188,7 +188,7 @@ Position controls live inside each statistic/breakdown. They appear when the top
 
 ## Global and per-statistic colors
 
-The statistics editor now calls the shared color section **Global colors**. Expand any statistic (including additional counters and calendar periods), then its collapsed **Colors** section. Breakdowns have the same Colors section within their settings.
+The statistics editor now calls the shared color section **Global colors**. Select a counter to edit its **Colors** directly. The **Breakdowns** tab also shows color controls for the selected breakdown.
 
 - **Use global value color** inherits the widget's global value-color mode. Turn it off to enable that statistic's value color picker.
 - **Use global label color** inherits the widget's global label/theme color. Turn it off to enable that statistic's label color picker.
@@ -196,12 +196,12 @@ The statistics editor now calls the shared color section **Global colors**. Expa
 
 For a breakdown, its override applies to its entry values/names and heading. Original source/platform image icons keep their artwork colors. Explicit per-statistic text colors are preserved against general panel text coloring.
 
-Existing statistics default to both global options enabled. Per-statistic overrides persist in profiles, remain saved when a statistic is disabled, and survive **Reset counter positions**. Color picker bodies are created only when their Colors section is first expanded, keeping the many-statistic editor lighter.
+Existing statistics default to both global options enabled. Per-statistic overrides persist in profiles, remain saved when a statistic is disabled, and survive **Reset counter positions**. The editor shows color pickers for the selected statistic.
 
 
 ## Current editor layout and resizing
 
-**Counter grid** appears first and contains only the grid switch, minimum rows/columns and position reset. Every base/additional/period statistic and breakdown contains its own collapsed **Position** section, visible while grid mode is enabled. Its fields load only on expansion and edit the same persisted placement data as before.
+**Counter grid** appears first and contains only the grid switch, minimum rows/columns and position reset. When grid mode is enabled, the selected counter or breakdown shows its **Position** fields.
 
 **Global colors** now has one shared text-color picker and enable toggle, rather than separate redundant global value/label pickers. Editing it applies that color to inherited values and labels together. Old profile color modes are preserved until the global control is used; individual statistic overrides remain independent. Charts retain their own label-color control.
 
@@ -217,10 +217,10 @@ Both editors now use tabs like the shelf, Most Played, Featured game and Game: e
 
 | Widget | Pages |
 | --- | --- |
-| Library statistics | **Counters** (counters, More statistics, library scope, playtime format), **Periods** (playtime by period, more periods, comparison), **Achievements**, **Breakdowns**, **Goals**, **Look** with the sub-tabs **Layout** (counter grid, tiles or rows, spacing, alignment), **Text** and **Colors** |
+| Library statistics | **Counters** (counter picker, library scope, playtime format), **Periods** (playtime by period, more periods, comparison), **Achievements**, **Breakdowns**, **Goals**, **Look** with the sub-tabs **Layout** (counter grid, tiles or rows, spacing, alignment), **Text** and **Colors** |
 | Library chart | The chart list stays at the top. The selected chart has **Chart** (name, title, style, size, pie/doughnut, bars/lines/areas, reference lines, look), **Data** (statistic, breakdown, periods over time, order, groups, library scope, playtime format), **Labels** (legend, label content, placement, connectors) and **Look** with the sub-tabs **Text** and **Colors** |
 
-Each counter still has its own **Colors** and **Position** sections, and now a **Goal** section.
+The selected counter shows **Colors**, **Goal**, and **Position** when grid mode is enabled.
 
 The chart pages show only the options that apply: pie/doughnut options for pie and doughnut charts, axes and line options for bars, lines and areas, reference lines for vertical bars, lines and areas, the period only for breakdowns that can use one (the custom period picker and **Your periods** only for "A custom period"), order and groups only for breakdowns that are not in date order, legend options only for the grouped legend and label distance/connectors only for labels beside the chart. The breakdown list is grouped by Library, Metadata, Playtime, Over time and Achievements. On the Periods page the comparison options are greyed out while the comparison is off.
 

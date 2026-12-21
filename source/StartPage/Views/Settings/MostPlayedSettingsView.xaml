@@ -117,7 +117,7 @@
                 <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding Settings.ShowTitleOnCover}"/>
             </controls:SettingsColumns>
             <controls:SettingsHint Text="Titles on covers and the details popup (Show game details) are shared with new shelves in the extension settings."/>
-            <Expander x:Name="MostPlayedCoversSection" Header="Covers" IsExpanded="True"><StackPanel Margin="8,4,0,4">
+            <controls:SettingsHeading Text="Covers"/><StackPanel x:Name="MostPlayedCoversSection">
                 <controls:SettingsColumns>
                     <controls:SettingsSlider x:Name="MostPlayedCornerSlider" Label="Corner radius" Value="{Binding Settings.MostPlayedLook.CoverCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
                     <controls:SettingsSlider x:Name="MostPlayedSpacingSlider" Label="Space around each game (px)" Value="{Binding Settings.MostPlayedLook.GameSpacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
@@ -127,7 +127,7 @@
                     <controls:SettingsSlider Label="Their opacity" Value="{Binding Settings.MostPlayedLook.NotInstalledOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding Settings.MostPlayedLook.DimNotInstalled}"/>
                 </controls:SettingsColumns>
                 <controls:SettingsHint Text="Cover shape (aspect ratio) and the maximum cover width are in the extension settings under Covers and shelves."/>
-            </StackPanel></Expander>
+            </StackPanel>
             <TextBlock Text="Clicks" FontWeight="SemiBold" Margin="0,10,0,0"/>
             <controls:SettingsColumns>
                 <controls:SettingsField Label="Click on a game"><ComboBox x:Name="MostPlayedClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.ClickAction}"/></controls:SettingsField>

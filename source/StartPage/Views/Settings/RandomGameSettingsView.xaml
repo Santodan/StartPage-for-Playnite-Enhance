@@ -38,6 +38,7 @@
       <ComboBoxItem Content="Select it in the library" Tag="{x:Static models:GameClickAction.OpenInLibrary}"/>
       <ComboBoxItem Content="Play (or install)" Tag="{x:Static models:GameClickAction.Play}"/>
       <ComboBoxItem Content="Nothing" Tag="{x:Static models:GameClickAction.Nothing}"/>
+      <ComboBoxItem Content="Show it on the dashboard" Tag="{x:Static models:GameClickAction.ShowOnDashboard}"/>
      </ComboBox>
     </controls:SettingsField>
    </controls:SettingsColumns>

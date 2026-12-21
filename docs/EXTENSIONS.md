@@ -44,7 +44,7 @@ size**. A missing extension or a game without data shows a message (or nothing, 
   Classic/Median/Average/Rushed/Leisure option) or a fixed one. **Layout**: rows with bars, one compact line, or tiles
   (columns). **Time format**: 12h 30m, 13 h or 12.5 h. Labels, bar height, corners and colors (bar, done, track), hide
   times HowLongToBeat does not have, click opens the game on HowLongToBeat, and the text for a game without data. Data
-  appears after HowLongToBeat has fetched it for the game.
+  appears after HowLongToBeat has fetched it for the game. Configure the progress bars under **Look**.
 - **Screenshots** (Screenshot Utilities with any provider, Steam Store Screenshots Viewer): **From** both (duplicates
   between the two are shown once), one or the other; **Show them as** a slideshow (next after N seconds or by hand, fade,
   counter, pause while the mouse is over it), a strip that scrolls sideways or a grid (columns, thumbnail height). At

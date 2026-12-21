@@ -32,7 +32,7 @@ behind the panel, under its own fill, with **Frost blur** (4-60). Keep the backg
 - **Glass** preset: frosted, 10% white fill fading along a 135-degree gradient, a light gradient border, 16 px corners, a
   soft shadow and a subtle hover highlight. Other presets turn the frost off. Older panels load unchanged.
 
-To restyle every panel at once, use **Manage dashboard pages > Page look** (below).
+To restyle every panel at once, use **Manage dashboard pages > Theme** (below).
 
 ## Widget colors: readable text and Material You (step 25.7)
 
@@ -43,27 +43,26 @@ To restyle every panel at once, use **Manage dashboard pages > Page look** (belo
 - **Readable on any background**: text, titles and icons switch between near-white and near-black by what is actually behind each widget (the background area behind it, under the panel's fill), so shelf names and labels stay readable on any background, also random backgrounds, playlists and schedules. It follows the background as it changes and always reaches at least 4.5:1 contrast.
 - **Material You**: a tonal palette from one seed color, the background's most vibrant color (or a **Seed color** you choose with **Seed color from the background** off). Text uses the palette's on-surface color, icons and charts the accent, selections and hovers the accent container. **Material You tone**: automatic (from the background's brightness), dark or light. **Tonal surfaces for panels without their own look** gives plain panels a rounded, translucent surface in the palette (**Surface opacity**). The palette follows the background when it changes.
 
-Each panel can choose for itself in **Appearance > Widget colors**: follow the dashboard (default), **Theme (and my own colors)**, **Readable** or **Material You**; Featured game and game detail sections have the same choice. Colors you customize in **Colors** (text, icons, charts, highlights) always win; a custom panel title color is kept unless the panel chose its own adaptive mode. The **Material You** quick preset (and **Page look > Material You look**) makes a panel's fill the palette surface (rounded 22 px, soft shadow) with Material You colors, whatever the dashboard setting. The dashboard color settings are saved in dashboard profiles.
+Each panel can choose for itself in **Appearance > Widget colors**: follow the dashboard (default), **Theme (and my own colors)**, **Readable** or **Material You**; Featured game and game detail sections have the same choice. Colors you customize in **Colors** (text, icons, charts, highlights) always win; a custom panel title color is kept unless the panel chose its own adaptive mode. The **Material You** quick preset (and the **Material You** dashboard theme) makes a panel's fill the palette surface (rounded 22 px, soft shadow) with Material You colors, whatever the dashboard setting. The dashboard color settings are saved in dashboard profiles.
 
 What is behind a widget is read from the same small background snapshots as frosted glass; video backgrounds cannot be read, so widgets over a video assume a dark background.
 
 ## Page look
 
-**Manage dashboard pages > Page look**: **Glass look** and **Material You look**, on this page or on every page, apply the Glass or Material You preset to every
-widget panel (and to Featured game and game detail sections that already have a look), keeping titles, text colors and
-spacing. A dashboard profile is saved first, and **Undo the last look change** puts back the exact previous look of every
-changed panel (until Playnite restarts).
+Step 25.13 replaced the Page look buttons with **Manage dashboard pages > Theme**: Glass, Material You, Color
+palette and launcher-style themes that restyle panels, toolbar buttons, shelves and the game popup, transitions and the
+background tint at once, with a backup profile and **Reset to the previous look**. See [Dashboard themes](DASHBOARD-THEMES.md).
 
-## Sections
+## Appearance subtabs
 
-| Section | Options |
+| Subtab | Options |
 | --- | --- |
-| Colors | Background, border, title; optional widget text, icon, chart and highlight colors. |
-| Background and border | Background opacity; fill **Solid**, **Linear gradient** or **Radial gradient** with an end color, end opacity and angle (90 = top to bottom); border width, corner radius, padding, outer spacing; border opacity and an optional gradient border end color. |
-| Shadow and glow | Shadow on/off, shadow color, blur, distance, direction and opacity. **Glow color** is used by the hover glow and the glow pulse animation. Distance 0 with a bright color gives a glow. |
+| Frame | Background, border, title; optional widget text, icon, chart and highlight colors. |
+| Frame | Background opacity; fill **Solid**, **Linear gradient** or **Radial gradient** with an end color, end opacity and angle (90 = top to bottom); border width, corner radius, padding, outer spacing; border opacity and an optional gradient border end color. |
+| Effects | Shadow on/off, shadow color, blur, distance, direction and opacity. **Glow color** is used by the hover glow and the glow pulse animation. Distance 0 with a bright color gives a glow. |
 | Title | Size, alignment, bold, italic and a line under the title (title color at low opacity). |
-| Hover effects | Grow, lift, brighten background, glow, highlight border (needs a border width), duration and easing (Smooth, Linear, Spring, Snappy, Bounce, Elastic). Plays outside Edit Mode. |
-| Animation | Looping animation: Breathe, Float, Pulse, Sway, Glow pulse, Rotate gradient (needs a gradient fill or border), Color shift (between the Background/Border colors and their end colors); cycle length and intensity. |
+| Effects | Grow, lift, brighten background, glow, highlight border (needs a border width), duration and easing (Smooth, Linear, Spring, Snappy, Bounce, Elastic). Plays outside Edit Mode. |
+| Effects | Looping animation: Breathe, Float, Pulse, Sway, Glow pulse, Rotate gradient (needs a gradient fill or border), Color shift (between the Background/Border colors and their end colors); cycle length and intensity. |
 
 Looping animations pause while the dashboard is hidden. By default hover and looping animations follow the Windows
 **Show animations in Windows** setting (hover changes apply instantly and loops stop when it is off); untick

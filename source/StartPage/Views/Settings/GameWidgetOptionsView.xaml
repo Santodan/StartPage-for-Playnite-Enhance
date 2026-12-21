@@ -180,62 +180,101 @@
      <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; Only games imported by Playnite's Steam or GOG library are looked up. This needs an internet connection; results are kept until Playnite restarts."/>
     </StackPanel>
    </Border>
-   <Expander x:Name="SimilarFilters" Header="Filters" IsExpanded="True">
-    <StackPanel Margin="8,4,0,4">
+   <StackPanel x:Name="SimilarFilters">
+    <controls:SettingsHeading Text="Filters"/>
      <controls:SettingsHint Text="Tick items in a list, or type a name and press Enter even with the list closed (Ctrl+Delete removes it). A game must match every list that has ticked items; exclusions always win. (None) means games without a value; under Sources, games without a source (for example added manually, shown in the &quot;Playnite&quot; group) are &quot;Playnite (no source...)&quot;. Applies to your library games, including store suggestions you own."/>
      <CheckBox Content="Favorites only" IsChecked="{Binding SimilarFilter.FavoritesOnly}"/>
-    <Expander Header="Platforms"><StackPanel Margin="8,4,0,4">
+    <controls:SettingsField Label="Filter category">
+     <ComboBox x:Name="SimilarFilterCategory" SelectedIndex="0" SelectedValuePath="Content">
+      <ComboBoxItem Content="Platforms"/>
+      <ComboBoxItem Content="Genres"/>
+      <ComboBoxItem Content="Categories"/>
+      <ComboBoxItem Content="Tags"/>
+      <ComboBoxItem Content="Features"/>
+      <ComboBoxItem Content="Completion status"/>
+      <ComboBoxItem Content="Sources"/>
+     </ComboBox>
+    </controls:SettingsField>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Platforms"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Platforms|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Platforms|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Platforms|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Genres"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Genres"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Genres|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Genres|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Genres|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Categories"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Categories"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Categories|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Categories|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Categories|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Tags"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Tags"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Tags|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Tags|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Tags|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Features"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Features"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Features|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Features|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Features|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Completion status"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Completion status"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="CompletionStatus|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="CompletionStatus|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="CompletionStatus|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
-    <Expander Header="Sources"><StackPanel Margin="8,4,0,4">
+    </StackPanel>
+    <StackPanel Margin="0,4,0,4">
+     <StackPanel.Style><Style TargetType="StackPanel">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><DataTrigger Binding="{Binding SelectedValue, ElementName=SimilarFilterCategory}" Value="Sources"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+     </Style></StackPanel.Style>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Include"><ComboBox Tag="Sources|Include" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
       <controls:SettingsField Label="Exclude"><ComboBox Tag="Sources|Exclude" Style="{StaticResource GameFilterBox}"/></controls:SettingsField>
      </controls:SettingsColumns>
      <TextBlock Tag="Sources|Summary" TextWrapping="Wrap" Opacity=".8" Margin="0,2,0,0" Visibility="Collapsed"/>
-    </StackPanel></Expander>
+    </StackPanel>
      <Button x:Name="ClearSimilarFiltersButton" Content="Clear filters" Click="ClearSimilarFilters_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
     </StackPanel>
-   </Expander>
+
    <TextBlock Text="Match by" Margin="0,6,0,0" FontWeight="SemiBold"/>
    <controls:SettingsColumns><CheckBox Content="Series" IsChecked="{Binding SimilarBySeries}"/><CheckBox Content="Developers" IsChecked="{Binding SimilarByDevelopers}"/>
     <CheckBox Content="Genres" IsChecked="{Binding SimilarByGenres}"/><CheckBox Content="Publishers" IsChecked="{Binding SimilarByPublishers}"/>

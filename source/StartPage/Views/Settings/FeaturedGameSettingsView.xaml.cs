@@ -12,7 +12,31 @@ namespace LandingPage.Views.Settings
     {
         // Step 25.3: the editor reopens on the last page used.
         internal static string LastPage = "GamePage";
-        public FeaturedGameSettingsView() { InitializeComponent(); ShowPage(LastPage); }
+        public FeaturedGameSettingsView()
+        {
+            InitializeComponent();
+            UpdateSectionAppearancePicker();
+            ShowPage(LastPage);
+        }
+
+        private void UpdateSectionAppearancePicker()
+        {
+            var choices = new System.Windows.Data.CompositeCollection { new { Name = "Shared appearance" } };
+            var sections = new System.Windows.Data.CollectionContainer();
+            System.Windows.Data.BindingOperations.SetBinding(sections, System.Windows.Data.CollectionContainer.CollectionProperty,
+                new System.Windows.Data.Binding("DataContext.SectionLayouts") { Source = this });
+            choices.Add(sections);
+            SectionAppearancePicker.ItemsSource = choices;
+            SectionAppearancePicker.SelectedIndex = 0;
+        }
+
+        private void SectionAppearancePicker_SelectionChanged(object sender, SelectionChangedEventArgs args)
+        {
+            if (SharedSectionStyle == null || IndividualSectionStyle == null || !ReferenceEquals(sender, args.Source)) return;
+            var shared = SectionAppearancePicker.SelectedIndex <= 0;
+            SharedSectionStyle.Visibility = shared ? Visibility.Visible : Visibility.Collapsed;
+            IndividualSectionStyle.Visibility = shared ? Visibility.Collapsed : Visibility.Visible;
+        }
         public string CurrentPage { get; private set; }
         public void ShowPage(string page)
         {
