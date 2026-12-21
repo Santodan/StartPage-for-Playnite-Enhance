@@ -140,6 +140,7 @@ namespace LandingPage.Models
             {
                 case GameClickAction.Play: StartCommand?.Execute(null); return true;
                 case GameClickAction.OpenInLibrary: OpenCommand?.Execute(null); return true;
+                case GameClickAction.ShowOnDashboard: LandingPageExtension.Instance?.ShowGameOnDashboard(Game); return Game != null;
                 default: return false;
             }
         }

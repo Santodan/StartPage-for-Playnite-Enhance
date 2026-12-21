@@ -115,7 +115,10 @@ namespace LandingPage.Models
     {
         [Description("Select it in the library")] OpenInLibrary,
         [Description("Play (or install)")] Play,
-        [Description("Nothing")] Nothing
+        [Description("Nothing")] Nothing,
+        // Step 25.13 (launcher dashboards): the game becomes the dashboard's selected game, so game widgets that follow the
+        // selection show it (like a launcher's game page), without leaving StartPage. Appended: saved as a number.
+        [Description("Show it on the dashboard")] ShowOnDashboard
     }
 
     // What a shelf shows when no game matches it.

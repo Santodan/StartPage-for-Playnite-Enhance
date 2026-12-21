@@ -59,6 +59,7 @@
     <Compile Include="Utils\PlayniteWindowArea.cs" />
     <Compile Include="Controls\VideoControls.cs" />
     <Compile Include="Settings\NotesWidgetSettings.cs" />
+    <Compile Include="Settings\GameLibraryListSettings.cs" />
     <Compile Include="Settings\RandomGameSettings.cs" />
     <Compile Include="Settings\ExtensionElementSettings.cs" />
     <Compile Include="Settings\ExtensionIntegrationSettings.cs" />
@@ -101,6 +102,8 @@
     <Compile Include="Views\RandomGameView.cs" />
     <Compile Include="Views\Settings\RandomGameSettingsView.xaml.cs"><DependentUpon>RandomGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\NotesWidgetView.cs" />
+    <Compile Include="Views\GameLibraryListView.cs" />
+    <Compile Include="Views\Settings\GameLibraryListSettingsView.xaml.cs"><DependentUpon>GameLibraryListSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\Settings\NotesWidgetSettingsView.xaml.cs"><DependentUpon>NotesWidgetSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Controls\WidgetMediaView.cs" />
     <Compile Include="Controls\AnalogClockFace.cs" />
@@ -563,6 +566,7 @@
     <Page Include="Views\Settings\ClockSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\TextWidgetView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\NotesWidgetSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\Settings\GameLibraryListSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\RandomGameSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\ExtensionElementSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="Views\Settings\MusicSettingsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>

@@ -366,6 +366,20 @@ namespace LandingPage
         }
 
 
+        // Step 25.13 (launcher dashboards): a click on a dashboard game makes it the selected game for the game widgets
+        // (Source: selected game, or hovered or selected), like a launcher's game page, without leaving StartPage. Playnite's
+        // own selection is not changed; selecting a game in Playnite's library later replaces it.
+        public void ShowGameOnDashboard(Game game)
+        {
+            if (game == null) return;
+            FeaturedSelectedGame = game;
+            if (viewModel != null) viewModel.LastSelectedGame = game;
+            ExtensionDiagnostics.RecordAsync(this,$"Game shown on the dashboard: {game.Id}.");
+            FeaturedSelectionChanged?.Invoke(this, EventArgs.Empty);
+            DashboardGameShown?.Invoke(this, EventArgs.Empty);
+        }
+        internal event EventHandler DashboardGameShown;
+
         public override void OnGameSelected(OnGameSelectedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameSelected");
@@ -1072,6 +1086,7 @@ namespace LandingPage
             views.Add(new StartPageViewArgsBase { ViewId = "MusicNowPlaying", Name = "Music now playing", Description = "What UniPlaySong is playing, with the game, progress and play/pause/next.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "SteamNews", Name = "Steam news", Description = "The hovered or selected game's Steam news with its pictures, like the Steam News Hub: picture, title, date and summary or the whole article, previous/next, click to read it.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "PlayniteWrapped", Name = "Playnite Wrapped", Description = "Your week, month or year in games as Playnite Wrapped counts it: total time against the period before, sessions, the longest session and the top games; opens Wrapped's story.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "GameLibraryList", Name = "Game library list", Description = "A searchable list of your games like a launcher's library sidebar (Steam, Xbox, GOG Galaxy): favorites, recent, every game with its icon; a click shows the game on the dashboard, a double-click plays.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "NotesWidget", Name = "Notes / checklist", Description = "A checklist or free notes you edit right on the dashboard (backlog, to-do, reminders).", AllowMultipleInstances = true });
             foreach (var entry in new[] { new[] { "AchievementProgress", "Achievement progress cards" }, new[] { "AchievementFinishNext", "Achievement finish next" }, new[] { "AchievementGoals", "Achievement goals" }, new[] { "GameAchievementList", "Game achievements list" } })
                 views.Add(new StartPageViewArgsBase { ViewId = entry[0], Name = entry[1], Description = entry[0] == "GameAchievementList" ? "Individual achievements for the selected, hovered or pinned game. Configure in Appearance." : "Customizable achievement cards, rings, bars and game targets. Configure in Appearance.", AllowMultipleInstances = true });
@@ -1132,6 +1147,7 @@ namespace LandingPage
             if (id == "DividerWidget") return new DividerWidgetView();
             if (id == "ShortcutWidget") return new ShortcutWidgetView();
             if (id == "NotesWidget") return new NotesWidgetView();
+            if (id == "GameLibraryList") return new GameLibraryListView();
             if (id == "RandomGame") return new RandomGameView();
             if (id == "ExtensionElement") return new ExtensionElementView();
             if (id == "HowLongToBeatTimes") return new HowLongToBeatWidgetView();

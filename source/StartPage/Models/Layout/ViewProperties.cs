@@ -42,6 +42,10 @@ namespace LandingPage.Models.Layout
         private Settings.NotesWidgetSettings notesSettings;
         public Settings.NotesWidgetSettings NotesSettings { get => notesSettings ?? (notesSettings = new Settings.NotesWidgetSettings()); set => SetValue(ref notesSettings,value ?? new Settings.NotesWidgetSettings()); }
         public bool ShouldSerializeNotesSettings() => ViewId == "NotesWidget";
+        // Step 25.13: Game library list widget.
+        private Settings.GameLibraryListSettings gameLibraryListSettings;
+        public Settings.GameLibraryListSettings GameLibraryListSettings { get => gameLibraryListSettings ?? (gameLibraryListSettings = new Settings.GameLibraryListSettings()); set => SetValue(ref gameLibraryListSettings,value ?? new Settings.GameLibraryListSettings()); }
+        public bool ShouldSerializeGameLibraryListSettings() => ViewId == "GameLibraryList";
         private Settings.RandomGameSettings randomGameSettings;
         public Settings.RandomGameSettings RandomGameSettings { get => randomGameSettings ?? (randomGameSettings = new Settings.RandomGameSettings()); set => SetValue(ref randomGameSettings,value ?? new Settings.RandomGameSettings()); }
         public bool ShouldSerializeRandomGameSettings() => ViewId == "RandomGame";

@@ -1,0 +1,72 @@
+<UserControl x:Class="LandingPage.Views.Settings.GameLibraryListSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:settings="clr-namespace:LandingPage.Settings"
+ xmlns:models="clr-namespace:LandingPage.Models"
+ xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+ </UserControl.Resources>
+ <!-- Step 25.13: Game library list widget (launcher dashboards): which games, how they look, what a click does. -->
+ <controls:SettingsTabs x:Name="Tabs" Key="GameLibraryList" Margin="0,8">
+  <controls:SettingsPage Header="Games" Tip="Which games and in what order">
+   <controls:SettingsField Label="Games">
+    <ComboBox x:Name="FilterSelector" SelectedValue="{Binding Filter}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="All games" Tag="{x:Static settings:LibraryListFilter.All}"/>
+     <ComboBoxItem Content="Installed games" Tag="{x:Static settings:LibraryListFilter.Installed}"/>
+     <ComboBoxItem Content="Not installed games" Tag="{x:Static settings:LibraryListFilter.NotInstalled}"/>
+     <ComboBoxItem Content="Favorites" Tag="{x:Static settings:LibraryListFilter.Favorites}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Order">
+    <ComboBox SelectedValue="{Binding Sort}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Name" Tag="{x:Static settings:LibraryListSort.Name}"/>
+     <ComboBoxItem Content="Last played" Tag="{x:Static settings:LibraryListSort.LastPlayed}"/>
+     <ComboBoxItem Content="Time played" Tag="{x:Static settings:LibraryListSort.Playtime}"/>
+     <ComboBoxItem Content="Date added" Tag="{x:Static settings:LibraryListSort.DateAdded}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Group by">
+    <ComboBox SelectedValue="{Binding Grouping}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Nothing (one list)" Tag="{x:Static settings:LibraryListGrouping.None}"/>
+     <ComboBoxItem Content="First letter" Tag="{x:Static settings:LibraryListGrouping.FirstLetter}"/>
+     <ComboBoxItem Content="Library (source)" Tag="{x:Static settings:LibraryListGrouping.Source}"/>
+     <ComboBoxItem Content="Platform" Tag="{x:Static settings:LibraryListGrouping.Platform}"/>
+     <ComboBoxItem Content="Installed or not" Tag="{x:Static settings:LibraryListGrouping.Installation}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <CheckBox Content="Favorites section at the top" IsChecked="{Binding ShowFavorites}"/>
+   <controls:SettingsSlider Label="Recent section: last played games (0 = none)" Value="{Binding RecentCount}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
+   <CheckBox Content="Include hidden games" IsChecked="{Binding IncludeHidden}"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Look" Tip="Search box, icons, sizes">
+   <CheckBox Content="Search box" IsChecked="{Binding ShowSearch}"/>
+   <CheckBox Content="Game icons" IsChecked="{Binding ShowIcons}"/>
+   <CheckBox Content="Number of games next to each heading" IsChecked="{Binding ShowCounts}"/>
+   <CheckBox Content="Time played on the right" IsChecked="{Binding ShowPlaytime}"/>
+   <CheckBox Content="Dim games that are not installed" IsChecked="{Binding DimNotInstalled}"/>
+   <controls:SettingsSlider Label="Row height" Value="{Binding RowHeight}" Minimum="20" Maximum="80" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="12" Maximum="64" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Text size" Value="{Binding TextSize}" Minimum="9" Maximum="28" Step="1" Precision="0"/>
+  </controls:SettingsPage>
+  <controls:SettingsPage Header="Clicks" Tip="What a click and a double-click do">
+   <controls:SettingsField Label="Click on a game">
+    <ComboBox x:Name="ClickSelector" SelectedValue="{Binding ClickAction}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Show it on the dashboard (game widgets follow it)" Tag="{x:Static models:GameClickAction.ShowOnDashboard}"/>
+     <ComboBoxItem Content="Select it in the library" Tag="{x:Static models:GameClickAction.OpenInLibrary}"/>
+     <ComboBoxItem Content="Play (or install)" Tag="{x:Static models:GameClickAction.Play}"/>
+     <ComboBoxItem Content="Nothing" Tag="{x:Static models:GameClickAction.Nothing}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsField Label="Double-click (and Enter)">
+    <ComboBox SelectedValue="{Binding DoubleClickAction}" SelectedValuePath="Tag">
+     <ComboBoxItem Content="Play (or install)" Tag="{x:Static models:GameClickAction.Play}"/>
+     <ComboBoxItem Content="Select it in the library" Tag="{x:Static models:GameClickAction.OpenInLibrary}"/>
+     <ComboBoxItem Content="Show it on the dashboard" Tag="{x:Static models:GameClickAction.ShowOnDashboard}"/>
+     <ComboBoxItem Content="Nothing" Tag="{x:Static models:GameClickAction.Nothing}"/>
+    </ComboBox>
+   </controls:SettingsField>
+   <controls:SettingsHint Text="Show it on the dashboard: Featured game and Game widgets whose game is the selected game (or hovered or selected) show the clicked game, like a launcher's game page. The arrow keys move through the list too."/>
+  </controls:SettingsPage>
+ </controls:SettingsTabs>
+</UserControl>

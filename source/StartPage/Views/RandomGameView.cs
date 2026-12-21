@@ -182,6 +182,7 @@ namespace LandingPage.Views
         {
             var action = Settings?.ArtworkClick ?? GameClickAction.Nothing;
             if (action == GameClickAction.Play) Play();
+            else if (action == GameClickAction.ShowOnDashboard && Current != null) LandingPageExtension.Instance?.ShowGameOnDashboard(Current);
             else if (action == GameClickAction.OpenInLibrary && Current != null)
                 try { LandingPageExtension.Instance?.PlayniteApi?.MainView.SelectGame(Current.Id); } catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Random game picker: select failed."); }
         }
