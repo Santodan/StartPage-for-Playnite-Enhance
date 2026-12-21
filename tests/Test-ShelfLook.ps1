@@ -279,6 +279,19 @@ $body = @'
     if([Math]::Abs($content.Opacity - 0.4) -gt 0.001 -or @(Find-Visual $items[0] 'GameContent')[0].Opacity -ne 1) { throw 'Only games that are not installed should fade' }
     if($nameText.Text -ne 'Look shelf (3)' -or $nameText.FontSize -ne 31 -or $nameText.FontWeight -ne [Windows.FontWeights]::Normal -or $nameText.Foreground.Color -ne [Windows.Media.Colors]::Blue) { throw ('Shelf name options are not applied: ' + $nameText.Text + ' ' + $nameText.FontSize) }
     $buttons = @(Find-Visual $items[0] 'Buttons')[0]
+    $navigationHover = [LandingPage.Controls.ShelfHover].GetMethod('SetNavigationHover',[Reflection.BindingFlags]'Static,NonPublic')
+    $oldHoverEffect = $shelf.HoverEffect
+    $shelf.HoverEffect = 'Lift'
+    $navigationHover.Invoke($null,@($items[0],$true))
+    if (![LandingPage.Controls.ShelfHover]::GetIsHovered($items[0])) { throw 'Navigation focus did not activate shelf hover' }
+    $navigationHover.Invoke($null,@($items[1],$true))
+    $navigationHover.Invoke($null,@($items[0],$false))
+    if ([LandingPage.Controls.ShelfHover]::GetIsHovered($items[0]) -or ![LandingPage.Controls.ShelfHover]::GetIsHovered($items[1])) {
+        throw 'Shelf hover did not follow navigation focus between cards'
+    }
+    $navigationHover.Invoke($null,@($items[1],$false))
+    if ([LandingPage.Controls.ShelfHover]::GetIsHovered($items[1])) { throw 'Shelf hover stayed active after navigation focus left' }
+    $shelf.HoverEffect = $oldHoverEffect
     [LandingPage.Controls.ShelfHover]::SetIsHovered($items[0],$true); Flush-Look
     if($buttons.Visibility -ne 'Visible') { throw 'Play and info buttons do not show on the hovered cover' }
     Check-CoverClicks $shelfView $items[0] $shelf

@@ -23,8 +23,10 @@ namespace LandingPage.Views
         private AdornerLayer navigationLayer;
         private NavigationOutline navigationOutline;
         private ContextMenu navigationMenu;
+        private ListBoxItem navigationHoveredItem;
         private bool restoreNavigationFocus;
         private bool navigationActive;
+        private Point navigationPointer;
 
         private void HookDashboardNavigation()
         {
@@ -32,7 +34,11 @@ namespace LandingPage.Views
             PreviewKeyDown += DashboardNavigationKeyDown;
             GotKeyboardFocus += (sender, args) => UpdateNavigationFocus();
             LostKeyboardFocus += (sender, args) => Dispatcher.BeginInvoke(new Action(UpdateNavigationFocus));
-            PreviewMouseDown += (sender, args) => EndNavigationFocus();
+            PreviewMouseDown += (sender, args) => EndNavigationHover();
+            PreviewMouseMove += (sender, args) =>
+            {
+                if (args.GetPosition(this) != navigationPointer) EndNavigationHover();
+            };
             Unloaded += (sender, args) =>
             {
                 if (navigationMenu != null) navigationMenu.IsOpen = false;
@@ -41,7 +47,7 @@ namespace LandingPage.Views
             };
         }
 
-        private void EndNavigationFocus()
+        private void EndNavigationHover()
         {
             if (!navigationActive) return;
             navigationActive = false;
@@ -61,6 +67,7 @@ namespace LandingPage.Views
             if (args.Key == Key.Tab && (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift))
             {
                 navigationActive = true;
+                navigationPointer = Mouse.GetPosition(this);
                 return;
             }
             if (Keyboard.Modifiers != ModifierKeys.None && !(args.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)) return;
@@ -95,6 +102,7 @@ namespace LandingPage.Views
             var direction = NavigationDirection(key);
             if (direction == null && key != Key.Enter && key != Key.Escape && key != Key.Apps &&
                 !(controller && (key == Key.PageUp || key == Key.PageDown))) return false;
+            navigationPointer = Mouse.GetPosition(this);
             if (!IsKeyboardFocusWithin)
             {
                 // A direction can enter the dashboard from the Playnite shell. Leave popups and editors alone.
@@ -249,6 +257,14 @@ namespace LandingPage.Views
             navigationOutline = null;
             var target = navigationActive && IsKeyboardFocusWithin && CanNavigateDashboard
                 ? Keyboard.FocusedElement as FrameworkElement : null;
+            var hoveredItem = NavigationAncestor<ListBoxItem>(target);
+            if (hoveredItem != navigationHoveredItem)
+            {
+                var previous = navigationHoveredItem;
+                navigationHoveredItem = hoveredItem;
+                Controls.ShelfHover.SetNavigationHover(navigationHoveredItem, true);
+                Controls.ShelfHover.SetNavigationHover(previous, false);
+            }
             if (target == null || target == this) return;
 
             var page = ((StartPageViewModel)DataContext).SelectedPage;

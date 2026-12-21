@@ -114,6 +114,11 @@ namespace LandingPage.Controls
         public static readonly DependencyProperty IsHoveredProperty = DependencyProperty.RegisterAttached("IsHovered", typeof(bool), typeof(ShelfHover), new PropertyMetadata(false));
         public static bool GetIsHovered(DependencyObject target) => (bool)target.GetValue(IsHoveredProperty);
         public static void SetIsHovered(DependencyObject target, bool value) => target.SetValue(IsHoveredProperty, value);
+
+        internal static void SetNavigationHover(ListBoxItem item, bool active)
+        {
+            (item?.GetValue(ControllerProperty) as Controller)?.SetNavigationItem(item, active);
+        }
         private static readonly ConditionalWeakTable<ListBox, Controller> controllers = new ConditionalWeakTable<ListBox, Controller>();
         private static readonly DependencyProperty ControllerProperty = DependencyProperty.RegisterAttached("Controller",typeof(Controller),typeof(ShelfHover));
         private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args)
@@ -196,6 +201,16 @@ namespace LandingPage.Controls
             private double lastFrame, maxFrameGap, maxApply, maxQueueDelay;
             private int frames, slowFrames, applyCount, focusChanges, overlaysCreated, overlaysRemoved;
             private ListBoxItem previousFocus;
+            private ListBoxItem navigationItem;
+
+            public void SetNavigationItem(ListBoxItem item, bool active)
+            {
+                if (active && items.ContainsKey(item)) navigationItem = item;
+                else if (ReferenceEquals(item,navigationItem)) navigationItem = null;
+                else return;
+                EndEscape();
+                Apply(false);
+            }
             private System.Threading.Tasks.Task diagnosticWrite;
             private void BeginDiagnostics()
             {
@@ -257,6 +272,7 @@ namespace LandingPage.Controls
             }
             public void Remove(ListBoxItem element)
             {
+                if (ReferenceEquals(navigationItem,element)) navigationItem = null;
                 if (items.TryGetValue(element,out var state)) { if (ReferenceEquals(escaped,state)) EndEscape(); element.SizeChanged -= ItemSizeChanged; state.Restore(); items.Remove(element); }
                 if (items.Count == 0) { CancelScheduled(); EndDiagnostics("unloaded"); if (settings != null) settings.PropertyChanged -= SettingsChanged; settings = null; }
             }
@@ -396,6 +412,7 @@ namespace LandingPage.Controls
             private void ListMouseLeave()
             {
                 CancelScheduled();
+                if (navigationItem != null) return;
                 var focused = escaped == null ? EscapeCandidate() : null;
                 if (focused != null) { Escape(focused); return; }
                 if (escaped != null) return;
@@ -473,6 +490,11 @@ namespace LandingPage.Controls
             private void Apply(bool active)
             {
                 if (settings == null || !list.IsLoaded) return;
+                if (navigationItem?.IsVisible == true)
+                {
+                    ApplyAt(Center(navigationItem),navigationItem);
+                    return;
+                }
                 var over = active && escaped == null ? items.Keys.FirstOrDefault(item => item.IsMouseOver) : null;
                 // Over the list but outside its scrolling area, on enlarged artwork: let the artwork take input.
                 if (active && escaped == null && over == null && !PointerInsideList() && EscapeCandidate() is Item candidate) Escape(candidate);
