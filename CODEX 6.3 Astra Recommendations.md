@@ -4,7 +4,7 @@
 
 **Design principle** — A user who chooses a clock, search and one shelf should pay only for those features. Someone who wants a cinematic dashboard should be able to build it with the same extension. Keep customization optional, preserve saved designs and stop unnecessary work when features are unused.
 
-This is a proposal alongside the [customization roadmap](CUSTOMIZATION-ROADMAP.md). The numbers below are local to this document. The roadmap already assigns 25.20 to release readiness. If these proposals are adopted, move that review to the end or renumber the additions. Existing features are starting points for the proposed work.
+This is a proposal alongside the [customization roadmap](CUSTOMIZATION-ROADMAP.md). The numbers below are local to this document. The roadmap already assigns 25.19 to release readiness. If these proposals are adopted, move that review to the end or renumber the additions. Existing features are starting points for the proposed work.
 
 ## Five priorities
 
@@ -41,7 +41,7 @@ These are engineering expectations. Establish a baseline before claiming improve
 
 ## Phase 1 — Performance foundation
 
-Continue the investigations in roadmap steps 25.9–25.13 and 25.18–25.19. Use 25.19 to record the first baseline with the scenarios in 25.37 and to compare results as the work progresses. Start collecting the timings needed for 25.34 here.
+Continue the investigations in roadmap steps 25.9–25.13 and 25.17–25.18. Use 25.18 to record the first baseline with the scenarios in 25.37 and to compare results as the work progresses. Start collecting the timings needed for 25.34 here.
 
 ### 25.20 — Performance profiles and resource management
 
@@ -109,7 +109,7 @@ Support per-monitor, orientation, aspect ratio and DPI-aware rules. Offer overri
 
 ### 25.23 — Global design system and reusable styles
 
-Extend roadmap 25.14 and [panel appearance](docs/PANEL-APPEARANCE.md) with linked styles. Resolve each property in order from Playnite theme to dashboard theme, page style, reusable style and individual override. Show the source of each value and allow resetting one property to inheritance.
+Extend roadmap 25.13 and [panel appearance](docs/PANEL-APPEARANCE.md) with linked styles. Resolve each property in order from Playnite theme to dashboard theme, page style, reusable style and individual override. Show the source of each value and allow resetting one property to inheritance.
 
 Offer styles for primary, secondary, transparent, featured, shelf and achievement panels, primary and secondary buttons, and section headings.
 
@@ -197,7 +197,7 @@ Initialize the active tab first. Preserve state while suspending inactive childr
 
 ## Phase 3 — Complete desktop experience
 
-Coordinate these steps with dashboard themes, controller navigation and the Fullscreen comparison in 25.14–25.16.
+Coordinate these steps with dashboard themes, controller navigation and the Fullscreen comparison in 25.13–25.15.
 
 ### 25.25 — Visual game card designer
 
@@ -254,7 +254,7 @@ Build on [animated backgrounds](docs/ANIMATED-BACKGROUNDS.md). Decode near the d
 
 ### 25.33 — Desktop-specific customization
 
-Expand 25.11 and 25.16 with a feasibility matrix for the Default theme, FusionZ and other popular themes. Record each capability as supported by public interfaces, supported through theme resources, experimental or unavailable. These are investigation targets.
+Expand 25.11 and 25.15 with a feasibility matrix for the Default theme, FusionZ and other popular themes. Record each capability as supported by public interfaces, supported through theme resources, experimental or unavailable. These are investigation targets.
 
 | Area | Options to investigate |
 |---|---|
@@ -286,7 +286,7 @@ Add a performance advisor that points to actionable findings, such as four simul
 
 ### 25.35 — Community customization packages
 
-Extend [dashboard profiles](docs/DASHBOARD-PROFILES.md) and 25.17 to share complete dashboards, individual pages, widget configurations and groups, card templates, styles, palettes, navigation layouts, background playlists, transition presets and icon packs.
+Extend [dashboard profiles](docs/DASHBOARD-PROFILES.md) and 25.16 to share complete dashboards, individual pages, widget configurations and groups, card templates, styles, palettes, navigation layouts, background playlists, transition presets and icon packs.
 
 Include name, author, version, description, preview, required extensions, minimum compatible StartPage version, asset inventory and estimated performance category. Support relative media paths, import previews, selective application and backup before replacement.
 
@@ -372,6 +372,6 @@ Prefer presets of existing widgets when they can deliver the same experience. Tr
 
 Avoid always-running browsers, continuous hardware monitoring, unsolicited online fetching, unlimited animated media and artwork caches, eager loading of every page, independent polling per widget and continuous layout recalculation. Keep integrations optional. Avoid executable widget scripts and fragile theme-specific visual-tree changes. Load network and web components only when requested.
 
-Carry existing settings, profile round-trips, optional extension compatibility, reduced motion, accessibility and localization through every phase. Retain the current starter guide and template work in 25.18. After benchmarking, finish the documentation and release-readiness review with screenshots, installation, upgrades, migration guidance and explicit 1.0.0 criteria.
+Carry existing settings, profile round-trips, optional extension compatibility, reduced motion, accessibility and localization through every phase. Retain the current starter guide and template work in 25.16. After benchmarking, finish the documentation and release-readiness review with screenshots, installation, upgrades, migration guidance and explicit 1.0.0 criteria.
 
 Keep the main roadmap focused on scope, status and acceptance criteria. Consider moving historical implementation notes and detailed test procedures into linked files under `docs/` so readers can find outstanding work quickly.
