@@ -25,8 +25,9 @@ them there.
   - **Auto-hide**: the dashboard gets the whole width. Moving the mouse to the window edge where the sidebar sits
     makes it slide in over the dashboard; it slides out after **Hide after** once the mouse has left it. While Playnite's
     main menu (the sidebar logo) is open, the sidebar stays.
-  - **Hidden**: only the **Playnite sidebar** shortcut shows and hides it (Keyboard shortcuts, Ctrl+B by default). If
+  - **Hidden**: only the **Playnite sidebar** shortcut shows and hides it (Keymaps → Keyboard, Ctrl+B by default). If
     keyboard shortcuts are off, Hidden works like Auto-hide, so the sidebar can always be reached.
+    In both sliding modes, the sidebar accepts keyboard focus while it is revealed.
 - **Position**: Playnite's setting, Left, Right, Top or Bottom. The sidebar moves without changing Playnite's own
   **Sidebar position** setting (Playnite settings > Layout): that setting is saved in Playnite's configuration and used
   by every view, so StartPage leaves it alone and only places the sidebar itself (another view, or turning the option

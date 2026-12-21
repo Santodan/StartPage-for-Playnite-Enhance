@@ -142,6 +142,7 @@ namespace LandingPage.Utils
                 if (sliding) { slide?.BeginAnimation(TranslateTransform.XProperty,null); slide?.BeginAnimation(TranslateTransform.YProperty,null); }
                 sliding = revealed = false; hideTimer?.Stop();
                 Give(sidebar,FrameworkElement.MarginProperty); Give(sidebar,UIElement.RenderTransformProperty); Give(sidebar,UIElement.IsHitTestVisibleProperty); Give(sidebar,Panel.ZIndexProperty);
+                Give(sidebar,UIElement.IsEnabledProperty);
                 Give(sidebar,FrameworkElement.MaxWidthProperty); Give(sidebar,FrameworkElement.MaxHeightProperty); naturalSignature = null;
                 slide = null;
                 return;
@@ -194,7 +195,7 @@ namespace LandingPage.Utils
                 default: margin.Top = baseMargin.Top - extent; break;
             }
             Set(sidebar,FrameworkElement.MarginProperty,margin);
-            if (jump) { SetOffset(revealed ? 0 : 1,false); Set(sidebar,UIElement.IsHitTestVisibleProperty,revealed); }
+            if (jump) { SetOffset(revealed ? 0 : 1,false); UpdateSidebarInput(); }
             else if (!revealed) SetOffset(1,false);
         }
 
@@ -240,8 +241,15 @@ namespace LandingPage.Utils
         {
             if (!sliding) return;
             revealed = show; hideTimer?.Stop();
-            Set(sidebar,UIElement.IsHitTestVisibleProperty,show);
+            UpdateSidebarInput();
             SetOffset(show ? 0 : 1,true);
+        }
+
+        private static void UpdateSidebarInput()
+        {
+            Set(sidebar,UIElement.IsHitTestVisibleProperty,revealed);
+            if (revealed) Give(sidebar,UIElement.IsEnabledProperty);
+            else Set(sidebar,UIElement.IsEnabledProperty,false);
         }
 
         private static Brush themeSurfaceBrush;

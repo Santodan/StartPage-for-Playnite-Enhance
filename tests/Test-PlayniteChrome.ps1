@@ -74,10 +74,11 @@ try {
     if ([Math]::Abs($content.ActualWidth - $fullWidth) -gt 1) { throw "Auto-hide should give the content the whole width ($($content.ActualWidth) of $fullWidth)" }
     if ($sidebar.RenderTransform.X -gt -59 -or $sidebar.IsHitTestVisible -or $C::IsSidebarRevealed) { throw "The sidebar should start hidden past the edge (X = $($sidebar.RenderTransform.X))" }
     $border = [Windows.Media.VisualTreeHelper]::GetChild($sidebar,0)
-    if (!$C::ToggleSidebar() -or !$C::IsSidebarRevealed -or !$sidebar.IsHitTestVisible) { throw 'The shortcut did not show the sidebar' }
+    if ($sidebar.IsEnabled) { throw 'The hidden sidebar can still receive keyboard focus' }
+    if (!$C::ToggleSidebar() -or !$C::IsSidebarRevealed -or !$sidebar.IsHitTestVisible -or !$sidebar.IsEnabled) { throw 'The shortcut did not restore sidebar input' }
     Pump 300; if ([Math]::Abs($sidebar.RenderTransform.X) -gt 1) { throw "The shown sidebar did not slide in (X = $($sidebar.RenderTransform.X))" }
     if ([Math]::Abs($content.ActualWidth - $fullWidth) -gt 1) { throw 'The shown sidebar pushed the content instead of sliding over it' }
-    [void]$C::ToggleSidebar(); Pump 300; if ($C::IsSidebarRevealed -or $sidebar.RenderTransform.X -gt -59) { throw 'The shortcut did not hide the sidebar again' }
+    [void]$C::ToggleSidebar(); Pump 300; if ($C::IsSidebarRevealed -or $sidebar.RenderTransform.X -gt -59 -or $sidebar.IsEnabled) { throw 'The shortcut did not hide the sidebar and suppress keyboard focus again' }
     # Step 25.12 (owner report): in the dashboard's Edit Mode the window edge does not bring the auto-hidden sidebar in.
     $edgeAllowed = $C.GetMethod('EdgeRevealAllowed',[Reflection.BindingFlags]'Static,NonPublic')
     $C::EditModeActive = [Func[bool]]{ $true }; if ($edgeAllowed.Invoke($null,@())) { throw 'The window edge brings the sidebar in during Edit Mode' }
