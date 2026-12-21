@@ -250,7 +250,8 @@ try {
     # Owner report: red error rectangles on valid settings numbers. A stale error on a valid value is cleared; invalid text goes back.
     $numberBox = [Gu.Wpf.NumericInput.DoubleBox]::new(); $numberBox.MinValue = 8; $numberBox.MaxValue = 48; $numberBox.Value = 26
     $window.Content = $numberBox; Pump 80
-    $expr = $numberBox.GetBindingExpression([Windows.Controls.TextBox]::TextProperty); if (!$expr) { $expr = [Windows.Data.BindingOperations]::SetBinding($numberBox,[Windows.Controls.TextBox]::TagProperty,[Windows.Data.Binding]::new()) }
+    $textBindingProperty = [Gu.Wpf.NumericInput.BaseBox].GetProperty('TextBindingExpression',[Reflection.BindingFlags]'Instance,NonPublic')
+    $expr = $textBindingProperty.GetValue($numberBox)
     [Windows.Controls.Validation]::MarkInvalid($expr,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),$expr,'stale',$null))
     if (![Windows.Controls.Validation]::GetHasError($numberBox)) { throw 'Test setup: the error was not set' }
     if (![LandingPage.Controls.NumberBoxRepair]::Repair($numberBox) -or [Windows.Controls.Validation]::GetHasError($numberBox)) { throw 'A stale error on a valid value was not cleared' }
@@ -260,13 +261,41 @@ try {
     # The case in the owner's log: checked on the placeholder 0 (below 40), then the real value arrives.
     [LandingPage.Controls.NumberBoxRepair]::Register() # as Playnite does when the extension loads
     $late = [Gu.Wpf.NumericInput.DoubleBox]::new(); $late.MinValue = 40; $late.MaxValue = 600; $lateSource = [Windows.Controls.Slider]::new(); $lateSource.Maximum = 1000; $lateSource.Value = 0; $lateBinding = [Windows.Data.Binding]::new('Value'); $lateBinding.Source = $lateSource; $lateBinding.Mode = 'TwoWay'; [void]$late.SetBinding([Gu.Wpf.NumericInput.DoubleBox]::ValueProperty,$lateBinding); $window.Content = $late; Pump 80
-    $lateExpr = $late.GetBindingExpression([Windows.Controls.TextBox]::TextProperty); if (!$lateExpr) { $lateExpr = [Windows.Data.BindingOperations]::SetBinding($late,[Windows.Controls.TextBox]::TagProperty,[Windows.Data.Binding]::new()) }
+    $lateExpr = $textBindingProperty.GetValue($late)
     [Windows.Controls.Validation]::MarkInvalid($lateExpr,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),$lateExpr,'Please enter a value between 40 and 600.',$null))
     # Step 25.12 (owner report, log: text '0' value 0): a saved value outside the range (0 = not set) is not marked red.
     Pump 800; if ([Windows.Controls.Validation]::GetHasError($late)) { throw ('A saved value outside the box range is still marked red: text=' + $late.Text + ' value=' + $late.Value + ' repair=' + [LandingPage.Controls.NumberBoxRepair]::Repair($late)) }
-    $late.Text = '999'; Pump 120; if ([LandingPage.Controls.NumberBoxRepair]::Repair($late) -or $lateSource.Value -ne 0) { throw 'A typed number outside the range of a bound box was accepted' }
+    if ($late.MinValue -ne 40 -or $late.MaxValue -ne 600 -or $lateSource.Value -ne 0) { throw 'Clearing the stale error changed the allowed range or saved value' }
+    $late.Text = '20'; Pump 120; if ([LandingPage.Controls.NumberBoxRepair]::Repair($late) -or $lateSource.Value -ne 0) { throw 'A typed number outside the range of a bound box was accepted' }
     $lateSource.Value = 160; Pump 120
     if ([Windows.Controls.Validation]::GetHasError($late)) { throw 'The red mark stayed after the real value arrived' }
+    # Step 25.13 (owner report: Face size 160 and Hand thickness 1 stayed red): a valid number with the box's own range error
+    # left on its text binding (its BindingInError is a Binding, as the Playnite log showed) must be cleared.
+    $staleSource = [Windows.Controls.Slider]::new(); $staleSource.Maximum = 10000; $staleSource.Value = 160
+    $stale = [Gu.Wpf.NumericInput.DoubleBox]::new(); $stale.MinValue = 40; $stale.MaxValue = 800
+    [void][Windows.Data.BindingOperations]::SetBinding($stale,[Gu.Wpf.NumericInput.DoubleBox]::ValueProperty,[Windows.Data.Binding]@{ Path = [Windows.PropertyPath]::new('Value'); Source = $staleSource; Mode = 'TwoWay' })
+    $previousContent = $window.Content; $window.Content = $stale; Pump 200
+    $staleText = $textBindingProperty.GetValue($stale)
+    [Windows.Controls.Validation]::MarkInvalid($staleText,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),[Windows.Data.Binding]::new(),'Please enter a value between 40 and 800.',$null))
+    if (![Windows.Controls.Validation]::GetHasError($stale) -or [Windows.Controls.Validation]::GetErrors($stale)[0].BindingInError -isnot [Windows.Data.Binding]) { throw 'Test setup: the stale range error was not set' }
+    Pump 100
+    if ([Windows.Controls.Validation]::GetHasError($stale) -or $staleSource.Value -ne 160) { throw 'A valid number keeps the box''s stale range error (the red mark)' }
+    $stale.Text = '5000'; Pump 100
+    if (![Windows.Controls.Validation]::GetHasError($stale) -or [LandingPage.Controls.NumberBoxRepair]::Repair($stale) -or $staleSource.Value -ne 160) { throw 'A typed number outside the range must still be refused' }
+    $localizedSource = [Windows.Controls.Slider]::new(); $localizedSource.Value = 0.125
+    $localized = [Gu.Wpf.NumericInput.DoubleBox]::new()
+    $localized.Language = [Windows.Markup.XmlLanguage]::GetLanguage('pt-PT')
+    $localized.Culture = [Globalization.CultureInfo]::GetCultureInfo('pt-PT')
+    $localized.MinValue = 0.1; $localized.MaxValue = 1
+    [void]$localized.SetBinding([Gu.Wpf.NumericInput.DoubleBox]::ValueProperty, [Windows.Data.Binding]@{ Path = [Windows.PropertyPath]::new('Value'); Source = $localizedSource; Mode = 'TwoWay' })
+    $window.Content = $localized; Pump 100
+    $localizedText = $textBindingProperty.GetValue($localized)
+    [Windows.Controls.Validation]::MarkInvalid($localizedText,[Windows.Controls.ValidationError]::new([Windows.Controls.ExceptionValidationRule]::new(),$localizedText.ParentBinding,'stale',$null))
+    Pump 100
+    if ([Windows.Controls.Validation]::GetHasError($localized) -or $localized.Text -notmatch ',' -or $localizedSource.Value -ne 0.125) { throw "Localized number: text=$($localized.Text), saved=$($localizedSource.Value), error=$([Windows.Controls.Validation]::GetHasError($localized))" }
+    $localized.Text = 'letters'; Pump 100
+    if (![Windows.Controls.Validation]::GetHasError($localized) -or $localizedSource.Value -ne 0.125) { throw 'Invalid text in a numeric setting was accepted' }
+    $window.Content = $previousContent; Pump 40
     $window.Content = $nv; Pump 40
     $window.Content = $nv; Pump 60
     $nv.Settings.TimesBesideBar = $false; Pump 30; if ($nv.TimeText.Parent.GetType().Name -ne 'StackPanel') { throw 'Times did not go back under the bar' }
