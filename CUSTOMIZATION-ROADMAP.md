@@ -51,8 +51,8 @@ Suggestions and bug reports are welcome through [GitHub Issues](https://github.c
     - [x] **25.11 Playnite top bar and sidebar.** Verify what an extension can change in Playnite's own top bar and sidebar, with the Default theme and popular themes (FusionZ and others): hide or auto-hide them, size, colors and transparency over the StartPage background, order, hide or add sidebar and top bar buttons, while keeping Playnite usable. Everything must apply without restarting, be restored exactly when turned off, when another view opens or in Fullscreen mode. Record what is possible and what is not, then build the options that are.
     - [x] **25.12 Game shelf details popup.** The popup that opens when a game in a shelf is hovered. More customization: which parts show and in what order (logo or title, cover, description, genres, tags and features, playtime, last played, release date, scores, achievements, HowLongToBeat times), its size and where it opens, the delay and the open/close animation, what is behind it (trailer, background image or Glass) with its opacity, colors, corner radius and border, and the text sizes and colors; set for the widget with per-shelf overrides. Performance check: how long it takes to open and to switch between games, decoding the images and logo at the size shown, trailer loading and its sound, memory while hovering along a long shelf, and what to cache or skip (Windows animations off).
     - [x] **25.13 Themes, dashboard themes, accessibility and localization.** Behavior with popular Playnite themes, light and dark palettes, display scaling, keyboard and screen reader access, reduced motion, and strings still hard-coded in English. Dashboard themes: (Groundwork from 25.7: frosted Glass panels and the Glass look, Material You colors and look, readable widget colors, the Windows 11 window backdrop and toolbar button styles.) One-click themes that restyle the whole dashboard at once (panel appearance, text and accent colors, shelves, toolbar, backgrounds, hover effects and transitions) and can be adjusted afterwards: launcher-style themes inspired by the look of other gaming platforms' launchers (for example Steam, Xbox, PlayStation, Epic Games, GOG Galaxy and Nintendo Switch), without copying their logos or artwork; a Glass theme (translucent frosted panels, soft borders and highlights); a Material You theme (rounded tonal surfaces and colors derived from one seed color or the current background); and a Color palette theme that builds a matching set of colors from a palette the user picks. Includes previews, apply to one page or every page, and reset to the previous look.
-    - [ ] ➡️ **25.14 Controller and keyboard navigation.** Use the whole dashboard without a mouse: move between widgets and the games inside shelves, lists and grids with arrow keys or a gamepad D-pad/stick, with a clear focus highlight; Enter/A to start or open, Escape/B to go back, a context or details action, switching dashboard pages with bumpers/triggers or keyboard shortcuts, and scrolling long widgets. Configurable key and button mapping, focus that is remembered per page and restored after a page switch, and behaviour that does not interfere with Playnite's own shortcuts or Fullscreen mode.
-    - [ ] **25.15 compare with fullscreen and add more customization**
+    - [x] **25.14 Controller and keyboard navigation.** Use the whole dashboard without a mouse: move between widgets and the games inside shelves, lists and grids with arrow keys or a gamepad D-pad/stick, with a clear focus highlight; Enter/A to start or open, Escape/B to go back, a context or details action, switching dashboard pages with bumpers/triggers or keyboard shortcuts, and scrolling long widgets. Configurable key and button mapping, focus that is remembered per page and restored after a page switch, and behaviour that does not interfere with Playnite's own shortcuts or Fullscreen mode.
+    - [ ] ➡️ **25.15 compare with fullscreen and add more customization**
     - [ ] **25.16 Profiles and starter templates and starter guide.** Profile save/apply/export/import flow, previews and backups; missing-extension handling; new starter templates using recent widgets (intros, charts, achievements, shortcuts); sharing profiles with relative media paths.
     - [ ] **25.17 Settings and editors.** The extension settings window and every widget editor after steps 21 and 24; wording, defaults, help text, search or filtering for long editors, and consistent reset buttons. **Duplicated settings and the Appearance tab**: go through every widget editor again and find settings that exist twice for the same thing (for example a widget's own Look tab repeating what the shared Appearance tab already sets: background, border, corner radius, padding, title, font, colors), keep each setting in one place (the shared Appearance tab for the panel look, the widget tab only for what is specific to the widget) and migrate saved values so existing dashboards and profiles look the same. Bring the richer options some widgets have to the shared Appearance tab for every widget, and extend its Colors section: gradients (linear and radial, angle, two or more stops) for the panel background, border and title, plus the other color options that today exist only in specific widgets (accent, highlight, hover, shadow and glow colors, opacity per color), still following Theme, Readable and Material You widget colors. Consistent labels, order and Reset buttons across editors.
     - [ ] **25.18 Performance, stability and diagnostics.** Startup time, page switch time, memory over long sessions, handling of unavailable extensions, error messages and the debug log; automated test coverage gaps and slow or flaky tests. It also takes the place of the overall performance check before 1.0.0: everything built in step 25 measured together (startup, page switches, memory, idle CPU).
@@ -1017,316 +1017,73 @@ Testing in Playnite:
 
 Tests: StartupIntro (sequences in order, missing files, looping and with a GIF; new exits; sound fade; minimized/tray detection; waiting for a shown, restored window; defaults, round-trip and reset; editor tabs, sequence and minimized-start options), TransitionPresets (Random never twice in a row, covers every effect, saved and copied; Sequence kept out of transition media; sound fade default and reset), StarterProfiles, UtilityWidgets and DashboardPages (the 25.8 test dashboard and its two gallery previews). Full suite: 45/45 passed.
 
-## Step 25.13 findings: dashboard themes (released in 0.25.13)
+## Step 25.9 findings: game launch with Splash Plus (released in 0.25.10)
 
-Step 25.13 added one-click themes, launcher-inspired dashboard layouts and a consolidated dashboard settings window.
-The High Contrast preset provides solid surfaces and a stationary page transition. Layout tests cover desktop and
-high-resolution viewports. Broader Playnite theme and display-scaling checks, screen reader verification and remaining
-hard-coded strings are follow-ups. Step 25.14 tracks controller and keyboard navigation.
+Checked against the Splash Plus 2.3 source (github.com/Ad1Bb/Splash-Plus): on `OnGameStarting` it opens a borderless,
+always-on-top, activated window titled `SplashAddonPlusSplashScreen` (full screen, or in Desktop mode 75%/50% of the screen
+or exactly over the Playnite window), and closes it when the game's window appears (after a short delay), after a fixed
+time, on `OnGameStopped`, on a cancelled start, on Esc/click/B, or after its maximum wait (60 s). It ignores windows of
+Playnite's own process when looking for the game, so StartPage's windows cannot close it early. Its preview (menu and
+settings) uses the same window. Found in StartPage:
 
-Is it possible? Yes, within what the dashboard owns:
+- **StartPage did nothing until `OnGameStarted`**: the background GIF/video (and its sound), Image and Divider media,
+  Featured game trailers and a running intro or page transition kept playing under the splash screen, and the running
+  game's background only switched once the game ran. `OnGameStarting` was empty.
+- **No cancelled-start handling**: the SDK StartPage builds against (6.1.0) has no `OnGameStartupCancelled`.
+- Every widget started games with its own `PlayniteApi.StartGame` call (shelves and Most Played through `GameModel`,
+  Featured game twice, Random game, achievement cards, shortcuts), so there was no place for a launch hand-over.
+- Window order and focus: no conflict found. Splash Plus is always on top and activates itself; StartPage's launch intro
+  is no longer always on top since 25.8 and plays only while Playnite starts; StartPage never activates Playnite's window
+  on game events. Playnite's own *After launching a game* option still decides whether its window minimizes.
 
-- Possible: everything StartPage draws. Panel fill/gradient/border/corners/shadow/text, icon and chart colors (25.7
-  panel look and widget colors), toolbar button styles (25.7), shelf hover effects, cover corners and names (25.2), the
-  game details popup look (25.12), page transitions (25.8), the background tint and the page accent. A theme is a set of
-  these values, so the result stays adjustable per widget afterwards.
-- Not possible / not done: Playnite's own sidebar, top bar and other views keep the Playnite theme (25.11 options can
-  hide or recolor parts of them); fonts are not changed (launcher fonts are not ours to ship); no logos, artwork or
-  sounds of the launchers are used, only colors and shapes. Widgets from other extensions get the panel look around them
-  but keep their own content colors.
+Built (new **Extension settings > Extensions** page, Integrations group, with one tab per extension; Splash Plus is the
+first, and the step 25.10 extensions get their own tabs there; `docs/GAME-LAUNCH.md`):
 
-Built (version 0.25.13):
-
-- **Launcher flickering (owner feedback)**: starter layouts use fixed panel and toolbar hit areas and stationary cover glow without duplicating artwork in the shelf overlay. Hovered backgrounds wait 250 ms before updating, and PlayStation and Switch retain the last hovered game in their detail widgets.
-
-- **Dashboard theme menu** (Manage dashboard pages > Dashboard theme, replaces Page look; `Models/DashboardThemes.cs`,
-  `ViewModels/DashboardThemesViewModel.cs`): twelve themes as cards with a live preview (Glass, Material You, Color
-  palette, High Contrast, Retro Arcade, Steam, Xbox, PlayStation, Epic Games, GOG Galaxy, Nintendo Switch and Big Picture), a
-  description, **Apply to this page** / **Apply to every page**, the parts to change (widget panels, toolbar buttons,
-  shelves and game popup, page transition, background tint, page accent) and **Reset to the previous look**.
-- **Color palette** theme: ready-made palettes (Ocean, Sunset, Forest, Retro, Crimson, Graphite, Sakura, Arctic) or a
-  base color and accent, dark or light; text at least 4.5:1 and the accent at least 3:1 on the panels.
-- **Material You** theme: colors from the background or a seed color, dark or light (written to the Widget colors
-  settings, restored by Reset).
-- **Reset**: a backup profile before each theme; every option the theme changed is remembered by page and widget, so
-  Reset restores exactly those values (also after a page switch). The Glass/Material You panel looks share it.
-- **Page theme**: pages remember the theme last applied (`DashboardPage.ThemeKey`, not saved when empty; older pages
-  load without one), shown as "Theme on this page".
-- **Owner feedback (first test)**: (1) the theme section was too long: it is now four tabs (Themes, Customize, What
-  changes, My themes; `SettingsTabs`, reopens on the last tab) with Apply/Reset always below. (2) Themes can be edited
-  (**Customize**: colors, shapes, toolbar, shelves, transition, live preview), saved (**Save as my theme**, Save changes,
-  Undo my edits), deleted, exported and imported (`LandingPageSettings.CustomDashboardThemes`, `DashboardThemes.Export/Import`,
-  checked values, new keys, unique names; older settings load with none). (3) The mouse wheel stopped over the theme
-  cards: the ListBox's own ScrollViewer took the wheel; the theme lists now have no ScrollViewer, so the page manager
-  scrolls. (4) The leftover test page **Step 25.10 extensions** in the live dashboard is removed by Update my pages of the
-  test starter (or Delete pages).
-- **Owner feedback (second test)**: (1) the whole page manager and the profiles had too many sections: the page manager is
-  now four tabs (This page: name, layout, background; Pages: order, create, navigation, delete; Motion: transitions,
-  page intro, reveal; Theme) and Dashboard profiles three (Starters; My profiles: save, list, apply, import, export;
-  Clean up). Sections keep their names; opening a section on a hidden tab shows that tab (`SettingsTabs` listens for
-  Expander.Expanded). (2) **Save my current look** (Theme tab): the look made before themes existed is saved as a
-  **Saved look** in My themes (`DashboardTheme.Look`: every look value by page and widget key, without panel titles or
-  shelf contents, plus the widget color settings and the global and page transitions); applying it to every page puts
-  it back exactly; widgets added later get its main colors (taken from the most used panel look); it exports/imports.
-- **One window for the dashboard settings** (owner request: an easier way through the settings of every widget and the
-  dashboard): Extension settings > Dashboard > **Dashboard settings**: Separate panels (default, as before) or **One
-  window** (`DashboardSettingsWindowStyle`, `Views/StartPageView.SettingsCenter.cs`): a list on the left with Pages,
-  Profiles and every widget of every page (grouped by page, search box, Extension settings button) beside the usual
-  editor, which gets one width so both read as one window. Picking another item keeps page manager changes (like Done)
-  and switches to the widget's page; closing the editor or the list closes both. Manage dashboard pages, Dashboard
-  profiles and the widget gear open it at their item; **All dashboard settings** (right-click menu, toolbar button
-  `dashboard.settings`) opens it in either mode. Tests: SettingsCenter (new).
-- **Owner test feedback**: (1) the list and the editor were two floating panels, and the editor could be resized under
-  the list: it is now one floating window (list and editor move and resize together); the chosen editor's content is
-  moved into it while open and put back when it closes. (2) Number boxes stayed red on valid values (Face size 160, Hand
-  thickness 1; the log showed each box checked on the placeholder 0 first): the box keeps that range error on its own
-  text binding, which the repair could not reach; the repair now asks the box to check its text again and clears the
-  error there (typed numbers outside the range are still refused). Tests: ExtensionWidgets (a valid number with that
-  stale error), SettingsCenter.
-- **Launcher dashboards** in **Theme > Dashboard layouts > Launcher layouts** (`Models/DashboardStarterTemplates.Launchers.cs`,
-  starters with key `launcher-<theme>`): Steam (library + game page), Epic Games (rotating featured + Discover,
-  cover grid library), GOG Galaxy (list by library, totals, grid, game summary), Xbox (installed list, hero, Jump back
-  in), PlayStation (tile row, hovered game background, details), Switch (square tile row, round buttons) and Big Picture
-  (large game actions, recent, installed and favorite games), each with its
-  dashboard theme applied to every panel, toolbar, shelf, popup, transition, tint and accent. Add these pages / Use as my
-  dashboard (backup profile first); Update this page from its starter works on them. New: the **Game library list**
-  widget (`Views/GameLibraryListView.cs`, `Settings/GameLibraryListSettings.cs`, editor `GameLibraryListSettingsView`:
-  favorites/recent sections, icons, filter, order, grouping, search, virtualized) and the click action **Show it on the
-  dashboard** (`GameClickAction.ShowOnDashboard`, appended; `LandingPageExtension.ShowGameOnDashboard` makes the game the
-  dashboard selection so game widgets follow it). Tests: LauncherDashboards (new), DashboardThemes.
-- Launcher layout follow-up: Epic and GOG start with a 200-game limit on their cover grids, editable in the shelf's
-  Games settings. The grids use non-virtualized wrapping panels, so limiting the initial selection reduces artwork
-  and card creation on large libraries. The launcher presets use compact headers, proportional content areas,
-  and more space for details and shelves. Layout allocations are checked at compact desktop and 2080p-height
-  viewports; the large-library selection test uses 850 games. Previously added pages can be refreshed from their starter.
-- Switch layout follow-up: a dark charcoal palette replaces the large white panels. The page has its own subdued
-  hovered-game artwork background, transparent content surfaces, an uninterrupted square tile row, a centered
-  game title and compact navigation with a centered footer. Refreshing the legacy starter updates its original
-  background; custom page backgrounds are preserved. Tests: DashboardThemes, LauncherDashboards.
-- **Dashboard layouts** unifies previews and install controls for **Complete dashboards** (Beginner, Expert and Library),
-  **Launcher layouts**, and **Individual layouts** (including Retro Arcade). Dashboard profiles links to the gallery.
-  The step 25.13 test layout was removed from the gallery.
-- Tests: DashboardThemes, LauncherDashboards, StarterProfiles and UtilityWidgets. See [Dashboard themes](docs/DASHBOARD-THEMES.md).
-
-## Step 25.12 findings: game shelf details popup (released in 0.25.13)
-
-What existed: the popup (`Views/GameDetailsPopup`) showed a fixed list (logo or title, source, features, time played, last
-played) over Playnite's dark fill, the faded background image and Extra Metadata Loader's trailer control; step 25.7 added
-trailer or background image only, the image opacity and the volume; step 25.11 kept it open between games and delayed the
-trailer. Shelves themselves already show much more per game (genres, developers, publishers, scores, completion status,
-play count, date added, platforms, achievement progress) and HowLongToBeat times are read for the HowLongToBeat widget.
-
-Built (version 0.25.12):
-
-- **Popup settings** (`Settings/ShelfPopupSettings.cs`, `ShelvesSettings.Popup`): parts and their order (21 parts, saved
-  by name as one text, new parts can be appended), logo or title, cover beside or above the details, description lines,
-  names per list, labels, formats, achievement bar; width, height (same as the cover / fixed / fit the content),
-  placement right, left, above or below, distance, padding; open delay, close delay, open animation, fade between games,
-  Windows animation preference, trailer delay; behind the details: trailer over the image, image only, **Glass** (the
-  dashboard background blurred under a tint, from the frosted panels' snapshots) or a color; background image or cover,
-  image opacity and fade, micro trailer, volume, trailer opacity, repeat; theme or own fill, corners, border, shadow;
-  own text sizes and colors, bold labels, text shadow. The step 25.7 options (`PopupMedia`, `PopupImageOpacity`,
-  `TrailerVolume`) now forward to it, so older widgets load and look the same.
-- **Per-shelf popup**: `ShelveProperties.PopupOverride` (null = the widget's; not a `Hover*` name so CopyHover does not
-  share one object between shelves, and it does not re-query the library). Shelf settings > Hover > **This shelf has its
-  own game details popup settings** copies the widget's popup and shows the editor (`ShelveViewModel.HasOwnPopup`).
-  The hovered shelf's settings reach the popup through `ShelvesViewModel.PopupSettings` / `PopupShelf`.
-- **Popup** rewritten: the details are built in code (`Views/GameDetailsPopup.Content.cs`), the look/size/placement in
-  `GameDetailsPopup.xaml.cs`, applied just before the window shows (no flash of the previous game). StartPage plays the
-  trailer itself with `BackgroundMediaArtwork` (Extra Metadata Loader's files) instead of the extension's video control:
-  one player, only once the pointer rests, stopped on close. Achievements (the shelf's source) and HowLongToBeat times are
-  read in the background, once per game per minute. Editor `Views/Settings/ShelfPopupEditor` (Content, Size and position,
-  Timing, Background, Text, Reset), used by the widget settings and by a shelf's Hover tab.
-- **Performance**: images, covers and logos decoded at the size shown and the last 24 kept (`PopupImages`); descriptions
-  converted to text once per game; no video load while sweeping; diagnostics log a `Shelf popup details` line with the
-  build time; animations off when Windows animations are off (unless the popup says otherwise).
-- **Owner feedback, first pass**: (1) the shelf widget settings use tabs (**Shelves**, **Widget**, **Game details popup**)
-  instead of the collapsible Shelves section. (2) The popup settings are also in each shelf's own window (the button beside
-  its name): a new **Popup** tab with the widget's switch, the shelf's switch, **This shelf has its own popup settings** and
-  the editor for whichever settings are in use (moved out of the Hover tab). (3) In the dashboard's Edit Mode the window
-  edge no longer slides in the auto-hidden sidebar (Ctrl+B still does; `PlayniteChrome.EditModeActive`). (4) Red marks on
-  number boxes: the log showed a saved value outside the box's range (Cover width 0 with 40-600); that mark is the number
-  box's own range check, which the earlier repair could not clear. `NumberBoxRepair` now widens a bound box's range to take
-  in the saved value (typed numbers outside the range are still refused), re-checks whenever a box gains an error, and
-  logs each box with an error once (up to 50) instead of only the first. Tests: SettingsLayout, PlayniteChrome, ExtensionWidgets.
-- **Owner feedback, second pass**: (1) no trailer played: the owner's ExtraMetadata folder has no trailer files at all
-  (the earlier popup used Extra Metadata Loader's player); the popup now plays the Steam trailer when there is no file
-  (`SteamTrailers`, as Featured game: streamed, newest downloaded once as an option, high quality), and closing or a
-  setting change stops it. (2) Glass unreadable: blur 12 (was 24) under its own **Glass tint** (0.65). (3) Achievements:
-  the shared progress graphic, **Same look as the shelf** by default, or the popup's own `ProgressLook` in the shared
-  editor (new Achievements tab). (4) Text: font; size, bold, italic and color for title, labels, values and description;
-  title alignment; line and label spacing; text shadow color and opacity. (5) Long content scrolls: Scroll (the popup
-  takes the pointer and stays open while it is over it), Scroll by itself (`ContentAutoScroll`) or Cut off. (6) Edit
-  Mode's shelf widget gear only keeps the widget-wide options (Layout, Covers); shelves and the popup are edited in each
-  shelf's window. Tests: ShelfLook, SettingsLayout, StarterProfiles.
-- **Owner request: overlay**: Background > **Overlay behind the text** (off by default), like the shelf's info background:
-  over the whole popup or as a card behind the details, color, opacity, fade in from a clear edge (top, bottom, left,
-  right) and how much fades, card padding and corners; drawn over the image, trailer or Glass (`OverlayBrush`). Test: ShelfLook.
-- **Owner request: frame options**: a **Frame** tab with what widget panels have (the fill and border brushes come from
-  `PanelAppearanceFrame`): solid or linear/radial gradient fill, border opacity and a two-color gradient border with its
-  angle, shadow color/blur/distance/direction/opacity, a separate glow (`GlowPlate`), lines under the title and between the
-  details; the popup leaves room for the shadow and glow. Test: ShelfLook.
-- **Owner request: the switch first**: the Popup tab starts with one **Show the game details popup** switch for the shelf
-  (`ShelveViewModel.ShowPopup`: the widget's switch and the shelf's together; turning it on while the widget's switch is off
-  turns that on and keeps the widget's other shelves off), and the rest of the tab is enabled only when it is on.
-  FloatingPanels now checks it (and is in the shelf rule of the test selector). Tests: ShelfLook, SettingsLayout, FloatingPanels.
-- Test dashboard: **Test: step 25.12 game details popup** (the step 25.11 page is retired). Tests: ShelfLook (defaults,
-  legacy options, parts, limits, reset, round-trip and per-shelf copies, open/close delays, rendered parts in order,
-  backgrounds, sizes, placements, animations, text, trailer only after resting and stopped on close, editor);
-  StarterProfiles and UtilityWidgets for the new page. Docs: SHELVES.md, SHELF-HOVER-EFFECTS.md.
+- **Splash screen recognition** (`GameLaunchCoordinator`): each Playnite window is checked once, by title, when first
+  laid out (a `SizeChanged` class handler: WPF does not pass a Window's `Loaded` to class handlers). The titles are
+  editable (**Splash screens** tab) for other splash add-ons. Works when the splash appears before or after StartPage's
+  `OnGameStarting`, and for Splash Plus' preview. Nothing runs between launches.
+- **Use these options**: When a splash screen is shown (default, so nothing changes without Splash Plus), Every time a
+  game starts, or Never.
+- **During the launch**: StartPage GIFs and videos **Pause** (default), **Mute**, **Lower their volume** or **Keep
+  playing**, with a sound fade, coming back **when the splash screen closes** or **when the game closes**
+  (`BackgroundMediaArtwork.SetLaunchMedia`, applied on top of each background's *While a game runs*). **End intros, page
+  transitions and the dashboard reveal** when a game starts. **Show the running game's background as soon as the game
+  starts** (under the splash screen; a cancelled start restores the previous one).
+- **Cancelled starts**: detected from the game's `IsLaunching` flag being cleared without `IsRunning` (database update
+  events, only while a launch is followed); plus **Stop waiting for a game after** (120 s) for starts that never run.
+- **Launch effect** for games started from StartPage (every widget now starts games through
+  `GameLaunchCoordinator.StartFromStartPage`): Fade to a color, Blur, Zoom into the dashboard or The game's artwork, over
+  the whole window or the StartPage area, with length, color, strength, blur, zoom, a text (`{name}`, `{platform}`,
+  `{source}`), the game's cover, **Start the game when the effect has finished** (the splash fades in over it), **Only
+  when Splash Plus is installed**, staying until the splash closes or until the game closes, fade out, click to close,
+  removed if the game does not start, and **Preview launch effect** on a sample dashboard.
+- **After the game**: **Open StartPage when the game closes**, **Go back to the dashboard page the game was started
+  from** and **Play the dashboard reveal again**, once Playnite's window is back (Desktop mode).
+- **Last launches** on the Splash screens tab (and the StartPage debug log) list what happened in each launch.
+- Old configurations load with the defaults; StartPage keeps working without Splash Plus (status line on the page).
 
 Testing in Playnite:
 
-- Add or update **Test: step 25.12 game details popup** (Manage dashboard pages > starters, Update my pages) and follow its
-  checklist: the top widget's popup (every part, cover on the left, trailer after a moment), its "Own popup" shelf (below,
-  image only, open delay, own text), the bottom widget's Glass popup on the left.
-- Widget settings > Game details popup: go through the five tabs; each change shows on the next hover.
-- An older dashboard: the popup looks as before (right of the game, trailer over the faded image).
+- Install Splash Plus and restart Playnite. Add or update **Test: step 25.9 game launch** (Update my pages replaces the
+  step 25.8 pages) and tick its checklist.
+- Start games from its shelf and the Random game picker: the GIF stops under the splash screen and plays again after it.
+  Try a video background with sound for the fade.
+- Extensions > Splash Plus > Launch effect: each effect with **Preview launch effect**, then real launches from a shelf, a Featured game
+  Play button and a shortcut; Start the game when the effect has finished on and off.
+- Background > Show the running game's background on: it switches under the splash; close a launcher before the game
+  starts: the old background comes back.
+- Start a game while a page transition or an intro plays: they end at once.
+- After the game: start a game from the library with Open StartPage when the game closes; start one from the second page
+  with Go back to the dashboard page, then switch pages while it runs.
+- Turn Splash Plus off: launches behave as before; then try Every time a game starts.
 
-## Step 25.11 findings: Playnite top bar and sidebar (released in 0.25.11)
-
-Checked in the Playnite 10 desktop app (by reflection) and in the templates of the eight installed desktop themes (Default,
-FusionZ 2.6.1, Glassnite Desktop, Mythos 2.0, Neon 3.0, Calling Card 1.5.2, Helium (kkcd fork), eMixedNite 2.60; DefaultExtend
-only adds resources).
-
-How Playnite builds them:
-
-- **Sidebar**: `Sidebar x:Name="PART_Sidebar"` (class `Playnite.DesktopApp.Controls.Views.Sidebar`, ZIndex 999) docked in
-  `MainWindow.xaml` next to `PART_ContentView`, in every theme that has a MainWindow. Its template holds `PART_ElemMainMenu` (the
-  logo/main menu button) and `PART_PanelSideBarItems` (the buttons). The buttons come from
-  `DesktopAppViewModel.SidebarItems` (`ObservableCollection<SidebarWrapperItem>`); each wrapper has a settable `Visible`,
-  `Selected`, `Title` and the extension's `SidebarItem`.
-- **Top bar**: `TopPanel` sits inside `Library.xaml` in every theme, so it only exists while the library view is shown.
-  **While StartPage is open there is no Playnite top bar**: what remains is the window caption strip (`WindowChrome`
-  CaptionHeight 24-25, the title and `PART_ButtonMinimize/Maximize/Close`), drawn over the top of `PART_ContentView`.
-  StartPage's Toolbar widget already brings the top bar's buttons into the dashboard (`NativeToolbarCatalog`).
-- **Playnite settings** (`PlayniteSettings`, INotifyPropertyChanged, all settable at runtime): `ShowSidebar`,
-  `SidebarPosition` (Left/Right/Top/Bottom), `MainMenuButtonSidebarMove`, `ShowPanelSeparators`, the `ShowTopPanel*Item`
-  switches, `TopPanelSectionSeparatorWidth`, `PluginTopPanelAlignment`. Themes bind to them, so a change applies at once,
-  but Playnite saves them to its own `config.json`: changing them would change the user's Playnite settings, not just
-  StartPage, and a crash would leave them changed.
-
-What an extension can do without restarting (and undo exactly):
-
-| Option | Possible | How / limit |
-| --- | --- | --- |
-| Hide the sidebar while StartPage is open | Yes | Local `Visibility=Collapsed` on `PART_Sidebar`, `ClearValue` to restore (theme value comes back). Not through `ShowSidebar` (persisted). |
-| Auto-hide sidebar (show on hover at the edge) | Yes | Collapse plus a thin hot zone mounted with `PlayniteWindowArea.Mount`; slide in as an overlay over the dashboard. Keyboard/controller users need a key to show it. |
-| Sidebar width / item size | Partly | Theme sizes are fixed in the templates (44 px Default, 60 px FusionZ); a `LayoutTransform` scale on `PART_Sidebar` works in every theme; exact widths do not. |
-| Sidebar background, transparency, color | Yes | Local `Background`/`Opacity` on `PART_Sidebar` and its template border (`BorderContentHolder` in most themes, found by type when renamed). Themes that paint inside other elements need the "theme decides" fallback. |
-| Hide individual sidebar buttons | Yes | `SidebarWrapperItem.Visible = false`, restored to the saved value. Checked: `SidebarWrapperItem.Visible`'s setter does nothing and its getter reads the extension's `SidebarItem.Visible`, which only lives in memory. |
-| Reorder sidebar buttons | Yes, at runtime | `SidebarItems.Move`; checked: `Sidebar` rebuilds its buttons from the collection on every change (`SidebarItems_CollectionChanged` -> `LoadSidebarItems`). Must be re-applied after Playnite adds items (extensions loading late) and undone on close. |
-| Add sidebar buttons | Already | Only through an extension's own `GetSidebarItems` at startup; StartPage can register its pages as extra sidebar entries only with a restart. Not done at runtime. |
-| Sidebar position (left/right/top/bottom) | Yes, without the Playnite setting | `SidebarPosition` itself is persisted, so it is not written. Instead the sidebar's own `DockPanel.Dock` is set locally (beats the theme's `{Settings SidebarPosition}` binding), and for Top/Bottom the template parts the themes' triggers change are set too (`PART_PanelSideBarItems` orientation, `PART_ElemMainMenu` and the scroll area's dock, scroll bars), plus room for the window buttons. |
-| Hide the caption strip (title, min/max/close) | Partly | The buttons can be hidden or faded; the 25 px drag area is `WindowChrome` and stays. Keep at least Close reachable. |
-| Caption strip background / transparency | Yes | It is transparent in all themes; the shared background already reaches under it ("Keep background out of top bar" off). |
-| Top bar items (sorting, grouping, view switches) | Not while StartPage is open | The `TopPanel` is not in the tree; its buttons are offered by the Toolbar widget instead. Hiding them in the library is a Playnite setting. |
-| Library top bar look | Out of scope | Changing the library view's top bar is a theme's job, not StartPage's. |
-| Fullscreen mode | Nothing to do | Fullscreen has no sidebar or top bar; options switch off automatically. |
-
-Rules for anything built: apply only while the StartPage view is the active sidebar view (restore when another view opens),
-never write `PlayniteSettings`, restore by `ClearValue`/saved values (so the theme's own values return), re-find parts after a
-theme template reapplies, and keep a way back (Esc or a hot zone) when the sidebar is hidden.
-
-Proposed options (Extension settings, new **Playnite sidebar and top bar** group, per page with a shared default):
-
-1. Sidebar: Visible / Auto-hide (hover or key) / Hidden while StartPage is open.
-2. Sidebar look: background color and opacity, scale, theme default.
-3. Sidebar buttons: show/hide and order per button (list of the current `SidebarItems`), StartPage's own button always shown.
-4. Caption buttons: Visible / Show on hover / Faded, with opacity.
-
-Built (version 0.25.11, global options, not in profiles; a per-page sidebar mode is not built yet):
-
-- **Extension settings > Sidebar and top bar** (`PlayniteChromeTab`, Look and feel group): Sidebar Visible / Auto-hide /
-  Hidden, Edge that shows it, Hide after, Everywhere; Sidebar look (own background color and opacity, sidebar opacity,
-  size); Sidebar buttons (hide, move up/down, Read the buttons again, Playnite's order and show all); Window buttons
-  (Visible, show when near, faded with opacity), Hide the window title; a status line with what was found; Reset.
-- Icon colors (owner request): sidebar icons (normal, under the mouse, open view) and window buttons (normal, under the
-  mouse), as a style on top of the theme's (implicit style in the sidebar's resources, so buttons Playnite builds again get
-  it; the window buttons' `{DynamicResource}` style is given back as a resource reference). Icon-font icons only: picture
-  icons and the theme logo keep their colors. The library's own top bar is not recolored (it only exists in the library).
-- Third pass (owner request: more customization, sub-tabs): the page has three tabs (Sidebar, Sidebar buttons, Top bar).
-  Sidebar **Position** (Playnite's setting / Left / Right / Top / Bottom, see the table). Sidebar buttons: alignment
-  (start, center, end), logo before/after the buttons, button size, spacing, icon opacity, zoom under the mouse, glow
-  (off / under the mouse / always, color, size). Top bar: window buttons on the left, close first, size, spacing, zoom,
-  glow; window title color and size. All as one style on top of the theme's (`IconLook` in `PlayniteChrome`).
-- Fourth pass (owner requests): **Glass dock** sidebar style (rounded tinted frame on the template's root or inner
-  `BorderContentHolder` Border, border, shadow, gap, fit to the buttons, own rounded button template keeping the theme's
-  icon and `PART_ProgressStatus`, open-view highlight); **hover animation** of the sidebar buttons with the shelves'
-  effects (`ShelfHoverMath.Evaluate` driving a per-button scale/rotate/translate animator, outward from the window edge);
-  **Toolbar** items Minimize, Maximize/restore, Close and Exit Playnite (`Utils/PlayniteWindowCommands`, Exit through
-  `DesktopAppViewModel.ShutdownCommand`).
-- **Theme parts beside the buttons** (owner report: Glassnite Desktop at the bottom showed three rows): every DockPanel
-  between `PART_PanelSideBarItems` and the sidebar is walked and its other children are the theme's parts (Glassnite:
-  `MenuHost` with the logo, `GdOptionsHost`). On a turned sidebar they are docked into the button row with their fixed
-  height (or width) dropped, as the themes' own Top/Bottom triggers do; each part can be placed before or after the
-  buttons or hidden (`SidebarParts`, by the part's name). Decorations beside the frame (Glassnite's `GdSidebarPill`) get
-  their margins turned to the new side (`Turn`), the inner frame's padding too.
-- Owner report (Glassnite Desktop at the bottom: the logo and Options buttons sat under the pill's rounded ends): a turned
-  part's fixed row height becomes its width (Glassnite: 66 px around a 40 px button) and its margins are turned too, so
-  the end buttons keep their distance from the ends of the row.
-- Owner reports: the toolbar window buttons were too big (the icon font fills its whole box: a margin gives them the size
-  of the other icons); the glass dock made Glassnite Desktop unusable (its buttons are sized from a theme resource the
-  glass template does not keep, so each filled the window: the glass buttons get their own **Button size**, and a check
-  turns the glass dock off if the sidebar takes more than half the window). New **Hide the top bar**: title and window
-  buttons collapsed, the window's `WindowChrome` replaced by a copy with a thin drag strip (`CaptionHeight`), and the
-  dashboard's top clearance (`StartPageView.UpdateDashboardTopInset`, at least 32 px) follows it.
-- Owner report (shelves): **Use this look on every shelf** did nothing with a single shelf in the widget (it only reached
-  the widget's own shelves, with the count in a tooltip). Look and Hover now copy to a chosen scope (`ShelfCopyScope`:
-  this widget, every shelf on this dashboard page, every shelf on every page; `ShelveProperties.CopyTargets` through
-  `ShelveInstanceSettings` and the pages' layouts) and say how many shelves next to the button. Test: AdvancedShelfRules.
-- Owner requests (shelf editor): the Look and Hover tabs use sub-tabs instead of collapsible sections; the shadow behind the
-  info text (with a new color, `InfoShadowColor`) is under **Info text**, the fade (with **How much of it fades**,
-  `MetadataGradientLength`, 0.6 as before) under **Info background**.
-- Filters and Rules use sub-tabs too (Filters: Platforms, Genres, Categories, Tags, Features, Completion, Sources; Rules:
-  Activity, Dates, Score, Patterns, Combine). The 21 pattern fields are picked from a list (`PatternFieldBox`) marking the
-  fields in use; the first one in use opens. Tests: ShelfPatterns, SettingsLayout.
-- Owner request: the extension settings window opens wide enough for the page list on the left (720 px of page) and
-  cannot be made narrower while StartPage's settings are open; the window's own minimum width comes back when they close
-  (`LandingPageSettingsView.KeepWindowWideEnough`; not Playnite's main window, a maximized window or a fixed-width host).
-  Test: SettingsWindow.
-- Owner reports: the launch intro window is now in the taskbar (Playnite's icon and title), so switching away and back
-  works without Alt+Tab. Auto-hide made the sidebar fill the window (with the glass dock at the bottom): the negative
-  margin that takes it out of the layout gave it more room on every pass, and content that stretches grew it again; its
-  size is now measured once in its normal place and held (at most 40 % of the window) while it slides. Test: PlayniteChrome.
-- Owner request: the notification badge sits on the bell's top-right corner (red dot, or red count pill with 99+), not
-  beside it. Test: DashboardPages.
-- Owner report (FusionZ, glass dock at the bottom with auto-hide: it only moved a little down): themes keep space between
-  the sidebar's area and the window's edge, so moving it by its own size left it in sight. Hidden, it now goes past the
-  window's real edge (measured from where it sits, plus room for the glass dock's shadow). Test: PlayniteChrome.
-- Owner request: the logo (Playnite's menu button) can also sit just before or after the buttons, or in their middle like
-  a home button. It keeps its place in the theme with no room of its own (negative margin) and its margin puts it beside
-  the buttons after each layout pass; for the middle, the first button of the second half gets a gap (`PlaceLogo`).
-  Test: PlayniteChrome.
-- Owner request: the extension settings window opens again at the size it had when StartPage's settings were last
-  closed (also after Cancel and a Playnite restart; maximized too), from `settings-window.json` in StartPage's data folder;
-  never narrower than the page list needs or larger than the screen. Test: SettingsWindow.
-- Owner request: the sidebar background can **fade** toward the dashboard like the shelves' info background
-  (`SidebarFade`, `SidebarFadeLength`; `PlayniteChrome.FadeBrush` on the own color, the theme's background or the glass
-  dock's tint, full at the window edge). Test: PlayniteChrome.
-- Owner reports (shelves): black flashes, the ready badge outside the cover's rounded corner, and a slow details popup.
-  The cover row was rounded with a `VisualBrush` opacity mask; inside the hover effect's `VisualBrush` copy of the cover
-  this nested brush could draw a black frame: it is now a `RoundedClip` geometry like the other styles. The installed /
-  not installed badges moved inside the cover, so its corner clips them. The details popup closed and reopened (a new
-  transparent window, its fade, a new trailer) for every game crossed, and forced a full garbage collection on a quarter
-  of the closes: it now stays open between games (`ShelvesViewModel.RequestHideDetails`, 160 ms), follows the hovered game
-  (repositioned on a new target), switches its trailer only once the pointer rests (250 ms), and never forces a collection.
-- **Keyboard shortcuts > Playnite sidebar** (Ctrl+B): shows/hides an auto-hidden or hidden sidebar, in every view.
-- Engine `Utils/PlayniteChrome.cs`: auto-hide = negative margin along the dock side (the content gets the whole width)
-  plus a translate animation, hot zone from the window's mouse moves, hide timer that waits for the main menu. Every
-  changed value is remembered as the element had it (local value, binding or none) and given back. Buttons: SDK
-  `SidebarItem.Visible` and `SidebarItems.Move`, applied in every Desktop view. Settings `Settings/PlayniteChromeSettings.cs`
-  (`LandingPageSettings.PlayniteChrome`); plugin hooks `ApplyPlayniteChrome`/`QueuePlayniteChrome` (view opened/closed,
-  settings changes, Cancel), `Restore` on shutdown and in Fullscreen mode.
-- Docs `docs/SIDEBAR-AND-TOP-BAR.md`. Test `Test-PlayniteChrome` (new); SettingsWindow, StarterProfiles and
-  UtilityWidgets updated for the new page and the step 25.11 test dashboard.
-
-Testing in Playnite:
-
-- Add or update **Test: step 25.11 sidebar and top bar** (Update my pages replaces the step 25.10 page) and tick its
-  checklist; the options themselves are in Extension settings > Sidebar and top bar.
-- Try Auto-hide with the Default theme and FusionZ, Glassnite Desktop and Mythos, and with the sidebar on the right or top.
-- Close Playnite with options on and check Playnite settings > Layout did not change.
+Tests: GameLaunch (new: settings defaults, older configs, limits, round-trip and reset; launch media volume math; a
+stand-in Splash Plus window: media paused and resumed, sound fade, intros stopped, running background, cancelled start,
+early updates ignored, resume when the game closes, every-launch and never modes, the splash before the game event,
+previews, custom titles; launch effects before the game starts, start at once, until the game closes, only with Splash
+Plus, never, click to close; the editor), SettingsWindow (eleven pages, the Extensions page with its Splash Plus tab), StarterProfiles, UtilityWidgets and
+DashboardPages (the 25.9 test dashboard and the gallery).
 
 ## Step 25.10 findings: compatibility with other extensions (released in 0.25.10)
 
@@ -1574,73 +1331,330 @@ Testing in Playnite:
 - Extension settings > Extensions: click through the nine tabs.
 - UniPlaySong music with a StartPage video with sound (unmuted background video or a Featured game trailer).
 
-## Step 25.9 findings: game launch with Splash Plus (released in 0.25.10)
+## Step 25.11 findings: Playnite top bar and sidebar (released in 0.25.11)
 
-Checked against the Splash Plus 2.3 source (github.com/Ad1Bb/Splash-Plus): on `OnGameStarting` it opens a borderless,
-always-on-top, activated window titled `SplashAddonPlusSplashScreen` (full screen, or in Desktop mode 75%/50% of the screen
-or exactly over the Playnite window), and closes it when the game's window appears (after a short delay), after a fixed
-time, on `OnGameStopped`, on a cancelled start, on Esc/click/B, or after its maximum wait (60 s). It ignores windows of
-Playnite's own process when looking for the game, so StartPage's windows cannot close it early. Its preview (menu and
-settings) uses the same window. Found in StartPage:
+Checked in the Playnite 10 desktop app (by reflection) and in the templates of the eight installed desktop themes (Default,
+FusionZ 2.6.1, Glassnite Desktop, Mythos 2.0, Neon 3.0, Calling Card 1.5.2, Helium (kkcd fork), eMixedNite 2.60; DefaultExtend
+only adds resources).
 
-- **StartPage did nothing until `OnGameStarted`**: the background GIF/video (and its sound), Image and Divider media,
-  Featured game trailers and a running intro or page transition kept playing under the splash screen, and the running
-  game's background only switched once the game ran. `OnGameStarting` was empty.
-- **No cancelled-start handling**: the SDK StartPage builds against (6.1.0) has no `OnGameStartupCancelled`.
-- Every widget started games with its own `PlayniteApi.StartGame` call (shelves and Most Played through `GameModel`,
-  Featured game twice, Random game, achievement cards, shortcuts), so there was no place for a launch hand-over.
-- Window order and focus: no conflict found. Splash Plus is always on top and activates itself; StartPage's launch intro
-  is no longer always on top since 25.8 and plays only while Playnite starts; StartPage never activates Playnite's window
-  on game events. Playnite's own *After launching a game* option still decides whether its window minimizes.
+How Playnite builds them:
 
-Built (new **Extension settings > Extensions** page, Integrations group, with one tab per extension; Splash Plus is the
-first, and the step 25.10 extensions get their own tabs there; `docs/GAME-LAUNCH.md`):
+- **Sidebar**: `Sidebar x:Name="PART_Sidebar"` (class `Playnite.DesktopApp.Controls.Views.Sidebar`, ZIndex 999) docked in
+  `MainWindow.xaml` next to `PART_ContentView`, in every theme that has a MainWindow. Its template holds `PART_ElemMainMenu` (the
+  logo/main menu button) and `PART_PanelSideBarItems` (the buttons). The buttons come from
+  `DesktopAppViewModel.SidebarItems` (`ObservableCollection<SidebarWrapperItem>`); each wrapper has a settable `Visible`,
+  `Selected`, `Title` and the extension's `SidebarItem`.
+- **Top bar**: `TopPanel` sits inside `Library.xaml` in every theme, so it only exists while the library view is shown.
+  **While StartPage is open there is no Playnite top bar**: what remains is the window caption strip (`WindowChrome`
+  CaptionHeight 24-25, the title and `PART_ButtonMinimize/Maximize/Close`), drawn over the top of `PART_ContentView`.
+  StartPage's Toolbar widget already brings the top bar's buttons into the dashboard (`NativeToolbarCatalog`).
+- **Playnite settings** (`PlayniteSettings`, INotifyPropertyChanged, all settable at runtime): `ShowSidebar`,
+  `SidebarPosition` (Left/Right/Top/Bottom), `MainMenuButtonSidebarMove`, `ShowPanelSeparators`, the `ShowTopPanel*Item`
+  switches, `TopPanelSectionSeparatorWidth`, `PluginTopPanelAlignment`. Themes bind to them, so a change applies at once,
+  but Playnite saves them to its own `config.json`: changing them would change the user's Playnite settings, not just
+  StartPage, and a crash would leave them changed.
 
-- **Splash screen recognition** (`GameLaunchCoordinator`): each Playnite window is checked once, by title, when first
-  laid out (a `SizeChanged` class handler: WPF does not pass a Window's `Loaded` to class handlers). The titles are
-  editable (**Splash screens** tab) for other splash add-ons. Works when the splash appears before or after StartPage's
-  `OnGameStarting`, and for Splash Plus' preview. Nothing runs between launches.
-- **Use these options**: When a splash screen is shown (default, so nothing changes without Splash Plus), Every time a
-  game starts, or Never.
-- **During the launch**: StartPage GIFs and videos **Pause** (default), **Mute**, **Lower their volume** or **Keep
-  playing**, with a sound fade, coming back **when the splash screen closes** or **when the game closes**
-  (`BackgroundMediaArtwork.SetLaunchMedia`, applied on top of each background's *While a game runs*). **End intros, page
-  transitions and the dashboard reveal** when a game starts. **Show the running game's background as soon as the game
-  starts** (under the splash screen; a cancelled start restores the previous one).
-- **Cancelled starts**: detected from the game's `IsLaunching` flag being cleared without `IsRunning` (database update
-  events, only while a launch is followed); plus **Stop waiting for a game after** (120 s) for starts that never run.
-- **Launch effect** for games started from StartPage (every widget now starts games through
-  `GameLaunchCoordinator.StartFromStartPage`): Fade to a color, Blur, Zoom into the dashboard or The game's artwork, over
-  the whole window or the StartPage area, with length, color, strength, blur, zoom, a text (`{name}`, `{platform}`,
-  `{source}`), the game's cover, **Start the game when the effect has finished** (the splash fades in over it), **Only
-  when Splash Plus is installed**, staying until the splash closes or until the game closes, fade out, click to close,
-  removed if the game does not start, and **Preview launch effect** on a sample dashboard.
-- **After the game**: **Open StartPage when the game closes**, **Go back to the dashboard page the game was started
-  from** and **Play the dashboard reveal again**, once Playnite's window is back (Desktop mode).
-- **Last launches** on the Splash screens tab (and the StartPage debug log) list what happened in each launch.
-- Old configurations load with the defaults; StartPage keeps working without Splash Plus (status line on the page).
+What an extension can do without restarting (and undo exactly):
+
+| Option | Possible | How / limit |
+| --- | --- | --- |
+| Hide the sidebar while StartPage is open | Yes | Local `Visibility=Collapsed` on `PART_Sidebar`, `ClearValue` to restore (theme value comes back). Not through `ShowSidebar` (persisted). |
+| Auto-hide sidebar (show on hover at the edge) | Yes | Collapse plus a thin hot zone mounted with `PlayniteWindowArea.Mount`; slide in as an overlay over the dashboard. Keyboard/controller users need a key to show it. |
+| Sidebar width / item size | Partly | Theme sizes are fixed in the templates (44 px Default, 60 px FusionZ); a `LayoutTransform` scale on `PART_Sidebar` works in every theme; exact widths do not. |
+| Sidebar background, transparency, color | Yes | Local `Background`/`Opacity` on `PART_Sidebar` and its template border (`BorderContentHolder` in most themes, found by type when renamed). Themes that paint inside other elements need the "theme decides" fallback. |
+| Hide individual sidebar buttons | Yes | `SidebarWrapperItem.Visible = false`, restored to the saved value. Checked: `SidebarWrapperItem.Visible`'s setter does nothing and its getter reads the extension's `SidebarItem.Visible`, which only lives in memory. |
+| Reorder sidebar buttons | Yes, at runtime | `SidebarItems.Move`; checked: `Sidebar` rebuilds its buttons from the collection on every change (`SidebarItems_CollectionChanged` -> `LoadSidebarItems`). Must be re-applied after Playnite adds items (extensions loading late) and undone on close. |
+| Add sidebar buttons | Already | Only through an extension's own `GetSidebarItems` at startup; StartPage can register its pages as extra sidebar entries only with a restart. Not done at runtime. |
+| Sidebar position (left/right/top/bottom) | Yes, without the Playnite setting | `SidebarPosition` itself is persisted, so it is not written. Instead the sidebar's own `DockPanel.Dock` is set locally (beats the theme's `{Settings SidebarPosition}` binding), and for Top/Bottom the template parts the themes' triggers change are set too (`PART_PanelSideBarItems` orientation, `PART_ElemMainMenu` and the scroll area's dock, scroll bars), plus room for the window buttons. |
+| Hide the caption strip (title, min/max/close) | Partly | The buttons can be hidden or faded; the 25 px drag area is `WindowChrome` and stays. Keep at least Close reachable. |
+| Caption strip background / transparency | Yes | It is transparent in all themes; the shared background already reaches under it ("Keep background out of top bar" off). |
+| Top bar items (sorting, grouping, view switches) | Not while StartPage is open | The `TopPanel` is not in the tree; its buttons are offered by the Toolbar widget instead. Hiding them in the library is a Playnite setting. |
+| Library top bar look | Out of scope | Changing the library view's top bar is a theme's job, not StartPage's. |
+| Fullscreen mode | Nothing to do | Fullscreen has no sidebar or top bar; options switch off automatically. |
+
+Rules for anything built: apply only while the StartPage view is the active sidebar view (restore when another view opens),
+never write `PlayniteSettings`, restore by `ClearValue`/saved values (so the theme's own values return), re-find parts after a
+theme template reapplies, and keep a way back (Esc or a hot zone) when the sidebar is hidden.
+
+Proposed options (Extension settings, new **Playnite sidebar and top bar** group, per page with a shared default):
+
+1. Sidebar: Visible / Auto-hide (hover or key) / Hidden while StartPage is open.
+2. Sidebar look: background color and opacity, scale, theme default.
+3. Sidebar buttons: show/hide and order per button (list of the current `SidebarItems`), StartPage's own button always shown.
+4. Caption buttons: Visible / Show on hover / Faded, with opacity.
+
+Built (version 0.25.11, global options, not in profiles; a per-page sidebar mode is not built yet):
+
+- **Extension settings > Sidebar and top bar** (`PlayniteChromeTab`, Look and feel group): Sidebar Visible / Auto-hide /
+  Hidden, Edge that shows it, Hide after, Everywhere; Sidebar look (own background color and opacity, sidebar opacity,
+  size); Sidebar buttons (hide, move up/down, Read the buttons again, Playnite's order and show all); Window buttons
+  (Visible, show when near, faded with opacity), Hide the window title; a status line with what was found; Reset.
+- Icon colors (owner request): sidebar icons (normal, under the mouse, open view) and window buttons (normal, under the
+  mouse), as a style on top of the theme's (implicit style in the sidebar's resources, so buttons Playnite builds again get
+  it; the window buttons' `{DynamicResource}` style is given back as a resource reference). Icon-font icons only: picture
+  icons and the theme logo keep their colors. The library's own top bar is not recolored (it only exists in the library).
+- Third pass (owner request: more customization, sub-tabs): the page has three tabs (Sidebar, Sidebar buttons, Top bar).
+  Sidebar **Position** (Playnite's setting / Left / Right / Top / Bottom, see the table). Sidebar buttons: alignment
+  (start, center, end), logo before/after the buttons, button size, spacing, icon opacity, zoom under the mouse, glow
+  (off / under the mouse / always, color, size). Top bar: window buttons on the left, close first, size, spacing, zoom,
+  glow; window title color and size. All as one style on top of the theme's (`IconLook` in `PlayniteChrome`).
+- Fourth pass (owner requests): **Glass dock** sidebar style (rounded tinted frame on the template's root or inner
+  `BorderContentHolder` Border, border, shadow, gap, fit to the buttons, own rounded button template keeping the theme's
+  icon and `PART_ProgressStatus`, open-view highlight); **hover animation** of the sidebar buttons with the shelves'
+  effects (`ShelfHoverMath.Evaluate` driving a per-button scale/rotate/translate animator, outward from the window edge);
+  **Toolbar** items Minimize, Maximize/restore, Close and Exit Playnite (`Utils/PlayniteWindowCommands`, Exit through
+  `DesktopAppViewModel.ShutdownCommand`).
+- **Theme parts beside the buttons** (owner report: Glassnite Desktop at the bottom showed three rows): every DockPanel
+  between `PART_PanelSideBarItems` and the sidebar is walked and its other children are the theme's parts (Glassnite:
+  `MenuHost` with the logo, `GdOptionsHost`). On a turned sidebar they are docked into the button row with their fixed
+  height (or width) dropped, as the themes' own Top/Bottom triggers do; each part can be placed before or after the
+  buttons or hidden (`SidebarParts`, by the part's name). Decorations beside the frame (Glassnite's `GdSidebarPill`) get
+  their margins turned to the new side (`Turn`), the inner frame's padding too.
+- Owner report (Glassnite Desktop at the bottom: the logo and Options buttons sat under the pill's rounded ends): a turned
+  part's fixed row height becomes its width (Glassnite: 66 px around a 40 px button) and its margins are turned too, so
+  the end buttons keep their distance from the ends of the row.
+- Owner reports: the toolbar window buttons were too big (the icon font fills its whole box: a margin gives them the size
+  of the other icons); the glass dock made Glassnite Desktop unusable (its buttons are sized from a theme resource the
+  glass template does not keep, so each filled the window: the glass buttons get their own **Button size**, and a check
+  turns the glass dock off if the sidebar takes more than half the window). New **Hide the top bar**: title and window
+  buttons collapsed, the window's `WindowChrome` replaced by a copy with a thin drag strip (`CaptionHeight`), and the
+  dashboard's top clearance (`StartPageView.UpdateDashboardTopInset`, at least 32 px) follows it.
+- Owner report (shelves): **Use this look on every shelf** did nothing with a single shelf in the widget (it only reached
+  the widget's own shelves, with the count in a tooltip). Look and Hover now copy to a chosen scope (`ShelfCopyScope`:
+  this widget, every shelf on this dashboard page, every shelf on every page; `ShelveProperties.CopyTargets` through
+  `ShelveInstanceSettings` and the pages' layouts) and say how many shelves next to the button. Test: AdvancedShelfRules.
+- Owner requests (shelf editor): the Look and Hover tabs use sub-tabs instead of collapsible sections; the shadow behind the
+  info text (with a new color, `InfoShadowColor`) is under **Info text**, the fade (with **How much of it fades**,
+  `MetadataGradientLength`, 0.6 as before) under **Info background**.
+- Filters and Rules use sub-tabs too (Filters: Platforms, Genres, Categories, Tags, Features, Completion, Sources; Rules:
+  Activity, Dates, Score, Patterns, Combine). The 21 pattern fields are picked from a list (`PatternFieldBox`) marking the
+  fields in use; the first one in use opens. Tests: ShelfPatterns, SettingsLayout.
+- Owner request: the extension settings window opens wide enough for the page list on the left (720 px of page) and
+  cannot be made narrower while StartPage's settings are open; the window's own minimum width comes back when they close
+  (`LandingPageSettingsView.KeepWindowWideEnough`; not Playnite's main window, a maximized window or a fixed-width host).
+  Test: SettingsWindow.
+- Owner reports: the launch intro window is now in the taskbar (Playnite's icon and title), so switching away and back
+  works without Alt+Tab. Auto-hide made the sidebar fill the window (with the glass dock at the bottom): the negative
+  margin that takes it out of the layout gave it more room on every pass, and content that stretches grew it again; its
+  size is now measured once in its normal place and held (at most 40 % of the window) while it slides. Test: PlayniteChrome.
+- Owner request: the notification badge sits on the bell's top-right corner (red dot, or red count pill with 99+), not
+  beside it. Test: DashboardPages.
+- Owner report (FusionZ, glass dock at the bottom with auto-hide: it only moved a little down): themes keep space between
+  the sidebar's area and the window's edge, so moving it by its own size left it in sight. Hidden, it now goes past the
+  window's real edge (measured from where it sits, plus room for the glass dock's shadow). Test: PlayniteChrome.
+- Owner request: the logo (Playnite's menu button) can also sit just before or after the buttons, or in their middle like
+  a home button. It keeps its place in the theme with no room of its own (negative margin) and its margin puts it beside
+  the buttons after each layout pass; for the middle, the first button of the second half gets a gap (`PlaceLogo`).
+  Test: PlayniteChrome.
+- Owner request: the extension settings window opens again at the size it had when StartPage's settings were last
+  closed (also after Cancel and a Playnite restart; maximized too), from `settings-window.json` in StartPage's data folder;
+  never narrower than the page list needs or larger than the screen. Test: SettingsWindow.
+- Owner request: the sidebar background can **fade** toward the dashboard like the shelves' info background
+  (`SidebarFade`, `SidebarFadeLength`; `PlayniteChrome.FadeBrush` on the own color, the theme's background or the glass
+  dock's tint, full at the window edge). Test: PlayniteChrome.
+- Owner reports (shelves): black flashes, the ready badge outside the cover's rounded corner, and a slow details popup.
+  The cover row was rounded with a `VisualBrush` opacity mask; inside the hover effect's `VisualBrush` copy of the cover
+  this nested brush could draw a black frame: it is now a `RoundedClip` geometry like the other styles. The installed /
+  not installed badges moved inside the cover, so its corner clips them. The details popup closed and reopened (a new
+  transparent window, its fade, a new trailer) for every game crossed, and forced a full garbage collection on a quarter
+  of the closes: it now stays open between games (`ShelvesViewModel.RequestHideDetails`, 160 ms), follows the hovered game
+  (repositioned on a new target), switches its trailer only once the pointer rests (250 ms), and never forces a collection.
+- **Keyboard shortcuts > Playnite sidebar** (Ctrl+B): shows/hides an auto-hidden or hidden sidebar, in every view.
+- Engine `Utils/PlayniteChrome.cs`: auto-hide = negative margin along the dock side (the content gets the whole width)
+  plus a translate animation, hot zone from the window's mouse moves, hide timer that waits for the main menu. Every
+  changed value is remembered as the element had it (local value, binding or none) and given back. Buttons: SDK
+  `SidebarItem.Visible` and `SidebarItems.Move`, applied in every Desktop view. Settings `Settings/PlayniteChromeSettings.cs`
+  (`LandingPageSettings.PlayniteChrome`); plugin hooks `ApplyPlayniteChrome`/`QueuePlayniteChrome` (view opened/closed,
+  settings changes, Cancel), `Restore` on shutdown and in Fullscreen mode.
+- Docs `docs/SIDEBAR-AND-TOP-BAR.md`. Test `Test-PlayniteChrome` (new); SettingsWindow, StarterProfiles and
+  UtilityWidgets updated for the new page and the step 25.11 test dashboard.
 
 Testing in Playnite:
 
-- Install Splash Plus and restart Playnite. Add or update **Test: step 25.9 game launch** (Update my pages replaces the
-  step 25.8 pages) and tick its checklist.
-- Start games from its shelf and the Random game picker: the GIF stops under the splash screen and plays again after it.
-  Try a video background with sound for the fade.
-- Extensions > Splash Plus > Launch effect: each effect with **Preview launch effect**, then real launches from a shelf, a Featured game
-  Play button and a shortcut; Start the game when the effect has finished on and off.
-- Background > Show the running game's background on: it switches under the splash; close a launcher before the game
-  starts: the old background comes back.
-- Start a game while a page transition or an intro plays: they end at once.
-- After the game: start a game from the library with Open StartPage when the game closes; start one from the second page
-  with Go back to the dashboard page, then switch pages while it runs.
-- Turn Splash Plus off: launches behave as before; then try Every time a game starts.
+- Add or update **Test: step 25.11 sidebar and top bar** (Update my pages replaces the step 25.10 page) and tick its
+  checklist; the options themselves are in Extension settings > Sidebar and top bar.
+- Try Auto-hide with the Default theme and FusionZ, Glassnite Desktop and Mythos, and with the sidebar on the right or top.
+- Close Playnite with options on and check Playnite settings > Layout did not change.
 
-Tests: GameLaunch (new: settings defaults, older configs, limits, round-trip and reset; launch media volume math; a
-stand-in Splash Plus window: media paused and resumed, sound fade, intros stopped, running background, cancelled start,
-early updates ignored, resume when the game closes, every-launch and never modes, the splash before the game event,
-previews, custom titles; launch effects before the game starts, start at once, until the game closes, only with Splash
-Plus, never, click to close; the editor), SettingsWindow (eleven pages, the Extensions page with its Splash Plus tab), StarterProfiles, UtilityWidgets and
-DashboardPages (the 25.9 test dashboard and the gallery).
+## Step 25.12 findings: game shelf details popup (released in 0.25.13)
+
+What existed: the popup (`Views/GameDetailsPopup`) showed a fixed list (logo or title, source, features, time played, last
+played) over Playnite's dark fill, the faded background image and Extra Metadata Loader's trailer control; step 25.7 added
+trailer or background image only, the image opacity and the volume; step 25.11 kept it open between games and delayed the
+trailer. Shelves themselves already show much more per game (genres, developers, publishers, scores, completion status,
+play count, date added, platforms, achievement progress) and HowLongToBeat times are read for the HowLongToBeat widget.
+
+Built (version 0.25.12):
+
+- **Popup settings** (`Settings/ShelfPopupSettings.cs`, `ShelvesSettings.Popup`): parts and their order (21 parts, saved
+  by name as one text, new parts can be appended), logo or title, cover beside or above the details, description lines,
+  names per list, labels, formats, achievement bar; width, height (same as the cover / fixed / fit the content),
+  placement right, left, above or below, distance, padding; open delay, close delay, open animation, fade between games,
+  Windows animation preference, trailer delay; behind the details: trailer over the image, image only, **Glass** (the
+  dashboard background blurred under a tint, from the frosted panels' snapshots) or a color; background image or cover,
+  image opacity and fade, micro trailer, volume, trailer opacity, repeat; theme or own fill, corners, border, shadow;
+  own text sizes and colors, bold labels, text shadow. The step 25.7 options (`PopupMedia`, `PopupImageOpacity`,
+  `TrailerVolume`) now forward to it, so older widgets load and look the same.
+- **Per-shelf popup**: `ShelveProperties.PopupOverride` (null = the widget's; not a `Hover*` name so CopyHover does not
+  share one object between shelves, and it does not re-query the library). Shelf settings > Hover > **This shelf has its
+  own game details popup settings** copies the widget's popup and shows the editor (`ShelveViewModel.HasOwnPopup`).
+  The hovered shelf's settings reach the popup through `ShelvesViewModel.PopupSettings` / `PopupShelf`.
+- **Popup** rewritten: the details are built in code (`Views/GameDetailsPopup.Content.cs`), the look/size/placement in
+  `GameDetailsPopup.xaml.cs`, applied just before the window shows (no flash of the previous game). StartPage plays the
+  trailer itself with `BackgroundMediaArtwork` (Extra Metadata Loader's files) instead of the extension's video control:
+  one player, only once the pointer rests, stopped on close. Achievements (the shelf's source) and HowLongToBeat times are
+  read in the background, once per game per minute. Editor `Views/Settings/ShelfPopupEditor` (Content, Size and position,
+  Timing, Background, Text, Reset), used by the widget settings and by a shelf's Hover tab.
+- **Performance**: images, covers and logos decoded at the size shown and the last 24 kept (`PopupImages`); descriptions
+  converted to text once per game; no video load while sweeping; diagnostics log a `Shelf popup details` line with the
+  build time; animations off when Windows animations are off (unless the popup says otherwise).
+- **Owner feedback, first pass**: (1) the shelf widget settings use tabs (**Shelves**, **Widget**, **Game details popup**)
+  instead of the collapsible Shelves section. (2) The popup settings are also in each shelf's own window (the button beside
+  its name): a new **Popup** tab with the widget's switch, the shelf's switch, **This shelf has its own popup settings** and
+  the editor for whichever settings are in use (moved out of the Hover tab). (3) In the dashboard's Edit Mode the window
+  edge no longer slides in the auto-hidden sidebar (Ctrl+B still does; `PlayniteChrome.EditModeActive`). (4) Red marks on
+  number boxes: the log showed a saved value outside the box's range (Cover width 0 with 40-600); that mark is the number
+  box's own range check, which the earlier repair could not clear. `NumberBoxRepair` now widens a bound box's range to take
+  in the saved value (typed numbers outside the range are still refused), re-checks whenever a box gains an error, and
+  logs each box with an error once (up to 50) instead of only the first. Tests: SettingsLayout, PlayniteChrome, ExtensionWidgets.
+- **Owner feedback, second pass**: (1) no trailer played: the owner's ExtraMetadata folder has no trailer files at all
+  (the earlier popup used Extra Metadata Loader's player); the popup now plays the Steam trailer when there is no file
+  (`SteamTrailers`, as Featured game: streamed, newest downloaded once as an option, high quality), and closing or a
+  setting change stops it. (2) Glass unreadable: blur 12 (was 24) under its own **Glass tint** (0.65). (3) Achievements:
+  the shared progress graphic, **Same look as the shelf** by default, or the popup's own `ProgressLook` in the shared
+  editor (new Achievements tab). (4) Text: font; size, bold, italic and color for title, labels, values and description;
+  title alignment; line and label spacing; text shadow color and opacity. (5) Long content scrolls: Scroll (the popup
+  takes the pointer and stays open while it is over it), Scroll by itself (`ContentAutoScroll`) or Cut off. (6) Edit
+  Mode's shelf widget gear only keeps the widget-wide options (Layout, Covers); shelves and the popup are edited in each
+  shelf's window. Tests: ShelfLook, SettingsLayout, StarterProfiles.
+- **Owner request: overlay**: Background > **Overlay behind the text** (off by default), like the shelf's info background:
+  over the whole popup or as a card behind the details, color, opacity, fade in from a clear edge (top, bottom, left,
+  right) and how much fades, card padding and corners; drawn over the image, trailer or Glass (`OverlayBrush`). Test: ShelfLook.
+- **Owner request: frame options**: a **Frame** tab with what widget panels have (the fill and border brushes come from
+  `PanelAppearanceFrame`): solid or linear/radial gradient fill, border opacity and a two-color gradient border with its
+  angle, shadow color/blur/distance/direction/opacity, a separate glow (`GlowPlate`), lines under the title and between the
+  details; the popup leaves room for the shadow and glow. Test: ShelfLook.
+- **Owner request: the switch first**: the Popup tab starts with one **Show the game details popup** switch for the shelf
+  (`ShelveViewModel.ShowPopup`: the widget's switch and the shelf's together; turning it on while the widget's switch is off
+  turns that on and keeps the widget's other shelves off), and the rest of the tab is enabled only when it is on.
+  FloatingPanels now checks it (and is in the shelf rule of the test selector). Tests: ShelfLook, SettingsLayout, FloatingPanels.
+- Test dashboard: **Test: step 25.12 game details popup** (the step 25.11 page is retired). Tests: ShelfLook (defaults,
+  legacy options, parts, limits, reset, round-trip and per-shelf copies, open/close delays, rendered parts in order,
+  backgrounds, sizes, placements, animations, text, trailer only after resting and stopped on close, editor);
+  StarterProfiles and UtilityWidgets for the new page. Docs: SHELVES.md, SHELF-HOVER-EFFECTS.md.
+
+Testing in Playnite:
+
+- Add or update **Test: step 25.12 game details popup** (Manage dashboard pages > starters, Update my pages) and follow its
+  checklist: the top widget's popup (every part, cover on the left, trailer after a moment), its "Own popup" shelf (below,
+  image only, open delay, own text), the bottom widget's Glass popup on the left.
+- Widget settings > Game details popup: go through the five tabs; each change shows on the next hover.
+- An older dashboard: the popup looks as before (right of the game, trailer over the faded image).
+
+## Step 25.13 findings: dashboard themes (released in 0.25.13)
+
+Step 25.13 added one-click themes, launcher-inspired dashboard layouts and a consolidated dashboard settings window.
+The High Contrast preset provides solid surfaces and a stationary page transition. Layout tests cover desktop and
+high-resolution viewports. Broader Playnite theme and display-scaling checks, screen reader verification and remaining
+hard-coded strings are follow-ups. Step 25.14 tracks controller and keyboard navigation.
+
+Is it possible? Yes, within what the dashboard owns:
+
+- Possible: everything StartPage draws. Panel fill/gradient/border/corners/shadow/text, icon and chart colors (25.7
+  panel look and widget colors), toolbar button styles (25.7), shelf hover effects, cover corners and names (25.2), the
+  game details popup look (25.12), page transitions (25.8), the background tint and the page accent. A theme is a set of
+  these values, so the result stays adjustable per widget afterwards.
+- Not possible / not done: Playnite's own sidebar, top bar and other views keep the Playnite theme (25.11 options can
+  hide or recolor parts of them); fonts are not changed (launcher fonts are not ours to ship); no logos, artwork or
+  sounds of the launchers are used, only colors and shapes. Widgets from other extensions get the panel look around them
+  but keep their own content colors.
+
+Built (version 0.25.13):
+
+- **Launcher flickering (owner feedback)**: starter layouts use fixed panel and toolbar hit areas and stationary cover glow without duplicating artwork in the shelf overlay. Hovered backgrounds wait 250 ms before updating, and PlayStation and Switch retain the last hovered game in their detail widgets.
+
+- **Dashboard theme menu** (Manage dashboard pages > Dashboard theme, replaces Page look; `Models/DashboardThemes.cs`,
+  `ViewModels/DashboardThemesViewModel.cs`): twelve themes as cards with a live preview (Glass, Material You, Color
+  palette, High Contrast, Retro Arcade, Steam, Xbox, PlayStation, Epic Games, GOG Galaxy, Nintendo Switch and Big Picture), a
+  description, **Apply to this page** / **Apply to every page**, the parts to change (widget panels, toolbar buttons,
+  shelves and game popup, page transition, background tint, page accent) and **Reset to the previous look**.
+- **Color palette** theme: ready-made palettes (Ocean, Sunset, Forest, Retro, Crimson, Graphite, Sakura, Arctic) or a
+  base color and accent, dark or light; text at least 4.5:1 and the accent at least 3:1 on the panels.
+- **Material You** theme: colors from the background or a seed color, dark or light (written to the Widget colors
+  settings, restored by Reset).
+- **Reset**: a backup profile before each theme; every option the theme changed is remembered by page and widget, so
+  Reset restores exactly those values (also after a page switch). The Glass/Material You panel looks share it.
+- **Page theme**: pages remember the theme last applied (`DashboardPage.ThemeKey`, not saved when empty; older pages
+  load without one), shown as "Theme on this page".
+- **Owner feedback (first test)**: (1) the theme section was too long: it is now four tabs (Themes, Customize, What
+  changes, My themes; `SettingsTabs`, reopens on the last tab) with Apply/Reset always below. (2) Themes can be edited
+  (**Customize**: colors, shapes, toolbar, shelves, transition, live preview), saved (**Save as my theme**, Save changes,
+  Undo my edits), deleted, exported and imported (`LandingPageSettings.CustomDashboardThemes`, `DashboardThemes.Export/Import`,
+  checked values, new keys, unique names; older settings load with none). (3) The mouse wheel stopped over the theme
+  cards: the ListBox's own ScrollViewer took the wheel; the theme lists now have no ScrollViewer, so the page manager
+  scrolls. (4) The leftover test page **Step 25.10 extensions** in the live dashboard is removed by Update my pages of the
+  test starter (or Delete pages).
+- **Owner feedback (second test)**: (1) the whole page manager and the profiles had too many sections: the page manager is
+  now four tabs (This page: name, layout, background; Pages: order, create, navigation, delete; Motion: transitions,
+  page intro, reveal; Theme) and Dashboard profiles three (Starters; My profiles: save, list, apply, import, export;
+  Clean up). Sections keep their names; opening a section on a hidden tab shows that tab (`SettingsTabs` listens for
+  Expander.Expanded). (2) **Save my current look** (Theme tab): the look made before themes existed is saved as a
+  **Saved look** in My themes (`DashboardTheme.Look`: every look value by page and widget key, without panel titles or
+  shelf contents, plus the widget color settings and the global and page transitions); applying it to every page puts
+  it back exactly; widgets added later get its main colors (taken from the most used panel look); it exports/imports.
+- **One window for the dashboard settings** (owner request: an easier way through the settings of every widget and the
+  dashboard): Extension settings > Dashboard > **Dashboard settings**: Separate panels (default, as before) or **One
+  window** (`DashboardSettingsWindowStyle`, `Views/StartPageView.SettingsCenter.cs`): a list on the left with Pages,
+  Profiles and every widget of every page (grouped by page, search box, Extension settings button) beside the usual
+  editor, which gets one width so both read as one window. Picking another item keeps page manager changes (like Done)
+  and switches to the widget's page; closing the editor or the list closes both. Manage dashboard pages, Dashboard
+  profiles and the widget gear open it at their item; **All dashboard settings** (right-click menu, toolbar button
+  `dashboard.settings`) opens it in either mode. Tests: SettingsCenter (new).
+- **Owner test feedback**: (1) the list and the editor were two floating panels, and the editor could be resized under
+  the list: it is now one floating window (list and editor move and resize together); the chosen editor's content is
+  moved into it while open and put back when it closes. (2) Number boxes stayed red on valid values (Face size 160, Hand
+  thickness 1; the log showed each box checked on the placeholder 0 first): the box keeps that range error on its own
+  text binding, which the repair could not reach; the repair now asks the box to check its text again and clears the
+  error there (typed numbers outside the range are still refused). Tests: ExtensionWidgets (a valid number with that
+  stale error), SettingsCenter.
+- **Launcher dashboards** in **Theme > Dashboard layouts > Launcher layouts** (`Models/DashboardStarterTemplates.Launchers.cs`,
+  starters with key `launcher-<theme>`): Steam (library + game page), Epic Games (rotating featured + Discover,
+  cover grid library), GOG Galaxy (list by library, totals, grid, game summary), Xbox (installed list, hero, Jump back
+  in), PlayStation (tile row, hovered game background, details), Switch (square tile row, round buttons) and Big Picture
+  (large game actions, recent, installed and favorite games), each with its
+  dashboard theme applied to every panel, toolbar, shelf, popup, transition, tint and accent. Add these pages / Use as my
+  dashboard (backup profile first); Update this page from its starter works on them. New: the **Game library list**
+  widget (`Views/GameLibraryListView.cs`, `Settings/GameLibraryListSettings.cs`, editor `GameLibraryListSettingsView`:
+  favorites/recent sections, icons, filter, order, grouping, search, virtualized) and the click action **Show it on the
+  dashboard** (`GameClickAction.ShowOnDashboard`, appended; `LandingPageExtension.ShowGameOnDashboard` makes the game the
+  dashboard selection so game widgets follow it). Tests: LauncherDashboards (new), DashboardThemes.
+- Launcher layout follow-up: Epic and GOG start with a 200-game limit on their cover grids, editable in the shelf's
+  Games settings. The grids use non-virtualized wrapping panels, so limiting the initial selection reduces artwork
+  and card creation on large libraries. The launcher presets use compact headers, proportional content areas,
+  and more space for details and shelves. Layout allocations are checked at compact desktop and 2080p-height
+  viewports; the large-library selection test uses 850 games. Previously added pages can be refreshed from their starter.
+- Switch layout follow-up: a dark charcoal palette replaces the large white panels. The page has its own subdued
+  hovered-game artwork background, transparent content surfaces, an uninterrupted square tile row, a centered
+  game title and compact navigation with a centered footer. Refreshing the legacy starter updates its original
+  background; custom page backgrounds are preserved. Tests: DashboardThemes, LauncherDashboards.
+- **Dashboard layouts** unifies previews and install controls for **Complete dashboards** (Beginner, Expert and Library),
+  **Launcher layouts**, and **Individual layouts** (including Retro Arcade). Dashboard profiles links to the gallery.
+  The step 25.13 test layout was removed from the gallery.
+- Tests: DashboardThemes, LauncherDashboards, StarterProfiles and UtilityWidgets. See [Dashboard themes](docs/DASHBOARD-THEMES.md).
+
+## Step 25.14 findings: controller and keyboard navigation (completed, 0.25.14)
+
+- Use the existing Desktop sidebar view as the input scope. Keyboard and controller actions should share WPF focus and the existing previous/next page and widget commands. Give game items a visible focus indicator, keep focused items in view, and restore focus after the destination page initializes using page, widget instance and game IDs.
+- Preserve native keyboard behavior in text fields, lists, menus and dialogs. Handle dashboard actions only while StartPage owns the interaction, and suspend them during editing, transitions and game launch.
+- Use Playnite's [Desktop controller events](https://api.playnite.link/docs/tutorials/extensions/events.html), which users enable in Playnite's Desktop input settings. Desktop button events require SDK 6.15 or newer. Verify directional stick and trigger delivery on hardware before deciding whether SDK 6.17 analog state access is needed. The 0.25.13 release used SDK 6.1. The 0.25.14 build now requires SDK 6.15.
+- Start by exercising a shelf and a second page with the keyboard and a physical controller, including scrolling, context/details, focus restoration and switching away from StartPage. Native Fullscreen hosts a different view, so adding a StartPage surface there would need its own integration.
+
+
+First implementation (version 0.25.14): Desktop keyboard and controller share WPF focus for shelves, Most Played and the game library list. The test starter has two Glass pages with a cover shelf, list, grid and checklist. Enable Desktop controller support in Playnite's Input settings.
+
+- A hidden dock or sidebar is excluded from keyboard focus until it is revealed.
+- Navigation focus uses the configured shelf hover effect on the focused cover. Moving the mouse hands hover back to the pointer.
+- Extension settings > Keymaps has Keyboard and Controller tabs. On Controller, select an action and press a controller button to bind it, or use the individual input dropdowns. The owner confirmed the navigation and keymap behaved as intended.
 
 ## Step 25.17 findings: extension settings navigation (awaiting user testing)
 
