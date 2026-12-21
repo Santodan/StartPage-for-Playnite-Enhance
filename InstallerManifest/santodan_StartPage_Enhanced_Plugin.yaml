@@ -1,5 +1,20 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.13
+    RequiredApiVersion: 6.1.0
+    ReleaseDate: 2026-12-21
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.13/santodan_StartPage_Enhanced_Plugin_0_25_13.pext
+    Changelog:
+      - Added twelve dashboard themes with previews, customization, saved looks, and theme import and export.
+      - Added a unified Dashboard layouts gallery with Complete dashboards, Launcher layouts, and Individual layouts.
+      - Added Beginner, Expert, Retro Arcade, and seven launcher-inspired layouts, including Big Picture.
+      - Added a searchable Game library list widget and a click action that updates the selected game on the dashboard.
+      - Added an optional single dashboard settings window for pages, saved profiles, and widget settings.
+      - Added a customizable game details popup with per-shelf overrides, configurable content, placement, and media.
+      - Improved the organization of page, profile, panel, and widget settings.
+      - Improved launcher cover hover behavior and limited the initial Epic and GOG library grids to 200 games.
+      - Fixed stale numeric input validation errors and shelf cover buttons triggering the cover action.
+      - Fixed the auto-hidden Playnite sidebar opening while editing the dashboard.
   - Version: 0.25.11
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-17

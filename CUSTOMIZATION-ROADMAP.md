@@ -1017,7 +1017,7 @@ Testing in Playnite:
 
 Tests: StartupIntro (sequences in order, missing files, looping and with a GIF; new exits; sound fade; minimized/tray detection; waiting for a shown, restored window; defaults, round-trip and reset; editor tabs, sequence and minimized-start options), TransitionPresets (Random never twice in a row, covers every effect, saved and copied; Sequence kept out of transition media; sound fade default and reset), StarterProfiles, UtilityWidgets and DashboardPages (the 25.8 test dashboard and its two gallery previews). Full suite: 45/45 passed.
 
-## Step 25.13 findings: dashboard themes (completed, 0.25.13)
+## Step 25.13 findings: dashboard themes (released in 0.25.13)
 
 Step 25.13 added one-click themes, launcher-inspired dashboard layouts and a consolidated dashboard settings window.
 The High Contrast preset provides solid surfaces and a stationary page transition. Layout tests cover desktop and
@@ -1108,7 +1108,7 @@ Built (version 0.25.13):
   The step 25.13 test layout was removed from the gallery.
 - Tests: DashboardThemes, LauncherDashboards, StarterProfiles and UtilityWidgets. See [Dashboard themes](docs/DASHBOARD-THEMES.md).
 
-## Step 25.12 findings: game shelf details popup (in progress, 0.25.12)
+## Step 25.12 findings: game shelf details popup (released in 0.25.13)
 
 What existed: the popup (`Views/GameDetailsPopup`) showed a fixed list (logo or title, source, features, time played, last
 played) over Playnite's dark fill, the faded background image and Extra Metadata Loader's trailer control; step 25.7 added
