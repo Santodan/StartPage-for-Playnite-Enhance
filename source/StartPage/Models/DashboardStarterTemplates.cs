@@ -79,7 +79,7 @@ namespace LandingPage.Models
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId)
             => new[] { Build("beginner", context, builtinPluginId), Build("expert", context, builtinPluginId), Build("retro-arcade", context, builtinPluginId), Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
                 Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId),
-                Build("achievement-cards", context, builtinPluginId) };
+                Build("achievement-cards", context, builtinPluginId), Build(LayersKey, context, builtinPluginId) };
 
         // Use only views advertised by one enabled provider; no dependency on its assemblies or private settings.
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId,
@@ -134,6 +134,7 @@ namespace LandingPage.Models
             var result = new DashboardStarterTemplate { Key = key };
             Func<string, GridNode> widget = id => Widget(id, pluginId);
             if (key.StartsWith(LauncherPrefix, StringComparison.Ordinal)) BuildLauncher(key, settings, pluginId, result);
+            else if (key == LayersKey) BuildLayers(settings, pluginId, result);
             else if (key == "beginner")
             {
                 result.Name = "Beginner";
