@@ -57,6 +57,7 @@ namespace LandingPage.Controls
                 switch (view.ViewId)
                 {
                     case "PageTabs": label = "Page tabs"; break;
+                    case "GameFilters": label = "Game filters / count"; break;
                     case "GameLibraryList": label = "Library list"; break;
                     case "NotesWidget": label = "Notes"; break;
                     case "DigitalClock": label = "12:34"; break;

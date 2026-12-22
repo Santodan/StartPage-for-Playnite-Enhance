@@ -90,6 +90,7 @@ namespace LandingPage.Views
 
         public GameLibraryListView()
         {
+            DashboardGameFilter.Watch(this, Rebuild);
             SetResourceReference(ForegroundProperty, "TextBrush");
             Settings = new GameLibraryListSettings();
             SetBinding(SettingsProperty, new Binding("DataContext.GridNode.ViewProperties.GameLibraryListSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1) });
@@ -192,37 +193,43 @@ namespace LandingPage.Views
             IEnumerable<Game> games;
             try { games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(game => game != null).ToList(); }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Game library list: could not read the library."); games = new List<Game>(); }
-            games = games.Where(game => options.IncludeHidden || !game.Hidden);
+            games = games.Where(game => DashboardGameFilter.Matches(game) && (options.IncludeHidden || !game.Hidden));
             switch (options.Filter)
             {
                 case LibraryListFilter.Installed: games = games.Where(game => game.IsInstalled); break;
                 case LibraryListFilter.NotInstalled: games = games.Where(game => !game.IsInstalled); break;
                 case LibraryListFilter.Favorites: games = games.Where(game => game.Favorite); break;
             }
+            if (query.Length > 0) games = games.Where(game => game.Name?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            var limited = DashboardGameFilter.Limit > 0;
+            if (limited) games = Sorted(games, options.Sort).Take(DashboardGameFilter.Limit);
             var all = games.ToList();
             var list = new List<GameListRow>();
             void Header(string text, int count) => list.Add(new GameListRow { IsHeader = true, Text = options.ShowCounts ? text + " (" + count + ")" : text, Height = options.RowHeight, TextSize = Math.Max(9, options.TextSize - 1) });
             void Add(IEnumerable<Game> section) { foreach (var game in section) list.Add(Row(game, options)); }
             if (query.Length > 0)
             {
-                var found = Sorted(all.Where(game => game.Name?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0), options).ToList();
+                var found = Sorted(all, options.Sort).ToList();
                 Header("Results", found.Count); Add(found);
             }
             else
             {
-                var favorites = options.ShowFavorites && options.Filter != LibraryListFilter.Favorites ? Sorted(all.Where(game => game.Favorite), options).ToList() : new List<Game>();
+                var favorites = options.ShowFavorites && options.Filter != LibraryListFilter.Favorites ? Sorted(all.Where(game => game.Favorite), options.Sort).ToList() : new List<Game>();
                 if (favorites.Count > 0) { Header("Favorites", favorites.Count); Add(favorites); }
+                // Each game gets one row when a dashboard count is requested.
+                if (limited) all = all.Except(favorites).ToList();
                 var recent = options.RecentCount > 0 ? all.Where(game => game.LastActivity != null).OrderByDescending(game => game.LastActivity).Take(options.RecentCount).ToList() : new List<Game>();
                 if (recent.Count > 0) { Header("Recent", recent.Count); Add(recent); }
+                if (limited) all = all.Except(recent).ToList();
                 if (options.Grouping == LibraryListGrouping.None)
                 {
-                    if (favorites.Count > 0 || recent.Count > 0 || options.ShowCounts) Header(options.Filter == LibraryListFilter.Installed ? "Installed" : options.Filter == LibraryListFilter.Favorites ? "Favorites" : "All games", all.Count);
-                    Add(Sorted(all, options));
+                    if ((!limited || all.Count > 0) && (favorites.Count > 0 || recent.Count > 0 || options.ShowCounts)) Header(options.Filter == LibraryListFilter.Installed ? "Installed" : options.Filter == LibraryListFilter.Favorites ? "Favorites" : "All games", all.Count);
+                    Add(Sorted(all, options.Sort));
                 }
                 else
                     foreach (var group in all.GroupBy(game => GroupName(game, options.Grouping)).OrderBy(group => group.Key == "#" ? "" : group.Key, StringComparer.CurrentCultureIgnoreCase))
                     {
-                        Header(group.Key, group.Count()); Add(Sorted(group, options));
+                        Header(group.Key, group.Count()); Add(Sorted(group, options.Sort));
                     }
             }
             var selected = (List.SelectedItem as GameListRow)?.Game?.Id ?? LandingPageExtension.Instance?.FeaturedSelectedGame?.Id;
@@ -246,9 +253,9 @@ namespace LandingPage.Views
 
         private static string Playtime(ulong seconds) => seconds >= 3600 ? Math.Round(seconds / 3600d, seconds >= 36000 ? 0 : 1) + " h" : Math.Max(1, (int)(seconds / 60)) + " min";
 
-        private static IEnumerable<Game> Sorted(IEnumerable<Game> games, GameLibraryListSettings options)
+        internal static IEnumerable<Game> Sorted(IEnumerable<Game> games, LibraryListSort sort)
         {
-            switch (options.Sort)
+            switch (sort)
             {
                 case LibraryListSort.LastPlayed: return games.OrderByDescending(game => game.LastActivity ?? DateTime.MinValue).ThenBy(game => game.SortingName ?? game.Name, StringComparer.CurrentCultureIgnoreCase);
                 case LibraryListSort.Playtime: return games.OrderByDescending(game => game.Playtime).ThenBy(game => game.SortingName ?? game.Name, StringComparer.CurrentCultureIgnoreCase);

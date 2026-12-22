@@ -50,6 +50,13 @@ namespace LandingPage.Models.Layout
         }
         public bool ShouldSerializePageTabsSettings() => ViewId == "PageTabs";
         [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        private Settings.GameFilterSettings gameFilterSettings;
+        public Settings.GameFilterSettings GameFilterSettings
+        {
+            get => gameFilterSettings ?? (gameFilterSettings = new Settings.GameFilterSettings());
+            set => SetValue(ref gameFilterSettings, value ?? new Settings.GameFilterSettings());
+        }
+        public bool ShouldSerializeGameFilterSettings() => ViewId == "GameFilters";
 
 
         private Settings.GameLibraryListSettings gameLibraryListSettings;

@@ -540,12 +540,13 @@ namespace LandingPage.Views
         // Runs on the dispatcher; the library comparison and the store request run on workers.
         private async Task LoadSimilarAsync(Panel host, Game target, string key, int generation, FeaturedGameSettings options)
         {
+            var limit = DashboardGameFilter.Limit;
             var result = new SimilarResult(); var keep = true;
             try
             {
-                var library = await Task.Run(() => Api.Database.Games.ToList());
+                var library = await Task.Run(() => Api.Database.Games.Where(DashboardGameFilter.Matches).ToList());
                 if (options.SimilarSource != SimilarGamesSource.Stores)
-                    result.Items.AddRange((await Task.Run(() => SimilarGames.Find(target,library,options,options.SimilarLimitPerGroup ? 500 : (int?)null))).Select(item => new SimilarItem { Game = item }));
+                    result.Items.AddRange((await Task.Run(() => SimilarGames.Find(target,library,options,options.SimilarLimitPerGroup ? 500 : limit > 0 ? limit : (int?)null))).Select(item => new SimilarItem { Game = item }));
                 if (options.SimilarSource != SimilarGamesSource.Library)
                 {
                     var store = StoreSimilarGames.StoreFor(target);
@@ -559,7 +560,7 @@ namespace LandingPage.Views
                             var added = 0;
                             foreach (var suggestion in suggestions)
                             {
-                                if (!options.SimilarLimitPerGroup && added >= options.SimilarCount) break;
+                                if (!options.SimilarLimitPerGroup && added >= (limit > 0 ? limit : options.SimilarCount)) break;
                                 if (owned.TryGetValue(suggestion.Store + ":" + suggestion.Id,out var mine))
                                 {
                                     // Already in the library: show it as your game (or leave it out).
@@ -597,7 +598,7 @@ namespace LandingPage.Views
             host.Children.Clear();
             if (!string.IsNullOrEmpty(result.Note)) { var note = MetadataBlock(result.Note); note.Opacity = 0.7; note.Margin = new Thickness(0,0,0,6); host.Children.Add(note); }
             if (result.Items.Count == 0) { if (string.IsNullOrEmpty(result.Note)) { var none = MetadataBlock("No similar games found."); none.Opacity = 0.7; host.Children.Add(none); } return; }
-            foreach (var whole in result.Items.GroupBy(SimilarGroup))
+            foreach (var whole in result.Items.Take(DashboardGameFilter.CountOr(int.MaxValue)).GroupBy(SimilarGroup))
             {
                 // With a per-group limit, each group shows its best matches up to the limit.
                 var group = (Settings.SimilarLimitPerGroup ? whole.Take(Settings.SimilarPerGroup) : whole).ToList();

@@ -43,6 +43,7 @@ namespace LandingPage.Views
         private readonly Dictionary<string,ImageSource> images = new Dictionary<string,ImageSource>();
         public AchievementWidgetView(string id)
         {
+            DashboardGameFilter.Watch(this, () => { _ = IsList ? RefreshList() : Refresh(); });
             widgetId = id;
             if (IsRecent) { recentView = new RecentAchievementsView(); Content = recentView; } else Content = viewport;
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(this,true);
@@ -140,7 +141,7 @@ namespace LandingPage.Views
                 if (IsList) { await RefreshList(); return; }
                 var data = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                 if (!visible || closed) return;
-                var library = plugin.PlayniteApi.Database.Games.ToList();
+                var library = plugin.PlayniteApi.Database.Games.Where(DashboardGameFilter.Matches).ToList();
                 var key = Fingerprint(AchievementSources.Resolve(Settings.DataSource),library,data);
                 progress = data; games = library;
                 if (fingerprint != key) { fingerprint = key; Render(); }
@@ -200,7 +201,8 @@ namespace LandingPage.Views
                 case AchievementGameOrder.MostRemaining: candidates = candidates.OrderByDescending(game => progress[game.Id].Total-progress[game.Id].Unlocked).ThenBy(game => game.Name); break;
                 default: candidates = candidates.OrderByDescending(game => (double)progress[game.Id].Unlocked/progress[game.Id].Total).ThenBy(game => game.Name); break;
             }
-            if (options.Limit > 0) candidates = candidates.Take(options.Limit);
+            var limit = DashboardGameFilter.CountOr(options.Limit);
+            if (limit > 0) candidates = candidates.Take(limit);
             // Step 25.5: a fixed number of cards or rows per row (they stretch), otherwise cards wrap by width and rows stack.
             Panel panel = options.ColumnsPerRow > 0 ? new System.Windows.Controls.Primitives.UniformGrid { Name = "AchievementGrid", Columns = options.ColumnsPerRow }
                 : options.Layout == AchievementCardLayout.Cards ? (Panel)new WrapPanel() : new StackPanel();
@@ -320,14 +322,21 @@ namespace LandingPage.Views
                         ?? plugin.GetPreviewFallback(new FeaturedGameSettings { IncludeHidden = o.IncludeHidden, InstalledOnly = o.InstalledOnly })?.Id;
                     if (id.HasValue) ids.Add(id.Value);
                 }
-                var selected = (IsRecent ? plugin.PlayniteApi.Database.Games : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id))).Where(game => game != null
+                var selected = (IsRecent ? plugin.PlayniteApi.Database.Games : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id))).Where(game => DashboardGameFilter.Matches(game)
                     && (o.IncludeHidden || !game.Hidden) && (!o.InstalledOnly || game.IsInstalled) && (!o.FavoritesOnly || game.Favorite)
                     && (!IsRecent || (MatchesText(game.Name,o.GameNameFilter) && MatchesText(game.Source?.Name ?? "Playnite",o.SourceNameFilter)
                         && MatchesText(string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>()),o.PlatformNameFilter)))).ToList();
+                int maxGames = DashboardGameFilter.CountOr(int.MaxValue);
+                if (!IsRecent) selected = selected.Take(maxGames).ToList();
                 List<GameAchievementEntry>[] results;
                 if (IsRecent) {
                     var recent = await GameAchievementList.GetRecentAsync(plugin.PlayniteApi.Paths.ExtensionsDataPath,AchievementSources.Resolve(Settings.DataSource),
                         selected.Select(game => game.Id.ToString()).ToArray(),o.Limit,o.PerGameLimit,o.RecentDays,o.MaximumRarity);
+                    if (maxGames < int.MaxValue)
+                    {
+                        var idsToShow = new HashSet<string>(recent.Select(a => a.GameId).Distinct(StringComparer.OrdinalIgnoreCase).Take(maxGames), StringComparer.OrdinalIgnoreCase);
+                        selected = selected.Where(game => idsToShow.Contains(game.Id.ToString())).ToList();
+                    }
                     var byGame = recent.ToLookup(entry => entry.GameId,StringComparer.OrdinalIgnoreCase);
                     results = selected.Select(game => byGame[game.Id.ToString()].ToList()).ToArray();
                 } else {

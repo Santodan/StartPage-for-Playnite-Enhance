@@ -59,6 +59,7 @@ namespace LandingPage.Views
         public FeaturedGameView() : this(null) { }
         internal FeaturedGameView(GameDetailWidgetDefinition standalone)
         {
+            DashboardGameFilter.Watch(this, () => { similarResults.Clear(); forceRender = true; dirty = true; QueueRefresh(); });
             this.standalone = standalone;
             if (IsStandalone) { surface.MinHeight = 0; details.Margin = new Thickness(8); }
             hoverTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Loaded,Dispatcher);
@@ -220,14 +221,15 @@ namespace LandingPage.Views
                     var candidates = new List<Game>();
                     if (selectedId.HasValue && Api.Database.Games.Get(selectedId.Value) is Game selected) candidates.Add(selected);
                     if (hoveredId.HasValue && hoveredId != selectedId && Api.Database.Games.Get(hoveredId.Value) is Game hovered) candidates.Add(hovered);
-                    next = FeaturedGameSelection.Select(candidates,options,game?.Id,false,selectedId,hoveredId);
+                    next = FeaturedGameSelection.Select(candidates.Where(DashboardGameFilter.Matches),options,game?.Id,false,selectedId,hoveredId);
                 }
                 else
                 {
                     var snapshot = DashboardProfiles.Clone(options);
                     var currentId = game?.Id; var doShuffle = shuffle; shuffle = false;
-                    next = await Task.Run(() => FeaturedGameSelection.Select(Api.Database.Games.ToList(),snapshot,currentId,doShuffle,selectedId));
+                    next = await Task.Run(() => FeaturedGameSelection.Select(Api.Database.Games.Where(DashboardGameFilter.Matches).ToList(),snapshot,currentId,doShuffle,selectedId));
                 }
+                if (!DashboardGameFilter.Matches(next)) next = null;
                 usingFallback = next == null && options.Source != FeaturedGameSource.Pinned;
                 if(usingFallback && options.EmptyBehavior == FeaturedEmptyBehavior.Fallback) next = LandingPageExtension.Instance.GetPreviewFallback(options);
                 if (closed) return;

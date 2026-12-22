@@ -353,8 +353,12 @@ namespace LandingPage.Models
     public static class ShelfFilterRules
     {
         public static IEnumerable<Game> SelectWindow(IEnumerable<Game> games, ShelveProperties settings, int skipped)
+            => SelectWindow(games, settings, skipped, 0);
+
+        public static IEnumerable<Game> SelectWindow(IEnumerable<Game> games, ShelveProperties settings, int skipped, int count)
         {
             var selected = games.Skip(Math.Max(0, skipped));
+            if (count > 0) return selected.Take(count);
             return settings.UnlimitedGames ? selected : selected.Take(settings.NumberOfGames);
         }
 

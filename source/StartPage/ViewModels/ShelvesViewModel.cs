@@ -264,6 +264,12 @@ namespace LandingPage.ViewModels
         private DateTime refreshedDate;
         private LandingPageSettings observedGlobalSettings;
         private bool isVisible;
+        private object appliedFilter;
+        private async void FilterChanged()
+        {
+            try { await UpdateShelvesAsync(); }
+            catch (Exception ex) { ExtensionDiagnostics.Record(plugin, ex.ToString()); }
+        }
         private bool subscribed;
         private bool hasLoaded;
         private long libraryRevision;
@@ -286,6 +292,7 @@ namespace LandingPage.ViewModels
                     ExtensionDiagnostics.Record(plugin, $"Shelf refresh coalesced: widget {InstanceId}.");
                     return;
                 }
+                var filter = DashboardGameFilter.Revision;
                 var snapshotWatch = System.Diagnostics.Stopwatch.StartNew();
                 var library = await Task.Run(() =>
                 {
@@ -298,8 +305,9 @@ namespace LandingPage.ViewModels
                 foreach (var shelve in ShelveViewModels.ToArray())
                 {
                     if (closed) return;
-                    await shelve.UpdateGamesAsync(shelve.ShelveProperties, false, library);
+                    await shelve.UpdateGamesAsync(shelve.ShelveProperties, filter != appliedFilter, library);
                 }
+                appliedFilter = filter;
                 hasLoaded = true; refreshedRevision = revision; refreshedDate = DateTime.Today;
                 ExtensionDiagnostics.Record(plugin, $"Shelves refreshed: {ShelveViewModels.Count} shelves, {library.Count} library games, {refreshWatch.ElapsedMilliseconds} ms.");
             }
@@ -442,8 +450,10 @@ namespace LandingPage.ViewModels
         {
             if (closed) return;
             isVisible = true;
+            DashboardGameFilter.Changed -= FilterChanged;
+            DashboardGameFilter.Changed += FilterChanged;
             Subscribe();
-            if (!hasLoaded || refreshedRevision != System.Threading.Interlocked.Read(ref libraryRevision) || refreshedDate != DateTime.Today) await UpdateShelvesAsync();
+            if (!hasLoaded || appliedFilter != DashboardGameFilter.Revision || refreshedRevision != System.Threading.Interlocked.Read(ref libraryRevision) || refreshedDate != DateTime.Today) await UpdateShelvesAsync();
             else ExtensionDiagnostics.Record(plugin, $"Shelves cache hit: {ShelveViewModels.Count} shelves.");
             plugin.NotifyPreviewFallbackChanged();
         }
@@ -456,6 +466,7 @@ namespace LandingPage.ViewModels
         public Task OnViewHiddenAsync()
         {
             isVisible = false;
+            DashboardGameFilter.Changed -= FilterChanged;
             plugin.ClearFeaturedHoveredGame(this);
             dispatcherTimer.Stop();
             ShowDetails = false;
@@ -480,6 +491,7 @@ namespace LandingPage.ViewModels
             closed = true;
             plugin.ClearFeaturedHoveredGame(this);
             isVisible = false;
+            DashboardGameFilter.Changed -= FilterChanged;
             dispatcherTimer.Stop();
             Unsubscribe();
             UnsubscribeSettings();

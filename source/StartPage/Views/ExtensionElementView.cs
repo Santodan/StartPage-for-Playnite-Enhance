@@ -38,7 +38,7 @@ namespace LandingPage.Views
         // Test hooks: the games (selected, hovered, last played) and how a plugin is found.
         public Func<Game> SelectedGame { get; set; } = () => { var context = LandingPageExtension.Instance; return context?.FeaturedSelectedGame ?? context?.PlayniteApi?.MainView?.SelectedGames?.FirstOrDefault(); };
         public Func<bool,Game> HoveredGame { get; set; } = keepLast => keepLast ? LandingPageExtension.Instance?.FeaturedHoveredGame ?? LandingPageExtension.Instance?.LastFeaturedHoveredGame : LandingPageExtension.Instance?.FeaturedHoveredGame;
-        public Func<Game> LastPlayedGame { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.Where(game => game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).FirstOrDefault();
+        public Func<Game> LastPlayedGame { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.Where(game => DashboardGameFilter.Matches(game) && game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).FirstOrDefault();
         public Func<Guid,Plugin> FindPlugin { get; set; } = ExtensionCatalog.Plugin;
 
         public Control Element { get; private set; }
@@ -54,6 +54,7 @@ namespace LandingPage.Views
 
         public ExtensionElementView()
         {
+            DashboardGameFilter.Watch(this, UpdateGame);
             MessageText.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             GameName.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             var root = new DockPanel { LastChildFill = true };
@@ -151,6 +152,7 @@ namespace LandingPage.Views
                 }
             }
             catch (Exception) { next = null; }
+            if (!DashboardGameFilter.Matches(next)) next = null;
             if (!force && next?.Id == Game?.Id && ReferenceEquals(next,Game)) return;
             Game = next;
             GameName.Text = next?.Name ?? string.Empty;

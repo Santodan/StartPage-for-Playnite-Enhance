@@ -832,14 +832,16 @@ namespace LandingPage.ViewModels
         {
             var now = DateTime.Now;
             var ignoreTag = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.IgnoreTagId ?? Guid.Empty;
+            var filter = DashboardGameFilter.Current;
             var games = (librarySnapshot ?? playniteAPI.Database.Games.ToList()).AsParallel()
+                .Where(g => filter == null || filter.Contains(g.Id))
                 .Where(g => (!g.TagIds?.Contains(ignoreTag)) ?? true)
                 .Where(g => ShelfFilterRules.Matches(g, shelveProperties, now))
                 .Where(g => previousIds == null || !previousIds.Contains(g.Id))
                 .ToList();
 
             var skipped = ShelveSettings.SkipGamesInPreviousShelves ? 0 : shelveProperties.SkippedGames;
-            List<Game> gameSelection = ShelfFilterRules.SelectWindow(SortGames(games, shelveProperties), shelveProperties, skipped).ToList();
+            List<Game> gameSelection = ShelfFilterRules.SelectWindow(SortGames(games, shelveProperties), shelveProperties, skipped, DashboardGameFilter.Limit).ToList();
             if (!gameSelection.Any())
             {
                 gameSelection = new List<Game> { DummyGame };

@@ -32,6 +32,7 @@ namespace LandingPage.Views
         private CancellationTokenSource iconCancellation;
         public ShortcutWidgetView()
         {
+            DashboardGameFilter.Watch(this, Render);
             SetResourceReference(ForegroundProperty,"TextBrush"); Settings = new ShortcutWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.ShortcutSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = Settings,TargetNullValue = Settings });
             Loaded += (s,e) => { Attach(); Render(); }; Unloaded += (s,e) => { Detach(); icons.Clear(); iconCancellation?.Cancel(); websiteIcons?.Dispose(); websiteIcons = null; iconCancellation?.Dispose(); iconCancellation = null; };
@@ -69,8 +70,9 @@ namespace LandingPage.Views
             if(options.Layout == ShortcutLayout.Grid) panel.HorizontalAlignment = HorizontalAlignment.Stretch;
             if(options.Layout != ShortcutLayout.Grid) panel.HorizontalAlignment = options.Alignment;
             var labelFont = LandingPage.Models.TextPlaceholders.Font(options.LabelFont);
+            int remaining = DashboardGameFilter.CountOr(int.MaxValue);
             foreach(var entry in options.Items) {
-                if(entry == null) continue;
+                if(entry == null || (entry.Kind == ShortcutKind.Game && (!DashboardGameFilter.Includes(entry.GameId) || remaining-- <= 0))) continue;
                 var game = entry.Kind == ShortcutKind.Game ? LandingPageExtension.Instance?.PlayniteApi.Database.Games.Get(entry.GameId) : null;
                 var title = string.IsNullOrWhiteSpace(entry.Label) ? game?.Name ?? entry.DisplayName : entry.Label;
                 var button = new Button { Margin = new Thickness(options.Spacing/2),Padding = new Thickness(options.Padding),HorizontalContentAlignment = HorizontalAlignment.Center,VerticalContentAlignment = VerticalAlignment.Center,ToolTip = title,Tag = entry };

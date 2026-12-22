@@ -76,7 +76,7 @@ namespace LandingPage.Models
             foreach(var id in ids.Length == 0 ? new[] { Guid.Empty } : ids) { LibraryStatisticsTotals.Increment(counts,id); LibraryStatisticsTotals.AddTime(times,id,seconds); }
         }
         public void Remove(Guid id) { if(games.Remove(id)) totals.Clear(); }
-        public HashSet<Guid> IncludedGameIds(LibraryStatisticsSettings settings) => new HashSet<Guid>(games.Where(pair => (settings.IncludeHidden || !pair.Value.Hidden) && (!settings.InstalledOnly || pair.Value.Installed)).Select(pair => pair.Key));
+        public HashSet<Guid> IncludedGameIds(LibraryStatisticsSettings settings) => new HashSet<Guid>(games.Where(pair => DashboardGameFilter.Includes(pair.Key) && (settings.IncludeHidden || !pair.Value.Hidden) && (!settings.InstalledOnly || pair.Value.Installed)).Select(pair => pair.Key));
         public static Guid[] ResolveCompletedStatuses(LibraryStatisticsSettings settings,IEnumerable<CompletionStatus> statuses,bool automaticOnly = false)
             => !automaticOnly && settings.UseCustomCompletedStatuses ? settings.CompletedStatusIds.Where(id => id != Guid.Empty).Distinct().ToArray()
                 : (statuses ?? Enumerable.Empty<CompletionStatus>()).Where(status => string.Equals(status.Name?.Trim(),"Completed",StringComparison.OrdinalIgnoreCase)).Select(status => status.Id).ToArray();
@@ -86,10 +86,12 @@ namespace LandingPage.Models
             var statuses = new HashSet<Guid>((completedStatuses ?? (settings.UseCustomCompletedStatuses ? settings.CompletedStatusIds : new Guid[0])).Where(id => id != Guid.Empty));
             var includeGames = settings.Breakdown == StatisticsBreakdown.Games;
             var key = settings.IncludeHidden + ":" + settings.InstalledOnly + ":" + includeGames + ":" + string.Join(",",statuses.OrderBy(id => id));
-            if(periodSeconds == null && totals.TryGetValue(key,out var cached)) return cached;
+            var filter = DashboardGameFilter.Current;
+            if(filter == null && periodSeconds == null && totals.TryGetValue(key,out var cached)) return cached;
             var result = new LibraryStatisticsTotals(); var playedTimes = new List<ulong>();
             foreach (var pair in games)
             {
+                if(filter != null && !filter.Contains(pair.Key)) continue;
                 var game = pair.Value;
                 if ((!settings.IncludeHidden && game.Hidden) || (settings.InstalledOnly && !game.Installed)) continue;
                 decimal periodTime = 0;
@@ -130,7 +132,7 @@ namespace LandingPage.Models
             if(playedTimes.Count > 0) { playedTimes.Sort(); var middle = playedTimes.Count/2; result.MedianPlaytimeSeconds = playedTimes.Count%2 == 1 ? playedTimes[middle] : ((decimal)playedTimes[middle-1]+playedTimes[middle])/2; }
             if(periodSeconds != null) return result;
             if(totals.Count >= 32) totals.Clear();
-            totals[key] = result;
+            if(filter == null) totals[key] = result;
             return result;
         }
     }

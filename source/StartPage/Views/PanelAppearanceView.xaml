@@ -72,6 +72,24 @@
         <DataTemplate x:Key="NotesWidgetEditor">
             <settingsViews:NotesWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.NotesSettings}"/>
         </DataTemplate>
+        <DataTemplate x:Key="GameFilterEditor">
+            <StackPanel DataContext="{Binding GridNode.ViewProperties.GameFilterSettings}">
+                <TextBlock Text="Choose filters for games on this dashboard. Each widget keeps its own rules." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Games" IsChecked="{Binding ShowGames}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Platforms" IsChecked="{Binding ShowPlatforms}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Sources" IsChecked="{Binding ShowSources}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Genres" IsChecked="{Binding ShowGenres}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Categories" IsChecked="{Binding ShowCategories}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Tags" IsChecked="{Binding ShowTags}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Features" IsChecked="{Binding ShowFeatures}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Completion status" IsChecked="{Binding ShowStatus}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <CheckBox Content="Games per list" IsChecked="{Binding ShowCount}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <controls:SettingsSlider Label="Starting count (0 uses widget defaults)" IsEnabled="{Binding ShowCount}" Value="{Binding DefaultCount}" Minimum="0" Maximum="500" Step="1" Precision="0"/>
+                <CheckBox Content="Search" IsChecked="{Binding ShowSearch}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                <TextBlock Text="{Binding Width, StringFormat=Dropdown width {0} px}" Foreground="{DynamicResource TextBrush}"/>
+                <Slider Minimum="100" Maximum="350" Value="{Binding Width}" TickFrequency="5" IsSnapToTickEnabled="True"/>
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="PageTabsEditor">
             <StackPanel DataContext="{Binding GridNode.ViewProperties.PageTabsSettings}">
                 <CheckBox Content="Stack page tabs vertically" IsChecked="{Binding Vertical}" Margin="0,6"/>
@@ -265,6 +283,10 @@
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="NotesWidget">
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                                 <Setter Property="ContentTemplate" Value="{StaticResource NotesWidgetEditor}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameFilters">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource GameFilterEditor}"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="PageTabs">
                                                                 <Setter Property="Visibility" Value="Visible"/>

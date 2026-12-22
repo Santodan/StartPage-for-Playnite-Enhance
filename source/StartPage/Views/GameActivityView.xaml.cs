@@ -23,6 +23,13 @@ namespace LandingPage.Views
         public GameActivityView()
         {
             InitializeComponent();
+            DashboardGameFilter.Watch(this, Refresh);
+            Loaded += (s, e) => Refresh();
+        }
+
+        private void Refresh()
+        {
+            if (DataContext is ViewModels.GameActivity.GameActivityViewModel activity) _ = activity.UpdatePlaytimeLastWeekAsync();
         }
     }
 }

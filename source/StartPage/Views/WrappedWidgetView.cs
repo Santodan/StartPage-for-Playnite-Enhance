@@ -48,6 +48,7 @@ namespace LandingPage.Views
 
         public WrappedWidgetView()
         {
+            DashboardGameFilter.Watch(this, Render);
             Controls.WidgetPalette.SetKeepImageColors(this,true); // the covers are pictures, not icons
             foreach (var text in new[] { TitleText, TotalText, ComparisonText, RhythmText, LongestText, MessageText }) text.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             foreach (var element in new FrameworkElement[] { TitleText, TotalText, ComparisonText, RhythmText, LongestText, TopPanel, OpenButton }) content.Children.Add(element);
@@ -105,12 +106,12 @@ namespace LandingPage.Views
             ComparisonText.Visibility = options.ShowComparison && !string.IsNullOrEmpty(ComparisonText.Text) ? Visibility.Visible : Visibility.Collapsed;
             RhythmText.Text = summary.Sessions + " session" + (summary.Sessions == 1 ? "" : "s") + "  ·  " + summary.ActiveDays + " day" + (summary.ActiveDays == 1 ? "" : "s") + " played" + (summary.Sessions > 0 ? "  ·  " + Hours(summary.Average) + " a session" : string.Empty);
             RhythmText.FontSize = options.TextSize; RhythmText.Visibility = options.ShowRhythm && summary.HasData ? Visibility.Visible : Visibility.Collapsed;
-            var longestGame = summary.LongestGame.HasValue ? FindGame?.Invoke(summary.LongestGame.Value) : null;
+            var longestGame = summary.LongestGame.HasValue && DashboardGameFilter.Includes(summary.LongestGame.Value) ? FindGame?.Invoke(summary.LongestGame.Value) : null;
             LongestText.Text = summary.Longest > TimeSpan.Zero ? "Longest session: " + Hours(summary.Longest) + (longestGame != null ? " in " + longestGame.Name : string.Empty) : string.Empty;
             LongestText.FontSize = options.TextSize; LongestText.Visibility = options.ShowLongest && !string.IsNullOrEmpty(LongestText.Text) ? Visibility.Visible : Visibility.Collapsed;
             TopPanel.Children.Clear();
             var max = summary.Top.Count == 0 ? 0 : summary.Top.Max(item => item.Value.TotalSeconds);
-            foreach (var item in summary.Top.Take(options.TopCount)) TopPanel.Children.Add(Row(item.Key,item.Value,max,options,summary));
+            foreach (var item in summary.Top.Where(item => DashboardGameFilter.Includes(item.Key)).Take(DashboardGameFilter.CountOr(options.TopCount))) TopPanel.Children.Add(Row(item.Key,item.Value,max,options,summary));
             TopPanel.Visibility = TopPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             OpenButton.Visibility = options.ShowOpenButton ? Visibility.Visible : Visibility.Collapsed;
         }

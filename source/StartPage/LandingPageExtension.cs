@@ -329,7 +329,7 @@ namespace LandingPage
         internal void NotifyPreviewFallbackChanged() => FeaturedFallbackChanged?.Invoke(this,EventArgs.Empty);
         internal Game GetPreviewFallback(Settings.FeaturedGameSettings options)
         {
-            Func<Game,bool> matches = candidate => candidate != null && (options.IncludeHidden || !candidate.Hidden) && (!options.InstalledOnly || candidate.IsInstalled)
+            Func<Game,bool> matches = candidate => DashboardGameFilter.Matches(candidate) && (options.IncludeHidden || !candidate.Hidden) && (!options.InstalledOnly || candidate.IsInstalled)
                 && ((options.Source != LandingPage.Settings.FeaturedGameSource.RandomFavorite && !options.FavoritesOnly) || candidate.Favorite);
             var layout = Settings.GridLayout;
             if(layout != null && shelvesViewModels != null)
@@ -354,7 +354,7 @@ namespace LandingPage
             var key = Settings.ActiveDashboardPageId+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly);
             if(previewFallbackGames.TryGetValue(key,out var id) && matches(PlayniteApi.Database.Games.Get(id))) return PlayniteApi.Database.Games.Get(id);
             var randomOptions = new Settings.FeaturedGameSettings { Source = options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly ? LandingPage.Settings.FeaturedGameSource.RandomFavorite : LandingPage.Settings.FeaturedGameSource.Random, IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly };
-            var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games,randomOptions,null,false);
+            var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games.Where(DashboardGameFilter.Matches),randomOptions,null,false);
             if(random != null) previewFallbackGames[key] = random.Id;
             return random;
         }
@@ -1102,6 +1102,7 @@ namespace LandingPage
             views.Add(new StartPageViewArgsBase { ViewId = "SteamNews", Name = "Steam news", Description = "The hovered or selected game's Steam news with its pictures, like the Steam News Hub: picture, title, date and summary or the whole article, previous/next, click to read it.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "PlayniteWrapped", Name = "Playnite Wrapped", Description = "Your week, month or year in games as Playnite Wrapped counts it: total time against the period before, sessions, the longest session and the top games; opens Wrapped's story.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "PageTabs", Name = "Page tabs", Description = "Switch dashboard pages with a horizontal row or vertical list of named tabs.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "GameFilters", Name = "Game filters", Description = "Filter games across this dashboard with dropdowns and search.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "GameLibraryList", Name = "Game library list", Description = "A searchable list of your games like a launcher's library sidebar (Steam, Xbox, GOG Galaxy): favorites, recent, every game with its icon; a click shows the game on the dashboard, a double-click plays.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "NotesWidget", Name = "Notes / checklist", Description = "A checklist or free notes you edit right on the dashboard (backlog, to-do, reminders).", AllowMultipleInstances = true });
             foreach (var entry in new[] { new[] { "AchievementProgress", "Achievement progress cards" }, new[] { "AchievementFinishNext", "Achievement finish next" }, new[] { "AchievementGoals", "Achievement goals" }, new[] { "GameAchievementList", "Game achievements list" } })
@@ -1164,6 +1165,7 @@ namespace LandingPage
             if (id == "ShortcutWidget") return new ShortcutWidgetView();
             if (id == "NotesWidget") return new NotesWidgetView();
             if (id == "PageTabs") return PageTabsView.CreateWidget();
+            if (id == "GameFilters") return new GameFilterView();
             if (id == "GameLibraryList") return new GameLibraryListView();
             if (id == "RandomGame") return new RandomGameView();
             if (id == "ExtensionElement") return new ExtensionElementView();

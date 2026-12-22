@@ -305,9 +305,9 @@ namespace LandingPage.ViewModels.GameActivity
                     finally { GameActivityViewModel.ActivityLock.ExitReadLock(); }
                 }
 
-                var picked = ranked.Skip(Math.Max(0, options.SkippedGames))
+                var picked = ranked.Where(pair => DashboardGameFilter.Matches(pair.Key)).Skip(Math.Max(0, options.SkippedGames))
                     .Where(pair => !skipShown || !shown.Contains(pair.Key.Id))
-                    .Take(Math.Max(1, options.GameCount))
+                    .Take(DashboardGameFilter.CountOr(Math.Max(1, options.GameCount)))
                     .ToList();
                 if (picked.Count == 0) continue;
                 var label = options.DisplayLabel;
@@ -372,6 +372,7 @@ namespace LandingPage.ViewModels.GameActivity
         public void OnViewClosed()
         {
             if (closed) return;
+            DashboardGameFilter.Changed -= FilterChanged;
             closed = true; ++settingsRevision;
             timer?.Stop();
             UnbindSettings();
@@ -380,8 +381,13 @@ namespace LandingPage.ViewModels.GameActivity
             GameActivityViewModel.PropertyChanged -= GameActivityViewModel_PropertyChangedAsync;
         }
 
+        private void FilterChanged() { ++settingsRevision; _ = RefreshSafelyAsync(); }
+
         public Task OnViewShownAsync()
         {
+            DashboardGameFilter.Changed -= FilterChanged;
+            DashboardGameFilter.Changed += FilterChanged;
+            FilterChanged();
             return Task.CompletedTask;
         }
 
@@ -393,6 +399,7 @@ namespace LandingPage.ViewModels.GameActivity
 
         public Task OnViewHiddenAsync()
         {
+            DashboardGameFilter.Changed -= FilterChanged;
             return Task.CompletedTask;
         }
 
