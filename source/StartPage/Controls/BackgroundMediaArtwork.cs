@@ -56,7 +56,7 @@ namespace LandingPage.Controls
         // volume meanwhile (BackgroundAppearanceSettings.WhileGameRuns).
         private static bool gameRunning;
         public static bool GameRunning => gameRunning;
-        private static event EventHandler GameRunningChanged;
+        internal static event EventHandler GameRunningChanged;
         public static void SetGameRunning(bool running)
         {
             if(gameRunning == running) return;

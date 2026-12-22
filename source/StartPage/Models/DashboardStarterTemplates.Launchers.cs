@@ -18,6 +18,50 @@ namespace LandingPage.Models
         private const int LauncherLibraryGameLimit = 200;
         private static readonly string[] launcherKeys = { "steam", "epic", "gog", "xbox", "playstation", "switch", "big-picture" };
 
+        // A layered panel uses ordinary widgets, so their settings, lifetime and
+        // profile ownership are exactly the same as for a split dashboard.
+        internal static GridNode FullscreenLayers(LandingPageSettings settings, Guid pluginId, LauncherSettings browser)
+        {
+            var backdrop = Widget("LauncherSpotlight", pluginId);
+            backdrop.Padding = 0;
+            backdrop.ViewProperties.ShowLabel = false;
+            GridNode foreground;
+            if (browser == null)
+            {
+                var rule = LauncherRule("Games", SortingField.LastActivity, 20, ShelfDisplayStyle.CoverRow);
+                rule.TitleDisplay = ShelfTitleDisplay.Hide;
+                foreground = LauncherShelves(settings, pluginId, "", rule);
+                foreground.ViewProperties.Appearance.Enabled = false;
+                backdrop.ViewProperties.LauncherSettings.FollowShelf = true;
+            }
+            else
+            {
+                foreground = Widget("LauncherRail", pluginId);
+                foreground.ViewProperties.ShowLabel = false;
+                foreground.ViewProperties.LauncherSettings = DashboardProfiles.Clone(browser);
+                backdrop.ViewProperties.LauncherSettings = DashboardProfiles.Clone(browser);
+            }
+            GridNode layers;
+            switch (browser?.Layout ?? LauncherLayout.Top)
+            {
+                case LauncherLayout.Bottom:
+                    layers = Stack(Orientation.Vertical, Weight(backdrop, 1), Height(foreground, browser.TileSize * (browser.Portrait ? 1.45 : 1) + 60));
+                    layers.BackgroundLayer = BackgroundPanel.First;
+                    return layers;
+                case LauncherLayout.Left:
+                    layers = Stack(Orientation.Horizontal, Width(foreground, browser.TileSize + 70), Weight(backdrop, 1));
+                    break;
+                case LauncherLayout.Grid:
+                    layers = Stack(Orientation.Horizontal, Weight(foreground, 3), Weight(backdrop, 2));
+                    break;
+                default:
+                    layers = Stack(Orientation.Vertical, Weight(foreground, 1), Weight(backdrop, 2));
+                    break;
+            }
+            layers.BackgroundLayer = BackgroundPanel.Last;
+            return layers;
+        }
+
         public static IReadOnlyList<DashboardStarterTemplate> CreateLaunchers(LandingPageSettings context, Guid builtinPluginId)
             => launcherKeys.Select(key => Build(LauncherPrefix + key, context, builtinPluginId)).ToList();
 

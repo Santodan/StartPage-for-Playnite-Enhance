@@ -19,7 +19,7 @@ using Playnite.SDK.Models;
 namespace LandingPage.Views
 {
     // One line of the Game library list: a section heading or a game.
-    public sealed class GameListRow
+    public class GameListRow
     {
         public bool IsHeader { get; set; }
         public Game Game { get; set; }
@@ -307,7 +307,7 @@ namespace LandingPage.Views
             }
         }
 
-        private static void Run(Game game, GameClickAction action)
+        internal static void Run(Game game, GameClickAction action)
         {
             var plugin = LandingPageExtension.Instance; var api = plugin?.PlayniteApi;
             if (game == null || plugin == null) return;

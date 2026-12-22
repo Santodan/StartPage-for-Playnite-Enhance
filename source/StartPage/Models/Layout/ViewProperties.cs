@@ -58,6 +58,14 @@ namespace LandingPage.Models.Layout
         }
         public bool ShouldSerializeGameFilterSettings() => ViewId == "GameFilters";
 
+        public bool IsLauncher => ViewId == "LauncherBrowser" || ViewId == "LauncherRail" || ViewId == "LauncherSpotlight";
+        private Settings.LauncherSettings launcherSettings;
+        public Settings.LauncherSettings LauncherSettings
+        {
+            get => launcherSettings ?? (launcherSettings = new Settings.LauncherSettings());
+            set => SetValue(ref launcherSettings, value ?? new Settings.LauncherSettings());
+        }
+        public bool ShouldSerializeLauncherSettings() => IsLauncher;
 
         private Settings.GameLibraryListSettings gameLibraryListSettings;
         public Settings.GameLibraryListSettings GameLibraryListSettings { get => gameLibraryListSettings ?? (gameLibraryListSettings = new Settings.GameLibraryListSettings()); set => SetValue(ref gameLibraryListSettings,value ?? new Settings.GameLibraryListSettings()); }

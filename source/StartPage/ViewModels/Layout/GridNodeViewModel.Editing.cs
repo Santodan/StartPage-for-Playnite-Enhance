@@ -20,6 +20,7 @@ namespace LandingPage.ViewModels.Layout
     public partial class GridNodeViewModel
     {
         public ICommand AddLayersCommand { get; private set; }
+        public ICommand ConvertBrowserCommand { get; private set; }
         public ICommand LayerPanelCommand { get; private set; }
         public ICommand LayerOverCommand { get; private set; }
         public ICommand ToggleBackgroundEditingCommand { get; private set; }
@@ -227,6 +228,8 @@ namespace LandingPage.ViewModels.Layout
             LayerOverCommand = new RelayCommand(() => Edit(AddLayers), () => editable() && IsLeaf && HasView && !IsBackgroundLayer);
             ToggleBackgroundEditingCommand = new RelayCommand(() => IsEditingBackground = !IsEditingBackground, () => EditModeEnabled && IsStackedGroup);
             LayerSettingsCommand = new RelayCommand(() => PanelPropertiesRequested?.Invoke(IsLayerGroup ? this : Parent), () => EditModeEnabled && (IsLayerGroup || Parent?.IsLayerGroup == true));
+            ConvertBrowserCommand = new RelayCommand(() => Edit(SplitBrowser),
+                () => editable() && IsLeaf && GridNode.ViewProperties?.ViewId == "LauncherBrowser");
             LayerPanelCommand = new RelayCommand<object>(value => Edit(() =>
             {
                 if (Enum.TryParse(value as string, out BackgroundPanel placement)) Parent.GridNode.BackgroundLayer = placement;
@@ -474,6 +477,20 @@ namespace LandingPage.ViewModels.Layout
             IsEditingBackground = widget == null;
         }
 
+        private void SplitBrowser()
+        {
+            var owner = LandingPageExtension.Instance;
+            var layers = DashboardStarterTemplates.FullscreenLayers(owner.Settings, owner.Id, GridNode.ViewProperties.LauncherSettings);
+            RemoveCurrentView();
+            // Assign the widget properties after creating the child view models,
+            // using the same initialization path as Add widget.
+            var widgets = layers.Children.Select(node => node.ViewProperties).ToArray();
+            foreach (var child in layers.Children) child.ViewProperties = null;
+            GridNode.Orientation = layers.Orientation;
+            GridNode.BackgroundLayer = layers.BackgroundLayer;
+            GridNode.Children = layers.Children;
+            for (int i = 0; i < widgets.Length; ++i) GridNode.Children[i].ViewProperties = widgets[i];
+        }
 
         internal void SplitInto(string parameter)
         {

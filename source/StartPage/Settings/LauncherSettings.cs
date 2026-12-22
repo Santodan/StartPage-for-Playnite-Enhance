@@ -4,6 +4,7 @@ using System.Collections.Generic;
 
 namespace LandingPage.Settings
 {
+    public enum LauncherLayout { Top, Bottom, Left, Grid }
 
     public sealed class PageTabsSettings : ToolbarButtonSettings
     {
@@ -80,4 +81,40 @@ namespace LandingPage.Settings
         public bool ShouldSerializeCornerRadius() => false;
     }
 
+    public sealed class LauncherSettings : ObservableObjectExt
+    {
+        private string accent = "#83CEFF", textColor = "#FFFFFF";
+        public string Accent { get => accent; set => SetValue(ref accent, value); }
+        public string TextColor { get => textColor; set => SetValue(ref textColor, value); }
+        private bool followShelf;
+        public bool FollowShelf { get => followShelf; set => SetValue(ref followShelf, value); }
+        private bool center = true;
+        public bool CenterSelection { get => center; set => SetValue(ref center, value); }
+        private LauncherLayout layout;
+        private LibraryListSort sort = LibraryListSort.LastPlayed;
+        private LibraryListFilter filter;
+        private int size = 118, spacing = 6, titleSize = 38, delay = 1200, limit = 100;
+        private double shade = .42;
+        private bool logo = true, description = true, metadata = true, filters = true, actions = true;
+        private bool trailer, hover = true, portrait, backdrop = true;
+
+        public LauncherLayout Layout { get => layout; set => SetValue(ref layout, value); }
+        public LibraryListSort Sort { get => sort; set => SetValue(ref sort, value); }
+        public LibraryListFilter Filter { get => filter; set => SetValue(ref filter, value); }
+        public int TileSize { get => size; set => SetValue(ref size, Math.Max(56, Math.Min(260, value))); }
+        public int Spacing { get => spacing; set => SetValue(ref spacing, Math.Max(0, Math.Min(24, value))); }
+        public int TitleSize { get => titleSize; set => SetValue(ref titleSize, Math.Max(16, Math.Min(80, value))); }
+        public int GameLimit { get => limit; set => SetValue(ref limit, Math.Max(1, Math.Min(500, value))); }
+        public int TrailerDelay { get => delay; set => SetValue(ref delay, Math.Max(300, Math.Min(10000, value))); }
+        public double Shade { get => shade; set => SetValue(ref shade, double.IsNaN(value) ? .42 : Math.Max(0, Math.Min(1, value))); }
+        public bool ShowLogo { get => logo; set => SetValue(ref logo, value); }
+        public bool ShowDescription { get => description; set => SetValue(ref description, value); }
+        public bool ShowMetadata { get => metadata; set => SetValue(ref metadata, value); }
+        public bool ShowFilters { get => filters; set => SetValue(ref filters, value); }
+        public bool ShowActions { get => actions; set => SetValue(ref actions, value); }
+        public bool ShowBackdrop { get => backdrop; set => SetValue(ref backdrop, value); }
+        public bool PreviewTrailer { get => trailer; set => SetValue(ref trailer, value); }
+        public bool SelectOnHover { get => hover; set => SetValue(ref hover, value); }
+        public bool Portrait { get => portrait; set => SetValue(ref portrait, value); }
+    }
 }

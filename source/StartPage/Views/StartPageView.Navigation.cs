@@ -157,6 +157,7 @@ namespace LandingPage.Views
             var model = (StartPageViewModel)DataContext;
             if (controller && key == Key.PageUp) return Execute(model.PreviousPageCommand);
             if (controller && key == Key.PageDown) return Execute(model.NextPageCommand);
+            if (key == Key.Escape && NavigationAncestor<LauncherView>(focused)?.CloseDetails() == true) return true;
             if (key == Key.Escape && LandingPageExtension.Instance is LandingPageExtension plugin)
             {
                 plugin.PlayniteApi.MainView.SwitchToLibraryView();
@@ -190,6 +191,8 @@ namespace LandingPage.Views
         private bool MoveDashboardFocus(FrameworkElement focused, FocusNavigationDirection direction)
         {
             if (focused == null || focused == this) return RestoreDashboardFocus();
+            if (focused is ListBoxItem tile && NavigationAncestor<LauncherView>(tile) is LauncherView launcher &&
+                launcher.MoveTile(tile, direction)) return true;
             var library = NavigationAncestor<GameLibraryListView>(focused);
             if (library != null && focused is ListBoxItem item &&
                 (direction == FocusNavigationDirection.Up || direction == FocusNavigationDirection.Down))
@@ -349,6 +352,11 @@ namespace LandingPage.Views
 
         private static bool ActivateNavigationGame(ListBoxItem item)
         {
+            if (NavigationAncestor<LauncherView>(item) is LauncherView launcher)
+            {
+                launcher.OpenDetails();
+                return true;
+            }
             if (NavigationGame(item)?.IsLaunching == true) return true;
             if (item.DataContext is GameModel game)
             {

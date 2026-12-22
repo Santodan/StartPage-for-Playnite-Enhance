@@ -160,6 +160,105 @@
                 <Button Content="Reset buttons" Click="ResetTabButtons" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate x:Key="LauncherBrowseOptions">
+            <StackPanel>
+                    <controls:SettingsField Label="Layout">
+                        <ComboBox SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="Top carousel" Tag="{x:Static settings:LauncherLayout.Top}"/>
+                            <ComboBoxItem Content="Bottom carousel" Tag="{x:Static settings:LauncherLayout.Bottom}"/>
+                            <ComboBoxItem Content="Vertical covers" Tag="{x:Static settings:LauncherLayout.Left}"/>
+                            <ComboBoxItem Content="Cover gallery" Tag="{x:Static settings:LauncherLayout.Grid}"/>
+                        </ComboBox>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Start with">
+                        <ComboBox SelectedValue="{Binding Filter}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="All games" Tag="{x:Static settings:LibraryListFilter.All}"/>
+                            <ComboBoxItem Content="Installed" Tag="{x:Static settings:LibraryListFilter.Installed}"/>
+                            <ComboBoxItem Content="Uninstalled" Tag="{x:Static settings:LibraryListFilter.NotInstalled}"/>
+                            <ComboBoxItem Content="Favorites" Tag="{x:Static settings:LibraryListFilter.Favorites}"/>
+                        </ComboBox>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Order">
+                        <ComboBox SelectedValue="{Binding Sort}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="Last played" Tag="{x:Static settings:LibraryListSort.LastPlayed}"/>
+                            <ComboBoxItem Content="Name" Tag="{x:Static settings:LibraryListSort.Name}"/>
+                            <ComboBoxItem Content="Recently added" Tag="{x:Static settings:LibraryListSort.DateAdded}"/>
+                            <ComboBoxItem Content="Playtime" Tag="{x:Static settings:LibraryListSort.Playtime}"/>
+                        </ComboBox>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Game limit">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding GameLimit, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GameLimit}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Cover width">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TileSize, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="56" Maximum="260" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TileSize}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Cover margin">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding Spacing, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Spacing}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+                    <controls:PopupColorPicker Label="Selected cover" SelectedColor="{Binding Accent, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                    <CheckBox Content="Center the selected carousel tile" IsChecked="{Binding CenterSelection}" Margin="0,5,0,0"/>
+                    <CheckBox Content="Portrait covers" IsChecked="{Binding Portrait}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show local search" IsChecked="{Binding ShowFilters}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Select games on pointer hover" IsChecked="{Binding SelectOnHover}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="LauncherSpotlightOptions">
+            <StackPanel>
+                    <controls:SettingsField Label="Title size">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TitleSize, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="16" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TitleSize}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+                    <controls:SettingsField Label="Darken artwork">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding Shade, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding Shade}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+                    <controls:PopupColorPicker Label="Spotlight text" SelectedColor="{Binding TextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                    <CheckBox Content="Show game background" IsChecked="{Binding ShowBackdrop}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Prefer game logo when available" IsChecked="{Binding ShowLogo}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show platform, year and playtime" IsChecked="{Binding ShowMetadata}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show description" IsChecked="{Binding ShowDescription}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show game actions" IsChecked="{Binding ShowActions}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Preview muted local trailers" IsChecked="{Binding PreviewTrailer}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <controls:SettingsField Label="Preview delay (ms)">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TrailerDelay, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="300" Maximum="10000" TickFrequency="100" IsSnapToTickEnabled="True" Value="{Binding TrailerDelay}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="LauncherEditor">
+            <StackPanel>
+                <CheckBox x:Name="FollowShelfOption" Content="Keep the spotlight on a game in this group's shelves" Visibility="Collapsed"
+                          IsChecked="{Binding GridNode.ViewProperties.LauncherSettings.FollowShelf}" Margin="0,5"/>
+                <Expander x:Name="BrowseOptions" Header="Game browser" IsExpanded="True"
+                          Content="{Binding GridNode.ViewProperties.LauncherSettings}" ContentTemplate="{StaticResource LauncherBrowseOptions}"/>
+                <Expander x:Name="SpotlightOptions" Header="Game spotlight" IsExpanded="True"
+                          Content="{Binding GridNode.ViewProperties.LauncherSettings}" ContentTemplate="{StaticResource LauncherSpotlightOptions}"/>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="LauncherSpotlight">
+                    <Setter TargetName="FollowShelfOption" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="BrowseOptions" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="LauncherRail">
+                    <Setter TargetName="SpotlightOptions" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
         <DataTemplate x:Key="GameLibraryListEditor">
             <settingsViews:GameLibraryListSettingsView DataContext="{Binding GridNode.ViewProperties.GameLibraryListSettings}"/>
         </DataTemplate>
@@ -291,6 +390,10 @@
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="PageTabs">
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                                 <Setter Property="ContentTemplate" Value="{StaticResource PageTabsEditor}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding GridNode.ViewProperties.IsLauncher}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource LauncherEditor}"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameLibraryList">
                                                                 <Setter Property="Visibility" Value="Visible"/>

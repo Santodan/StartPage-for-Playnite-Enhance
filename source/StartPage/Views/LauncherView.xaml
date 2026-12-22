@@ -1,0 +1,133 @@
+<UserControl x:Class="LandingPage.Views.LauncherView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:LandingPage.Views" ClipToBounds="True">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="TileAccent" Color="#83CEFF"/>
+        <SolidColorBrush x:Key="SpotlightText" Color="White"/>
+        <ItemsPanelTemplate x:Key="Across"><VirtualizingStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="Down"><VirtualizingStackPanel Orientation="Vertical"/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="Gallery"><WrapPanel/></ItemsPanelTemplate>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Padding" Value="17,8"/>
+            <Setter Property="Margin" Value="0,4,8,4"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Background" Value="#AA182130"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="18"
+                                Padding="{TemplateBinding Padding}" BorderThickness="2" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#78C7FF"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#78C7FF"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid x:Name="Stage">
+        <Image x:Name="Backdrop" Stretch="UniformToFill" IsHitTestVisible="False"/>
+        <MediaElement x:Name="Trailer" Stretch="UniformToFill" LoadedBehavior="Manual" UnloadedBehavior="Close"
+                      IsMuted="True" IsHitTestVisible="False" MediaEnded="EndTrailer" MediaFailed="EndTrailer"/>
+        <Border x:Name="Shade" Background="Black" IsHitTestVisible="False"/>
+        <Border x:Name="Scrim" IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,1" EndPoint=".85,.3">
+                    <GradientStop Color="#E509101D" Offset="0"/>
+                    <GradientStop Color="#0009101D" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <DockPanel x:Name="BrowseSurface" Margin="12">
+            <WrapPanel x:Name="Filters" DockPanel.Dock="Top">
+                <Border Background="#B0182130" CornerRadius="18" Margin="0,4,8,4" Padding="14,0">
+                    <Grid Width="145">
+                        <TextBox x:Name="Search" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0"
+                                 Foreground="White" CaretBrush="White" AutomationProperties.Name="Search games" TextChanged="SearchChanged"/>
+                        <TextBlock Text="Search games" Foreground="#CEFFFFFF" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text,ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="Count" Foreground="White" VerticalAlignment="Center" Margin="10,0"/>
+            </WrapPanel>
+            <ListBox x:Name="Games" Background="Transparent" BorderThickness="0" Padding="0"
+                     SelectionChanged="SelectionChangedInList" MouseDoubleClick="DoubleClickGame"
+                     VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <EventSetter Event="MouseEnter" Handler="HoverGame"/>
+                        <EventSetter Event="GotKeyboardFocus" Handler="FocusGame"/>
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Text}"/>
+                        <Setter Property="ToolTip" Value="{Binding Text}"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Frame" BorderThickness="3" Padding="2" BorderBrush="Transparent" CornerRadius="10"
+                                            Margin="{Binding Gap}" Opacity=".8">
+                                        <Grid Width="{Binding Width}" Height="{Binding Height}" Background="#FF202A3A" ClipToBounds="True">
+                                            <TextBlock Text="{Binding Text}" Foreground="White" TextWrapping="Wrap" Margin="7" VerticalAlignment="Center" TextAlignment="Center"/>
+                                            <Image Source="{Binding Icon}" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#8DB9D9"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TileAccent}"/>
+                                            <Setter TargetName="Frame" Property="Opacity" Value="1"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+            <Grid x:Name="Hero" Margin="16,8">
+                <ScrollViewer VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="690" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <Image x:Name="Logo" MaxWidth="380" MaxHeight="110" HorizontalAlignment="Left" Stretch="Uniform"/>
+                    <TextBlock x:Name="Title" FontWeight="SemiBold" Foreground="{DynamicResource SpotlightText}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Metadata" FontSize="15" Foreground="{DynamicResource SpotlightText}" Margin="0,6" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Description" Foreground="{DynamicResource SpotlightText}" FontSize="16" MaxHeight="78" TextWrapping="Wrap" TextTrimming="WordEllipsis" Margin="0,4,0,10"/>
+                    <WrapPanel x:Name="Actions">
+                        <Button x:Name="Play" Click="PlayClick" Style="{StaticResource Action}" Background="White" Foreground="#121D2C"/>
+                        <Button Content="Details" Click="DetailsClick" Style="{StaticResource Action}"/>
+                        <Button Content="Open in library" Click="LibraryClick" Style="{StaticResource Action}"/>
+                    </WrapPanel>
+                </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+        <TextBlock x:Name="Empty" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="20" Text="No matching games"/>
+        <Border x:Name="Details" Background="#F2131D2D" Padding="24" Visibility="Collapsed">
+            <DockPanel>
+                <Button x:Name="Back" DockPanel.Dock="Top" HorizontalAlignment="Left" Content="Back" Click="BackClick" Style="{StaticResource Action}"/>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Text,ElementName=Title}" FontSize="27" Foreground="White" Margin="0,12" TextWrapping="Wrap"/>
+                <WrapPanel x:Name="DetailActions" DockPanel.Dock="Bottom">
+                    <Button Content="{Binding Content,ElementName=Play}" Click="PlayClick" Style="{StaticResource Action}"/>
+                    <Button Content="Open in library" Click="LibraryClick" Style="{StaticResource Action}"/>
+                </WrapPanel>
+                <ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="FullDescription" Foreground="White" FontSize="17" TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -109,6 +109,8 @@
     <Compile Include="Views\GameFilterView.cs" />
     <Compile Include="Settings\GameFilterSettings.cs" />
     <Compile Include="Settings\LauncherSettings.cs" />
+    <Compile Include="Views\LauncherView.xaml.cs"><DependentUpon>LauncherView.xaml</DependentUpon></Compile>
+    <Page Include="Views\LauncherView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Compile Include="Views\GameLibraryListView.cs" />
     <Compile Include="Views\Settings\GameLibraryListSettingsView.xaml.cs"><DependentUpon>GameLibraryListSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\Settings\NotesWidgetSettingsView.xaml.cs"><DependentUpon>NotesWidgetSettingsView.xaml</DependentUpon></Compile>

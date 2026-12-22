@@ -256,7 +256,7 @@ namespace LandingPage.ViewModels.Layout
             if (id == "ExtensionElement" || id == "HowLongToBeatTimes" || id == "GameScreenshots" || id == "GameTrailer" || id == "GameLogo" || id == "MusicNowPlaying" || id == "SteamNews" || id == "PlayniteWrapped") return "Extensions";
             if (id == "RecentAchivements" || Settings.AchievementWidgetSettings.IsWidget(id)) return "Achievements";
             if (id == "FeaturedGame" || Models.GameDetailWidgets.Find(id) != null) return "Game details";
-            if (id == "GameFilters") return "Library";
+            if (id == "GameFilters" || id == "LauncherBrowser" || id == "LauncherRail" || id == "LauncherSpotlight") return "Library";
             if (id == "GameShelves" || id == "GameLibraryList" || id == "LibraryStatistics" || id == "LibraryChart" || id == "MostPlayed" || id == "WeeklyActivity") return "Library";
             return "General";
         }

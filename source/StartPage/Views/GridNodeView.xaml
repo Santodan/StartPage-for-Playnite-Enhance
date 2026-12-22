@@ -263,6 +263,19 @@
                     <ContextMenu UseLayoutRounding="True">
                         <MenuItem Header="Widget settings..." IsEnabled="{Binding HasView}" Click="OpenAppearance_Click"/>
                         <MenuItem Header="Panel properties..." Command="{Binding PanelPropertiesCommand}"/>
+                        <MenuItem Header="Split Fullscreen browser into layers" Command="{Binding ConvertBrowserCommand}"
+                                  ToolTip="Replace the browser with a separate carousel over a game spotlight. Each layer has its own widget settings.">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="LauncherBrowser">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
                         <MenuItem Header="Layers" ToolTip="Place widgets on top of another widget.">
                             <MenuItem Header="Place widgets on top of this one" Command="{Binding LayerOverCommand}" ToolTip="Keep this widget as the background and add an empty panel over it."/>
                             <MenuItem Header="Layer settings..." Command="{Binding LayerSettingsCommand}"/>

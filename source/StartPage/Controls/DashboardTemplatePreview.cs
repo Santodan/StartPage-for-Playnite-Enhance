@@ -65,6 +65,9 @@ namespace LandingPage.Controls
                     case "PageTabs": label = "Page tabs"; break;
                     case "GameFilters": label = "Game filters / count"; break;
                     case "GameLibraryList": label = "Library list"; break;
+                    case "LauncherBrowser": label = "Game browser"; break;
+                    case "LauncherRail": label = view.LauncherSettings.Layout == LauncherLayout.Grid ? "Cover gallery" : "Carousel"; break;
+                    case "LauncherSpotlight": label = "Game spotlight"; break;
                     case "NotesWidget": label = "Notes"; break;
                     case "DigitalClock": label = "12:34"; break;
                     case "ToolbarWidget": label = "Page navigation / profiles"; break;
