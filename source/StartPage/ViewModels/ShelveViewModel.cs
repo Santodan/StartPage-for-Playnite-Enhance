@@ -191,8 +191,23 @@ namespace LandingPage.ViewModels
             }, () => ShelveProperties != null);
         }
 
+        // Which games this shelf shows, in words (shelf editor).
+        public string RangeText
+        {
+            get
+            {
+                if (ShelveProperties == null) return string.Empty;
+                var skipped = ShelveProperties.SkippedGames; var count = ShelveProperties.NumberOfGames;
+                if (ShelveSettings?.SkipGamesInPreviousShelves == true)
+                    return "Skipping has no effect now: this widget already leaves out the games of the shelves above (\"Skip games already shown in earlier shelves\").";
+                if (ShelveProperties.UnlimitedGames) return skipped == 0 ? "Shows every matching game." : $"Shows every matching game from number {skipped + 1} on.";
+                return count == 0 ? "Shows no games." : $"Shows games {skipped + 1} to {skipped + count}. To go on with the next {count}, use Continue in a new shelf above.";
+            }
+        }
+
         private void ShelveSettings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(LandingPage.Settings.ShelvesSettings.SkipGamesInPreviousShelves)) OnPropertyChanged(nameof(RangeText));
             if (e.PropertyName == nameof(LandingPage.Settings.ShelvesSettings.MaxCoverWidth)) OnPropertyChanged(nameof(CoverWidth));
         }
 
@@ -221,6 +236,7 @@ namespace LandingPage.ViewModels
             if (sender is ShelveProperties shelveProperties)
             {
                 var cvs = CollectionViewSource;
+                if (e.PropertyName == nameof(ShelveProperties.SkippedGames) || e.PropertyName == nameof(ShelveProperties.NumberOfGames) || e.PropertyName == nameof(ShelveProperties.UnlimitedGames)) OnPropertyChanged(nameof(RangeText));
                 if (ShelveProperties.AffectsGameSelection(e.PropertyName) && SelectionValueChanged(shelveProperties, e.PropertyName))
                 {
                     await UpdateGamesAsync(shelveProperties, true);

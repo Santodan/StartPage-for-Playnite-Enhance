@@ -48,7 +48,7 @@
    <WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,4,4"/><Setter Property="Padding" Value="8,3"/></Style></WrapPanel.Resources>
    <Button Content="Refresh" Command="{Binding ManualUpdateCommand}" ToolTip="Apply the filters again and refill the shelf (also picks new random games)."/>
    <Button x:Name="DuplicateShelfButton" Content="Duplicate" Command="{Binding ParentViewModel.DuplicateShelveCommand}" CommandParameter="{Binding}" ToolTip="Add a copy of this shelf below it."/>
-   <Button Content="{DynamicResource LOC_SPG_ExtendShelve}" Command="{Binding ParentViewModel.ExtendShelveCommand}" CommandParameter="{Binding}" ToolTip="Add a shelf below that continues where this one ends."/>
+   <Button Content="{DynamicResource LOC_SPG_ExtendShelve}" Command="{Binding ParentViewModel.ExtendShelveCommand}" CommandParameter="{Binding}" ToolTip="Adds a shelf below with the same settings that shows the next games: after games 1 to 200, games 201 to 400."/>
    <Button Content="&#x25B2;" Command="{Binding ParentViewModel.MoveShelveUpCommand}" CommandParameter="{Binding}" ToolTip="Move up" AutomationProperties.Name="Move shelf up"/>
    <Button Content="&#x25BC;" Command="{Binding ParentViewModel.MoveShelveDownCommand}" CommandParameter="{Binding}" ToolTip="Move down" AutomationProperties.Name="Move shelf down"/>
    <Button Command="{Binding ParentViewModel.RemoveShelveCommand}" CommandParameter="{Binding}" ToolTip="Remove this shelf (Undo in Edit Mode brings it back)."><TextBlock Foreground="{DynamicResource WarningBrush}" Text="{DynamicResource LOCRemoveTitle}"/></Button>
@@ -72,11 +72,11 @@
     <controls:SettingsField Label="{DynamicResource LOC_SPG_NumberOfGames}" IsEnabled="{Binding ShelveProperties.UnlimitedGames, Converter={x:Static controls:SettingsLayoutConverters.Not}}">
      <numeric:IntBox x:Name="NumberOfGamesBox" Value="{Binding ShelveProperties.NumberOfGames, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
     </controls:SettingsField>
-    <controls:SettingsField Label="Skip the first games">
-     <numeric:IntBox Value="{Binding ShelveProperties.SkippedGames, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
+    <controls:SettingsField Label="Skip the first games" ToolTip="With 200 games per shelf: 0 in the first shelf, 200 in the second, 400 in the third.">
+     <numeric:IntBox x:Name="SkippedGamesBox" Value="{Binding ShelveProperties.SkippedGames, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
     </controls:SettingsField>
    </controls:SettingsColumns>
-   <controls:SettingsHint Text="Skipping is ignored while the widget skips games already shown in shelves above (widget settings)." />
+   <controls:SettingsHint x:Name="ShelfRangeText" Text="{Binding RangeText}"/>
    <controls:SettingsColumns Margin="0,6,0,0">
     <controls:SettingsField Label="{DynamicResource LOCMenuSortByTitle}"><ComboBox x:Name="SortByBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:SortingField}}}" SelectedItem="{Binding ShelveProperties.SortBy}"/></controls:SettingsField>
     <controls:SettingsField Label="Order"><ComboBox x:Name="SortOrderBox" SelectedValue="{Binding ShelveProperties.Order}" SelectedValuePath="Tag">

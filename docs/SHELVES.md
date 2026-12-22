@@ -13,7 +13,7 @@ The wildcard pattern fields are explained in [shelf patterns](SHELF-PATTERNS.md)
 
 Both places edit the same shelf. In Edit Mode, Undo and Revert cover shelf changes like other widget settings.
 
-The buttons along the top of the editor are **Refresh**, **Duplicate**, **Extend**, move up, move down and
+The buttons along the top of the editor are **Refresh**, **Duplicate**, **Continue in a new shelf**, move up, move down and
 **Remove**. Below them are five tabs. The editor opens on the tab you used last, until Playnite restarts.
 
 | Tab | What it holds |
@@ -33,8 +33,9 @@ every option can be changed afterwards:
 Recently played, Recently added, Never played, Not played in a while (90 days), Favorites, Installed games, Most
 played (playtime), Top rated (user score), Random picks, Recently updated, All games (A to Z).
 
-**Duplicate** adds an independent copy of a shelf below it. **Extend** adds a shelf that carries on where this one
-stops, by skipping the games already shown.
+**Duplicate** adds an independent copy of a shelf below it. **Continue in a new shelf** adds a shelf that carries on where this one
+stops, by skipping the games already shown: 200 games, then games 201 to 400, and so on. The **Games** tab says which games
+the shelf shows. **Skip** has no effect while the widget skips games already shown in earlier shelves.
 
 Large shelves (80 games or more) build only the covers near the visible part, also in the **Cover grid**, so
 **Show all matching games** works for big libraries. A grouped cover grid still builds every cover: limit its number of games.

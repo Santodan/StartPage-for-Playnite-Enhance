@@ -395,6 +395,9 @@ $body = @'
         $large = $converter.Convert([object[]]@($picture.ToString(),[double]900),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture); if ($large.PixelWidth -ne 600) { throw 'A cover is enlarged beyond its file' }
         if ($converter.Convert(@($null,[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'A game without a cover must show the default cover' }
     } finally { Remove-Item $picture -ErrorAction SilentlyContinue }
+    $shelf.NumberOfGames = 200; $shelf.SkippedGames = 200; if ($shelfModel.RangeText -notlike 'Shows games 201 to 400*') { throw "The skip setting is explained as: $($shelfModel.RangeText)" }
+    $shelfWidget.SkipGamesInPreviousShelves = $true; if ($shelfModel.RangeText -notlike 'Skipping has no effect*') { throw 'The editor does not say why skipping has no effect' }
+    $shelfWidget.SkipGamesInPreviousShelves = $false; $shelf.SkippedGames = 0; $shelf.NumberOfGames = 11
     $shelf.DisplayStyle = $oldStyle; $shelf.CardWidth = $oldCard
     # The changed settings reload the shelf a moment later; that must not mix with the next selection.
     $quiet = [datetime]::UtcNow.AddMilliseconds(1500); while([datetime]::UtcNow -lt $quiet) { Flush-Look; Start-Sleep -Milliseconds 20 }
