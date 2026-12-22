@@ -22,6 +22,8 @@ $rules = @(
     @('\.(md|txt|png|jpg|gif)$', 'NONE'),
     @('^(\.claude|\.agents|docs|AddonManifest|InstallerManifest)/', 'NONE'),
     @('^(extension\.yaml|Properties/AssemblyInfo\.cs)$', 'NONE'),
+    @('^(Views/LauncherView\.|Views/PageTabsView|Views/GameFilterView|DashboardGameFilter|Settings/(LauncherSettings|GameFilterSettings))', @('LauncherDashboards','StarterProfiles','SettingsSerialization')),
+    @('^(Models/Layout/LayerLook|ViewModels/Layout/GridNodeViewModel\.Layers)', @('LauncherDashboards','LayoutEditing','SettingsSerialization')),
     # --- tests themselves
     @('^tests/Test-DashboardPages\.ps1$', (@($D) + $fixtureUsers)),
     @('^tests/Test-(\w+)\.ps1$', 'SELF'),
@@ -40,6 +42,7 @@ $rules = @(
     @('^(Models/DashboardThemes|ViewModels/DashboardThemesViewModel)', @('DashboardThemes','WidgetColors','StarterProfiles','LauncherDashboards')),
     @('^(Models/DashboardStarterTemplates\.Launchers|Views/GameLibraryListView|Settings/GameLibraryListSettings|Views/Settings/GameLibraryListSettingsView)', @('LauncherDashboards','StarterProfiles')),
     @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
+    @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
     @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
     @('^(ViewModels/Layout/|Views/GridNodeView|Views/StartPageView\.Editing)', @($D,'LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),

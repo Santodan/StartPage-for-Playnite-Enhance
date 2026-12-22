@@ -108,4 +108,4 @@ moved from), the window buttons and the sidebar buttons.
 - Removing the caption strip (Windows needs it to move and resize the window).
 - Restyling the library's own top bar: it only exists in the library view and belongs to the theme.
 
-These options are not part of dashboard profiles (they are about Playnite's window, like the window backdrop).
+The global options belong to Playnite's window. Dashboard profiles carry the [per-page launcher overrides](FULLSCREEN-COMPARISON.md#set-up-a-launcher-on-desktop) for hiding the title bar and auto-hiding the sidebar.

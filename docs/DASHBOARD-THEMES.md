@@ -4,7 +4,17 @@
 **Pages**, **Motion** and **Theme**; Dashboard profiles has **My profiles** and **Clean up**. Both reopen on
 the last tab, and opening a section from elsewhere shows its tab.)
 
+## Selecting pages from a layout
+
+Open **Dashboard layouts > Individual layouts** and use **Pages to use** at the top to find one page from any dashboard. The four Home layouts appear here and under **Launcher layouts**. Choose **Browse individual layouts** to reset the list.
+
+On the other tabs, multi-page layouts start with **All pages** selected. Choose a page under **Pages to use** to preview it on its own. **Add this page** keeps your existing pages. **Use as my dashboard** replaces them with the selection after saving a backup. **Add profile** saves just the selection for later.
+
+**Update this page** refreshes the selected layout page without adding its siblings. A page added individually also stays independent when refreshed from its toolbar, even if you rename it.
+
 ## Launcher dashboards
+
+**Home - Console**, **Home - Cinema**, **Home - Vertical library** and **Home - Cover gallery** are available under Launcher layouts. See [Fullscreen-style widgets and layouts](FULLSCREEN-COMPARISON.md) for the browser, independent carousel and spotlight controls.
 
 **Theme > Dashboard layouts** houses the entire layout gallery. **Complete dashboards** includes Beginner, Expert and Library.
 **Launcher layouts** contains the launcher-inspired dashboards. **Individual layouts** contains Retro Arcade and the other focused starters. Launcher layouts come
@@ -22,6 +32,8 @@ to replace your pages. Both actions create a backup profile. Select **Done** to 
 | **Big Picture style** | *Big Picture: Home* has a selected-game hero with a large Play button and a Continue playing row. *Big Picture: Library* has wide Installed and Favorites cards that launch games directly. |
 
 **Individual layouts** also offers **Retro Arcade**, a themed page with a searchable platform list, featured game, favorites and a random game picker. Its appearance is available separately in **Theme > Themes**.
+
+**Layers**, also under **Individual layouts**, shows what [layered areas](FULLSCREEN-COMPARISON.md#build-a-layered-area) can do. *Layers: Game* fills the page with the artwork of the game you point at or select, with the toolbar, game details, a clock, a smaller layered card and a shelf on top. *Layers: Examples* has four areas: widgets that show on hover, a blurred background with a widget in each corner, a colored shade behind text, and a background with a clear area next to a shelf. Add both pages or one of them, then open Edit Mode to change their layers.
 
 Epic and GOG library grids show up to 200 games by default to limit the initial artwork and card workload.
 Open the shelf's Games settings to change **Number of games**, or enable **Show all matching games**.
@@ -81,7 +93,7 @@ The theme tabs have **Apply to this page**, **Apply to every page** and **Reset 
 | **Retro Arcade** | Deep plum surfaces, amber highlights, outlined toolbar buttons and squared corners. |
 | **Big Picture style** | Dark slate surfaces, light blue highlights, bold white titles and outlined controls. |
 | **Glass** | Frosted translucent panels with soft light borders, readable text that follows the background, Pill toolbar buttons, a Glass game popup, a slow fade. No tint. |
-| **Material You** | Rounded tonal panels in the Material You palette. Colors come from the background (they follow it) or from a **Seed color** (untick **Take the colors from the background**); **Light tone** for light panels. These choices are written to Extension settings > Background > Widget colors. Toolbar buttons, shelves and the popup take the palette of the seed at the moment the theme is applied. |
+| **Material You** | Rounded tonal panels in the Material You palette. Colors come from the background (they follow it) or from a **Seed color** (untick **Take the colors from the background**); **Light tone** for light panels. These choices are written to Extension settings > Background > Widget colors. Toolbar buttons, page tabs, shelves and the popup take the palette of the seed at the moment the theme is applied. |
 | **Color palette** | A full, readable set of colors from a **Base color** and an **Accent**, dark or **Light theme**. Ready-made palettes: Ocean, Sunset, Forest, Retro, Crimson, Graphite, Sakura (light) and Arctic (light). Text always reaches 4.5:1 on the panels; an accent that would not stand out (below 3:1) is made lighter or darker. |
 | **Steam style** | Deep navy panels with a soft gradient, light blue accents, small corners, a zoom on covers and a calm fade. |
 | **Xbox style** | Charcoal tiles, a green accent and focus border, bold titles, filled buttons that grow, a pop on covers and a quick slide. |
@@ -118,8 +130,9 @@ Each part can be left out under **Change**:
 - **Widget panels**: the panel look of every widget (fill, gradient, border, corners, shadow, title and text, icon,
   chart and highlight colors, hover highlight), and Featured game / game detail sections that have their own look.
   Panel titles, spacing and fonts are kept.
-- **Toolbar buttons**: style (Flat, Filled, Outlined, Pill), button, hover, pressed and outline colors, text color,
-  corners and hover effect. A shared toolbar on another page is restyled too.
+- **Toolbar and page tab buttons** share the theme's style, colors, opacity, corners, outline and hover effect.
+  The selected page uses the pressed button color. The theme also applies to a shared toolbar hosted on another page.
+  Clear this option to preserve both widgets' button styles when applying a theme.
 - **Shelves and game popup**: each shelf's hover effect and glow, cover and card corners, shelf name color and boldness,
   info chip color, and the game details popup of the widget (and a shelf's own popup): fill, corners, border, title,
   label, value and description colors (Glass uses the Glass popup). Shelf contents, sorting and filters are not touched.

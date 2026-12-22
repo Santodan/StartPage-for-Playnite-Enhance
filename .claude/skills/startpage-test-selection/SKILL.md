@@ -63,6 +63,8 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Pages/profiles models: `DashboardPage(s)`, `DashboardProfile(s)`, `GridNode` | DashboardProfiles, SettingsSerialization, ConfigStartup, StarterProfiles, LayoutEditing, OriginalSettingsImport | yes |
 | Starter templates, `DashboardTemplatePreview` | StarterProfiles, UtilityWidgets | yes |
 | Launcher layouts (`DashboardStarterTemplates.Launchers`), Game library list | LauncherDashboards, StarterProfiles | no |
+| Fullscreen-style widgets (`LauncherView`, `PageTabsView`, `GameFilterView`, `DashboardGameFilter`, their settings) | LauncherDashboards, StarterProfiles, SettingsSerialization | no |
+| Layered areas (`LayerLook`, `GridNodeViewModel.Layers`), Layers example (`DashboardStarterTemplates.Layers`) | LauncherDashboards, LayoutEditing, SettingsSerialization, StarterProfiles | no |
 | `StartPageViewModel`, `DashboardPagesViewModel`, `DashboardProfilesViewModel` | LayoutEditing, DashboardProfiles, StartupIntro, ToolbarSizeAndSharing | yes |
 | Other `StartPageView` parts (`StartPageView.xaml/.cs`) | LayoutEditing, StartupAnimation, StartupIntro, ToolbarSizeAndSharing | yes |
 | Startup animation (`StartupAnimator`, `StartPageView.Startup`, settings) | StartupAnimation, StartupIntro | no |

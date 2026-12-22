@@ -68,6 +68,8 @@ See [fork identity, import scope and compatibility](docs/FORK-IDENTITY.md) for t
 | Game detail widgets | Independent artwork (cover, background, icon, logo, trailer or slideshow), title, description, activity, details, library information, scores, links, actions and similar games, synchronized to the same game. |
 | Library statistics | Library totals, playtime, progress, metadata coverage and source/platform breakdowns; playtime by day, week, month, year, rolling 7/30 days, streaks and your own custom periods, compared with the previous period; achievement totals and unlocks by period; goals with fully customizable progress bars; per-counter layout, text and colors. |
 | Library charts | Multiple bar, vertical bar, line, area, pie and doughnut charts with configurable data (including release years, games added, playtime and achievements over time, achievement progress), a period or custom period, order, size, rotation, legends, labels, average/trend/goal lines and segment borders. |
+| Fullscreen-style launcher | A game browser, carousel and spotlight, page tabs, dashboard-wide game filters, and per-page options that hide the title bar and sidebar and show input hints. Four ready-made Home layouts. |
+| Layered areas | Put one widget, such as game artwork, in the background and place others on top, with shade, blur, rounded corners and ready arrangements. |
 | Transitions | Fade, slide, zoom, wipe and custom presets with previews and JSON import/export, plus an optional image, GIF or video revealed by the effect, played instead of it or over it. One global transition (also in the extension settings) or a page's own, with copy to and from global. |
 | Startup intros | Your own image, GIF or video when Playnite starts or StartPage opens, over the whole window or only StartPage, plus per-page intros when switching dashboards; length, exit effects, framing, sound and skip controls. An optional dashboard reveal animates the widgets in afterwards. |
 | Profiles | Save, import, export, append or restore complete dashboards, with independent snapshots and automatic backups when applying. |
@@ -88,6 +90,7 @@ Right-click the dashboard background, choose **Dashboard profiles...**, then exp
 | Achievement dashboard | Customizable StartPage achievement progress cards and finish-next games. |
 | PlayniteAchievements dashboard (when available) | PlayniteAchievements game summaries, recent unlocks, statistics and activity calendar. |
 | Library insights | Library and period playtime counters beside source and installation charts. |
+| Layers | Two example pages with widgets on top of artwork, images and other backgrounds. |
 
 Each profile includes navigation and can be customized afterward. **Add profile** saves a copy without changing the current dashboard. The add-pages option lets you try a profile alongside existing pages. Refreshing the starter gallery does not overwrite your saved profiles.
 
@@ -121,6 +124,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Game launch and Splash Plus](docs/GAME-LAUNCH.md)
 - [Other extensions and the Extension element widget](docs/EXTENSIONS.md)
 - [Playnite sidebar and top bar](docs/SIDEBAR-AND-TOP-BAR.md)
+- [Fullscreen-style launcher, game filters and layered areas](docs/FULLSCREEN-COMPARISON.md)
 - [Utility widgets: text, clock, image, divider, shortcuts, notes](docs/UTILITY-WIDGETS.md)
 - [Fork compatibility and original-settings import](docs/FORK-IDENTITY.md)
 
