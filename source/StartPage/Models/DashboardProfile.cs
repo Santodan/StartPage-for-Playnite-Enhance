@@ -37,7 +37,7 @@ namespace LandingPage.Models
 
     public static class DashboardProfiles
     {
-        private class ProfileResolver : DefaultContractResolver
+        internal class ProfileResolver : DefaultContractResolver
         {
             protected override List<MemberInfo> GetSerializableMembers(Type type) => base.GetSerializableMembers(type)
                 .Where(member => !Attribute.IsDefined(member, typeof(Playnite.SDK.Data.DontSerializeAttribute)))

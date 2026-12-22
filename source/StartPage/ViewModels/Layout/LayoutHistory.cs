@@ -1,7 +1,7 @@
 using LandingPage.Models;
 using LandingPage.Models.Layout;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -143,23 +143,22 @@ namespace LandingPage.ViewModels.Layout
             CommandManager.InvalidateRequerySuggested();
         }
 
-        // JSON of a settings object without on/off editor flags, for comparisons.
+        // Omit transient flags when building the cached JSON contract. This
+        // avoids allocating a second object tree for every widget on every edit.
+        private sealed class ComparisonResolver : DashboardProfiles.ProfileResolver
+        {
+            protected override List<MemberInfo> GetSerializableMembers(Type type)
+                => base.GetSerializableMembers(type).Where(member => !transient.Contains(member.Name)).ToList();
+        }
+
+        private static readonly ComparisonResolver comparisonResolver = new ComparisonResolver();
+
         internal static string Normalized(object value)
         {
             if (value == null) return string.Empty;
-            var token = JToken.FromObject(value, JsonSerializer.Create(DashboardProfiles.JsonSettings()));
-            Strip(token);
-            return token.ToString(Formatting.None);
-        }
-
-        private static void Strip(JToken token)
-        {
-            if (token is JObject obj)
-            {
-                foreach (var property in obj.Properties().Where(property => transient.Contains(property.Name)).ToList()) property.Remove();
-                foreach (var property in obj.Properties()) Strip(property.Value);
-            }
-            else if (token is JArray array) foreach (var item in array) Strip(item);
+            var options = DashboardProfiles.JsonSettings();
+            options.ContractResolver = comparisonResolver;
+            return JsonConvert.SerializeObject(value, Formatting.None, options);
         }
 
         internal static Settings.ShelvesSettings LiveShelves(Guid id)
