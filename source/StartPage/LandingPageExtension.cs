@@ -803,6 +803,9 @@ namespace LandingPage
         // Step 25.11: Playnite's sidebar and caption strip follow the settings live (also while the settings window is open,
         // and back after Cancel), only while StartPage is open unless "everywhere"; never in Fullscreen mode.
         private Settings.PlayniteChromeSettings chromeSettings;
+        // The settings page shows Playnite's window live, so there the look is on in every view.
+        private bool previewChrome;
+        internal bool PreviewChrome { get => previewChrome; set { if (previewChrome == value) return; previewChrome = value; ApplyPlayniteChrome(); } }
         internal void ApplyPlayniteChrome()
         {
             try
@@ -814,7 +817,7 @@ namespace LandingPage
                     chromeSettings = chrome; chromeSettings.Changed += ChromeSettingChanged;
                 }
                 if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Fullscreen) { Utils.PlayniteChrome.Restore(); chrome.Status = "Off in Fullscreen mode."; return; }
-                Utils.PlayniteChrome.ApplyPage(Utils.PlayniteWindowArea.MainWindow(), chrome, isViewOpen, startPageViewModel?.SelectedPage);
+                Utils.PlayniteChrome.ApplyPage(Utils.PlayniteWindowArea.MainWindow(), chrome, isViewOpen || previewChrome, startPageViewModel?.SelectedPage);
             }
             catch (Exception ex) { logger.Warn(ex, "Changing Playnite's sidebar or top bar failed."); }
         }

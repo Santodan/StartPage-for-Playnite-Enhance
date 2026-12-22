@@ -171,6 +171,7 @@ namespace LandingPage.Utils
             if (!wasSliding || signature != naturalSignature) MeasureNatural(signature);
             Position(!wasSliding);
             UpdateFloatingInsets();
+            if (previewReveal && !revealed) { revealedByEdge = mouseWasOver = false; Slide(true); }
         }
 
         // Owner report (auto-hide with the glass dock at the bottom: the sidebar filled the window): the negative margin that
@@ -625,6 +626,34 @@ namespace LandingPage.Utils
 
         public static int AnimatedButtonCount => hoverItems.Count;
         // The mouse at a point of the window (null = it left), as the window's mouse events report it (tests).
+        // ---- the live preview in the extension settings (PlayniteWindowPreview) ----
+        private static bool previewReveal;
+        // While it is on, a sidebar that hides itself stays shown so its look can be judged.
+        public static bool PreviewReveal
+        {
+            get => previewReveal;
+            set
+            {
+                if (previewReveal == value) return;
+                previewReveal = value;
+                if (!sliding || sidebar == null) return;
+                if (value && !revealed) { revealedByEdge = mouseWasOver = false; Slide(true); } else if (!value && revealed) Slide(false);
+            }
+        }
+        // The mouse over the preview, as a point in Playnite's window (null: it left).
+        public static void PreviewMouse(Point? point) { if (point.HasValue) MouseAt(point.Value); else MouseLeft(); }
+        // The part of the window with the sidebar's buttons, for a close-up; empty when there is none.
+        public static Rect ButtonsArea()
+        {
+            var panel = ButtonsPanel(); if (panel == null || window == null || !panel.IsVisible || panel.ActualWidth <= 0 || panel.ActualHeight <= 0) return Rect.Empty;
+            try
+            {
+                var area = panel.TransformToAncestor(window).TransformBounds(new Rect(panel.RenderSize));
+                foreach (var part in Sections().Where(part => part.IsLogo && part.Element.IsVisible)) area.Union(part.Element.TransformToAncestor(window).TransformBounds(new Rect(part.Element.RenderSize)));
+                return area;
+            }
+            catch (InvalidOperationException) { return Rect.Empty; }
+        }
         public static void HoverAt(Point? point) { if (hoverModel != null && lookActive) UpdateHover(point); }
 
         private static Panel ButtonsPanel() => sidebar == null ? null : PlayniteWindowArea.Part(sidebar,"PART_PanelSideBarItems") as Panel;
@@ -1151,8 +1180,11 @@ namespace LandingPage.Utils
 
         private static void OnMouseMove(object sender,MouseEventArgs e)
         {
+            if (window != null) MouseAt(e.GetPosition(window));
+        }
+        private static void MouseAt(Point point)
+        {
             if (!lookActive || window == null || current == null) return;
-            var point = e.GetPosition(window);
             if (hoverModel != null) UpdateHover(point);
             if (current.CaptionButtons != CaptionButtonsMode.Visible) UpdateCaption(NearCaption(point));
             if (!sliding || sidebar == null) return;
@@ -1168,7 +1200,8 @@ namespace LandingPage.Utils
             else if (revealedByEdge || mouseWasOver) StartHide();
         }
 
-        private static void OnMouseLeave(object sender,MouseEventArgs e)
+        private static void OnMouseLeave(object sender,MouseEventArgs e) => MouseLeft();
+        private static void MouseLeft()
         {
             if (!lookActive || current == null) return;
             if (hoverModel != null) UpdateHover(null);
@@ -1204,7 +1237,7 @@ namespace LandingPage.Utils
 
         private static void StartHide()
         {
-            if (hideTimer.IsEnabled) return;
+            if (hideTimer.IsEnabled || previewReveal) return;
             hideTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1,current?.HideDelay ?? 500));
             hideTimer.Start();
         }

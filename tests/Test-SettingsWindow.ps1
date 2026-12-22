@@ -48,6 +48,24 @@ $body = @'
     if ($folding.Count) { throw "Folding sections are back in: $($folding -join ', ')" }
     if ((@($settingsView.FindName('BackgroundTabs').Pages | ForEach-Object Header) -join ',') -ne 'Picture,Every page,Widget colors,Window backdrop') { throw 'The Background page has no sub tabs' }
     'PASS: settings and widget editors use sub tabs instead of folding sections.'
+    # The Background page and Covers and shelves show Playnite's window live. Nothing there moves the sidebar or offers its options.
+    $previewType = [LandingPage.Controls.PlayniteWindowPreview]; $hooks = @{}; foreach ($hook in 'FindWindow','IsDashboardOpen','CanOpenDashboard','OpenDashboard') { $hooks[$hook] = $previewType.GetField($hook,[Reflection.BindingFlags]'NonPublic,Static') }
+    $oldHooks = @{}; foreach ($hook in $hooks.Keys) { $oldHooks[$hook] = $hooks[$hook].GetValue($null) }
+    $member = { param($target,$name) $previewType.GetProperty($name,[Reflection.BindingFlags]'NonPublic,Instance').GetValue($target) }
+    $playnite = [Windows.Window]::new(); $playnite.Width = 800; $playnite.Height = 500; $playnite.Left = -3000; $playnite.ShowActivated = $false; $playnite.Background = 'Purple'; $playnite.Show()
+    $script:dashboardOpen = $false; $script:opened = 0
+    try {
+        $hooks.FindWindow.SetValue($null,[Func[Windows.Window]]{ $playnite }); $hooks.IsDashboardOpen.SetValue($null,[Func[bool]]{ $script:dashboardOpen }); $hooks.CanOpenDashboard.SetValue($null,[Func[bool]]{ $true }); $hooks.OpenDashboard.SetValue($null,[Action]{ $script:opened++; $script:dashboardOpen = $true })
+        foreach ($name in 'BackgroundPreview','CoversPreview') {
+            $script:dashboardOpen = $false; $tabs.SelectedItem = $settingsView.FindName($name.Replace('Preview','Tab')); Pump-For 500; $live = $settingsView.FindName($name)
+            if (!(& $member $live 'IsLive') -or !(& $member $live 'OffersDashboard')) { throw "$name does not show the window, or does not offer to open StartPage" }
+            if ([LandingPage.Utils.PlayniteChrome]::PreviewReveal) { throw "$name must leave the sidebar alone" }
+            $button = @(Get-Descendants $live | Where-Object { $_ -is [Windows.Controls.Button] })[0]; $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Pump-For 300
+            if (!$script:dashboardOpen -or (& $member $live 'OffersDashboard') -or (& $member $live 'Message') -notlike '*live*') { throw "$name does not open StartPage" }
+        }
+        $tabs.SelectedItem = $settingsView.FindName('GeneralTab'); Pump-For 100; if (& $member $live 'IsLive') { throw 'The preview keeps running on another page' }
+    } finally { foreach ($hook in $hooks.Keys) { $hooks[$hook].SetValue($null,$oldHooks[$hook]) }; $playnite.Close() }
+    'PASS: the Background and Covers pages show Playnite live, offer to open StartPage, and stop when another page is chosen.'
     $paths = [Collections.Generic.HashSet[string]]::new()
     foreach ($tab in $tabs.Items) {
         $tabs.SelectedItem = $tab; Pump-For 120

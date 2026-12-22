@@ -421,5 +421,35 @@ try {
             }
         } finally { $C::Restore(); $window6.Close() }
     }
+    # ---------------------------------------------------------------- the live preview in the settings (owner request)
+    $window7 = [Windows.Window]::new(); $window7.Width = 900; $window7.Height = 600; $window7.Left = -3000; $window7.ShowActivated = $false
+    $settings7 = [Windows.Window]::new(); $settings7.Width = 760; $settings7.Height = 400; $settings7.Left = -3000; $settings7.ShowActivated = $false
+    $find = [LandingPage.Controls.PlayniteWindowPreview].GetField('FindWindow',[Reflection.BindingFlags]'NonPublic,Static'); $oldFind = $find.GetValue($null)
+    try {
+        $dock7 = [Windows.Controls.DockPanel]::new(); $dock7.Background = 'Purple'; $sidebar7 = [Windows.Controls.Control]::new(); $sidebar7.Name = 'PART_Sidebar'
+        $sidebar7.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Control"><Border x:Name="BorderContentHolder" Background="Lime"><DockPanel><Border x:Name="PART_ElemMainMenu" Width="40" Height="40" DockPanel.Dock="Top"/><StackPanel x:Name="PART_PanelSideBarItems"><Button Width="40" Height="40"/><Button Width="40" Height="40"/></StackPanel></DockPanel></Border></ControlTemplate>')
+        $content7 = [Windows.Controls.ContentControl]::new(); $content7.Name = 'PART_ContentView'; [void]$dock7.Children.Add($sidebar7); [void]$dock7.Children.Add($content7); $window7.Content = $dock7; $window7.Show(); Pump 60
+        $find.SetValue($null,[Func[Windows.Window]]{ $window7 })
+        $s7 = [LandingPage.Settings.PlayniteChromeSettings]::new(); $s7.SidebarPosition = 'Bottom'; $s7.SidebarMode = 'AutoHide'; $C::Apply($window7,$s7,$true); Pump 100
+        $live = [LandingPage.Controls.PlayniteWindowPreview]::new(); $settings7.Background = 'Black'; $settings7.Content = $live; $settings7.Show(); Pump 700
+        if (!$C::PreviewReveal -or !$C::IsSidebarRevealed) { throw 'The preview must keep a sidebar that hides itself in view' }
+        # The picture really shows the window: the sidebar (any color with green in it, unlike the purple page) is at the bottom, and at the top after moving it.
+        function Get-Pixel($share) { $picture = $live.Children[0].Children[0]; $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$live.ActualWidth,[int]$live.ActualHeight,96,96,[Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($live)
+            if ($env:SP_SHOT) { $e = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap)); $f = [IO.File]::Create($env:SP_SHOT); $e.Save($f); $f.Dispose() }
+            $data = [byte[]]::new(4); $bitmap.CopyPixels([Windows.Int32Rect]::new([int]($picture.ActualWidth * .9),[int]($picture.ActualHeight * $share),1,1),$data,4,0); $data[3] -gt 200 -and $data[1] -gt 10 }
+        if (!(Get-Pixel .97) -or (Get-Pixel .03)) { throw 'The preview does not show the sidebar at the bottom' }
+        $s7.SidebarPosition = 'Top'; $C::Apply($window7,$s7,$true); Pump 600
+        if ((Get-Pixel .97) -or !(Get-Pixel .03)) { throw 'The preview did not follow the new position' }
+        # Moving a sidebar that hides itself: on every side it is inside the window while shown, and the page has the whole window.
+        foreach ($side in 'Left','Bottom','Right','Top','Left','Top','Bottom','Playnite','Right') {
+            $s7.SidebarPosition = $side; $C::Apply($window7,$s7,$true); Pump 350
+            $r7 = $sidebar7.TransformToAncestor($dock7).TransformBounds([Windows.Rect]::new($sidebar7.RenderSize)); $w7 = $dock7.ActualWidth; $h7 = $dock7.ActualHeight
+            $at = switch ($side) { 'Right' { $w7 - $r7.Right } 'Top' { $r7.Top } 'Bottom' { $h7 - $r7.Bottom } default { $r7.Left } }
+            if ([Math]::Abs($at) -gt 1 -or $r7.Left -lt -1 -or $r7.Top -lt -1 -or $r7.Right -gt $w7 + 1 -or $r7.Bottom -gt $h7 + 1) { throw "Moved to ${side}, the hidden-by-itself sidebar is at $r7 in a window of $w7 x $h7" }
+            if ([Math]::Abs($content7.ActualWidth - $w7) -gt 1 -or [Math]::Abs($content7.ActualHeight - $h7) -gt 1) { throw "Moved to ${side}, the page does not have the whole window ($($content7.RenderSize))" }
+        }
+        $settings7.Close(); Pump 300; if ($C::PreviewReveal -or $C::IsSidebarRevealed) { throw 'Closing the settings must let the sidebar hide again' }
+        'PASS: the settings preview shows Playnite''s own window live, follows a new position, keeps a hidden sidebar in view and lets it hide afterwards.'
+    } finally { $find.SetValue($null,$oldFind); $C::Restore(); $settings7.Close(); $window7.Close() }
     'PASS: sidebars that float over the page (Harmony, Mythos) move to every side with their buttons inside, the page leaves the room there, and everything comes back.'
 } finally { [LandingPage.Utils.PlayniteChrome]::Restore(); $window.Close() }

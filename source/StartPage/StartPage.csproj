@@ -103,6 +103,7 @@
     <Compile Include="Views\Settings\ExtensionElementSettingsView.xaml.cs"><DependentUpon>ExtensionElementSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\RandomGameView.cs" />
     <Compile Include="Views\Settings\RandomGameSettingsView.xaml.cs"><DependentUpon>RandomGameSettingsView.xaml</DependentUpon></Compile>
+    <Compile Include="Controls\PlayniteWindowPreview.cs" />
     <Compile Include="Views\NotesWidgetView.cs" />
     <Page Include="Views\PageTabsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Compile Include="Views\PageTabsView.xaml.cs"><DependentUpon>PageTabsView.xaml</DependentUpon></Compile>

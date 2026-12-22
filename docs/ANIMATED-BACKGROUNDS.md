@@ -5,6 +5,8 @@ Every dashboard page has a background (or shares one with every page, below). It
 - **Extension settings > Background**: the shared background when **Use one background for every dashboard** is on, otherwise the background of the page that is open.
 - **Manage dashboard pages > This page > Background**: this page's background (or the shared one while **Use global background** is checked).
 
+The extension settings page shows Playnite's window live while you edit. StartPage has to be the open page in Playnite; if it was open before, a button brings it back.
+
 The editor reopens on the last tab used until Playnite restarts. **Reset look, framing, motion and playback** returns those tabs to their defaults; the file, folder, playlist, schedule, blur and overlay stay.
 
 ## Source

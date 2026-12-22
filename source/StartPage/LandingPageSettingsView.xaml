@@ -334,6 +334,8 @@
 
         <!-- Covers and shelves: global cover options, then the defaults copied into newly added shelves. -->
         <TabItem x:Name="CoversTab" Header="Covers and shelves" Tag="Look and feel">
+            <DockPanel>
+            <controls:PlayniteWindowPreview x:Name="CoversPreview" Dashboard="True" DockPanel.Dock="Top" Margin="14,10,14,0" MaxWidth="900" HorizontalAlignment="Stretch"/>
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="CoverSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <TextBlock Text="All shelves and Most Played" Style="{StaticResource FirstSectionHeader}"/>
@@ -359,9 +361,13 @@
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_SkipGamesInPreviousShelves}" IsChecked="{Binding Settings.SkipGamesInPreviousShelves}"/>
                 </StackPanel>
             </ScrollViewer>
+            </DockPanel>
         </TabItem>
         <!-- Background: shared background, image source, effects, running game, then framing/colors/playback. -->
         <TabItem x:Name="BackgroundTab" Header="{DynamicResource LOC_SPG_BackgroundTab}">
+            <DockPanel>
+            <!-- Stays in view while the options scroll. -->
+            <controls:PlayniteWindowPreview x:Name="BackgroundPreview" Dashboard="True" DockPanel.Dock="Top" Margin="14,10,14,0" MaxWidth="900" HorizontalAlignment="Stretch"/>
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="BackgroundSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <controls:SettingsHint Margin="0,0,0,4" Text="With one background for every dashboard, these settings edit that shared background. Otherwise they edit the background of the dashboard page that is currently open; each page's background is also in Manage dashboard pages > This page > Background."/>
@@ -429,9 +435,13 @@
                     </controls:SettingsTabs>
                 </StackPanel>
             </ScrollViewer>
+            </DockPanel>
         </TabItem>
         <!-- Step 25.11: Playnite's own sidebar and the window's caption strip (applied live, given back when turned off). -->
         <TabItem x:Name="PlayniteChromeTab" Header="Sidebar and top bar">
+            <DockPanel>
+            <!-- Stays in view while the options scroll. -->
+            <controls:PlayniteWindowPreview x:Name="ChromePreview" DockPanel.Dock="Top" Margin="14,10,14,0" MaxWidth="900" HorizontalAlignment="Stretch"/>
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="PlayniteChromeSettings" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding Settings.PlayniteChrome}">
                     <controls:SettingsHint Margin="0,0,0,4" Text="Changes Playnite's own sidebar and window buttons while StartPage is open. Nothing is saved in Playnite's settings: everything goes back exactly as it was when you turn an option off, open another view (unless Everywhere is on), close Playnite or switch to Fullscreen mode."/>
@@ -689,6 +699,7 @@
                     <Button x:Name="PlayniteChromeReset" Content="Reset" HorizontalAlignment="Left" Padding="8,2" Margin="0,8,0,0" Click="PlayniteChromeReset_Click"/>
                 </StackPanel>
             </ScrollViewer>
+            </DockPanel>
         </TabItem>
         <!-- Transitions: the global page transition, used by every dashboard page without its own. -->
         <TabItem x:Name="TransitionsTab" Header="Transitions">

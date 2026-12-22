@@ -11,6 +11,19 @@ closes, and in Fullscreen mode (which has no sidebar or top bar).
 **Everywhere** (above the tabs): also in the library and other views. Off by default: the sidebar, its buttons' look and
 the window buttons change only while StartPage is open. Hiding and ordering sidebar buttons always applies everywhere.
 
+## Live preview
+
+The page starts with a live picture of Playnite's own window and a close-up of the sidebar's buttons, so you can see every
+change without closing the settings. While the page is open:
+
+- the sidebar's look is applied in every view, also when the library is open behind the settings;
+- a sidebar that hides itself stays in view; clear **Keep the sidebar in view when it hides itself** to see it hidden, and
+  move the mouse to its edge in the picture to make it slide in;
+- moving the mouse over the picture plays the hover animation. Colors that the buttons get under the real mouse (hover glow)
+  do not show there.
+
+The preview needs Playnite's desktop window, not minimized.
+
 ## What the top bar is while StartPage is open
 
 Playnite's top bar (search, sorting, grouping, view switches, filters) is part of the library view in every theme, so
