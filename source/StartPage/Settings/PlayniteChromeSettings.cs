@@ -106,10 +106,28 @@ namespace LandingPage.Settings
         public double DockGap { get => dockGap; set => SetValue(ref dockGap, Clamp(value, 0, 60, 10)); }
         private double dockPadding = 6;
         public double DockPadding { get => dockPadding; set => SetValue(ref dockPadding, Clamp(value, 0, 40, 6)); }
-        private string dockTint = "#121212";
-        public string DockTint { get => dockTint; set => SetValue(ref dockTint, Color(value, "#121212")); }
-        private double dockTintOpacity = .78;
-        public double DockTintOpacity { get => dockTintOpacity; set => SetValue(ref dockTintOpacity, Clamp(value, 0, 1, .78)); }
+        // The glass without an own background color. Until step 25.16 the dock had a color of its own beside the sidebar's
+        // background color, which it ignored; a color saved for the dock becomes the background color when it is loaded
+        // (older files hold the style before the tint, and the tint before its opacity).
+        public const string GlassColor = "#121212";
+        public const double GlassOpacity = .78;
+        private string savedTint;
+        public string DockTint { get => null; set => savedTint = value; }
+        public bool ShouldSerializeDockTint() => false;
+        public double DockTintOpacity
+        {
+            get => GlassOpacity;
+            set
+            {
+                if (savedTint == null) return;
+                var tint = Color(savedTint, GlassColor); savedTint = null;
+                if (SidebarStyle != SidebarStyleKind.GlassDock) return;
+                var opacity = Clamp(value, 0, 1, GlassOpacity);
+                UseSidebarColor = !string.Equals(tint, GlassColor, StringComparison.OrdinalIgnoreCase) || opacity != GlassOpacity;
+                if (UseSidebarColor) { SidebarColor = tint; SidebarColorOpacity = opacity; }
+            }
+        }
+        public bool ShouldSerializeDockTintOpacity() => false;
         private string dockBorderColor = "#E04848";
         public string DockBorderColor { get => dockBorderColor; set => SetValue(ref dockBorderColor, Color(value, "#E04848")); }
         private double dockBorderOpacity = .45;
@@ -285,7 +303,7 @@ namespace LandingPage.Settings
             SidebarOpacity = defaults.SidebarOpacity; SidebarScale = defaults.SidebarScale; SidebarFade = defaults.SidebarFade; SidebarFadeLength = defaults.SidebarFadeLength;
             UseSidebarIconColors = defaults.UseSidebarIconColors; SidebarIconColor = defaults.SidebarIconColor; SidebarIconHoverColor = defaults.SidebarIconHoverColor; SidebarIconSelectedColor = defaults.SidebarIconSelectedColor;
             SidebarStyle = defaults.SidebarStyle; DockFitButtons = defaults.DockFitButtons; DockCornerRadius = defaults.DockCornerRadius; DockGap = defaults.DockGap; DockPadding = defaults.DockPadding;
-            DockTint = defaults.DockTint; DockTintOpacity = defaults.DockTintOpacity; DockBorderColor = defaults.DockBorderColor; DockBorderOpacity = defaults.DockBorderOpacity; DockBorderThickness = defaults.DockBorderThickness;
+            DockBorderColor = defaults.DockBorderColor; DockBorderOpacity = defaults.DockBorderOpacity; DockBorderThickness = defaults.DockBorderThickness;
             DockShadow = defaults.DockShadow; DockHighlightColor = defaults.DockHighlightColor; DockHighlightOpacity = defaults.DockHighlightOpacity; DockButtonRadius = defaults.DockButtonRadius; DockButtonSize = defaults.DockButtonSize; HideTopBar = defaults.HideTopBar; DragStripHeight = defaults.DragStripHeight;
             SidebarHoverEffect = defaults.SidebarHoverEffect; SidebarHoverLift = defaults.SidebarHoverLift; SidebarHoverReach = defaults.SidebarHoverReach; SidebarHoverDuration = defaults.SidebarHoverDuration; SidebarHoverTilt = defaults.SidebarHoverTilt;
             SidebarPosition = defaults.SidebarPosition; SidebarButtonsAlignment = defaults.SidebarButtonsAlignment; SidebarLogoPosition = defaults.SidebarLogoPosition;

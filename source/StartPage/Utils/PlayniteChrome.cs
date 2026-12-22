@@ -144,6 +144,9 @@ namespace LandingPage.Utils
             else if (slides) brush = (sidebar.TryFindResource("PopupBackgroundBrush") ?? sidebar.TryFindResource("WindowBackgourndBrush")) as Brush ?? new SolidColorBrush(Color.FromRgb(0x18,0x1C,0x22));
             if (surface != null && !saved.ContainsKey(Tuple.Create(surface.Item1,surface.Item2))) themeSurfaceBrush = surface.Item1.GetValue(surface.Item2) as Brush;
             if (settings.SidebarFade) brush = FadeBrush(brush ?? themeSurfaceBrush,DockPanel.GetDock(sidebar),settings.SidebarFadeLength) ?? brush;
+            // A frame inside the template (Glassnite Desktop) holds the glass: no second background behind it.
+            var frame = settings.SidebarStyle == SidebarStyleKind.GlassDock ? GlassFrame(out _) : null;
+            if (frame != null && surface != null && !ReferenceEquals(surface.Item1,frame)) brush = null;
             if (surface != null) { if (brush != null) Set(surface.Item1,surface.Item2,brush); else Give(surface.Item1,surface.Item2); }
             ApplyGlassFrame(settings,captionRoom);
             PlaceFloating(settings);
@@ -479,11 +482,16 @@ namespace LandingPage.Utils
 
         // The glass dock's frame on the sidebar's template root (a Border in every theme checked): rounded, tinted, with a
         // border, a soft shadow and a gap from the window edge; optionally only as long as its buttons.
-        private static void ApplyGlassFrame(PlayniteChromeSettings settings,Thickness captionRoom)
+        private static Border GlassFrame(out bool inner)
         {
             var root = VisualTreeHelper.GetChildrenCount(sidebar) > 0 ? VisualTreeHelper.GetChild(sidebar,0) as Border : null;
-            var inner = root == null; // the frame is a Border inside the template (Glassnite Desktop: BorderContentHolder in a Grid)
-            root = root ?? PlayniteWindowArea.Part(sidebar,"BorderContentHolder") as Border;
+            inner = root == null; // the frame is a Border inside the template (Glassnite Desktop: BorderContentHolder in a Grid)
+            return root ?? PlayniteWindowArea.Part(sidebar,"BorderContentHolder") as Border;
+        }
+
+        private static void ApplyGlassFrame(PlayniteChromeSettings settings,Thickness captionRoom)
+        {
+            var root = GlassFrame(out var inner);
             var glass = settings.SidebarStyle == SidebarStyleKind.GlassDock && root != null;
             var horizontal = DockPanel.GetDock(sidebar) == Dock.Top || DockPanel.GetDock(sidebar) == Dock.Bottom;
             if (!glass)
@@ -498,7 +506,7 @@ namespace LandingPage.Utils
             glassStatus = " Glass dock applied.";
             var gap = settings.DockGap;
             Set(root,Border.CornerRadiusProperty,new CornerRadius(settings.DockCornerRadius));
-            var tint = ((SolidColorBrush)ColorBrush(settings.DockTint,settings.DockTintOpacity)).Color;
+            var tint = ((SolidColorBrush)(settings.UseSidebarColor ? ColorBrush(settings.SidebarColor,settings.SidebarColorOpacity) : ColorBrush(PlayniteChromeSettings.GlassColor,PlayniteChromeSettings.GlassOpacity))).Color;
             var top = Color.FromArgb(tint.A,(byte)Math.Min(255,tint.R + 18),(byte)Math.Min(255,tint.G + 18),(byte)Math.Min(255,tint.B + 18));
             Brush fill;
             if (settings.SidebarFade) fill = FadeBrush(new SolidColorBrush(tint),DockPanel.GetDock(sidebar),settings.SidebarFadeLength);

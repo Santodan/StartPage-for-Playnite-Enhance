@@ -211,6 +211,19 @@ try {
     if (!$iconButtons[0].Template -or !$iconButtons[0].Template.FindName('GlassDockHighlight',$iconButtons[0])) { throw 'The glass dock buttons did not get their rounded template' }
     $settings.SidebarStyle = 'Theme'; $C::Apply($window,$settings,$true); Pump 40
     if ($border.ReadLocalValue([Windows.Controls.Border]::CornerRadiusProperty) -ne $unset -or $sidebar.ReadLocalValue([Windows.FrameworkElement]::VerticalAlignmentProperty) -ne $unset -or $sidebar.Resources.Count -or $border.Background -ne [Windows.Media.Brushes]::Navy) { throw 'The theme frame did not come back after the glass dock' }
+    # One background for both styles: the dock uses the sidebar's background color; a color older versions kept for the dock is carried over.
+    $settings.SidebarStyle = 'GlassDock'; $settings.UseSidebarColor = $true; $settings.SidebarColor = '#FF0000'; $settings.SidebarColorOpacity = .5; $C::Apply($window,$settings,$true); Pump 40
+    if ($border.Background.GradientStops[1].Color.ToString() -ne '#80FF0000') { throw "The glass dock ignores the background color ($($border.Background.GradientStops[1].Color))" }
+    $settings.UseSidebarColor = $false; $C::Apply($window,$settings,$true); Pump 40; if ($border.Background.GradientStops[1].Color.R -ne 18) { throw 'Without an own color the dock is dark glass' }
+    $chromeType = [LandingPage.Settings.PlayniteChromeSettings]
+    $older = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"UseSidebarColor":true,"SidebarColor":"#E53935","SidebarColorOpacity":0.55,"SidebarStyle":1,"DockTint":"#000000","DockTintOpacity":0.54}',$chromeType)
+    if (!$older.UseSidebarColor -or $older.SidebarColor -ne '#000000' -or $older.SidebarColorOpacity -ne .54) { throw 'The saved glass color was lost' }
+    $older.SidebarColor = '#123456'; $json = [Newtonsoft.Json.JsonConvert]::SerializeObject($older); $again = [Newtonsoft.Json.JsonConvert]::DeserializeObject($json,$chromeType)
+    if ($json -like '*DockTint*' -or $again.SidebarColor -ne '#123456' -or $again.SidebarColorOpacity -ne .54) { throw 'A new background color did not survive saving' }
+    $plainGlass = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"UseSidebarColor":true,"SidebarColor":"#E53935","SidebarStyle":1,"DockTint":"#121212","DockTintOpacity":0.78}',$chromeType); if ($plainGlass.UseSidebarColor) { throw 'An untouched glass dock changed its color' }
+    $themed = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"UseSidebarColor":true,"SidebarColor":"#E53935","SidebarStyle":0,"DockTint":"#000000","DockTintOpacity":0.54}',$chromeType); if ($themed.SidebarColor -ne '#E53935') { throw "The theme style's color was replaced by the unused glass color" }
+
+    $settings.SidebarStyle = 'Theme'; $C::Apply($window,$settings,$true); Pump 40
     'PASS: the glass dock rounds, tints and shadows the sidebar frame with a gap, fits it to its buttons and gives the buttons a rounded highlight; the theme frame comes back.'
 
     # ---------------------------------------------------------------- toolbar window buttons

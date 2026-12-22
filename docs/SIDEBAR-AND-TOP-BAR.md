@@ -52,15 +52,15 @@ them there.
 - **Sidebar style**: the theme's, or **Glass dock**: a floating, rounded, tinted frame with a border, a shadow and a gap
   from the window edge, optionally only as long as its buttons (centered on its side, like a dock). Its buttons get a
   rounded highlight behind the open view (half strength under the mouse); the theme's icons stay, its own decorations
-  around the sidebar are hidden. Corner radius, gap, inner padding, tint and its opacity, border color, opacity and
+  around the sidebar are hidden. Corner radius, gap, inner padding, border color, opacity and
   thickness, shadow, highlight color and opacity, the buttons' size and corner radius can be set. If a theme's sidebar
   still takes over more than half the window with the glass dock, StartPage turns the glass dock off again and says so in
   the status line.
 - **Look**: **Own background color** with its opacity (without it, a sidebar that slides over the dashboard uses the
-  theme's popup background so its buttons stay readable), **Sidebar opacity** (the whole sidebar) and **Sidebar size**
+  theme's popup background so its buttons stay readable, and the glass dock dark glass; the color is for both styles), **Sidebar opacity** (the whole sidebar) and **Sidebar size**
   (0.5 to 2, scales the whole sidebar), and **Fade the background toward the dashboard** with **How much of it fades**
   (like the shelves' info background: full color at the window edge, clear toward the dashboard; 0.6 fades over 60 % of
-  the sidebar, 1 over all of it). It fades your own color, the theme's background or the glass dock's tint; a theme that
+  the sidebar, 1 over all of it). It fades your own color, the theme's background or the glass dock; a theme that
   paints its sidebar with a picture is not faded.
 
 ## Sidebar buttons tab

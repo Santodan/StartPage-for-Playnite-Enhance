@@ -489,11 +489,7 @@
                                     <controls:SettingsSlider Label="Gap from the window edge" Value="{Binding DockGap}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
                                     <controls:SettingsSlider Label="Inner padding" Value="{Binding DockPadding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
                                 </controls:SettingsColumns>
-                                <controls:SettingsColumns>
-                                    <controls:PopupColorPicker Label="Glass tint" SelectedColor="{Binding DockTint, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
-                                    <controls:SettingsSlider Label="Tint opacity" Value="{Binding DockTintOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                    <CheckBox Style="{StaticResource SettingCheck}" Content="Shadow" IsChecked="{Binding DockShadow}"/>
-                                </controls:SettingsColumns>
+                                <CheckBox Style="{StaticResource SettingCheck}" Content="Shadow" IsChecked="{Binding DockShadow}"/>
                                 <controls:SettingsColumns>
                                     <controls:PopupColorPicker Label="Border" SelectedColor="{Binding DockBorderColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
                                     <controls:SettingsSlider Label="Border opacity" Value="{Binding DockBorderOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
@@ -509,7 +505,7 @@
                             </StackPanel>
                             <TextBlock Text="Look" Style="{StaticResource SectionHeader}"/>
                             <CheckBox x:Name="SidebarColorCheck" Style="{StaticResource SettingCheck}" Content="Own background color" IsChecked="{Binding UseSidebarColor}"
-                                      ToolTip="Off: the theme's background (when the sidebar slides over the dashboard, the theme's popup background)."/>
+                                      ToolTip="For the theme's sidebar and the glass dock. Off: the theme's background (when the sidebar slides over the dashboard, the theme's popup background), or dark glass for the glass dock."/>
                             <controls:SettingsColumns IsEnabled="{Binding UseSidebarColor}">
                                 <controls:PopupColorPicker Label="Background color" SelectedColor="{Binding SidebarColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,0,4"/>
                                 <controls:SettingsSlider Label="Background opacity" Value="{Binding SidebarColorOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
@@ -520,7 +516,7 @@
                             </controls:SettingsColumns>
                             <controls:SettingsColumns>
                                 <CheckBox x:Name="SidebarFadeCheck" Style="{StaticResource SettingCheck}" Content="Fade the background toward the dashboard" IsChecked="{Binding SidebarFade}"
-                                          ToolTip="Full color at the window edge, clear toward the dashboard. Works with your own color, the theme's background and the glass dock's tint."/>
+                                          ToolTip="Full color at the window edge, clear toward the dashboard. Works with your own color, the theme's background and the glass dock."/>
                                 <controls:SettingsSlider x:Name="SidebarFadeLengthSlider" Label="How much of it fades" Value="{Binding SidebarFadeLength}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding SidebarFade}"/>
                             </controls:SettingsColumns>
                             <controls:SettingsHint Text="Like the shelves' info background: 0.6 fades over 60 % of the sidebar, 1 over all of it, 0.1 only at its inner edge. A theme that paints its sidebar with a picture is not faded (use your own color)."/>
