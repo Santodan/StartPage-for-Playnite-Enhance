@@ -33,7 +33,8 @@ them there.
   by every view, so StartPage leaves it alone and only places the sidebar itself (another view, or turning the option
   off, shows it on Playnite's side again; with **Everywhere** it stays where you put it). Top and Bottom turn the
   buttons into a row, the way the themes do for those sides, and the sidebar leaves room for the window buttons where it
-  sits under them. Auto-hide follows the chosen edge.
+  sits under them. Auto-hide follows the chosen edge. In themes whose sidebar floats over the page (Harmony, Mythos), the
+  room the theme leaves for it on the page moves along.
 - **Edge that shows it** (px) and **Hide after** (ms) tune Auto-hide.
 - **Sidebar style**: the theme's, or **Glass dock**: a floating, rounded, tinted frame with a border, a shadow and a gap
   from the window edge, optionally only as long as its buttons (centered on its side, like a dock). Its buttons get a

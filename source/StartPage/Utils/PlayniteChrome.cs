@@ -111,6 +111,7 @@ namespace LandingPage.Utils
             RemoveIconStyle();
             StopHover(); hoverModel = null;
             StopLogoPlacement();
+            StopFloating();
         }
 
         // ------------------------------------------------------------------ sidebar mode and look
@@ -132,6 +133,7 @@ namespace LandingPage.Utils
             if (settings.SidebarScale != 1) Set(sidebar,FrameworkElement.LayoutTransformProperty,new ScaleTransform(settings.SidebarScale,settings.SidebarScale)); else Give(sidebar,FrameworkElement.LayoutTransformProperty);
             if (settings.SidebarOpacity < 1) Set(sidebar,UIElement.OpacityProperty,settings.SidebarOpacity); else Give(sidebar,UIElement.OpacityProperty);
 
+            DetectFloating();
             ApplyLogoPlacement(settings); // first: the placement below sets the logo part's own spacing, which it builds on
             ApplyPlacement(settings);
             ApplyIconStyle(settings);
@@ -144,6 +146,7 @@ namespace LandingPage.Utils
             if (settings.SidebarFade) brush = FadeBrush(brush ?? themeSurfaceBrush,DockPanel.GetDock(sidebar),settings.SidebarFadeLength) ?? brush;
             if (surface != null) { if (brush != null) Set(surface.Item1,surface.Item2,brush); else Give(surface.Item1,surface.Item2); }
             ApplyGlassFrame(settings,captionRoom);
+            PlaceFloating(settings);
             ApplyHoverModel(settings);
             if (settings.SidebarStyle == SidebarStyleKind.GlassDock) sidebar.Dispatcher.BeginInvoke(new Action(() => CheckSidebarSize()),System.Windows.Threading.DispatcherPriority.Loaded);
 
@@ -155,6 +158,7 @@ namespace LandingPage.Utils
                 Give(sidebar,UIElement.IsEnabledProperty);
                 Give(sidebar,FrameworkElement.MaxWidthProperty); Give(sidebar,FrameworkElement.MaxHeightProperty); naturalSignature = null;
                 slide = null;
+                UpdateFloatingInsets();
                 return;
             }
             var key = Tuple.Create((DependencyObject)sidebar,FrameworkElement.MarginProperty);
@@ -166,6 +170,7 @@ namespace LandingPage.Utils
                 settings.SidebarButtonScale,settings.SidebarButtonSpacing,settings.SidebarLogoPosition,string.Join(",",settings.SidebarParts.Select(part => part.Name + part.Placement)),settings.CaptionButtonsLeft,HideCaption);
             if (!wasSliding || signature != naturalSignature) MeasureNatural(signature);
             Position(!wasSliding);
+            UpdateFloatingInsets();
         }
 
         // Owner report (auto-hide with the glass dock at the bottom: the sidebar filled the window): the negative margin that
@@ -174,10 +179,13 @@ namespace LandingPage.Utils
         // held to that size (never more than 40 % of the window) while it slides.
         private static Size natural;
         private static string naturalSignature;
+        private static bool measuring;
         private static void MeasureNatural(string signature)
         {
             Give(sidebar,FrameworkElement.MarginProperty); Give(sidebar,FrameworkElement.MaxWidthProperty); Give(sidebar,FrameworkElement.MaxHeightProperty);
-            try { sidebar.UpdateLayout(); } catch (InvalidOperationException) { }
+            // Its size changes here: the handler must not put the hiding margin back, or it would be taken for the theme's own.
+            measuring = true;
+            try { sidebar.UpdateLayout(); } catch (InvalidOperationException) { } finally { measuring = false; }
             baseMargin = sidebar.Margin;
             var vertical = DockPanel.GetDock(sidebar) == Dock.Left || DockPanel.GetDock(sidebar) == Dock.Right;
             var room = vertical ? window?.ActualWidth ?? 0 : window?.ActualHeight ?? 0;
@@ -209,7 +217,7 @@ namespace LandingPage.Utils
             else if (!revealed) SetOffset(1,false);
         }
 
-        private static void OnSidebarSizeChanged(object sender,SizeChangedEventArgs e) => Position(false);
+        private static void OnSidebarSizeChanged(object sender,SizeChangedEventArgs e) { if (measuring) return; Position(false); if (lookActive) UpdateFloatingInsets(); }
 
         // 0 = shown, 1 = hidden past the window edge.
         private static void SetOffset(double hiddenFraction,bool animate)
@@ -445,6 +453,8 @@ namespace LandingPage.Utils
             var dock = sidebar == null ? Dock.Left : DockPanel.GetDock(sidebar);
             var look = new IconLook { Horizontal = dock == Dock.Top || dock == Dock.Bottom, Scale = settings.SidebarButtonScale, Spacing = settings.SidebarButtonSpacing, Opacity = settings.SidebarIconOpacity,
                 Glow = settings.SidebarIconGlow, GlowColor = settings.SidebarGlowColor, GlowSize = settings.SidebarGlowSize, Selected = string.Empty };
+            // Floating sidebars keep the theme's distance between the buttons when the column becomes a row.
+            if (look.Spacing < 0 && floating && IsTurned(dock) && floatingSpacing > 0) look.Spacing = floatingSpacing;
             if (settings.UseSidebarIconColors) { look.Normal = settings.SidebarIconColor; look.Hover = settings.SidebarIconHoverColor; look.Selected = settings.SidebarIconSelectedColor; }
             if (settings.SidebarStyle == SidebarStyleKind.GlassDock)
             {
@@ -753,6 +763,128 @@ namespace LandingPage.Utils
             captionRoom = padding ?? new Thickness();
             if (padding.HasValue) Set(sidebar,Control.PaddingProperty,padding.Value); else Give(sidebar,Control.PaddingProperty);
         }
+
+        // ------------------------------------------------------------------ sidebars that float over the page
+
+        // Owner report (Harmony; Mythos is built the same way): the sidebar is not docked beside the page but floats over it in
+        // a panel of its own. Its alignment and width keep it on the theme's side whatever its dock is, and the page leaves
+        // room for it with a fixed margin. There the alignment and size are changed too, and the page's margin is moved along.
+        private static bool floating;
+        private static double floatingExtent, floatingSpacing;
+        private static ContentControl floatingContent;
+        private static readonly Dictionary<FrameworkElement,double> floatingSizes = new Dictionary<FrameworkElement,double>();
+        private static readonly System.ComponentModel.DependencyPropertyDescriptor contentChanges = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(ContentControl.ContentProperty,typeof(ContentControl));
+
+        private static bool IsVertical(Dock dock) => dock == Dock.Left || dock == Dock.Right;
+        private static bool IsTurned(Dock dock) => IsVertical(dock) != IsVertical(themeDock);
+        private static bool IsSaved(DependencyObject element,DependencyProperty property) => saved.ContainsKey(Tuple.Create(element,property));
+
+        private static void DetectFloating()
+        {
+            if (floating) return; // until the theme's values are given back (RestoreLook)
+            var content = PlayniteWindowArea.Part(window,"PART_ContentView") as ContentControl;
+            if (content == null || !(VisualTreeHelper.GetParent(sidebar) is Panel parent) || parent.IsAncestorOf(content) || sidebar.ActualWidth <= 0 || sidebar.ActualHeight <= 0) return;
+            floating = true; floatingContent = content;
+            floatingExtent = IsVertical(DockPanel.GetDock(sidebar)) ? sidebar.ActualWidth : sidebar.ActualHeight;
+            floatingSpacing = 0;
+            if (ButtonsPanel()?.Children.OfType<FrameworkElement>().FirstOrDefault() is FrameworkElement button)
+                floatingSpacing = IsVertical(DockPanel.GetDock(sidebar)) ? button.Margin.Top + button.Margin.Bottom : button.Margin.Left + button.Margin.Right;
+            contentChanges.AddValueChanged(content,OnFloatingContentChanged);
+        }
+
+        // After the theme's values were given back.
+        private static void StopFloating()
+        {
+            if (floatingContent != null) contentChanges.RemoveValueChanged(floatingContent,OnFloatingContentChanged);
+            floating = false; floatingContent = null; floatingSizes.Clear();
+        }
+
+        // After the glass dock, which sets the alignment of a docked sidebar.
+        private static void PlaceFloating(PlayniteChromeSettings settings)
+        {
+            if (!floating) return;
+            var dock = DockPanel.GetDock(sidebar); var vertical = IsVertical(dock); var turned = IsTurned(dock);
+            var glass = settings.SidebarStyle == SidebarStyleKind.GlassDock;
+            var moved = dock != themeDock || glass;
+            var across = IsVertical(themeDock) ? FrameworkElement.WidthProperty : FrameworkElement.HeightProperty;
+            var along = IsVertical(themeDock) ? FrameworkElement.HeightProperty : FrameworkElement.WidthProperty;
+            if (moved)
+            {
+                var fit = glass && settings.DockFitButtons;
+                Set(sidebar,FrameworkElement.HorizontalAlignmentProperty,vertical ? (dock == Dock.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right) : fit ? HorizontalAlignment.Center : HorizontalAlignment.Stretch);
+                Set(sidebar,FrameworkElement.VerticalAlignmentProperty,vertical ? (fit ? VerticalAlignment.Center : VerticalAlignment.Stretch) : dock == Dock.Top ? VerticalAlignment.Top : VerticalAlignment.Bottom);
+                // The theme's fixed width fits its own column; a row and the glass dock take the size of their buttons.
+                if (turned || glass) Set(sidebar,across,double.NaN); else Give(sidebar,across);
+            }
+            else { Give(sidebar,FrameworkElement.HorizontalAlignmentProperty); Give(sidebar,FrameworkElement.VerticalAlignmentProperty); Give(sidebar,across); }
+
+            // The frames around the buttons: a fixed size follows the turn, and chosen button places need the whole length.
+            var panel = ButtonsPanel(); var stretch = settings.SidebarButtonsAlignment != ButtonsAlignment.Theme && moved;
+            for (var frame = panel == null ? null : VisualTreeHelper.GetParent(panel) as FrameworkElement; frame != null && !ReferenceEquals(frame,sidebar); frame = VisualTreeHelper.GetParent(frame) as FrameworkElement)
+            {
+                if (!IsSaved(frame,across)) floatingSizes[frame] = (double)frame.GetValue(across);
+                if (turned && floatingSizes.TryGetValue(frame,out var size) && !double.IsNaN(size)) { Set(frame,across,double.NaN); Set(frame,along,size); }
+                else { Give(frame,across); Give(frame,along); }
+                // Not the scroll area: its place beside the logo is set by ApplyPlacement.
+                if (!(frame is DockPanel)) continue;
+                if (stretch && !vertical) Set(frame,FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Stretch); else Give(frame,FrameworkElement.HorizontalAlignmentProperty);
+                if (stretch && vertical) Set(frame,FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Stretch); else Give(frame,FrameworkElement.VerticalAlignmentProperty);
+            }
+        }
+
+        private static readonly List<FrameworkElement> insets = new List<FrameworkElement>();
+        // The room the page leaves for the sidebar, on the sidebar's side and as wide as it is now; none while it slides away.
+        private static void UpdateFloatingInsets()
+        {
+            if (!floating || sidebar == null || current == null || floatingContent == null) return;
+            foreach (var element in insets) Give(element,FrameworkElement.MarginProperty);
+            insets.Clear();
+            var dock = DockPanel.GetDock(sidebar);
+            try { sidebar.UpdateLayout(); } catch (InvalidOperationException) { }
+            var extent = (IsVertical(dock) ? sidebar.ActualWidth : sidebar.ActualHeight) * current.SidebarScale;
+            if (dock == themeDock && !sliding && Math.Abs(extent - floatingExtent) < 1) return;
+            foreach (var element in FloatingInsets().ToList())
+            {
+                var margin = element.Margin; var room = SideOf(margin,themeDock);
+                // What the theme leaves free beyond its sidebar stays free.
+                var wanted = sliding ? 0 : extent + Math.Max(0,room - floatingExtent);
+                Set(element,FrameworkElement.MarginProperty,new Thickness(dock == Dock.Left ? wanted : 0,dock == Dock.Top ? wanted : 0,dock == Dock.Right ? wanted : 0,dock == Dock.Bottom ? wanted : 0));
+                insets.Add(element);
+            }
+        }
+
+        // The frames around the page, or inside it: Harmony's library leaves the room itself so its background fills the window.
+        private static IEnumerable<FrameworkElement> FloatingInsets()
+        {
+            bool Leaves(FrameworkElement element,double less,double more)
+            {
+                var margin = element.Margin; var room = SideOf(margin,themeDock);
+                return room > 0 && room >= floatingExtent - less && room <= floatingExtent + more && Math.Abs(margin.Left + margin.Top + margin.Right + margin.Bottom - room) < .5;
+            }
+            var found = false;
+            for (DependencyObject parent = VisualTreeHelper.GetParent(floatingContent); parent is FrameworkElement element && !element.IsAncestorOf(sidebar); parent = VisualTreeHelper.GetParent(parent))
+                if (Leaves(element,floatingExtent * .5,40)) { found = true; yield return element; }
+            if (found) yield break;
+            // Only the outermost match, near the top of the view: deeper down the same margin means something else.
+            var level = new List<DependencyObject> { floatingContent };
+            for (var depth = 0; depth < 14 && level.Count > 0; ++depth)
+            {
+                var next = new List<DependencyObject>();
+                foreach (var parent in level)
+                    for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); ++index)
+                    {
+                        var child = VisualTreeHelper.GetChild(parent,index);
+                        if (child is Views.StartPageView) yield break;
+                        if (child is FrameworkElement element && Leaves(element,1,1)) { yield return element; yield break; }
+                        next.Add(child);
+                    }
+                level = next;
+            }
+        }
+
+        // Another view may leave the room in another place; wait until it is laid out.
+        private static void OnFloatingContentChanged(object sender,EventArgs e)
+            => (sender as DispatcherObject)?.Dispatcher.BeginInvoke(new Action(() => { if (lookActive) UpdateFloatingInsets(); }),DispatcherPriority.Loaded);
 
         // ------------------------------------------------------------------ the theme's parts around the buttons
 
@@ -1128,7 +1260,7 @@ namespace LandingPage.Utils
         private static string StatusText(int buttons)
         {
             var parts = new List<string>();
-            parts.Add(sidebar == null ? "Sidebar: not found in this theme." : $"Sidebar: found, docked {DockPanel.GetDock(sidebar)}" + (saved.ContainsKey(Tuple.Create((DependencyObject)sidebar,DockPanel.DockProperty)) ? $" (moved from {themeDock})." : "."));
+            parts.Add(sidebar == null ? "Sidebar: not found in this theme." : $"Sidebar: found, docked {DockPanel.GetDock(sidebar)}" + (saved.ContainsKey(Tuple.Create((DependencyObject)sidebar,DockPanel.DockProperty)) ? $" (moved from {themeDock})." : ".") + (floating ? " It floats over the page in this theme." : string.Empty));
             if (glassStatus.Length > 0 && lookActive) parts[parts.Count - 1] += glassStatus;
             if (sidebar != null && partCount > 0) parts[parts.Count - 1] += $" Theme parts beside the buttons: {partCount} (logo included).";
             parts.Add($"Window buttons: {CaptionButtons().Length} found.");

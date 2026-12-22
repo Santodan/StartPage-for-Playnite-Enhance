@@ -368,4 +368,58 @@ try {
         if ($logo5.ReadLocalValue([Windows.FrameworkElement]::MarginProperty) -ne $unset -or $buttons5[2].ReadLocalValue([Windows.FrameworkElement]::MarginProperty) -ne $unset -or $C::LogoGapButton) { throw 'The logo or the middle button kept a margin after going back to the start edge' }
         'PASS: the logo sits just before or after the buttons, or in a gap in their middle like a home button, can be clicked there, and goes back to the theme''s place.'
     } finally { $C::Restore(); $window5.Close() }
+    # ---------------------------------------------------------------- owner report (Harmony, also Mythos): the sidebar stayed on the left
+    # These themes float the sidebar over the page: its alignment and width place it and a margin around the page leaves the room.
+    foreach ($theme in 'Harmony','Mythos') {
+        $window6 = [Windows.Window]::new(); $window6.Width = 900; $window6.Height = 600; $window6.Left = -3000; $window6.ShowActivated = $false
+        try {
+            $width6 = if ($theme -eq 'Harmony') { '<Setter Property="Width" Value="67"/>' } else { '' }; $holder6 = if ($theme -eq 'Harmony') { 'HorizontalAlignment="Center"' } else { 'Width="50" Margin="8"' }; $room6 = if ($theme -eq 'Harmony') { 67 } else { 75 }
+            $grid6 = [Windows.Markup.XamlReader]::Parse(@"
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Border><Border.Style><Style TargetType="Border"><Setter Property="Margin" Value="$room6,0,0,0"/></Style></Border.Style><ContentControl Name="PART_ContentView"/></Border>
+ <DockPanel><Control Name="PART_Sidebar" DockPanel.Dock="Left"><Control.Style><Style TargetType="Control"><Setter Property="HorizontalAlignment" Value="Left"/>$width6<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
+  <Border x:Name="BorderContentHolder" Background="Navy" Margin="{TemplateBinding Padding}"><DockPanel x:Name="DockContentHolder" $holder6>
+   <Border x:Name="PART_ElemMainMenu" Width="40" Height="40" Background="Gray" DockPanel.Dock="Top"/>
+   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Hidden" DockPanel.Dock="Top"><StackPanel x:Name="PART_PanelSideBarItems"/></ScrollViewer></DockPanel></Border>
+ </ControlTemplate></Setter.Value></Setter></Style></Control.Style></Control></DockPanel>
+</Grid>
+"@)
+            $window6.Content = $grid6; $window6.Show(); Pump 60
+            $page6 = $grid6.Children[0].Child; $frame6 = $grid6.Children[0]; $sidebar6 = $grid6.Children[1].Children[0]; $panel6 = $sidebar6.Template.FindName('PART_PanelSideBarItems',$sidebar6)
+            foreach ($n in 1..4) { $b = [Windows.Controls.Button]::new(); $b.Style = [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Setter Property="Width" Value="44"/><Setter Property="Height" Value="44"/><Setter Property="Margin" Value="0,15,0,0"/></Style>'); [void]$panel6.Children.Add($b) }
+            Pump 60; $theme6 = $sidebar6.ActualWidth
+            $box = { param($e) $e.TransformToAncestor($grid6).TransformBounds([Windows.Rect]::new($e.RenderSize)) }
+            $s6 = [LandingPage.Settings.PlayniteChromeSettings]::new(); $C::Apply($window6,$s6,$true); Pump 60
+            if ($C::ChangedValueCount -ne 0) { throw "${theme}: the defaults changed $($C::ChangedValueCount) values" }
+            foreach ($style in 'Theme','GlassDock') { foreach ($place in 'Right','Top','Bottom','Left','Playnite') {
+                $s6.SidebarStyle = $style; $s6.SidebarPosition = $place; $s6.SidebarButtonsAlignment = 'Center'; $C::Apply($window6,$s6,$true); Pump 120
+                $bar6 = & $box $sidebar6; $area = & $box $page6; $what = "$theme/$style/${place}: sidebar $bar6, page $area"
+                if ($s6.SidebarStyle -ne $style) { throw "$what - the glass dock was turned off" }
+                $ok = switch ($place) {
+                    'Right' { [Math]::Abs($bar6.Right - $grid6.ActualWidth) -lt 1 -and $area.Left -eq 0 -and $area.Right -le $bar6.Left + 1 }
+                    'Top' { $bar6.Top -lt 1 -and $area.Left -eq 0 -and $area.Top -ge $bar6.Bottom - 1 -and $bar6.Height -lt 110 }
+                    'Bottom' { [Math]::Abs($bar6.Bottom - $grid6.ActualHeight) -lt 1 -and $area.Left -eq 0 -and $area.Bottom -le $bar6.Top + 1 -and $bar6.Height -lt 110 }
+                    default { $bar6.Left -lt 1 -and $area.Left -ge $bar6.Right - 1 -and [Math]::Abs($area.Right - $grid6.ActualWidth) -lt 1 -and $area.Top -eq 0 }
+                }
+                if (!$ok) { throw $what }
+                foreach ($b in $panel6.Children) { $r = & $box $b; if (!$bar6.Contains([Windows.Rect]::new($r.X + 1,$r.Y + 1,$r.Width - 2,$r.Height - 2))) { throw "$what - a button is outside the sidebar ($r)" } }
+                if ($place -in 'Top','Bottom' -and @($panel6.Children | ForEach-Object { [Math]::Round((& $box $_).Y) } | Sort-Object -Unique).Count -ne 1) { throw "$what - the buttons are not in a row" }
+            } }
+            # Hidden at the edge: the page gets the whole window, and the sidebar comes back on its side.
+            $s6.SidebarPosition = 'Bottom'; $s6.SidebarMode = 'AutoHide'; $C::Apply($window6,$s6,$true); Pump 300; $area = & $box $page6
+            if ([Math]::Abs($area.Width - $grid6.ActualWidth) -gt 1 -or [Math]::Abs($area.Height - $grid6.ActualHeight) -gt 1 -or (& $box $sidebar6).Top -lt $grid6.ActualHeight) { throw "${theme}: the hidden sidebar still takes room ($area) or stays in sight" }
+            [void]$C::ToggleSidebar(); Pump 300; if ([Math]::Abs((& $box $sidebar6).Bottom - $grid6.ActualHeight) -gt 1) { throw "${theme}: the sidebar did not slide in at the bottom" }
+            # A view that leaves the room itself (Harmony's library), opened while the sidebar is moved everywhere.
+            $s6.SidebarMode = 'Visible'; $s6.SidebarStyle = 'Theme'; $C::Apply($window6,$s6,$true); Pump 60; $C::Restore(); Pump 60
+            if ($C::ChangedValueCount -ne 0 -or $sidebar6.ActualWidth -ne $theme6 -or $frame6.ReadLocalValue([Windows.FrameworkElement]::MarginProperty) -ne $unset -or $sidebar6.ReadLocalValue([Windows.FrameworkElement]::HorizontalAlignmentProperty) -ne $unset -or $sidebar6.ReadLocalValue([Windows.FrameworkElement]::WidthProperty) -ne $unset) { throw "${theme}: the theme's sidebar did not come back ($($C::ChangedValueCount) values, width $($sidebar6.ActualWidth) instead of $theme6)" }
+            if ($theme -eq 'Harmony') {
+                $frame6.Margin = [Windows.Thickness]::new(0); $s6.SidebarPosition = 'Right'; $C::Apply($window6,$s6,$true); Pump 60
+                $library = [Windows.Markup.XamlReader]::Parse('<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><DockPanel><DockPanel.Style><Style TargetType="DockPanel"><Setter Property="Margin" Value="67,0,0,0"/></Style></DockPanel.Style><Border/></DockPanel></Grid>')
+                $page6.Content = $library; Pump 120; $inner = $library.Children[0].Margin
+                if ($inner.Left -ne 0 -or [Math]::Abs($inner.Right - 67) -gt 1) { throw "The library kept its room on the old side ($inner)" }
+                $C::Restore(); if ($library.Children[0].Margin.Left -ne 67) { throw 'The library did not get its own margin back' }
+            }
+        } finally { $C::Restore(); $window6.Close() }
+    }
+    'PASS: sidebars that float over the page (Harmony, Mythos) move to every side with their buttons inside, the page leaves the room there, and everything comes back.'
 } finally { [LandingPage.Utils.PlayniteChrome]::Restore(); $window.Close() }
