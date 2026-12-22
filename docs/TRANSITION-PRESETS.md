@@ -1,10 +1,10 @@
 # Dashboard transitions and custom presets
 
-Open **Manage dashboard pages > Dashboard transitions** from the background menu or a toolbar page-management button. Each transition can also play an [image, GIF or video](#gif-or-video-during-the-transition).
+Open **Manage dashboard pages > Motion > Page transition** from the background menu or a toolbar page-management button. Each transition can also play an [image, GIF or video](#gif-or-video-during-the-transition).
 
 ## Global and per-page transitions
 
-The **global transition** plays when you switch to any page that does not have its own. Edit it in the extension settings (**Transitions** tab, where **Preview transition** plays it in a box between two sample pages; **Stop** ends it) or in **Manage dashboard pages > Dashboard transitions** while the selected page has no transition of its own.
+The **global transition** plays when you switch to any page that does not have its own. Edit it in the extension settings (**Transitions** tab, where **Preview transition** plays it in a box between two sample pages; **Stop** ends it) or in **Manage dashboard pages > Motion > Page transition** while the selected page has no transition of its own.
 
 To give a page its own transition, select the page and turn on **Use its own transition when switching to this page**. The first time, it starts as a copy of the global transition; the editor then changes only that page. It plays when you switch *to* that page.
 

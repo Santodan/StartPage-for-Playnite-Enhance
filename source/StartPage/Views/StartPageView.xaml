@@ -618,7 +618,8 @@
                             <!-- Step 25.13 (owner request: too many sections): the page manager is split into tabs; it reopens on the last one. -->
                             <controls:SettingsTabs x:Name="PageManagerTabs" Key="PageManager" Margin="0,4,0,0">
                             <controls:SettingsPage x:Name="ThisPageTab" Header="This page" Tip="Name, icon, layout spacing and background of the page selected above">
-                            <Expander Header="Page name" IsExpanded="True">
+                            <controls:SettingsTabs Key="PageManager.ThisPage" Pills="True" Margin="0,2,0,0">
+                            <controls:SettingsPage Header="Name" Tip="Name, icon, accent color and whether page navigation shows it">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Text="Page name"/>
                                     <TextBox Text="{Binding EditedPageName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,6"/>
@@ -639,8 +640,8 @@
                                               ToolTip="Previous/next, the toolbar page selector, page dots, keyboard shortcuts and auto-rotation skip this page. Open it from this manager."/>
 
                                 </StackPanel>
-                            </Expander>
-                            <Expander IsExpanded="True" x:Name="PageLayoutSection" Header="Page layout" Margin="0,6,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="PageLayoutSection" Header="Spacing" Tip="Space between the panels of this page">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Text="Space between panels on this page (px)" Foreground="{DynamicResource TextBrush}"/>
                                     <DockPanel Margin="0,4,0,0">
@@ -649,8 +650,8 @@
                                     </DockPanel>
                                     <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
                                 </StackPanel>
-                            </Expander>
-                            <Expander Header="Fullscreen-style launcher" Margin="0,6,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage Header="Fullscreen style" Tip="Hide the window title and the sidebar, page tabs and key hints on this page">
                                 <StackPanel Margin="8,6,0,8">
                                     <CheckBox Content="Hide window title and buttons (show Library exit)" IsChecked="{Binding SelectedPage.HideCaption}" Foreground="{DynamicResource TextBrush}"/>
                                     <CheckBox Content="Auto-hide the Playnite sidebar" IsChecked="{Binding SelectedPage.AutoHideSidebar}" Foreground="{DynamicResource TextBrush}"/>
@@ -664,14 +665,15 @@
                                     <TextBlock Text="Bar background opacity" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
                                     <Slider Minimum="0" Maximum="1" Value="{Binding SelectedPage.LauncherBarOpacity}" TickFrequency=".05"/>
                                 </StackPanel>
-                            </Expander>
-                            <Expander Header="Page background" Margin="0,6,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="PageBackgroundSection" Header="Background" Tip="This page's background, or the shared one">
                                 <StackPanel Margin="8,6,0,8">
                                     <CheckBox Content="Use global background" IsChecked="{Binding UseGlobalBackgroundForPage}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
                                     <TextBlock Text="When one background for every dashboard is on, checked pages share it. Uncheck to use and edit this page's own background. With it checked, edits below change the shared background." TextWrapping="Wrap" Margin="0,0,0,4" Opacity=".8"/>
                                     <settingsViews:BackgroundEditorView x:Name="PageBackgroundEditor" DataContext="{Binding Settings.Settings}"/>
                                 </StackPanel>
-                            </Expander>
+                            </controls:SettingsPage>
+                            </controls:SettingsTabs>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="PagesTab" Header="Pages" Tip="Order, new pages, navigation and the start page, delete pages">
                             <StackPanel Margin="0,6,0,0">
@@ -769,7 +771,8 @@
                             </StackPanel>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="MotionTab" Header="Motion" Tip="Page transitions, page intros and the dashboard reveal">
-                            <Expander IsExpanded="True" x:Name="PageTransitionSection" Header="Dashboard transitions" Margin="0,6,0,0">
+                            <controls:SettingsTabs Key="PageManager.Motion" Pills="True" Margin="0,2,0,0">
+                            <controls:SettingsPage x:Name="PageTransitionSection" Header="Page transition" Tip="Plays when you switch pages">
                                 <StackPanel Margin="8,6,0,8">
                                     <TextBlock Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,6" Text="The global transition plays when you switch to any page without its own; it is also in the extension settings (Transitions tab). The current dashboard stays visible while the next one prepares."/>
                                     <CheckBox x:Name="PageOwnTransitionToggle" Content="Use its own transition when switching to this page" Foreground="{DynamicResource TextBrush}" Click="PageOwnTransition_Click" Margin="0,0,0,4"/>
@@ -783,14 +786,14 @@
                                     <CheckBox Content="Follow Windows animation preference" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding Settings.Settings.DashboardRespectWindowsAnimations}" Margin="0,4,0,6"/>
                                     <TextBlock Foreground="{DynamicResource TextBrush}" Text="Uncheck to animate even when Windows animations are disabled. None switches without an animation. Applies to every transition." TextWrapping="Wrap"/>
                                 </StackPanel>
-                            </Expander>
-                            <Expander x:Name="PageIntroSection" Header="Page intro" Margin="0,6,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="PageIntroSection" Header="Page intro" Tip="An image, GIF or video when this page opens">
                                 <StackPanel Margin="8,6,0,8">
                                     <settingsViews:StartupIntroSettingsView x:Name="PageIntroEditor" IsPageIntro="True" DataContext="{Binding SelectedPage.Intro}"/>
                                     <controls:SettingsHint Text="The global startup intro is in the extension settings (Startup intro tab)."/>
                                 </StackPanel>
-                            </Expander>
-                            <Expander x:Name="StartupAnimationSection" Header="Dashboard reveal (when StartPage opens)" Margin="0,6,0,0">
+                            </controls:SettingsPage>
+                            <controls:SettingsPage x:Name="StartupAnimationSection" Header="Dashboard reveal" Tip="How the widgets appear when StartPage opens">
                                 <StackPanel Margin="8,6,0,8">
                                     <controls:SettingsHint Text="Reveals the dashboard when StartPage opens. Widgets finish loading behind the scenes first, so nothing appears half-built. Clicks and key presses can skip it."/>
                                     <controls:SettingsColumns>
@@ -830,10 +833,11 @@
                                             <Button Content="Reset options" ToolTip="Restore every option except the chosen effect" Click="ResetStartupAnimation_Click" Padding="10,4" Margin="0,0,6,6"/>
                                         </WrapPanel>
                                         <TextBlock x:Name="StartupAnimationStatus" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
-                                        <controls:SettingsHint Text="Uses the Follow Windows animation preference setting from Dashboard transitions. Startup animations are not part of dashboard profiles."/>
+                                        <controls:SettingsHint Text="Uses the Follow Windows animation preference setting from Page transition. Startup animations are not part of dashboard profiles."/>
                                     </StackPanel>
                                 </StackPanel>
-                            </Expander>
+                            </controls:SettingsPage>
+                            </controls:SettingsTabs>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="ThemeTab" Header="Theme" Tip="Dashboard themes: launcher styles, Glass, Material You, palettes, my themes and saved looks">
                             <StackPanel x:Name="PageLookSection">

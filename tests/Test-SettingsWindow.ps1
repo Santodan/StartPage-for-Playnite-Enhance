@@ -42,6 +42,12 @@ $body = @'
     # Step 25.9: the Extensions page has one tab per extension (pills), Splash Plus first, holding the game launch editor.
     $extensionTabs = $settingsView.FindName('ExtensionTabs')
     if (!$extensionTabs -or !$extensionTabs.Pills -or (@($extensionTabs.Pages | ForEach-Object Header) -join ',') -ne 'Splash Plus,Extra Metadata,HowLongToBeat,Steam News,Screenshot Utilities,Steam Screenshots,ImageRotater,UniPlaySong,Music,Wrapped' -or @($extensionTabs.Pages | Select-Object -Skip 1 | Where-Object { $_.Header -ne 'Music' -and !($_.Children[0] -is [LandingPage.Controls.ExtensionInfoView]) }).Count -or !($settingsView.FindName('MusicEditor') -is [LandingPage.Views.Settings.MusicSettingsView]) -or !$settingsView.FindName('GameFollowSelector') -or !$settingsView.FindName('UseGameFollowEverywhereButton') -or !($extensionTabs.Pages[0].Children[0] -is [LandingPage.Views.Settings.GameLaunchSettingsView])) { throw 'The Extensions page does not have one tab per extension (Splash Plus with the game launch editor, the others with their information)' }
+    # Step 25.16 (owner request): sub tabs instead of sections that fold away, everywhere. Allowed: the color picker's own drop-down
+    # and the panel editor's Widget / Appearance switch, which has no visible header.
+    $folding = @(Get-ChildItem (Join-Path $root 'source/StartPage') -Recurse -Filter *.xaml | Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' -and $_.Name -ne 'ColorPicker.xaml' } | ForEach-Object { $file = $_; [regex]::Matches([IO.File]::ReadAllText($file.FullName),'<Expander [^>]*') | Where-Object Value -notmatch 'GeneralAppearanceSection' | ForEach-Object { $file.Name } })
+    if ($folding.Count) { throw "Folding sections are back in: $($folding -join ', ')" }
+    if ((@($settingsView.FindName('BackgroundTabs').Pages | ForEach-Object Header) -join ',') -ne 'Picture,Every page,Widget colors,Window backdrop') { throw 'The Background page has no sub tabs' }
+    'PASS: settings and widget editors use sub tabs instead of folding sections.'
     $paths = [Collections.Generic.HashSet[string]]::new()
     foreach ($tab in $tabs.Items) {
         $tabs.SelectedItem = $tab; Pump-For 120
@@ -73,7 +79,7 @@ $body = @'
         # Nothing may extend past the visible width of the tab (no clipped controls or sideways scrolling).
         # Content starts after the scroll area padding; the visible edge is padding + viewport width.
         $limit = $content.ViewportWidth; if (!$limit -or $limit -le 0) { $limit = $content.ActualWidth - $content.Padding.Left - $content.Padding.Right }; $limit += $content.Padding.Left
-        foreach ($element in @(Get-Descendants $content.Content | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.IsVisible -and $_.ActualWidth -gt 0 })) {
+        foreach ($element in @(Get-Descendants $(if ($content -is [Windows.Controls.ContentControl]) { $content.Content } else { $content }) | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.IsVisible -and $_.ActualWidth -gt 0 })) {
             $bounds = $element.TransformToAncestor($content).TransformBounds([Windows.Rect]::new(0,0,$element.ActualWidth,$element.ActualHeight))
             if ($bounds.Right -gt $limit + 1 -and !($element -is [Windows.Controls.Primitives.Popup])) { throw "Tab $($tab.Name) overflows at 560px: $($element.GetType().Name) ends at $([Math]::Round($bounds.Right)) of $([Math]::Round($limit))" }
         }
@@ -100,7 +106,7 @@ $body = @'
         $tabs.SelectedItem = $tab; Pump-For 80
         $content = $tab.Content
         $limit = $content.ViewportWidth; if (!$limit -or $limit -le 0) { $limit = $content.ActualWidth - $content.Padding.Left - $content.Padding.Right }; $limit += $content.Padding.Left
-        foreach ($element in @(Get-Descendants $content.Content | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.IsVisible -and $_.ActualWidth -gt 0 })) {
+        foreach ($element in @(Get-Descendants $(if ($content -is [Windows.Controls.ContentControl]) { $content.Content } else { $content }) | Where-Object { $_ -is [Windows.FrameworkElement] -and $_.IsVisible -and $_.ActualWidth -gt 0 })) {
             $bounds = $element.TransformToAncestor($content).TransformBounds([Windows.Rect]::new(0,0,$element.ActualWidth,$element.ActualHeight))
             if ($bounds.Right -gt $limit + 1 -and !($element -is [Windows.Controls.Primitives.Popup])) { throw "Page $($tab.Name) overflows at 1000px: $($element.GetType().Name) ends at $([Math]::Round($bounds.Right)) of $([Math]::Round($limit))" }
         }
@@ -113,6 +119,12 @@ $body = @'
     if (($visible -join ',') -ne 'NavigationTab' -or $tabs.SelectedItem.Name -ne 'NavigationTab') { throw "Search for swipe shows $($visible -join ',') and opens $($tabs.SelectedItem.Name)" }
     $search.Text = 'restart playnite'; Pump-For 40
     if (@($tabs.Items | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object Name) -notcontains 'DashboardTab') { throw 'Search with two words missed the restart option' }
+    # The match is on a sub tab: that tab comes forward, also on a page chosen from the results.
+    $search.Text = 'mica'; Pump-For 40
+    if ($tabs.SelectedItem.Name -ne 'BackgroundTab' -or $settingsView.FindName('BackgroundTabs').CurrentPage -ne 'Window backdrop') { throw "Search for mica opens $($tabs.SelectedItem.Name) / $($settingsView.FindName('BackgroundTabs').CurrentPage)" }
+    $search.Text = 'hover delay'; Pump-For 40
+    if ($settingsView.FindName('GeneralTab').Visibility -ne 'Visible') { throw 'Search missed the hover delay' }
+    $tabs.SelectedItem = $settingsView.FindName('GeneralTab'); Pump-For 40; if ($settingsView.FindName('GeneralTabs').CurrentPage -ne 'Game widgets') { throw 'Search does not open the sub tab with the match' }
     $search.Text = 'zzqx'; Pump-For 40
     if (@($tabs.Items | Where-Object { $_.Visibility -eq 'Visible' }).Count -ne 0 -or $settingsView.FindName('SearchStatus').Text -ne 'No matching settings') { throw 'A search without matches did not say so' }
     $search.Text = ''; Pump-For 40

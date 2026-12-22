@@ -7,7 +7,8 @@
  </UserControl.Resources>
  <StackPanel>
   <CheckBox Content="Use custom section appearance" IsChecked="{Binding Enabled}" Margin="0,4"/>
-  <StackPanel IsEnabled="{Binding Enabled}">
+  <controls:SettingsTabs x:Name="Tabs" Key="SectionAppearance" Pills="True" IsEnabled="{Binding Enabled}">
+   <controls:SettingsPage Header="Panel" Tip="Opacity, border, corners, spacing, shadow and frosted glass">
    <controls:SettingsSlider x:Name="BackgroundOpacitySlider" Label="Background opacity" Value="{Binding BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Border width"><numeric:DoubleBox Value="{Binding BorderWidth}" MinValue="0" MaxValue="10" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
@@ -15,6 +16,13 @@
     <controls:SettingsField Label="Internal padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     <controls:SettingsField Label="Spacing (automatic layout)"><numeric:DoubleBox Value="{Binding Margin}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
    </controls:SettingsColumns>
+   <CheckBox Content="Shadow" IsChecked="{Binding Shadow}" Margin="0,8,0,4"/>
+   <controls:SettingsColumns>
+    <CheckBox x:Name="SectionFrostedBox" Content="Frosted glass" IsChecked="{Binding Frosted}" Margin="0,4,0,4" ToolTip="Shows a blurred copy of the dashboard background behind this section, under its background color. Keep the background opacity low."/>
+    <controls:SettingsSlider Label="Frost blur" Value="{Binding FrostBlur}" Minimum="4" Maximum="60" Step="1" Precision="0" IsEnabled="{Binding Frosted}"/>
+   </controls:SettingsColumns>
+   </controls:SettingsPage>
+   <controls:SettingsPage Header="Colors" Tip="Color mode, background, border and text">
    <controls:SettingsField Label="Section colors">
     <ComboBox x:Name="SectionColorModeSelector" SelectedValue="{Binding ColorMode}" SelectedValuePath="Tag">
      <ComboBoxItem Content="Follow the dashboard setting" Tag="{x:Static controls:PanelColorMode.Dashboard}"/>
@@ -23,18 +31,13 @@
      <ComboBoxItem Content="Material You (from the background)" Tag="{x:Static controls:PanelColorMode.MaterialYou}"/>
     </ComboBox>
    </controls:SettingsField>
-   <CheckBox Content="Shadow" IsChecked="{Binding Shadow}" Margin="0,8,0,4"/>
-   <controls:SettingsColumns>
-    <CheckBox x:Name="SectionFrostedBox" Content="Frosted glass" IsChecked="{Binding Frosted}" Margin="0,4,0,4" ToolTip="Shows a blurred copy of the dashboard background behind this section, under its background color. Keep the background opacity low."/>
-    <controls:SettingsSlider Label="Frost blur" Value="{Binding FrostBlur}" Minimum="4" Maximum="60" Step="1" Precision="0" IsEnabled="{Binding Frosted}"/>
-   </controls:SettingsColumns>
-   <Expander Header="Colors" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,4"><UniformGrid Columns="3" Margin="8,6,0,8">
+   <UniformGrid Columns="3">
     <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding Background, Mode=TwoWay, ValidatesOnExceptions=True}"/>
     <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding BorderColor, Mode=TwoWay, ValidatesOnExceptions=True}"/>
     <controls:PopupColorPicker Label="Override section text color" UseCustomColor="{Binding CustomizeText}" Margin="0,4,8,4" SelectedColor="{Binding TextColor, Mode=TwoWay, ValidatesOnExceptions=True}"/>
-   </UniformGrid></Expander>
-   <Expander Header="Gradient and shadow" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,4">
-    <StackPanel Margin="8,6,0,8">
+   </UniformGrid></controls:SettingsPage>
+   <controls:SettingsPage Header="Gradient and shadow">
+    <StackPanel>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Background fill"><ComboBox x:Name="SectionFillSelector" SelectedValue="{Binding BackgroundFill}" SelectedValuePath="Tag"><ComboBoxItem Content="Solid" Tag="{x:Static m:PanelFill.Solid}"/><ComboBoxItem Content="Linear gradient" Tag="{x:Static m:PanelFill.LinearGradient}"/><ComboBoxItem Content="Radial gradient" Tag="{x:Static m:PanelFill.RadialGradient}"/></ComboBox></controls:SettingsField>
       <controls:PopupColorPicker Label="Gradient end color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding BackgroundColor2, Mode=TwoWay, ValidatesOnExceptions=True}"/>
@@ -50,8 +53,8 @@
       <controls:SettingsSlider Label="Shadow distance" Value="{Binding ShadowDepth}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
      </controls:SettingsColumns>
     </StackPanel>
-   </Expander>
-  </StackPanel>
+   </controls:SettingsPage>
+  </controls:SettingsTabs>
   <Button Content="Reset section appearance" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0"/>
  </StackPanel>
 </UserControl>

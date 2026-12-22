@@ -58,7 +58,7 @@ For the global intro set to **Whole Playnite window** and **When Playnite starts
 - **Fade the sound out during the exit** (on by default): a video's sound gets quieter with the exit instead of stopping at once. Cut, or an exit duration of 0, still stops it at once.
 - **Skip on click or key press**, with an optional "Click or press any key to skip" hint.
 
-A missing or unplayable file never blocks Playnite: in *until the media ends* mode nothing is shown; otherwise the background color is shown for the configured time. With Windows animations disabled and **Follow Windows animation preference** checked (Dashboard transitions), intros still play but without fades or exit motion.
+A missing or unplayable file never blocks Playnite: in *until the media ends* mode nothing is shown; otherwise the background color is shown for the configured time. With Windows animations disabled and **Follow Windows animation preference** checked (Motion > Page transition), intros still play but without fades or exit motion.
 
 Use **Preview intro** in either editor to play it inside the preview box, including from the settings window. **Reset options** restores everything except the chosen file, folder or list (and media choice) and whether the intro is on.
 

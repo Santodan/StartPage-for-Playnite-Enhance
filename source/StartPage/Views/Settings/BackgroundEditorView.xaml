@@ -8,7 +8,7 @@
   <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
  </UserControl.Resources>
  <!-- Step 25.7: one tabbed editor for a background (page or shared), used by the extension settings Background tab and by
-      Manage dashboard pages > Page background. DataContext = LandingPageSettings (the active page's projection). -->
+      Manage dashboard pages > This page > Background. DataContext = LandingPageSettings (the active page's projection). -->
  <StackPanel Margin="0,4">
  <controls:SettingsTabs x:Name="Tabs" Key="Background">
   <controls:SettingsPage x:Name="SourcePage" Header="Source" Tip="File, folder, playlist, schedule or game artwork">

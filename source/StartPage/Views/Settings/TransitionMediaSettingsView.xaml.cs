@@ -5,7 +5,7 @@ using LandingPage.Utils;
 
 namespace LandingPage.Views.Settings
 {
-    // Editor for the GIF/video played during dashboard page transitions (Manage dashboard pages > Dashboard transitions).
+    // Editor for the GIF/video played during dashboard page transitions (Manage dashboard pages > Motion).
     public partial class TransitionMediaSettingsView : UserControl
     {
         public TransitionMediaSettingsView() { InitializeComponent(); }

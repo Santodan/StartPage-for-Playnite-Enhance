@@ -258,13 +258,15 @@ namespace LandingPage
         {
             if (e.OriginalSource == SettingsTabs && SettingsTabs.SelectedItem is TabItem page) lastPage = page.Name;
             if (e.OriginalSource == SettingsTabs && SettingsTabs.SelectedItem == PlayniteChromeTab) SyncSidebarButtons();
+            if (e.OriginalSource == SettingsTabs && !string.IsNullOrWhiteSpace(SettingsSearch?.Text)) OpenMatchingTab(SettingsSearch.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
         }
 
         // Words shown on a settings page: headings, labels, check box texts, hints and tooltips.
-        internal static string PageText(TabItem page)
+        internal static string PageText(TabItem page) => PageText(page, page.Header as string);
+        private static string PageText(DependencyObject page, string header)
         {
             var text = new StringBuilder();
-            text.Append(page.Header as string).Append(' ');
+            text.Append(header).Append(' ');
             var visited = new HashSet<object>();
             void Walk(object node, int depth)
             {
@@ -278,7 +280,7 @@ namespace LandingPage
                 }
                 foreach (var child in LogicalTreeHelper.GetChildren(element)) Walk(child, depth + 1);
             }
-            Walk(page.Content, 0);
+            Walk((page as ContentControl)?.Content ?? page, 0);
             return text.ToString();
         }
 
@@ -300,6 +302,26 @@ namespace LandingPage
                 var first = pages.FirstOrDefault(page => page.Visibility == Visibility.Visible);
                 if (first != null) SettingsTabs.SelectedItem = first;
             }
+            OpenMatchingTab(words);
+        }
+
+        // The match can be on a sub tab that is not in front: brings the first sub tab with every word forward.
+        private void OpenMatchingTab(string[] words)
+        {
+            if (words.Length == 0 || !(SettingsTabs.SelectedItem is TabItem selected) || selected.Visibility != Visibility.Visible) return;
+            bool Matches(Controls.SettingsPage page) => words.All(word => PageText(page, page.Header).IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            void Open(DependencyObject node)
+            {
+                if (node is Controls.SettingsTabs tabs)
+                {
+                    var match = tabs.Pages.FirstOrDefault(page => page.Header == tabs.CurrentPage && Matches(page)) ?? tabs.Pages.FirstOrDefault(Matches);
+                    if (match == null) return;
+                    if (match.Header != tabs.CurrentPage) tabs.ShowPage(match.Header);
+                    node = match;
+                }
+                foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>().ToList()) Open(child);
+            }
+            Open(selected);
         }
 
         private void SettingsSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplySearch(SettingsSearch.Text);

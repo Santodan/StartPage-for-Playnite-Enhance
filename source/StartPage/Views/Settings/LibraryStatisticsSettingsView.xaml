@@ -60,7 +60,8 @@
    <Style x:Key="PeriodFromField" TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.SinceDate}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.DateRange}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
    <Style x:Key="PeriodToField" TargetType="controls:SettingsField"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Kind}" Value="{x:Static lpm:StatisticsPeriodKind.DateRange}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
    <DataTemplate x:Key="PeriodManagerTemplate">
-    <Expander Header="Your periods" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4">
+    <StackPanel>
+     <controls:SettingsHeading Text="Your periods"/>
      <controls:SettingsHint Text="One list shared by every Library statistics widget and Library chart, kept in dashboard profiles."/>
      <ItemsControl x:Name="SharedPeriodList" ItemsSource="{Binding}"><ItemsControl.ItemTemplate><DataTemplate>
       <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Padding="0,4,0,6"><StackPanel>
@@ -77,7 +78,7 @@
      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
      <Button Content="Add a period" Click="AddPeriod_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"/>
      <controls:SettingsHint Text="Periods end now, except Between two dates. Calendar periods start at the beginning of this week, month or year and go back N more (N = 0 is just the current one). Deleting a period leaves its counters showing &quot;Period deleted&quot; until you pick another."/>
-    </StackPanel></Expander>
+    </StackPanel>
    </DataTemplate>
    <DataTemplate x:Key="CustomCounterTemplate">
 
@@ -411,6 +412,8 @@
   <!-- Labels (selected chart only) -->
   <StackPanel x:Name="LabelsSection" Tag="LabelsPage">
    <StackPanel x:Name="ChartLabelOptions">
+    <controls:SettingsTabs Key="ChartLabels" Pills="True">
+    <controls:SettingsPage Header="Labels">
     <controls:SettingsColumns><CheckBox Content="Show labels / legend" IsChecked="{Binding ShowLegend}"/><CheckBox Content="Show percentages" IsChecked="{Binding ShowPercentages}"/></controls:SettingsColumns>
     <controls:SettingsField Label="Label content" IsEnabled="{Binding ShowLegend}"><ComboBox x:Name="LabelContentBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:StatisticsChartLabelContent}}}" SelectedItem="{Binding LabelContent}"/></controls:SettingsField>
     <TextBlock Text="Placement" Style="{StaticResource SectionHeading}"/>
@@ -426,7 +429,9 @@
     <CheckBox Content="Show connector lines" IsChecked="{Binding ShowConnectorLines}"/>
     <controls:SettingsColumns><controls:SettingsField Label="Connector style"><ComboBox SelectedValue="{Binding ConnectorStyle}" SelectedValuePath="Tag"><ComboBoxItem Content="Elbow" Tag="{x:Static settings:ChartConnectorStyle.Elbow}"/><ComboBoxItem Content="Straight" Tag="{x:Static settings:ChartConnectorStyle.Straight}"/></ComboBox></controls:SettingsField><controls:SettingsField Label="Connector thickness"><numeric:DoubleBox Value="{Binding ConnectorThickness,UpdateSourceTrigger=PropertyChanged}" MinValue="0.1" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
     </StackPanel>
-    <Expander Header="Individual label offsets" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4"><ItemsControl ItemsSource="{Binding LabelOffsets}"><ItemsControl.ItemTemplate><DataTemplate><Expander Header="{Binding Name}" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4"><TextBlock Text="Horizontal offset"/><numeric:DoubleBox Value="{Binding X,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/><TextBlock Text="Vertical offset"/><numeric:DoubleBox Value="{Binding Y,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></StackPanel></Expander></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button Content="Reset label offsets" Click="ResetLabelOffsets_Click"/></StackPanel></Expander>
+    </controls:SettingsPage>
+    <controls:SettingsPage Header="Move single labels" Tip="Shift one label without moving the others"><controls:SettingsHint Text="Moves one label; the others stay. The list shows the labels of the chart on the dashboard."/><ItemsControl ItemsSource="{Binding LabelOffsets}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel><controls:SettingsHeading Text="{Binding Name}"/><controls:SettingsColumns><controls:SettingsField Label="Horizontal offset"><numeric:DoubleBox Value="{Binding X,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Vertical offset"><numeric:DoubleBox Value="{Binding Y,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button Content="Reset label offsets" Click="ResetLabelOffsets_Click"/></controls:SettingsPage>
+    </controls:SettingsTabs>
    </StackPanel>
   </StackPanel>
 
@@ -471,15 +476,14 @@
    <TextBlock Text="Label line height (0 = automatic)"/><numeric:DoubleBox Value="{Binding LabelLineHeight,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="300" Style="{StaticResource {x:Type TextBox}}"/>
    </StackPanel>
    </StackPanel></controls:TextSettingsEntry>
-</controls:TextSettingsSelector>
-   <Expander x:Name="CounterRenderingOptions" Header="Wrapping and text rendering" Foreground="{DynamicResource TextBrush}"><StackPanel Margin="8,4">
+<controls:TextSettingsEntry Header="Wrapping and text rendering">   <StackPanel x:Name="CounterRenderingOptions" Margin="8,4">
    <CheckBox Content="Wrap counter text" IsChecked="{Binding WrapCounterText}"/>
    <controls:SettingsField Label="Text trimming"><ComboBox SelectedValue="{Binding CounterTextTrimming}" SelectedValuePath="Tag"><ComboBoxItem Content="None" Tag="{x:Static TextTrimming.None}"/><ComboBoxItem Content="Character ellipsis" Tag="{x:Static TextTrimming.CharacterEllipsis}"/><ComboBoxItem Content="Word ellipsis" Tag="{x:Static TextTrimming.WordEllipsis}"/></ComboBox></controls:SettingsField>
    <CheckBox Content="Use Playnite text rendering settings" IsChecked="{Binding InheritTextRendering}"/>
    <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding InheritTextRendering}" Value="False"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
    <controls:SettingsColumns><controls:SettingsField Label="Formatting (when overriding)"><ComboBox SelectedValue="{Binding TextFormatting}" SelectedValuePath="Tag"><ComboBoxItem Content="Ideal" Tag="{x:Static TextFormattingMode.Ideal}"/><ComboBoxItem Content="Display" Tag="{x:Static TextFormattingMode.Display}"/></ComboBox></controls:SettingsField><controls:SettingsField Label="Rendering (when overriding)"><ComboBox SelectedValue="{Binding TextRendering}" SelectedValuePath="Tag"><ComboBoxItem Content="Auto" Tag="{x:Static TextRenderingMode.Auto}"/><ComboBoxItem Content="ClearType" Tag="{x:Static TextRenderingMode.ClearType}"/><ComboBoxItem Content="Grayscale" Tag="{x:Static TextRenderingMode.Grayscale}"/><ComboBoxItem Content="Aliased" Tag="{x:Static TextRenderingMode.Aliased}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
-   </StackPanel>
-   </StackPanel></Expander>
+   </StackPanel></StackPanel></controls:TextSettingsEntry>
+</controls:TextSettingsSelector>
    </StackPanel>
   </StackPanel>
 

@@ -2596,7 +2596,7 @@ try {
         $idsBefore = @($matrix.Enumerate() | Where-Object ViewProperties | ForEach-Object { $_.ViewProperties.InstanceId.ToString() }) | Sort-Object
         if ($axis -eq [Windows.Controls.Orientation]::Horizontal) {
             $view.GetType().GetMethod('ShowAppearance',$flags).Invoke($view,@($selectedModel.PSObject.BaseObject))
-            $editor = $view.FindName('AppearanceEditor'); $editor.FindName('PanelLayoutSection').IsExpanded = $true; $window.UpdateLayout()
+            $editor = $view.FindName('AppearanceEditor'); $window.UpdateLayout()
             $layoutButton = @([ToolbarTestVisuals]::Buttons($editor) | Where-Object Content -eq 'Make column heights independent')[0]
             if (!$layoutButton.IsEnabled) { throw 'Independent column layout button is unavailable in widget settings' }
             [void]$layoutButton.GetType().GetMethod('OnClick',$flags).Invoke($layoutButton,@())

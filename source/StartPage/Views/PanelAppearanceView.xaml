@@ -92,6 +92,8 @@
         </DataTemplate>
         <DataTemplate x:Key="PageTabsEditor">
             <StackPanel DataContext="{Binding GridNode.ViewProperties.PageTabsSettings}">
+                <controls:SettingsTabs Key="PageTabs">
+                <controls:SettingsPage Header="Tabs" Tip="Direction, icons, labels and text">
                 <CheckBox Content="Stack page tabs vertically" IsChecked="{Binding Vertical}" Margin="0,6"/>
                 <CheckBox Content="Show page icons" IsChecked="{Binding ShowIcons}" Margin="0,6"/>
                 <CheckBox Content="Show page labels" IsChecked="{Binding ShowLabels}" Margin="0,6"/>
@@ -100,7 +102,8 @@
                     <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,6,16,6"/>
                     <CheckBox Content="Italic" IsChecked="{Binding Italic}" Margin="0,6"/>
                 </WrapPanel>
-                <controls:SettingsHeading Text="Button layout"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Buttons" Tip="Size, style, colors and hover effect">
                 <controls:SettingsColumns>
                     <controls:SettingsSlider Label="Button width (0 = automatic)" Value="{Binding ButtonWidth}" Minimum="0" Maximum="600" Step="1" Precision="0"/>
                     <controls:SettingsSlider Label="Button spacing" Value="{Binding Spacing}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
@@ -142,13 +145,16 @@
                 </controls:SettingsColumns>
                 <CheckBox Content="Label under the icon" IsChecked="{Binding IconAboveLabel}"/>
                 <controls:SettingsHint Text="Theme uses Playnite's buttons. Choose another style for custom button colors and corners. Pages without icons always show their name."/>
-                <controls:SettingsHeading Text="Page highlights"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Highlights" Tip="Hover, selected page and keyboard focus colors">
                 <CheckBox Content="Use separate hover and selected text colors" IsChecked="{Binding UseStateTextColors}"/>
                 <controls:SettingsColumns IsEnabled="{Binding UseStateTextColors}">
                     <controls:PopupColorPicker Label="Hover text" SelectedColor="{Binding HoverTextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
                     <controls:PopupColorPicker Label="Selected text" SelectedColor="{Binding SelectedTextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
                 </controls:SettingsColumns>
                 <controls:PopupColorPicker Label="Keyboard focus border" SelectedColor="{Binding FocusColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="One page" Tip="Its own label and color for a single page">
                 <controls:SettingsField Label="Individual page">
                     <ComboBox x:Name="TabPagePicker" DisplayMemberPath="Name" Loaded="LoadTabPages" DataContextChanged="TabPagesChanged"/>
                 </controls:SettingsField>
@@ -157,19 +163,14 @@
                 </controls:SettingsField>
                 <controls:PopupColorPicker Label="Page button color" DataContext="{Binding SelectedItem.Entry, ElementName=TabPagePicker}"
                     SelectedColor="{Binding Color, Mode=TwoWay}" UseCustomColor="{Binding UseColor, Mode=TwoWay}"/>
+                </controls:SettingsPage>
+                </controls:SettingsTabs>
                 <Button Content="Reset buttons" Click="ResetTabButtons" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="LauncherBrowseOptions">
-            <StackPanel>
-                    <controls:SettingsField Label="Layout">
-                        <ComboBox SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
-                            <ComboBoxItem Content="Top carousel" Tag="{x:Static settings:LauncherLayout.Top}"/>
-                            <ComboBoxItem Content="Bottom carousel" Tag="{x:Static settings:LauncherLayout.Bottom}"/>
-                            <ComboBoxItem Content="Vertical covers" Tag="{x:Static settings:LauncherLayout.Left}"/>
-                            <ComboBoxItem Content="Cover gallery" Tag="{x:Static settings:LauncherLayout.Grid}"/>
-                        </ComboBox>
-                    </controls:SettingsField>
+            <controls:SettingsTabs Key="LauncherBrowse">
+                <controls:SettingsPage Header="Games" Tip="Which games, their order and how many">
                     <controls:SettingsField Label="Start with">
                         <ComboBox SelectedValue="{Binding Filter}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="All games" Tag="{x:Static settings:LibraryListFilter.All}"/>
@@ -192,6 +193,17 @@
                             <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GameLimit}"/>
                         </DockPanel>
                     </controls:SettingsField>
+                    <CheckBox Content="Show local search" IsChecked="{Binding ShowFilters}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Covers" Tip="Layout, size, spacing and shape">
+                    <controls:SettingsField Label="Layout">
+                        <ComboBox SelectedValue="{Binding Layout}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="Top carousel" Tag="{x:Static settings:LauncherLayout.Top}"/>
+                            <ComboBoxItem Content="Bottom carousel" Tag="{x:Static settings:LauncherLayout.Bottom}"/>
+                            <ComboBoxItem Content="Vertical covers" Tag="{x:Static settings:LauncherLayout.Left}"/>
+                            <ComboBoxItem Content="Cover gallery" Tag="{x:Static settings:LauncherLayout.Grid}"/>
+                        </ComboBox>
+                    </controls:SettingsField>
                     <controls:SettingsField Label="Cover width">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TileSize, StringFormat={}{0:0.##}}"/>
@@ -204,33 +216,40 @@
                             <Slider Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Spacing}"/>
                         </DockPanel>
                     </controls:SettingsField>
-                    <controls:PopupColorPicker Label="Selected cover" SelectedColor="{Binding Accent, Mode=TwoWay}" ShowCustomColorOption="False"/>
-                    <CheckBox Content="Center the selected carousel tile" IsChecked="{Binding CenterSelection}" Margin="0,5,0,0"/>
                     <CheckBox Content="Portrait covers" IsChecked="{Binding Portrait}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <CheckBox Content="Show local search" IsChecked="{Binding ShowFilters}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <controls:PopupColorPicker Label="Selected cover" SelectedColor="{Binding Accent, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Behaviour" Tip="Mouse and controller">
+                    <CheckBox Content="Center the selected carousel tile" IsChecked="{Binding CenterSelection}" Margin="0,5,0,0"/>
                     <CheckBox Content="Select games on pointer hover" IsChecked="{Binding SelectOnHover}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-            </StackPanel>
+                </controls:SettingsPage>
+            </controls:SettingsTabs>
         </DataTemplate>
         <DataTemplate x:Key="LauncherSpotlightOptions">
-            <StackPanel>
-                    <controls:SettingsField Label="Title size">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TitleSize, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="16" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TitleSize}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
+            <controls:SettingsTabs Key="LauncherSpotlight">
+                <controls:SettingsPage Header="What to show">
+                    <CheckBox Content="Prefer game logo when available" IsChecked="{Binding ShowLogo}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show platform, year and playtime" IsChecked="{Binding ShowMetadata}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show description" IsChecked="{Binding ShowDescription}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                    <CheckBox Content="Show game actions" IsChecked="{Binding ShowActions}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Look" Tip="Artwork, title size and text color">
+                    <CheckBox Content="Show game background" IsChecked="{Binding ShowBackdrop}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                     <controls:SettingsField Label="Darken artwork">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding Shade, StringFormat={}{0:0.##}}"/>
                             <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding Shade}"/>
                         </DockPanel>
                     </controls:SettingsField>
+                    <controls:SettingsField Label="Title size">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TitleSize, StringFormat={}{0:0.##}}"/>
+                            <Slider Minimum="16" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TitleSize}"/>
+                        </DockPanel>
+                    </controls:SettingsField>
                     <controls:PopupColorPicker Label="Spotlight text" SelectedColor="{Binding TextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
-                    <CheckBox Content="Show game background" IsChecked="{Binding ShowBackdrop}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <CheckBox Content="Prefer game logo when available" IsChecked="{Binding ShowLogo}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <CheckBox Content="Show platform, year and playtime" IsChecked="{Binding ShowMetadata}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <CheckBox Content="Show description" IsChecked="{Binding ShowDescription}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <CheckBox Content="Show game actions" IsChecked="{Binding ShowActions}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
+                </controls:SettingsPage>
+                <controls:SettingsPage Header="Trailer" Tip="Plays a local trailer after a moment">
                     <CheckBox Content="Preview muted local trailers" IsChecked="{Binding PreviewTrailer}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                     <controls:SettingsField Label="Preview delay (ms)">
                         <DockPanel>
@@ -238,15 +257,22 @@
                             <Slider Minimum="300" Maximum="10000" TickFrequency="100" IsSnapToTickEnabled="True" Value="{Binding TrailerDelay}"/>
                         </DockPanel>
                     </controls:SettingsField>
-            </StackPanel>
+                </controls:SettingsPage>
+            </controls:SettingsTabs>
         </DataTemplate>
+        <Style x:Key="LauncherPart" TargetType="HeaderedContentControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="HeaderedContentControl"><StackPanel>
+                <controls:SettingsHeading Text="{TemplateBinding Header}"/><ContentPresenter/>
+            </StackPanel></ControlTemplate></Setter.Value></Setter>
+        </Style>
         <DataTemplate x:Key="LauncherEditor">
             <StackPanel>
                 <CheckBox x:Name="FollowShelfOption" Content="Keep the spotlight on a game in this group's shelves" Visibility="Collapsed"
                           IsChecked="{Binding GridNode.ViewProperties.LauncherSettings.FollowShelf}" Margin="0,5"/>
-                <Expander x:Name="BrowseOptions" Header="Game browser" IsExpanded="True"
+                <HeaderedContentControl x:Name="BrowseOptions" Header="Game browser" Style="{StaticResource LauncherPart}"
                           Content="{Binding GridNode.ViewProperties.LauncherSettings}" ContentTemplate="{StaticResource LauncherBrowseOptions}"/>
-                <Expander x:Name="SpotlightOptions" Header="Game spotlight" IsExpanded="True"
+                <HeaderedContentControl x:Name="SpotlightOptions" Header="Game spotlight" Style="{StaticResource LauncherPart}"
                           Content="{Binding GridNode.ViewProperties.LauncherSettings}" ContentTemplate="{StaticResource LauncherSpotlightOptions}"/>
             </StackPanel>
             <DataTemplate.Triggers>
@@ -319,13 +345,6 @@
                                     <ScrollViewer  VerticalScrollBarVisibility="Auto">
                                         <StackPanel x:Name="SettingsSections" Margin="16">
                                         <StackPanel x:Name="WidgetPage">
-                                            <Expander x:Name="PanelLayoutSection" Header="Panel layout" Visibility="Collapsed" IsExpanded="False" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}">
-                                                <StackPanel Margin="8,6,0,8">
-                                                    <TextBlock Text="Give each column its own height divider, or each row its own width divider. Then drag the divider inside that column or row. Available for aligned groups of panels." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                                                    <Button Content="Make column heights independent" Command="{Binding IndependentColumnHeightsCommand}" Click="IndependentLayout_Click" Margin="0,8,0,4"/>
-                                                    <Button Content="Make row widths independent" Command="{Binding IndependentRowWidthsCommand}" Click="IndependentLayout_Click"/>
-                                                </StackPanel>
-                                            </Expander>
                                             <Border x:Name="ProviderSettingsSection" Visibility="Collapsed" Margin="0,0,0,12">
                                                 <ContentControl x:Name="ProviderSettingsHost" HorizontalContentAlignment="Stretch"/>
                                             </Border>
@@ -439,6 +458,14 @@
                                                     </Style>
                                                 </ContentControl.Style>
                                             </ContentControl>
+                                            <StackPanel x:Name="PanelLayoutSection" Visibility="Collapsed" Margin="0,0,0,12">
+                                                <controls:SettingsHeading Text="Panel layout"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Give each column its own height divider, or each row its own width divider. Then drag the divider inside that column or row. Available for aligned groups of panels." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                                                    <Button Content="Make column heights independent" Command="{Binding IndependentColumnHeightsCommand}" Click="IndependentLayout_Click" Margin="0,8,0,4"/>
+                                                    <Button Content="Make row widths independent" Command="{Binding IndependentRowWidthsCommand}" Click="IndependentLayout_Click"/>
+                                                </StackPanel>
+                                            </StackPanel>
                                         </StackPanel>
                                         <StackPanel x:Name="AppearancePage">
                                             <Expander x:Name="GeneralAppearanceSection" IsExpanded="True" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}" Expanded="GeneralAppearance_Toggled" Collapsed="GeneralAppearance_Toggled">

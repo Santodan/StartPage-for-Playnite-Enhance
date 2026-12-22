@@ -96,6 +96,12 @@ namespace LandingPage.Controls
         public string Header { get => (string)GetValue(HeaderProperty); set => SetValue(HeaderProperty,value); }
         public static readonly DependencyProperty TipProperty = DependencyProperty.Register(nameof(Tip),typeof(string),typeof(SettingsPage),new PropertyMetadata(null));
         public string Tip { get => (string)GetValue(TipProperty); set => SetValue(TipProperty,value); }
+        // Brings this page forward, also when it is inside another tabbed page.
+        public void Open()
+        {
+            for (DependencyObject node = this; node != null; node = LogicalTreeHelper.GetParent(node) ?? (node is Visual ? VisualTreeHelper.GetParent(node) : null))
+                if (node is SettingsPage page && page.Parent is SettingsTabs tabs) tabs.ShowPage(page.Header);
+        }
     }
 
     // Section heading inside an editor page (same look as the statistics and achievement editors).

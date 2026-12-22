@@ -234,9 +234,10 @@ $body = @'
     if((@($manager.Pages | ForEach-Object Header) -join ',') -ne 'This page,Pages,Motion,Theme') { throw 'The page manager is not split into tabs' }
     if((@($view.FindName('ProfileTabs').Pages | ForEach-Object Header) -join ',') -ne 'My profiles,Clean up') { throw 'The profiles are not split into tabs' }
     if(!$view.FindName('SaveCurrentLookButton') -or !$view.FindName('SavedLookNote')) { throw 'The theme tab has no Save my current look' }
-    $reveal = $view.FindName('StartupAnimationSection'); $reveal.IsExpanded = $false; $reveal.IsExpanded = $true
+    $reveal = $view.FindName('StartupAnimationSection'); $reveal.Open()
     if($manager.CurrentPage -ne 'Motion') { throw 'Opening a section on a hidden tab does not show its tab' }
-    $reveal.IsExpanded = $false; $manager.ShowPage('This page')
+    if($reveal.Parent.CurrentPage -ne 'Dashboard reveal' -or (@($reveal.Parent.Pages | ForEach-Object Header) -join ',') -ne 'Page transition,Page intro,Dashboard reveal') { throw 'The Motion tab has no sub tabs' }
+    $manager.ShowPage('This page')
     'PASS: the page manager (This page, Pages, Motion, Theme) and profiles (My profiles, Clean up) are in tabs that open on a section''s tab; the theme menu has five tabs (Themes, Dashboard layouts, Customize, What changes, My themes), previews, the editor, my themes with import/export/delete, apply and reset, and lists that let the wheel scroll the page manager.'
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)

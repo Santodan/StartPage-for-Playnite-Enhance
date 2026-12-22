@@ -141,7 +141,7 @@ $body = @'
     $viewType.GetField('StartupLoadTimeoutMs',$static).SetValue($null,6000)
     'PASS: content hidden while loading, panel discovery, skip on input, first-open vs every-open, reduced motion and None.'
     # Editor: the page manager section shows only the options the chosen effect uses.
-    $view.ShowPages(); $section = $view.FindName('StartupAnimationSection'); $section.IsExpanded = $true; $window.UpdateLayout(); Pump-For 50
+    $view.ShowPages(); $section = $view.FindName('StartupAnimationSection'); $section.Open(); $window.UpdateLayout(); Pump-For 50
     function Visible-Labels { @(Get-Descendants $section | Where-Object { $_ -is [LandingPage.Controls.SettingsField] -or $_ -is [LandingPage.Controls.SettingsSlider] } | Where-Object IsVisible | ForEach-Object Label) }
     $viewSettings.Effect = 'None'; Pump-For 30
     if ((Visible-Labels) -contains 'Duration (ms)') { throw 'Startup options are shown while the effect is None' }

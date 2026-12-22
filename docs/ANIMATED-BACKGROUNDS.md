@@ -3,7 +3,7 @@
 Every dashboard page has a background (or shares one with every page, below). It is edited in one tabbed editor (step 25.7), found in two places that show the same options:
 
 - **Extension settings > Background**: the shared background when **Use one background for every dashboard** is on, otherwise the background of the page that is open.
-- **Manage dashboard pages > Page background**: this page's background (or the shared one while **Use global background** is checked).
+- **Manage dashboard pages > This page > Background**: this page's background (or the shared one while **Use global background** is checked).
 
 The editor reopens on the last tab used until Playnite restarts. **Reset look, framing, motion and playback** returns those tabs to their defaults; the file, folder, playlist, schedule, blur and overlay stay.
 
@@ -52,7 +52,7 @@ The same boomerang choice is in the Image widget's Playback tab, and as **Play i
 
 Turn on **Use one background for every dashboard** in the extension's Background settings to share the current background (source, playlist, schedule, look, framing, motion, playback and border lines) across every dashboard. Changing the background while enabled changes the shared background. Page switching keeps it without reloading it. Existing page backgrounds are kept; turning the shared background off and saving restores the open page's own background, and later switches use each page's background again. Saved profiles include the shared background. Showing it outside StartPage is a separate opt-in setting.
 
-To give one dashboard its own background, open **Manage dashboard pages > Page background** and uncheck **Use global background**. Edits then affect only that page. Recheck it to return to the shared background. The choice is saved per page and in profiles, and cancelling the page editor restores the previous value.
+To give one dashboard its own background, open **Manage dashboard pages > This page > Background** and uncheck **Use global background**. Edits then affect only that page. Recheck it to return to the shared background. The choice is saved per page and in profiles, and cancelling the page editor restores the previous value.
 
 ## Performance
 

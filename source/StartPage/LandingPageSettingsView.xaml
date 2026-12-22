@@ -136,7 +136,8 @@
         <TabItem x:Name="GeneralTab" Header="General" Tag="Behaviour">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="GeneralSettings" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Text="Startup" Style="{StaticResource FirstSectionHeader}"/>
+                    <controls:SettingsTabs x:Name="GeneralTabs" Key="General" Pills="True">
+                    <controls:SettingsPage Header="Startup">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_StartupItem}" IsChecked="{Binding Settings.EnableStartupOverride}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
                     <ComboBox Margin="24,4,0,0" HorizontalAlignment="Left" MinWidth="220"
                               IsEnabled="{Binding Settings.EnableStartupOverride, Mode=OneWay}"
@@ -145,16 +146,14 @@
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_MoveIconToTop}" IsChecked="{Binding Settings.MoveToTopOfList}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Keep Playnite's window size when the screen changes" IsChecked="{Binding Settings.PreserveWindowedStartupSize}"/>
                     <controls:SettingsHint Text="When something stretches the normal (not maximized) Playnite window to the full monitor on its own, for example another extension reacting to a monitor waking up or reconnecting, the last size you chose (by resizing or with the toolbar window size button) is put back. Maximize and manual resizing are left alone. Startup intros are in the Startup intro tab."/>
-
-
-                    <TextBlock Text="Notifications" Style="{StaticResource SectionHeader}"/>
+                    </controls:SettingsPage>
+                    <controls:SettingsPage Header="Notifications">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableNotifications}" IsChecked="{Binding Settings.EnableNotifications}"/>
                     <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_MinimizeNotification}" IsChecked="{Binding Settings.MinimizeNotificationsOnLaunch}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
                     <CheckBox Style="{StaticResource SubCheck}" Content="{DynamicResource LOC_SPG_ShowNotificationButtons}" IsChecked="{Binding Settings.ShowNotificationButtons}" IsEnabled="{Binding Settings.EnableNotifications, Mode=OneWay}"/>
-
-
+                    </controls:SettingsPage>
                     <!-- Step 25.10 (owner request): the game that game widgets follow by default, changed in one place. -->
-                    <TextBlock Text="Game widgets" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsPage Header="Game widgets">
                     <controls:SettingsField Label="By default, game widgets show" HorizontalAlignment="Left" MinWidth="320">
                         <ComboBox x:Name="GameFollowSelector" SelectedValue="{Binding Settings.GameFollow.Mode}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="The hovered game, else the selected game" Tag="{x:Static settings:GameFollowMode.HoveredOrSelected}"/>
@@ -168,22 +167,24 @@
                     <Button x:Name="UseGameFollowEverywhereButton" Content="Use the dashboard default on every game widget" Click="UseGameFollowEverywhere_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0"
                             ToolTip="Switches every widget on every dashboard page that follows the hovered or selected game to Dashboard default. Pinned, last played, random and other sources stay. Cancel undoes it."/>
                     <TextBlock x:Name="GameFollowStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
-
-                    <TextBlock Text="Library and achievements" Style="{StaticResource SectionHeader}"/>
+                    </controls:SettingsPage>
+                    <controls:SettingsPage Header="Library and achievements">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
                     <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">
                         <ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:AchievementsProvider}}}" SelectedValue="{Binding Settings.SelectedAchievementsProvider}"/>
                     </controls:SettingsField>
                     <controls:SettingsHint Text="Used by every StartPage achievement widget. Display options and limits for each achievement widget are in that widget's settings gear on the dashboard."/>
-
+                    </controls:SettingsPage>
                     <!-- Step 25.7 (owner report): dates followed the Windows regional format, not the display language. -->
-                    <TextBlock Text="Dates and times" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsPage Header="Dates and times">
                     <controls:SettingsField Label="Language of dates and times" HorizontalAlignment="Left" MinWidth="320">
                         <ComboBox x:Name="DateLanguageSelector" ItemsSource="{Binding Source={x:Static utils:DisplayCulture.Options}}" DisplayMemberPath="Name" SelectedValuePath="Code"
                                   SelectedValue="{Binding Settings.DateLanguage}" IsTextSearchEnabled="True" TextSearch.TextPath="Name"/>
                     </controls:SettingsField>
                     <controls:SettingsHint Text="Month and weekday names and the date and time order in clocks, text widget values ({date}, {weekday}, {month}, {time}), shelf dates and statistics. Windows formats dates with its regional format (Settings, Time and language, Region), which can differ from the display language."/>
                     <TextBlock x:Name="DateLanguageExample" Text="{Binding Settings.DateLanguage, Converter={x:Static utils:DisplayCulture.ExampleConverter}}" Opacity=".8" Margin="0,2,0,0"/>
+                    </controls:SettingsPage>
+                    </controls:SettingsTabs>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -363,8 +364,12 @@
         <TabItem x:Name="BackgroundTab" Header="{DynamicResource LOC_SPG_BackgroundTab}">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="BackgroundSettings" MaxWidth="900" HorizontalAlignment="Left">
-                    <controls:SettingsHint Margin="0,0,0,4" Text="With one background for every dashboard, these settings edit that shared background. Otherwise they edit the background of the dashboard page that is currently open; each page's background is also in Manage dashboard pages > Page background."/>
-                    <TextBlock Text="Shared background" Style="{StaticResource SectionHeader}"/>
+                    <controls:SettingsHint Margin="0,0,0,4" Text="With one background for every dashboard, these settings edit that shared background. Otherwise they edit the background of the dashboard page that is currently open; each page's background is also in Manage dashboard pages > This page > Background."/>
+                    <controls:SettingsTabs x:Name="BackgroundTabs" Key="BackgroundPage" Pills="True" Margin="0,6,0,0">
+                        <controls:SettingsPage x:Name="BackgroundPicturePage" Header="Picture" Tip="The image, GIF or video, its look, framing, motion and playback">
+                    <settingsViews:BackgroundEditorView x:Name="BackgroundEditor" DataContext="{Binding Settings}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="BackgroundSharedPage" Header="Every page" Tip="One background for every dashboard, and where else it shows">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableGlobalBackground}" IsChecked="{Binding Settings.EnableGlobalBackground}" ToolTip="{DynamicResource LOC_SPG_UnsupportedToolTip}"/>
                     <controls:SettingsHint Text="Use one background image and appearance on every dashboard, including the sidebar and top bar. Disable to restore each page's individual background."/>
                     <CheckBox Style="{StaticResource SubCheck}" Content="Also show StartPage background in the library and other extensions"
@@ -375,11 +380,8 @@
                               IsChecked="{Binding Settings.HideThemeWindowBackground}"
                               ToolTip="Some themes (Glassnite Desktop) paint their own background over the whole window, on top of StartPage's shared background."/>
                     <controls:SettingsHint Text="For themes that paint their own background over the whole Playnite window and a glass pane under each view (Glassnite Desktop). The background is hidden while StartPage's shared background shows, the glass pane while StartPage is open: it is covered by StartPage anyway, and its effect slowed StartPage down. Both come back when StartPage closes (the background stays hidden if StartPage's background is also shown outside it). The theme's sidebar glass then tints StartPage's background instead of blurring the game's picture."/>
-
-                    <TextBlock Text="Background" Style="{StaticResource SectionHeader}"/>
-                    <settingsViews:BackgroundEditorView x:Name="BackgroundEditor" DataContext="{Binding Settings}"/>
-
-                    <TextBlock Text="Widget colors" Style="{StaticResource SectionHeader}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="BackgroundColorsPage" Header="Widget colors" Tip="Theme colors, readable text or Material You">
                     <controls:SettingsHint Text="For widgets that do not set their own colors (a panel can choose its own in Edit Mode, Appearance). Readable picks light or dark text and icons from what is behind each widget, so labels stay readable on any background, also random ones. Material You builds a tonal palette (text, icons, charts, highlights and panel surfaces) from the background's most vibrant color, or from a color you choose, and follows the background when it changes."/>
                     <CheckBox x:Name="KeepThemeTextReadableBox" Style="{StaticResource SettingCheck}" Content="With theme colors, keep text readable" IsChecked="{Binding Settings.KeepThemeTextReadable}"
                               ToolTip="Text whose theme color is too close to what is behind a widget (for example a dark shelf name over a dark background) switches to light or dark text. Other text keeps the theme colors."/>
@@ -407,8 +409,8 @@
                         <CheckBox Style="{StaticResource SettingCheck}" Content="Tonal surfaces for panels without their own look" IsChecked="{Binding Settings.MaterialSurfaces}" ToolTip="Material You gives every plain panel a rounded, translucent surface in the palette's color."/>
                         <controls:SettingsSlider Label="Surface opacity" Value="{Binding Settings.MaterialSurfaceOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
                     </controls:SettingsColumns>
-
-                    <TextBlock Text="Whole Playnite window" Style="{StaticResource SectionHeader}"/>
+                        </controls:SettingsPage>
+                        <controls:SettingsPage x:Name="BackgroundWindowPage" Header="Window backdrop" Tip="Mica or Acrylic behind the whole Playnite window (Windows 11)">
                     <controls:SettingsHint Text="Windows 11 only: a see-through Mica or Acrylic backdrop for Playnite's main window, so lowering the background opacity (Shared background opacity, or Image opacity in Framing) shows the desktop behind Playnite. Switches on and off without a restart; off in Fullscreen mode. Some themes paint their own solid panels, which stay solid."/>
                     <controls:SettingsColumns>
                         <controls:SettingsField Label="Window backdrop">
@@ -423,6 +425,8 @@
                     </controls:SettingsColumns>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Dark backdrop" IsChecked="{Binding Settings.WindowBackdropDark}"/>
                     <TextBlock x:Name="WindowBackdropStatus" Text="{Binding Settings.WindowBackdropStatus}" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
+                        </controls:SettingsPage>
+                    </controls:SettingsTabs>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -691,7 +695,7 @@
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="TransitionSettings" MaxWidth="900" HorizontalAlignment="Left">
                     <TextBlock Text="Global page transition" Style="{StaticResource FirstSectionHeader}"/>
-                    <controls:SettingsHint Text="Plays when you switch to any dashboard page that does not have its own transition. To give a page its own, or to copy a page's transition here and use it on every dashboard, open Manage dashboard pages > Dashboard transitions. Preview plays here between two sample pages; Preview in the page manager plays on your real dashboard."/>
+                    <controls:SettingsHint Text="Plays when you switch to any dashboard page that does not have its own transition. To give a page its own, or to copy a page's transition here and use it on every dashboard, open Manage dashboard pages > Motion. Preview plays here between two sample pages; Preview in the page manager plays on your real dashboard."/>
                     <settingsViews:TransitionSettingsView x:Name="GlobalTransitionEditor" DataContext="{Binding Settings.GlobalTransition}" PreviewInBox="True"
                         PresetLibrary="{Binding DataContext.Settings.DashboardTransitionPresets, ElementName=SettingsTabs}" Margin="0,6,0,0"/>
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Follow Windows animation preference (applies to every transition)" IsChecked="{Binding Settings.DashboardRespectWindowsAnimations}"/>
@@ -754,14 +758,15 @@
         <TabItem x:Name="ToolsTab" Header="Updates and tools" Tag="Maintenance">
             <ScrollViewer Style="{StaticResource TabScroll}">
                 <StackPanel x:Name="ToolSettings" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Text="Updates" Style="{StaticResource FirstSectionHeader}"/>
+                    <controls:SettingsTabs x:Name="ToolsTabs" Key="Tools" Pills="True">
+                    <controls:SettingsPage Header="Updates">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Automatically check GitHub for StartPage updates" IsChecked="{Binding Settings.CheckForUpdatesAutomatically}"/>
                     <controls:SettingsHint Text="Checks shortly after Playnite starts and every six hours while running. Experimental 0.x versions include prereleases; version 1.0.0 and later check stable releases only."/>
                     <Button x:Name="CheckUpdatesButton" Content="Check now" Click="CheckUpdates_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
                     <TextBlock x:Name="UpdateCheckStatus" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/>
                     <controls:SettingsHint Text="Available updates appear in Playnite notifications. Click the notification to review the release and download its .pext package. Nothing is installed automatically. Save settings to keep changes to automatic checks."/>
-
-                    <TextBlock Text="Import from original StartPage" Style="{StaticResource SectionHeader}"/>
+                    </controls:SettingsPage>
+                    <controls:SettingsPage Header="Import">
                     <controls:SettingsHint Text="Import a saved config.json as a dashboard profile. Includes the panel layout, shelves and filters, background, Most Played options, achievement limits and shared dashboard appearance. Current pages stay unchanged."/>
                     <controls:SettingsField Label="Usual configuration location">
                         <TextBox Text="{Binding OriginalSettingsPath, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"/>
@@ -770,8 +775,8 @@
                     <Button Content="Choose original config.json..." Click="ImportOriginalSettings_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
                     <TextBlock Text="{Binding OriginalImportStatus}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/>
                     <controls:SettingsHint Text="Save settings to keep the imported profile, or cancel to discard it. Then right-click StartPage > Dashboard profiles to preview, apply or add its page. External widgets need their provider extensions; background files and game IDs refer to the original installation. Game data, external extension data, startup preferences and old layout presets are not imported."/>
-
-                    <TextBlock Text="Debug logging" Style="{StaticResource SectionHeader}"/>
+                    </controls:SettingsPage>
+                    <controls:SettingsPage Header="Debug logging">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Enable StartPage debug logging" IsChecked="{Binding Settings.EnableDashboardDiagnostics}" Click="DebugLogging_Click"/>
                     <controls:SettingsHint Text="Records StartPage lifecycle events, widget loading, dashboard/background timings, cache activity, main-window sizing and display/DPI changes, and the extension's existing debug, information, warning and error messages (including exception details)."/>
                     <controls:SettingsField Label="Debug log file">
@@ -779,6 +784,8 @@
                     </controls:SettingsField>
                     <Button Content="Open log folder" Click="OpenDebugLogFolder_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
                     <controls:SettingsHint Text="Enable logging, reproduce the issue, then share startpage-debug.log. Leave it enabled and restart Playnite to capture startup. Disable it when finished. Logs rotate at 4 MiB and retain one previous file."/>
+                    </controls:SettingsPage>
+                    </controls:SettingsTabs>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
