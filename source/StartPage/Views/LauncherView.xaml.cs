@@ -28,6 +28,9 @@ namespace LandingPage.Views
         private readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         private readonly DispatcherTimer artwork = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         private readonly DispatcherTimer preview = new DispatcherTimer();
+        private readonly DispatcherTimer hover = new DispatcherTimer();
+        // The game of the shelf the pointer was on last; it stays until another game is pointed at or selected.
+        private Game hovered;
         private LandingPageExtension plugin;
         private Game current;
         private bool updating;
@@ -60,6 +63,14 @@ namespace LandingPage.Views
             DashboardGameFilter.Watch(this, Rebuild);
             refresh.Tick += (s, e) => { refresh.Stop(); Rebuild(); };
             artwork.Tick += (s, e) => { artwork.Stop(); LoadArtwork(); };
+            hover.Tick += (s, e) =>
+            {
+                hover.Stop();
+                var game = plugin?.FeaturedHoveredGame;
+                if (game == null || !FollowsHover || ShelfGame(game) == null) return;
+                hovered = game;
+                if (game.Id != current?.Id) Show(game);
+            };
             preview.Tick += (s, e) =>
             {
                 preview.Stop();
@@ -115,7 +126,11 @@ namespace LandingPage.Views
                 Options.PropertyChanged += RefreshOptions;
             }
             if (plugin != null) plugin.FeaturedSelectionChanged += SelectionChangedElsewhere;
-            if (plugin != null && spotlightOnly) plugin.FeaturedFallbackChanged += ShelvesChanged;
+            if (plugin != null && spotlightOnly)
+            {
+                plugin.FeaturedFallbackChanged += ShelvesChanged;
+                plugin.FeaturedHoverChanged += HoverChangedElsewhere;
+            }
             Controls.BackgroundMediaArtwork.GameRunningChanged += GameStateChanged;
             var games = plugin?.PlayniteApi?.Database?.Games;
             if (games != null)
@@ -134,7 +149,11 @@ namespace LandingPage.Views
             returnRail = null;
             if (Options != null) Options.PropertyChanged -= RefreshOptions;
             if (plugin != null) plugin.FeaturedSelectionChanged -= SelectionChangedElsewhere;
-            if (plugin != null && spotlightOnly) plugin.FeaturedFallbackChanged -= ShelvesChanged;
+            if (plugin != null && spotlightOnly)
+            {
+                plugin.FeaturedFallbackChanged -= ShelvesChanged;
+                plugin.FeaturedHoverChanged -= HoverChangedElsewhere;
+            }
             Controls.BackgroundMediaArtwork.GameRunningChanged -= GameStateChanged;
             var games = plugin?.PlayniteApi?.Database?.Games;
             if (games != null)
@@ -144,6 +163,7 @@ namespace LandingPage.Views
             }
             refresh.Stop();
             artwork.Stop();
+            hover.Stop();
             StopPreview();
             Backdrop.Source = Logo.Source = null;
             plugin = null;
@@ -199,6 +219,27 @@ namespace LandingPage.Views
             if (Options?.FollowShelf == true) QueueRefresh();
         }
 
+        // Step 25.16 (owner report: always the first game of the shelf): the text and the buttons follow the game pointed at,
+        // unless game widgets should follow only the selected game.
+        private bool FollowsHover => Options?.FollowShelf == true && GameFollowDefaults.Current.Mode != GameFollowMode.Selected;
+
+        private void HoverChangedElsewhere(object sender, EventArgs args)
+        {
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => HoverChangedElsewhere(sender, args))); return; }
+            hover.Stop();
+            // Keep the last game while the pointer moves from the shelf to the buttons.
+            if (plugin?.FeaturedHoveredGame == null || !FollowsHover || Details.IsVisible) return;
+            hover.Interval = TimeSpan.FromMilliseconds(Math.Max(1, GameFollowDefaults.Current.HoverDelayMs));
+            hover.Start();
+        }
+
+        // This game when the shelf beside the spotlight has it.
+        private Game ShelfGame(Game game)
+        {
+            var found = ShelfSelection(game);
+            return found != null && found.Id == game?.Id ? found : null;
+        }
+
         private Game ShelfSelection(Game requested)
         {
             if (Options?.FollowShelf != true || plugin?.shelvesViewModels == null) return requested;
@@ -232,7 +273,14 @@ namespace LandingPage.Views
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => SelectionChangedElsewhere(sender, args))); return; }
             var selected = plugin?.FeaturedSelectedGame;
             if (selected == null || selected.Id == current?.Id) return;
-            if (spotlightOnly) Show(ShelfSelection(selected));
+            if (spotlightOnly)
+            {
+                // A selection elsewhere that is not in this shelf leaves the shown game alone.
+                var shown = ShelfGame(selected);
+                if (shown == null && Options?.FollowShelf == true && current != null) return;
+                hovered = null;
+                Show(shown ?? ShelfSelection(selected));
+            }
             else
             {
                 var tile = Games.Items.OfType<LauncherTile>().FirstOrDefault(t => t.Game.Id == selected.Id);
@@ -269,10 +317,15 @@ namespace LandingPage.Views
             Title.FontSize = options.TitleSize;
             if (spotlightOnly)
             {
-                var selected = plugin?.FeaturedSelectedGame ?? current;
-                if (selected != null && plugin?.PlayniteApi?.Database?.Games != null)
-                    selected = plugin.PlayniteApi.Database.Games.Get(selected.Id);
-                Show(ShelfSelection(selected));
+                var library = plugin?.PlayniteApi?.Database?.Games;
+                Game next = null;
+                foreach (var candidate in new[] { FollowsHover ? hovered : null, plugin?.FeaturedSelectedGame, current })
+                {
+                    if (candidate == null || next != null) continue;
+                    next = library != null ? library.Get(candidate.Id) : candidate;
+                    if (next != null && Options.FollowShelf) next = ShelfGame(next);
+                }
+                Show(next ?? ShelfSelection(null));
                 return;
             }
             Games.ItemsPanel = (ItemsPanelTemplate)Resources[grid ? "Gallery" : left ? "Down" : "Across"];

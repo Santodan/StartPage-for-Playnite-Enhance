@@ -683,6 +683,22 @@ $body = @'
     $plugin.ShowGameOnDashboard($liveShelf.Games[1].Game)
     Flush-Layout
     if ($liveSpotlight.CurrentGame.Id -ne $liveShelf.Games[1].Game.Id) { throw 'Selecting a shelf game failed to update the background' }
+    # Pointing at a game of the shelf moves the text and the buttons to it, and it stays while the pointer goes to the buttons
+    # (owner report: always the first game).
+    $hoverGroup = $front.DataContext.View.Children[0].DataContext; $third = $liveShelf.Games[2].Game
+    $setHover = $plugin.GetType().GetMethod('SetFeaturedHoveredGame',$flags); $tileA = [object]::new(); $tileB = [object]::new()
+    [void]$setHover.Invoke($plugin,@($liveShelf.Games[0].Game.psobject.BaseObject,$tileA,$hoverGroup.psobject.BaseObject)); [void]$setHover.Invoke($plugin,@($third.psobject.BaseObject,$tileB,$hoverGroup.psobject.BaseObject))
+    if ($liveSpotlight.CurrentGame.Id -ne $liveShelf.Games[1].Game.Id) { throw 'The spotlight must wait until the pointer rests' }
+    Pump-For 300
+    if ($liveSpotlight.CurrentGame.Id -ne $third.Id -or $liveSpotlight.FindName('Title').Text -ne $third.Name -or !$liveSpotlight.FindName('Play').IsEnabled) { throw "The spotlight does not follow the pointer: $($liveSpotlight.CurrentGame.Name)" }
+    [void]$setHover.Invoke($plugin,@($null,$tileB,$hoverGroup.psobject.BaseObject)); Pump-For 300
+    $liveSpotlight.Rebuild(); if ($liveSpotlight.CurrentGame.Id -ne $third.Id) { throw 'The spotlight must keep the game when the pointer leaves the shelf' }
+    $stranger = [Playnite.SDK.Models.Game]::new('Not in this shelf'); [void]$setHover.Invoke($plugin,@($stranger.psobject.BaseObject,$tileA,$hoverGroup.psobject.BaseObject)); Pump-For 300
+    if ($liveSpotlight.CurrentGame.Id -ne $third.Id) { throw 'The spotlight follows a game of another shelf' }
+    [void]$setHover.Invoke($plugin,@($null,$tileA,$hoverGroup.psobject.BaseObject))
+    $plugin.ShowGameOnDashboard($liveShelf.Games[1].Game); if ($liveSpotlight.CurrentGame.Id -ne $liveShelf.Games[1].Game.Id) { throw 'A later selection must win over the game pointed at' }
+    $plugin.ShowGameOnDashboard($stranger); if ($liveSpotlight.CurrentGame.Id -ne $liveShelf.Games[1].Game.Id) { throw 'Selecting a game that is not in the shelf must not jump to the first game' }
+    $plugin.ShowGameOnDashboard($liveShelf.Games[1].Game)
     [void]$view.Content.Children.Remove($countFilter)
     Pump-For 600
     if ($liveShelf.GameCount -lt 5) { throw 'Removing count filter did not restore live shelf' }
