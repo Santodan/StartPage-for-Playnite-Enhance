@@ -47,10 +47,20 @@ namespace LandingPage.Utils
         public static int HiddenButtonCount => hiddenItems.Count;
 
         // startPageOpen: StartPage is the open view.
+        private static bool pageHidesCaption;
+        private static bool pageAutoHidesSidebar;
+        private static bool HideCaption => pageHidesCaption || current.HideTopBar;
+        private static SidebarDisplayMode SidebarMode => pageAutoHidesSidebar ? SidebarDisplayMode.AutoHide : current.SidebarMode;
+
         public static void Apply(Window target,PlayniteChromeSettings settings,bool startPageOpen)
+            => ApplyPage(target, settings, startPageOpen, null);
+
+        public static void ApplyPage(Window target, PlayniteChromeSettings settings, bool startPageOpen, Models.DashboardPage page)
         {
             if (target == null || settings == null) { Restore(); if (settings != null) settings.Status = "Not applied: Playnite's main window is not open."; return; }
             if (!ReferenceEquals(window,target)) { Restore(); Attach(target); }
+            pageHidesCaption = startPageOpen && page?.HideCaption == true;
+            pageAutoHidesSidebar = startPageOpen && page?.AutoHideSidebar == true;
             current = settings;
             lookActive = startPageOpen || settings.ApplyEverywhere;
             FindSidebar();
@@ -126,7 +136,7 @@ namespace LandingPage.Utils
             ApplyPlacement(settings);
             ApplyIconStyle(settings);
             var surface = Surface(sidebar);
-            var slides = settings.SidebarMode != SidebarDisplayMode.Visible;
+            var slides = SidebarMode != SidebarDisplayMode.Visible;
             Brush brush = null;
             if (settings.UseSidebarColor) brush = ColorBrush(settings.SidebarColor,settings.SidebarColorOpacity);
             else if (slides) brush = (sidebar.TryFindResource("PopupBackgroundBrush") ?? sidebar.TryFindResource("WindowBackgourndBrush")) as Brush ?? new SolidColorBrush(Color.FromRgb(0x18,0x1C,0x22));
@@ -153,7 +163,7 @@ namespace LandingPage.Utils
             Set(sidebar,Panel.ZIndexProperty,1000);
             var wasSliding = sliding; sliding = true;
             var signature = string.Join("|",DockPanel.GetDock(sidebar),settings.SidebarScale,settings.SidebarStyle,settings.DockButtonSize,settings.DockPadding,settings.DockGap,settings.DockFitButtons,
-                settings.SidebarButtonScale,settings.SidebarButtonSpacing,settings.SidebarLogoPosition,string.Join(",",settings.SidebarParts.Select(part => part.Name + part.Placement)),settings.CaptionButtonsLeft,settings.HideTopBar);
+                settings.SidebarButtonScale,settings.SidebarButtonSpacing,settings.SidebarLogoPosition,string.Join(",",settings.SidebarParts.Select(part => part.Name + part.Placement)),settings.CaptionButtonsLeft,HideCaption);
             if (!wasSliding || signature != naturalSignature) MeasureNatural(signature);
             Position(!wasSliding);
         }
@@ -306,7 +316,7 @@ namespace LandingPage.Utils
         private static void ApplyCaption()
         {
             var title = PlayniteWindowArea.Part(window,"PART_TextTitle");
-            if (title != null) { if (current.HideTopBar) Set(title,UIElement.VisibilityProperty,Visibility.Collapsed); else if (current.HideWindowTitle) Set(title,UIElement.VisibilityProperty,Visibility.Hidden); else Give(title,UIElement.VisibilityProperty); }
+            if (title != null) { if (HideCaption) Set(title,UIElement.VisibilityProperty,Visibility.Collapsed); else if (current.HideWindowTitle) Set(title,UIElement.VisibilityProperty,Visibility.Hidden); else Give(title,UIElement.VisibilityProperty); }
             ApplyDragStrip();
             if (title is TextBlock text)
             {
@@ -316,7 +326,7 @@ namespace LandingPage.Utils
             var look = new IconLook { Horizontal = true, Scale = current.CaptionButtonScale, Spacing = current.CaptionButtonSpacing, Zoom = current.CaptionHoverZoom, Glow = current.CaptionGlow, GlowColor = current.CaptionGlowColor, GlowSize = 12 };
             if (current.UseCaptionButtonColors) { look.Normal = current.CaptionButtonColor; look.Hover = current.CaptionButtonHoverColor; }
             var buttons = CaptionButtons();
-            foreach (var button in buttons) { if (current.HideTopBar) Set(button,UIElement.VisibilityProperty,Visibility.Collapsed); else Give(button,UIElement.VisibilityProperty); }
+            foreach (var button in buttons) { if (HideCaption) Set(button,UIElement.VisibilityProperty,Visibility.Collapsed); else Give(button,UIElement.VisibilityProperty); }
             foreach (var button in buttons)
             {
                 if (!look.Changes) { Give(button,FrameworkElement.StyleProperty); continue; }
@@ -337,12 +347,12 @@ namespace LandingPage.Utils
 
         // Hidden top bar: the window's drag area (WindowChrome.CaptionHeight, 25-66 px in the themes) shrinks to a thin strip,
         // so the dashboard below it gets the clicks. The theme's chrome comes back with the option off.
-        public static bool TopBarHidden => lookActive && current != null && current.HideTopBar && window != null;
+        public static bool TopBarHidden => lookActive && current != null && HideCaption && window != null;
         private static System.Windows.Shell.WindowChrome hiddenChrome;
         private static void ApplyDragStrip()
         {
             var key = Tuple.Create((DependencyObject)window,System.Windows.Shell.WindowChrome.WindowChromeProperty);
-            if (!current.HideTopBar) { Give(window,System.Windows.Shell.WindowChrome.WindowChromeProperty); hiddenChrome = null; return; }
+            if (!HideCaption) { Give(window,System.Windows.Shell.WindowChrome.WindowChromeProperty); hiddenChrome = null; return; }
             var theme = saved.ContainsKey(key) ? themeChrome : System.Windows.Shell.WindowChrome.GetWindowChrome(window);
             if (!saved.ContainsKey(key)) themeChrome = theme;
             if (theme == null) return;
@@ -1045,7 +1055,7 @@ namespace LandingPage.Utils
         // Step 25.12 (owner report): in the dashboard's Edit Mode the window edge is where panels are dragged and resized, so
         // the edge does not bring the sidebar in then (the shortcut still does). Replaceable in tests.
         public static Func<bool> EditModeActive = () => LandingPageExtension.Instance?.startPageViewModel?.IsEditMode == true;
-        private static bool EdgeRevealAllowed() => (current.SidebarMode == SidebarDisplayMode.AutoHide || string.IsNullOrEmpty(Gesture)) && !EditModeActive();
+        private static bool EdgeRevealAllowed() => (SidebarMode == SidebarDisplayMode.AutoHide || string.IsNullOrEmpty(Gesture)) && !EditModeActive();
 
         private static bool AtEdge(Point point)
         {

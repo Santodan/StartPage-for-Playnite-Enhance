@@ -211,6 +211,8 @@ namespace LandingPage.ViewModels
 
         private void WatchedPageChanged(object sender, PropertyChangedEventArgs args)
         {
+            if (sender == SelectedPage && (args.PropertyName == nameof(DashboardPage.HideCaption) ||
+                args.PropertyName == nameof(DashboardPage.AutoHideSidebar))) plugin.ApplyPlayniteChrome();
             if (args.PropertyName == nameof(DashboardPage.HideFromNavigation) || args.PropertyName == nameof(DashboardPage.Name)
                 || args.PropertyName == nameof(DashboardPage.Icon) || args.PropertyName == nameof(DashboardPage.DisplayName) || args.PropertyName == nameof(DashboardPage.AccentColor))
             { OnPropertyChanged(nameof(NavigationPages)); OnPropertyChanged(nameof(StartupPageChoices)); CommandManager.InvalidateRequerySuggested(); }

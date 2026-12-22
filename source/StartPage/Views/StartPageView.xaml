@@ -152,7 +152,81 @@
                 </Style>
             </Border.Style>
         </Border>
-        <ScrollViewer x:Name="StartPageScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="False" Padding="{Binding Settings.Settings.Padding}">
+        <DockPanel>
+            <Grid x:Name="LauncherHeader">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="DockPanel.Dock" Value="Top"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedPage.VerticalTabs}" Value="True">
+                                <Setter Property="DockPanel.Dock" Value="Left"/>
+                                <Setter Property="MaxWidth" Value="230"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Border Background="Black" Opacity="{Binding SelectedPage.LauncherBarOpacity}"/>
+                <DockPanel>
+                    <Button Content="Library" Click="ReturnToLibrary_Click" Padding="12,5" Margin="6"
+                            ToolTip="Return to the Playnite library (Esc)">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="DockPanel.Dock" Value="Right"/>
+                                <Setter Property="Visibility" Value="{Binding SelectedPage.HideCaption, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding SelectedPage.ShowPageTabs}" Value="False"/>
+                                            <Condition Binding="{Binding SelectedPage.ShowInputHints}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </MultiDataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedPage.VerticalTabs}" Value="True">
+                                        <Setter Property="DockPanel.Dock" Value="Bottom"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <local:PageTabsView x:Name="LauncherTabs" FontSize="{Binding SelectedPage.LauncherTextSize}"
+                                        Vertical="{Binding SelectedPage.VerticalTabs}"
+                                        Visibility="{Binding SelectedPage.ShowPageTabs, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </DockPanel>
+            </Grid>
+            <Grid DockPanel.Dock="Bottom" Visibility="{Binding SelectedPage.ShowInputHints, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Border Background="Black" Opacity="{Binding SelectedPage.LauncherBarOpacity}"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Library" Click="ReturnToLibrary_Click" Padding="12,4" Margin="6,3">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding SelectedPage.ShowPageTabs}" Value="False"/>
+                                            <Condition Binding="{Binding SelectedPage.HideCaption}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <TextBlock x:Name="LauncherHints" IsVisibleChanged="LauncherHints_IsVisibleChanged" TextWrapping="Wrap"
+                           Foreground="White" TextAlignment="Center" FontSize="{Binding SelectedPage.LauncherTextSize}" Margin="12,8"/>
+                </DockPanel>
+            </Grid>
+        <ScrollViewer x:Name="StartPageScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="False">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                    <Setter Property="Padding" Value="{Binding Settings.Settings.Padding}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedPage.EdgeToEdge}" Value="True">
+                            <Setter Property="Padding" Value="0"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
             <local:GridNodeView DataContext="{Binding RootNodeViewModel}">
                 <local:GridNodeView.RenderTransform>
                     <ScaleTransform/>
@@ -203,6 +277,7 @@
                 </local:GridNodeView.Style>
             </local:GridNodeView>
         </ScrollViewer>
+        </DockPanel>
         <controls:DividerConnectionLayer x:Name="DividerConnections" Panel.ZIndex="700"/>
         <Canvas x:Name="ShelfHoverLayer" Panel.ZIndex="800" IsHitTestVisible="False" ClipToBounds="True"/>
         </Grid>
@@ -572,6 +647,21 @@
                                         <Slider x:Name="PageGapSlider" Minimum="0" Maximum="40" Value="{Binding PageGap}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Fullscreen-style launcher" Margin="0,6,0,0">
+                                <StackPanel Margin="8,6,0,8">
+                                    <CheckBox Content="Hide window title and buttons (show Library exit)" IsChecked="{Binding SelectedPage.HideCaption}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Auto-hide the Playnite sidebar" IsChecked="{Binding SelectedPage.AutoHideSidebar}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Remove outer dashboard padding" IsChecked="{Binding SelectedPage.EdgeToEdge}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Show fixed page tabs" ToolTip="For a movable strip, add Page tabs under General in Edit Mode." IsChecked="{Binding SelectedPage.ShowPageTabs}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Show keyboard and controller hints at the bottom" IsChecked="{Binding SelectedPage.ShowInputHints}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Center focused games in horizontal shelves" IsChecked="{Binding SelectedPage.CenterFocusedGame}" Foreground="{DynamicResource TextBrush}"/>
+                                    <CheckBox Content="Place navigation on the left" IsChecked="{Binding SelectedPage.VerticalTabs}" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="Tab and hint text size" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                    <Slider Minimum="12" Maximum="32" Value="{Binding SelectedPage.LauncherTextSize}" IsSnapToTickEnabled="True"/>
+                                    <TextBlock Text="Bar background opacity" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                    <Slider Minimum="0" Maximum="1" Value="{Binding SelectedPage.LauncherBarOpacity}" TickFrequency=".05"/>
                                 </StackPanel>
                             </Expander>
                             <Expander Header="Page background" Margin="0,6,0,0">

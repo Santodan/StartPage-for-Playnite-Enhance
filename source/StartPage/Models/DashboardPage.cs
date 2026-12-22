@@ -15,6 +15,28 @@ namespace LandingPage.Models
         public GridNode Layout { get; set; } = DashboardPages.CreateDefaultLayout();
         public DashboardBackground Background { get; set; } = new DashboardBackground();
         public bool UseGlobalBackground { get; set; } = true;
+        private bool hideCaption, autoHideSidebar, showPageTabs, showInputHints, edgeToEdge, centerFocusedGame;
+        public bool HideCaption { get => hideCaption; set => SetValue(ref hideCaption, value); }
+        public bool AutoHideSidebar { get => autoHideSidebar; set => SetValue(ref autoHideSidebar, value); }
+        public bool ShowPageTabs { get => showPageTabs; set => SetValue(ref showPageTabs, value); }
+        public bool ShowInputHints { get => showInputHints; set => SetValue(ref showInputHints, value); }
+        public bool EdgeToEdge { get => edgeToEdge; set => SetValue(ref edgeToEdge, value); }
+        public bool CenterFocusedGame { get => centerFocusedGame; set => SetValue(ref centerFocusedGame, value); }
+        private bool verticalTabs;
+        public bool VerticalTabs { get => verticalTabs; set => SetValue(ref verticalTabs, value); }
+        private double launcherTextSize = 16;
+        public double LauncherTextSize
+        {
+            get => launcherTextSize;
+            set => SetValue(ref launcherTextSize, double.IsNaN(value) ? 16 : Math.Max(12, Math.Min(32, value)));
+        }
+        private double launcherBarOpacity = .65;
+        public double LauncherBarOpacity
+        {
+            get => launcherBarOpacity;
+            set => SetValue(ref launcherBarOpacity, double.IsNaN(value) ? .65 : Math.Max(0, Math.Min(1, value)));
+        }
+
         // Step 25.1: hidden pages stay editable in the page manager but are skipped by previous/next,
         // the toolbar selector, page dots, shortcuts and auto-rotation.
         private bool hideFromNavigation;

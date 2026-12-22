@@ -220,6 +220,26 @@ namespace LandingPage.ViewModels
                     page.UseGlobalBackground = match.UseGlobalBackground;
                     page.AccentColor = match.AccentColor;
                 }
+                page.HideCaption = match.HideCaption;
+                page.AutoHideSidebar = match.AutoHideSidebar;
+                var tabs = page.Layout.Enumerate().FirstOrDefault(node => node.ViewProperties?.ViewId == "PageTabs");
+                page.ShowPageTabs = match.ShowPageTabs && tabs == null;
+                if (tabs != null)
+                {
+                    var existing = match.Layout.Enumerate().FirstOrDefault(node => node.ViewProperties?.ViewId == "PageTabs");
+                    if (existing != null) tabs.ViewProperties.PageTabsSettings = existing.ViewProperties.PageTabsSettings;
+                    else if (match.ShowPageTabs)
+                    {
+                        tabs.ViewProperties.PageTabsSettings.TextSize = (int)match.LauncherTextSize;
+                        tabs.ViewProperties.PageTabsSettings.Vertical = match.VerticalTabs;
+                    }
+                }
+                page.ShowInputHints = match.ShowInputHints;
+                page.EdgeToEdge = match.EdgeToEdge;
+                page.CenterFocusedGame = match.CenterFocusedGame;
+                page.VerticalTabs = match.VerticalTabs;
+                page.LauncherTextSize = match.LauncherTextSize;
+                page.LauncherBarOpacity = match.LauncherBarOpacity;
                 page.HideFromNavigation = match.HideFromNavigation;
                 page.Icon = match.Icon; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
                 page.Id = match.Id;

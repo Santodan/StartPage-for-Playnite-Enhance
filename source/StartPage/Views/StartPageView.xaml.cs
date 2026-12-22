@@ -354,6 +354,7 @@ namespace LandingPage.Views
         private void PageModelChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             DashboardNavigationPageChanged(e.PropertyName);
+            if (e.PropertyName == nameof(ViewModels.StartPageViewModel.NavigationPages)) RefreshLauncherHints();
             if (e.PropertyName != nameof(ViewModels.StartPageViewModel.RootNodeViewModel)) return;
             if (AppearanceOverlay.Visibility == Visibility.Visible) CloseAppearance();
             StartPageScrollViewer.ScrollToTop();

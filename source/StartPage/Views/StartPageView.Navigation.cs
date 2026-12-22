@@ -62,8 +62,43 @@ namespace LandingPage.Views
             Utils.GameLaunchCoordinator.Current == null &&
             (LandingPageExtension.Instance?.RunningGames.Count ?? 0) == 0;
 
+        private bool controllerHints;
+
+        private void ReturnToLibrary_Click(object sender, RoutedEventArgs args)
+            => LandingPageExtension.Instance?.PlayniteApi.MainView.SwitchToLibraryView();
+
+        private void LauncherHints_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs args)
+            => RefreshLauncherHints();
+
+        private void RefreshLauncherHints()
+        {
+            if (LauncherHints?.IsVisible != true || !(DataContext is StartPageViewModel model)) return;
+            var settings = model.Settings.Settings;
+            var shortcuts = settings.Shortcuts;
+            var hints = new List<string>();
+            void Add(Key action, string keyboard, string label)
+            {
+                var input = controllerHints
+                    ? shortcuts.ControllerBindings.FirstOrDefault(binding => binding.Action == action)?.Label
+                    : keyboard;
+                if (!string.IsNullOrWhiteSpace(input)) hints.Add(input + "  " + label);
+            }
+            var focused = Keyboard.FocusedElement as FrameworkElement;
+            var game = NavigationGame(focused);
+            if (game != null || focused is Button || focused is ListBoxItem && NavigationAncestor<PageTabsView>(focused) != null) Add(Key.Enter, "Enter", "Activate");
+            if (game != null) Add(Key.Apps, "Shift+F10", "Game actions");
+            if ((controllerHints || settings.EnablePageKeyboardShortcuts) && model.NavigationPages.Count > 1)
+            {
+                Add(Key.PageUp, shortcuts.PreviousPage, "Previous page");
+                Add(Key.PageDown, shortcuts.NextPage, "Next page");
+            }
+            Add(Key.Escape, "Esc", "Library");
+            LauncherHints.Text = string.Join("      ", hints);
+        }
+
         private void DashboardNavigationKeyDown(object sender, KeyEventArgs args)
         {
+            if (controllerHints) { controllerHints = false; RefreshLauncherHints(); }
             if (args.Key == Key.Tab && (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift))
             {
                 navigationActive = true;
@@ -81,6 +116,7 @@ namespace LandingPage.Views
 
         internal void NavigateWithController(ControllerInput button)
         {
+            if (!controllerHints) { controllerHints = true; RefreshLauncherHints(); }
             if (DataContext is StartPageViewModel model)
                 NavigateDashboard(model.Settings.Settings.Shortcuts.ControllerKey(button), true);
         }
@@ -124,6 +160,11 @@ namespace LandingPage.Views
             if (key == Key.Escape && LandingPageExtension.Instance is LandingPageExtension plugin)
             {
                 plugin.PlayniteApi.MainView.SwitchToLibraryView();
+                return true;
+            }
+            if (key == Key.Enter && focused is ListBoxItem tab && ItemsControl.ItemsControlFromItemContainer(tab) is PageTabsView)
+            {
+                tab.SetCurrentValue(ListBoxItem.IsSelectedProperty, true);
                 return true;
             }
             if (focused is ListBoxItem gameItem && NavigationGame(gameItem) is Game game)
@@ -252,6 +293,7 @@ namespace LandingPage.Views
 
         private void UpdateNavigationFocus()
         {
+            RefreshLauncherHints();
             if (navigationOutline != null) navigationLayer.Remove(navigationOutline);
             navigationLayer = null;
             navigationOutline = null;
@@ -264,6 +306,18 @@ namespace LandingPage.Views
                 navigationHoveredItem = hoveredItem;
                 Controls.ShelfHover.SetNavigationHover(navigationHoveredItem, true);
                 Controls.ShelfHover.SetNavigationHover(previous, false);
+                if (hoveredItem != null && (DataContext as StartPageViewModel)?.SelectedPage?.CenterFocusedGame == true &&
+                    NavigationAncestor<ShelveView>(hoveredItem) != null)
+                {
+                    hoveredItem.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!hoveredItem.IsKeyboardFocused || !hoveredItem.IsLoaded) return;
+                        var scroll = NavigationAncestor<ScrollViewer>(hoveredItem);
+                        if (scroll == null || scroll.ScrollableWidth <= 0 || scroll.CanContentScroll) return;
+                        var center = hoveredItem.TranslatePoint(new Point(hoveredItem.ActualWidth / 2, 0), scroll);
+                        scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset + center.X - scroll.ViewportWidth / 2);
+                    }), DispatcherPriority.Loaded);
+                }
             }
             if (target == null || target == this) return;
 

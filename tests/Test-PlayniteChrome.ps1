@@ -69,6 +69,13 @@ try {
     if ($C::ChangedValueCount -ne 0 -or $C::HiddenButtonCount -ne 0) { throw "The defaults changed $($C::ChangedValueCount) values" }
     if ($settings.Status -notmatch 'docked Left' -or $settings.Status -notmatch 'Window buttons: 3' -or $settings.Status -notmatch 'Sidebar buttons: 3') { throw "Unexpected status: $($settings.Status)" }
 
+    $page = [LandingPage.Models.DashboardPage]::new()
+    $page.HideCaption = $page.AutoHideSidebar = $true
+    $C::ApplyPage($window,$settings,$true,$page); Pump 60
+    if (!$C::TopBarHidden -or $sidebar.IsEnabled -or $settings.HideTopBar -or $settings.SidebarMode -ne 'Visible') { throw 'Page chrome override leaked or failed' }
+    $C::ApplyPage($window,$settings,$false,$page); Pump 60
+    if ($C::TopBarHidden -or !$sidebar.IsEnabled) { throw 'Leaving the dashboard failed to restore page chrome' }
+
     # ---------------------------------------------------------------- auto-hide and hidden
     $settings.SidebarMode = 'AutoHide'; $C::Apply($window,$settings,$true); Pump 60
     if ([Math]::Abs($content.ActualWidth - $fullWidth) -gt 1) { throw "Auto-hide should give the content the whole width ($($content.ActualWidth) of $fullWidth)" }

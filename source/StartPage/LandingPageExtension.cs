@@ -814,7 +814,7 @@ namespace LandingPage
                     chromeSettings = chrome; chromeSettings.Changed += ChromeSettingChanged;
                 }
                 if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Fullscreen) { Utils.PlayniteChrome.Restore(); chrome.Status = "Off in Fullscreen mode."; return; }
-                Utils.PlayniteChrome.Apply(Utils.PlayniteWindowArea.MainWindow(), chrome, isViewOpen);
+                Utils.PlayniteChrome.ApplyPage(Utils.PlayniteWindowArea.MainWindow(), chrome, isViewOpen, startPageViewModel?.SelectedPage);
             }
             catch (Exception ex) { logger.Warn(ex, "Changing Playnite's sidebar or top bar failed."); }
         }

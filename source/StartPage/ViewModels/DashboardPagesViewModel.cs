@@ -257,7 +257,7 @@ namespace LandingPage.ViewModels
             PropertyChanged += (sender, args) =>
             {
                 if (args.PropertyName == nameof(IsLoading)) OnPropertyChanged(nameof(CanChangePages));
-                if (args.PropertyName == nameof(SelectedPage)) { OnPropertyChanged(nameof(SelectedPageId)); OnPropertyChanged(nameof(EditedPageName)); }
+                if (args.PropertyName == nameof(SelectedPage)) { plugin.ApplyPlayniteChrome(); OnPropertyChanged(nameof(SelectedPageId)); OnPropertyChanged(nameof(EditedPageName)); }
                 if (args.PropertyName == nameof(CanChangePages) || args.PropertyName == nameof(ConfirmPageDeletion)
                     || args.PropertyName == nameof(Pages)) RefreshPageDeletionCommands();
                 // WPF otherwise waits for mouse/keyboard input to requery RelayCommand.
