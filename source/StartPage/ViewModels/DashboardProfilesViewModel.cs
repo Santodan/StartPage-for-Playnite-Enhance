@@ -168,6 +168,10 @@ namespace LandingPage.ViewModels
             OnPropertyChanged(nameof(CompleteDashboards));
             OnPropertyChanged(nameof(LauncherDashboards));
             OnPropertyChanged(nameof(IndividualLayouts));
+            individualPageIndex = 0;
+            OnPropertyChanged(nameof(IndividualPageChoices));
+            OnPropertyChanged(nameof(IndividualPageIndex));
+            OnPropertyChanged(nameof(DisplayedIndividualLayouts));
         }
         public DashboardProfile AddStarterProfile(DashboardStarterTemplate template)
         {
@@ -195,8 +199,12 @@ namespace LandingPage.ViewModels
             foreach (var page in starter.Pages)
             {
                 page.StarterKey = key;
-                var match = merged.Pages.FirstOrDefault(old => old.StarterKey == key && string.Equals(old.Name, page.Name, StringComparison.OrdinalIgnoreCase))
+                var match = merged.Pages.FirstOrDefault(old => old.Id == template.TargetPageId)
+                    ?? merged.Pages.FirstOrDefault(old => old.StarterKey == key && string.Equals(old.StarterPageName, page.Name, StringComparison.OrdinalIgnoreCase))
+                    ?? merged.Pages.FirstOrDefault(old => old.StarterKey == key && string.Equals(old.Name, page.Name, StringComparison.OrdinalIgnoreCase))
                     ?? merged.Pages.FirstOrDefault(old => string.IsNullOrEmpty(old.StarterKey) && string.Equals(old.Name, page.Name, StringComparison.OrdinalIgnoreCase));
+                if (match == null && !template.IsSingleSelection && key.StartsWith(DashboardStarterTemplates.LauncherPrefix, StringComparison.Ordinal))
+                    match = merged.Pages.FirstOrDefault(old => old.StarterKey == key && old.Name == DashboardStarterTemplates.OriginalLauncherName(key));
                 var pageShelves = page.Layout.Enumerate().Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.InstanceId).ToList();
                 foreach (var id in pageShelves) if (starter.Shelves.TryGetValue(id, out var shelves)) merged.Shelves[id] = shelves;
                 if (match == null) { merged.Pages.Add(page); ++added; continue; }
@@ -242,9 +250,12 @@ namespace LandingPage.ViewModels
                 page.LauncherBarOpacity = match.LauncherBarOpacity;
                 page.HideFromNavigation = match.HideFromNavigation;
                 page.Icon = match.Icon; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
+                if (template.IsSingleSelection && match.StarterPageName != null) page.Name = match.Name;
                 page.Id = match.Id;
                 merged.Pages[merged.Pages.IndexOf(match)] = page; ++replaced;
             }
+            // A one-page update cannot retire its siblings, including older starter pages.
+            if (template.IsSingleSelection) return merged;
             var starterNames = new HashSet<string>(starter.Pages.Select(page => page.Name), StringComparer.OrdinalIgnoreCase);
             var retired = new HashSet<string>(template.RetiredPages ?? new string[0], StringComparer.OrdinalIgnoreCase);
             var retiredKeys = new HashSet<string>(template.RetiredKeys ?? new string[0], StringComparer.Ordinal);
@@ -278,6 +289,12 @@ namespace LandingPage.ViewModels
             {
                 Notify("\"" + (SelectedPage?.Name ?? "This page") + "\" was not added from a starter profile, so there is nothing to update.", NotificationType.Info);
                 return false;
+            }
+            if (SelectedPage.StarterPageName != null)
+            {
+                var source = template.Profile.Snapshot.Pages.FirstOrDefault(page => page.Name == SelectedPage.StarterPageName);
+                if (source == null) return false;
+                template = template.ForPage(source, SelectedPage.Id);
             }
             var updated = await UpdateStarterPagesAsync(template);
             Notify(ProfileStatus, updated ? NotificationType.Info : NotificationType.Error);

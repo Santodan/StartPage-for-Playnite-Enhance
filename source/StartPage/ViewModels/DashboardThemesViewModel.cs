@@ -104,6 +104,35 @@ namespace LandingPage.ViewModels
         public IEnumerable<DashboardStarterTemplate> CompleteDashboards => StarterProfiles.Where(IsCompleteDashboard);
         public IEnumerable<DashboardStarterTemplate> IndividualLayouts => StarterProfiles.Where(template => !IsCompleteDashboard(template));
 
+        // Offer every page here, including pages normally grouped under the other two tabs.
+        private IEnumerable<(DashboardStarterTemplate Layout, DashboardPage Page)> IndividualPages =>
+            LauncherDashboards.Concat(CompleteDashboards).Concat(IndividualLayouts)
+                .SelectMany(layout => layout.Profile.Snapshot.Pages.Select(page => (layout, page)));
+
+        public IEnumerable<string> IndividualPageChoices => new[] { "Browse individual layouts" }.Concat(
+            IndividualPages.Select(item => item.Page.Name == item.Layout.Name ? item.Page.Name : item.Page.Name + " (" + item.Layout.Name + ")"));
+
+        private int individualPageIndex;
+        public int IndividualPageIndex
+        {
+            get => individualPageIndex;
+            set
+            {
+                if (value >= 0) SetValue(ref individualPageIndex, value, nameof(IndividualPageIndex), nameof(DisplayedIndividualLayouts));
+            }
+        }
+
+        public IEnumerable<DashboardStarterTemplate> DisplayedIndividualLayouts
+        {
+            get
+            {
+                if (individualPageIndex == 0) return IndividualLayouts;
+                var item = IndividualPages.ElementAtOrDefault(individualPageIndex - 1);
+                if (item.Layout == null) return IndividualLayouts;
+                return new[] { item.Layout.HasPageChoices ? item.Layout.ForPage(item.Page) : item.Layout };
+            }
+        }
+
         private IReadOnlyList<DashboardStarterTemplate> launcherDashboards;
         public IReadOnlyList<DashboardStarterTemplate> LauncherDashboards
             => launcherDashboards ?? (launcherDashboards = DashboardStarterTemplates.CreateLaunchers(Settings.Settings, plugin.Id));

@@ -34,6 +34,12 @@ namespace LandingPage.Views
                 if (args.Key == Key.F4 || args.Key == Key.Down) PrepareDropdown(Keyboard.FocusedElement as DependencyObject);
             };
             Unloaded += (sender, args) => { CloseQuickPageDeletion(); CloseAppearance(); ClosePages(); CloseProfiles(); WatchPageModel(false); WatchNotificationClicks(false); };
+            CustomizePage.IsVisibleChanged += (sender, args) =>
+            {
+                if (CustomizePage.IsVisible && DataContext is ViewModels.StartPageViewModel dashboard && dashboard.SelectedTheme == null)
+                    dashboard.SelectedTheme = dashboard.Themes.FirstOrDefault(theme => theme.Key == dashboard.SelectedPage?.ThemeKey)
+                        ?? dashboard.Themes.FirstOrDefault();
+            };
             NotificationGrid.IsVisibleChanged += (sender, args) => WatchNotificationClicks(NotificationGrid.IsVisible);
             Loaded += (sender, args) =>
             {

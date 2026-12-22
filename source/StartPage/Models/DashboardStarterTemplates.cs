@@ -10,13 +10,64 @@ using LandingPage.Settings;
 
 namespace LandingPage.Models
 {
-    public class DashboardStarterTemplate
+    public class DashboardStarterTemplate : ObservableObjectExt
     {
         public string Key { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
         public string Notes { get; set; }
         public DashboardProfile Profile { get; set; }
+        // Layout cards share the same source templates. Keep the gallery snapshot
+        // intact when narrowing the preview and commands to one of its pages.
+        private int pageChoice;
+        private DashboardStarterTemplate singlePage;
+        public bool HasPageChoices => Profile?.Snapshot?.Pages?.Count > 1;
+        public IEnumerable<string> PageChoices => new[] { "All pages" }.Concat(Profile.Snapshot.Pages.Select(page => page.Name));
+        public int PageChoice
+        {
+            get => pageChoice;
+            set
+            {
+                if (value == pageChoice || value < 0 || value > Profile.Snapshot.Pages.Count) return;
+                singlePage = value == 0 ? null : ForPage(Profile.Snapshot.Pages[value - 1]);
+                SetValue(ref pageChoice, value, nameof(PageChoice), nameof(SelectedLayout), nameof(AddCaption), nameof(UpdateCaption));
+            }
+        }
+
+        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public DashboardStarterTemplate SelectedLayout => singlePage ?? this;
+        public string AddCaption => SelectedLayout.Profile.Snapshot.Pages.Count == 1 ? "Add this page" : "Add these pages";
+        public string UpdateCaption => singlePage == null ? "Update my pages" : "Update this page";
+        internal bool IsSingleSelection { get; private set; }
+
+        internal Guid? TargetPageId { get; private set; }
+
+        internal DashboardStarterTemplate ForPage(DashboardPage source, Guid? targetPageId = null)
+        {
+            var page = DashboardProfiles.Clone(source);
+            page.StarterPageName = source.Name;
+            var ids = new HashSet<Guid>(page.Layout.Enumerate().Where(n => n.ViewProperties != null).Select(n => n.ViewProperties.InstanceId));
+            var original = Profile.Snapshot;
+            var snapshot = new DashboardSnapshot
+            {
+                Pages = new ObservableCollection<DashboardPage> { page },
+                ActivePageId = page.Id,
+                SharedSettings = DashboardProfiles.Clone(original.SharedSettings),
+                Shelves = DashboardProfiles.Clone(original.Shelves.Where(pair => ids.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value))
+            };
+            if (snapshot.SharedSettings.TryGetValue(nameof(LandingPageSettings.SharedToolbarId), out var token)
+                && Guid.TryParse(token?.ToString(), out var toolbarId) && !ids.Contains(toolbarId))
+            {
+                snapshot.SharedSettings[nameof(LandingPageSettings.UseSharedToolbar)] = false;
+                snapshot.SharedSettings[nameof(LandingPageSettings.SharedToolbarId)] = Newtonsoft.Json.Linq.JToken.FromObject(Guid.Empty);
+            }
+            return new DashboardStarterTemplate
+            {
+                Key = Key, Name = Name + " - " + page.Name, Description = Description, Notes = Notes,
+                IsSingleSelection = true, TargetPageId = targetPageId, Profile = new DashboardProfile { Name = page.Name, Snapshot = snapshot }
+            };
+        }
+
         // Page names an earlier version of this starter had; "Update my pages" removes them.
         public string[] RetiredPages { get; set; } = new string[0];
         // Step 25.7: starters this one replaces. Pages added from them are removed by Update my pages (the old test dashboards).

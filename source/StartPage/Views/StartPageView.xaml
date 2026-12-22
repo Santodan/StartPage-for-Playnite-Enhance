@@ -897,11 +897,14 @@
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
                                                             <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity=".85" Margin="0,2,0,6" Foreground="{DynamicResource TextBrush}"/>
-                                                            <ItemsControl ItemsSource="{Binding Profile.Snapshot.Pages}">
+                                                            <controls:SettingsField Label="Pages to use" Visibility="{Binding HasPageChoices, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,8">
+                                                                <ComboBox x:Name="LayoutPagePicker" AutomationProperties.Name="Pages to use" ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding PageChoice, Mode=TwoWay}"/>
+                                                            </controls:SettingsField>
+                                                            <ItemsControl ItemsSource="{Binding SelectedLayout.Profile.Snapshot.Pages}">
                                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
-                                                                        <StackPanel Margin="0,0,10,8" Width="230">
+                                                                        <StackPanel Margin="0,0,10,8" Width="270">
                                                                             <TextBlock Text="{Binding Name}" Opacity=".8" Margin="0,0,0,4" Foreground="{DynamicResource TextBrush}"/>
                                                                             <controls:DashboardTemplatePreview Layout="{Binding Layout}" Shelves="{Binding DataContext.Profile.Snapshot.Shelves, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                                                         </StackPanel>
@@ -910,16 +913,16 @@
                                                             </ItemsControl>
                                                             <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" Opacity=".8" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
                                                             <WrapPanel>
-                                                                <Button Content="Add these pages" Command="{Binding DataContext.AddLayoutPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4"/>
-                                                                <Button Content="Use as my dashboard" Command="{Binding DataContext.UseDashboardLayoutCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4" ToolTip="Replaces every page and saves a backup profile"/>
-                                                                <Button Content="Add profile" Command="{Binding DataContext.AddStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,4" ToolTip="Save a copy in Dashboard profiles"/>
-                                                                <Button Content="Update my pages" Command="{Binding DataContext.UpdateStarterPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding}" Margin="0,0,0,6" Padding="10,4" ToolTip="Refresh pages previously added from this layout"/>
+                                                                <Button Content="{Binding AddCaption}" Command="{Binding DataContext.AddLayoutPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding SelectedLayout}" Margin="0,0,6,6" Padding="10,4"/>
+                                                                <Button Content="Use as my dashboard" Command="{Binding DataContext.UseDashboardLayoutCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding SelectedLayout}" Margin="0,0,6,6" Padding="10,4" ToolTip="Replaces every page and saves a backup profile"/>
+                                                                <Button Content="Add profile" Command="{Binding DataContext.AddStarterProfileCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding SelectedLayout}" Margin="0,0,6,6" Padding="10,4" ToolTip="Save a copy in Dashboard profiles"/>
+                                                                <Button Content="{Binding UpdateCaption}" Command="{Binding DataContext.UpdateStarterPagesCommand, RelativeSource={RelativeSource AncestorType=local:StartPageView}}" CommandParameter="{Binding SelectedLayout}" Margin="0,0,0,6" Padding="10,4" ToolTip="Refresh pages previously added from this layout"/>
                                                             </WrapPanel>
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
                                             </controls:SettingsPage.Resources>
-                                            <TextBlock Text="Add pages to your dashboard or replace it with a layout. Your previous dashboard is backed up. Select Done to keep your changes." TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBlock Text="Choose all pages or a single page, then add your selection or use it as your dashboard. Your previous dashboard is backed up. Select Done to keep your changes." TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
                                             <TextBlock Text="{Binding ProfileStatus}" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextBrush}"/>
                                             <controls:SettingsTabs x:Name="DashboardLayoutTabs" Key="DashboardLayoutTypes" Margin="0,6,0,0">
                                                 <controls:SettingsPage Header="Complete dashboards" Tip="Ready-to-use dashboards for different levels of detail">
@@ -929,13 +932,34 @@
                                                     <ItemsControl x:Name="LauncherDashboardList" ItemsSource="{Binding LauncherDashboards}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
                                                 </controls:SettingsPage>
                                                 <controls:SettingsPage Header="Individual layouts" Tip="Pages focused on a particular activity or style">
-                                                    <ItemsControl x:Name="IndividualDashboardList" ItemsSource="{Binding IndividualLayouts}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
+                                                    <controls:SettingsField Label="Pages to use" Margin="0,0,0,10">
+                                                        <ComboBox x:Name="IndividualPagePicker" AutomationProperties.Name="Pages to use" ItemsSource="{Binding IndividualPageChoices}" SelectedIndex="{Binding IndividualPageIndex, Mode=TwoWay}" MinHeight="30"/>
+                                                        <controls:SettingsHint Text="Pick a page from any dashboard, including Home layouts. Choose Browse individual layouts to return to the list."/>
+                                                    </controls:SettingsField>
+                                                    <ItemsControl x:Name="IndividualDashboardList" ItemsSource="{Binding DisplayedIndividualLayouts}" ItemTemplate="{StaticResource DashboardLayoutCard}"/>
                                                 </controls:SettingsPage>
                                             </controls:SettingsTabs>
                                         </controls:SettingsPage>
                                         <controls:SettingsPage x:Name="CustomizePage" Header="Customize" Tip="Colors and shapes of the selected theme; save it as your own">
                                             <DockPanel>
-                                                <ContentControl DockPanel.Dock="Left" Content="{Binding SelectedTheme}" ContentTemplate="{StaticResource ThemeCardTemplate}" Margin="0,0,10,0" VerticalAlignment="Top" Focusable="False"/>
+                                                <Border x:Name="CustomizePreview" DockPanel.Dock="Top" DataContext="{Binding SelectedTheme}" Background="{Binding PreviewPage}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                                    <Border Background="{Binding PreviewSurface}" BorderBrush="{Binding PreviewBorder}" BorderThickness="{Binding PreviewBorderThickness}" CornerRadius="{Binding PreviewCorner}" Padding="12">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" Foreground="{Binding PreviewTitle}" TextWrapping="Wrap"/>
+                                                            <Grid Margin="0,10,0,10" Height="56">
+                                                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                                <Border Background="{Binding PreviewAccent}" CornerRadius="{Binding PreviewCoverCorner}" Margin="0,0,6,0"/>
+                                                                <Border Grid.Column="1" Background="{Binding PreviewSurface2}" CornerRadius="{Binding PreviewCoverCorner}" Margin="0,0,6,0"/>
+                                                                <Border Grid.Column="2" Background="{Binding PreviewSurface2}" CornerRadius="{Binding PreviewCoverCorner}" Margin="0,0,6,0"/>
+                                                                <Border Grid.Column="3" Background="{Binding PreviewSurface2}" CornerRadius="{Binding PreviewCoverCorner}"/>
+                                                            </Grid>
+                                                            <DockPanel>
+                                                                <Border DockPanel.Dock="Right" Background="{Binding PreviewAccent}" CornerRadius="{Binding PreviewButtonCorner}" Width="70" Height="24"/>
+                                                                <TextBlock Text="Recently played &#183; 12 h" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding PreviewText}"/>
+                                                            </DockPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Border>
                                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Changes show in the preview at once and are used by Apply. Save them as your own theme to keep them." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}"/><TextBlock x:Name="SavedLookNote" Text="This is a saved look: Apply puts back every widget's own look exactly. The colors below are only used for widgets added after it was saved." TextWrapping="Wrap" Margin="0,4,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Visibility="{Binding IsSavedLookSelected, Converter={StaticResource BooleanToVisibilityConverter}}"/></StackPanel>
                                             </DockPanel>
                                             <StackPanel x:Name="PaletteThemeOptions" Margin="0,6,0,0" Visibility="{Binding IsPaletteThemeSelected, Converter={StaticResource BooleanToVisibilityConverter}}">

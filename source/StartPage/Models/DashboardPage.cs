@@ -60,6 +60,8 @@ namespace LandingPage.Models
         public Settings.PageTransitionSettings Transition { get => transition; set => SetValue(ref transition, value); }
         // Step 25.6: the starter template (key) a page came from, so "Update my pages" can refresh it later. Null for own pages.
         public string StarterKey { get; set; }
+        // Original name of a page added on its own, even after a rename or duplicate-name suffix.
+        public string StarterPageName { get; set; }
         // Step 25.10: the saved profile this page was applied from, so "Delete profiles not in use" keeps that profile.
         public Guid? SourceProfileId { get; set; }
         public bool ShouldSerializeSourceProfileId() => SourceProfileId.HasValue;
