@@ -412,7 +412,8 @@ namespace LandingPage.ViewModels
                 theme.Light = !AdaptiveColors.IsDark(AdaptiveColors.Parse(main.Background, System.Windows.Media.Colors.Black));
             }
             var nodes = Pages.SelectMany(page => page.Layout?.Enumerate() ?? Enumerable.Empty<GridNode>()).Select(node => node.ViewProperties).Where(item => item != null).ToList();
-            var toolbar = nodes.FirstOrDefault(item => item.ViewId == "ToolbarWidget")?.ToolbarSettings;
+            var toolbar = (Settings.ToolbarButtonSettings)nodes.FirstOrDefault(item => item.ViewId == "ToolbarWidget")?.ToolbarSettings
+                ?? nodes.FirstOrDefault(item => item.ViewId == "PageTabs")?.PageTabsSettings;
             if (toolbar != null) { theme.ToolbarStyle = toolbar.ButtonStyle; theme.ToolbarHover = toolbar.ButtonHover; theme.ButtonCornerRadius = toolbar.ButtonCornerRadius; }
             var shelfWidget = nodes.FirstOrDefault(item => item.ViewId == "GameShelves" && settings.ShelveInstanceSettings != null && settings.ShelveInstanceSettings.ContainsKey(item.InstanceId));
             var shelf = shelfWidget == null ? null : settings.ShelveInstanceSettings[shelfWidget.InstanceId]?.ShelveProperties?.FirstOrDefault();
@@ -454,6 +455,8 @@ namespace LandingPage.ViewModels
                 {
                     var properties = node.ViewProperties;
                     if (properties == null || properties.PluginId != Guid.Empty && properties.PluginId != OwnPluginId) continue;
+                    if (ThemeToolbars && properties.ViewId == "PageTabs")
+                        yield return Target("tabs:" + properties.InstanceId, properties.PageTabsSettings);
                     if (ThemeToolbars && properties.ViewId == "ToolbarWidget" && toolbarIds.Add(properties.InstanceId))
                         yield return Target("toolbar:" + properties.InstanceId, properties.ToolbarSettings);
                     if (ThemeShelves && properties.ViewId == "GameShelves" && settings.ShelveInstanceSettings != null
@@ -498,6 +501,7 @@ namespace LandingPage.ViewModels
             found = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0 && p.GetSetMethod() != null
                     && (p.PropertyType.IsPrimitive || p.PropertyType.IsEnum || p.PropertyType == typeof(string) || p.PropertyType == typeof(double) || p.PropertyType == typeof(decimal)))
+                .Where(p => type != typeof(Settings.PageTabsSettings) || type.GetMethod("ShouldSerialize" + p.Name) == null)
                 .Where(p => !Attribute.IsDefined(p, typeof(Newtonsoft.Json.JsonIgnoreAttribute)) && !Attribute.IsDefined(p, typeof(Playnite.SDK.Data.DontSerializeAttribute)))
                 .ToArray();
             simpleProperties[type] = found;
@@ -565,7 +569,7 @@ namespace LandingPage.ViewModels
             switch (target.Target)
             {
                 case PanelAppearance appearance: theme.ApplyToPanel(appearance); break;
-                case Settings.ToolbarWidgetSettings toolbar: theme.ApplyToToolbar(toolbar); break;
+                case Settings.ToolbarButtonSettings toolbar: theme.ApplyToToolbar(toolbar); break;
                 case ShelveProperties shelf: theme.ApplyToShelf(shelf); break;
                 case Settings.ShelfPopupSettings popup: theme.ApplyToPopup(popup); break;
                 case Settings.PageTransitionSettings transition: theme.ApplyToTransition(transition); break;

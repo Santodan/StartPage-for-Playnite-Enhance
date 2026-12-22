@@ -176,9 +176,14 @@ namespace LandingPage.Models
             appearance.HoverHighlightBorder = true; appearance.HoverBorderColor = Accent;
         }
 
-        public void ApplyToToolbar(ToolbarWidgetSettings toolbar)
+        public void ApplyToToolbar(ToolbarButtonSettings toolbar)
         {
             if (toolbar == null) return;
+            if (toolbar is PageTabsSettings tabs)
+            {
+                tabs.UseStateTextColors = false;
+                tabs.FocusColor = Accent;
+            }
             toolbar.ButtonStyle = ToolbarStyle; toolbar.ButtonHover = ToolbarHover; toolbar.ButtonCornerRadius = ToolbarStyle == ToolbarButtonStyle.Pill ? 40 : ButtonCornerRadius;
             if (Kind == DashboardThemeKind.Glass)
             {

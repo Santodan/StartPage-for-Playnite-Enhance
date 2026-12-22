@@ -14,10 +14,10 @@ namespace LandingPage.Controls
     // text/icon color, corner radius, border, padding, height and a hover effect. Theme keeps Playnite's own buttons.
     public static class ToolbarButtonLook
     {
-        private static Color Parse(string value, Color fallback) { try { return (Color)ColorConverter.ConvertFromString(value ?? string.Empty); } catch (Exception) { return fallback; } }
+        internal static Color Parse(string value, Color fallback) { try { return (Color)ColorConverter.ConvertFromString(value ?? string.Empty); } catch (Exception) { return fallback; } }
         private static Brush Solid(Color color, double opacity = 1) { var brush = new SolidColorBrush(color) { Opacity = Math.Max(0, Math.Min(1, opacity)) }; brush.Freeze(); return brush; }
 
-        public static void Apply(ButtonBase button, ToolbarEntry entry, ToolbarWidgetSettings settings)
+        public static void Apply(ButtonBase button, ToolbarEntry entry, ToolbarButtonSettings settings)
         {
             if (button == null || settings == null) return;
             button.Padding = new Thickness(settings.ButtonPaddingX, settings.ButtonPaddingY, settings.ButtonPaddingX, settings.ButtonPaddingY);
@@ -65,7 +65,7 @@ namespace LandingPage.Controls
             return template;
         }
 
-        private static void AttachHover(ButtonBase button, ToolbarWidgetSettings settings)
+        private static void AttachHover(ButtonBase button, ToolbarButtonSettings settings)
         {
             if (settings.ButtonHover == ToolbarButtonHover.None) return;
             var scale = new ScaleTransform(1, 1); var move = new TranslateTransform();

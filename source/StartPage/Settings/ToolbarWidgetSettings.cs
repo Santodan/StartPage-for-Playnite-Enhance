@@ -83,29 +83,20 @@ namespace LandingPage.Settings
     public enum ToolbarButtonStyle { Theme, Flat, Filled, Outlined, Pill }
     public enum ToolbarButtonHover { None, Grow, Lift, Glow }
 
-    public class ToolbarWidgetSettings : ObservableObjectExt
+    public abstract class ToolbarButtonSettings : ObservableObjectExt
     {
-        public event EventHandler NativeRefreshRequested;
-        public void RequestNativeRefresh() => NativeRefreshRequested?.Invoke(this, EventArgs.Empty);
-        // With a shared toolbar enabled, this toolbar keeps its own items and layout instead of following the shared one.
-        private bool keepOwnToolbar;
-        public bool KeepOwnToolbar { get => keepOwnToolbar; set => SetValue(ref keepOwnToolbar, value); }
-        private ObservableCollection<ToolbarGroup> groups = new ObservableCollection<ToolbarGroup> { new ToolbarGroup { Id = "main", Name = "Main" } };
-        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
-        public ObservableCollection<ToolbarGroup> Groups { get => groups; set => SetValue(ref groups, value ?? new ObservableCollection<ToolbarGroup>()); }
-        private ObservableCollection<ToolbarEntry> items = Defaults();
-        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
-        public ObservableCollection<ToolbarEntry> Items { get => items; set => SetValue(ref items, value ?? Defaults()); }
-        private Orientation orientation = Orientation.Horizontal;
-        public Orientation Orientation { get => orientation; set => SetValue(ref orientation, value); }
-        private NotificationBadgeStyle notificationBadgeStyle = NotificationBadgeStyle.Dot;
-        public NotificationBadgeStyle NotificationBadgeStyle { get => notificationBadgeStyle; set => SetValue(ref notificationBadgeStyle, value); }
+        protected virtual double MaxHeight => 120;
+        protected virtual double MaxRadius => 40;
+        protected virtual double MaxBorder => 6;
+        protected virtual double MaxPaddingX => 40;
+        protected virtual double MaxPaddingY => 30;
+        protected virtual double MaxSpacing => 40;
         private bool showLabels = true;
         public bool ShowLabels { get => showLabels; set => SetValue(ref showLabels, value); }
         private bool showIcons = true;
         public bool ShowIcons { get => showIcons; set => SetValue(ref showIcons, value); }
         private double spacing = 4;
-        public double Spacing { get => spacing; set => SetValue(ref spacing, Math.Max(0, Math.Min(40, double.IsNaN(value) ? 4 : value))); }
+        public double Spacing { get => spacing; set => SetValue(ref spacing, Math.Max(0, Math.Min(MaxSpacing, double.IsNaN(value) ? 4 : value))); }
         private double fontSize = 14;
         public double FontSize { get => fontSize; set => SetValue(ref fontSize, Math.Max(8, Math.Min(48, double.IsNaN(value) ? 14 : value))); }
         // ---- Step 25.7: button look ----
@@ -124,12 +115,12 @@ namespace LandingPage.Settings
         public string ButtonTextColor { get => buttonTextColor; set { CheckColor(value); SetValue(ref buttonTextColor, value); } }
         private double buttonOpacity = .75, buttonCornerRadius = 8, buttonBorderWidth = 1, buttonPaddingX = 10, buttonPaddingY = 5, buttonHeight, iconSize = 22;
         public double ButtonOpacity { get => buttonOpacity; set => SetValue(ref buttonOpacity, Limit(value, 0, 1, .75)); }
-        public double ButtonCornerRadius { get => buttonCornerRadius; set => SetValue(ref buttonCornerRadius, Limit(value, 0, 40, 8)); }
-        public double ButtonBorderWidth { get => buttonBorderWidth; set => SetValue(ref buttonBorderWidth, Limit(value, 0, 6, 1)); }
-        public double ButtonPaddingX { get => buttonPaddingX; set => SetValue(ref buttonPaddingX, Limit(value, 0, 40, 10)); }
-        public double ButtonPaddingY { get => buttonPaddingY; set => SetValue(ref buttonPaddingY, Limit(value, 0, 30, 5)); }
+        public double ButtonCornerRadius { get => buttonCornerRadius; set => SetValue(ref buttonCornerRadius, Limit(value, 0, MaxRadius, 8)); }
+        public double ButtonBorderWidth { get => buttonBorderWidth; set => SetValue(ref buttonBorderWidth, Limit(value, 0, MaxBorder, 1)); }
+        public double ButtonPaddingX { get => buttonPaddingX; set => SetValue(ref buttonPaddingX, Limit(value, 0, MaxPaddingX, 10)); }
+        public double ButtonPaddingY { get => buttonPaddingY; set => SetValue(ref buttonPaddingY, Limit(value, 0, MaxPaddingY, 5)); }
         // 0 = automatic.
-        public double ButtonHeight { get => buttonHeight; set => SetValue(ref buttonHeight, Limit(value, 0, 120, 0)); }
+        public double ButtonHeight { get => buttonHeight; set => SetValue(ref buttonHeight, Limit(value, 0, MaxHeight, 0)); }
         public double IconSize { get => iconSize; set => SetValue(ref iconSize, Limit(value, 10, 64, 22)); }
         private bool iconAboveLabel;
         public bool IconAboveLabel { get => iconAboveLabel; set => SetValue(ref iconAboveLabel, value); }
@@ -140,6 +131,25 @@ namespace LandingPage.Settings
             ButtonStyle = ToolbarButtonStyle.Theme; ButtonColor = "#3A3F4B"; HoverColor = "#5A6275"; ActiveColor = "#4F7DD8"; ButtonBorderColor = "#80FFFFFF"; UseButtonTextColor = false; ButtonTextColor = "#FFFFFF";
             ButtonOpacity = .75; ButtonCornerRadius = 8; ButtonBorderWidth = 1; ButtonPaddingX = 10; ButtonPaddingY = 5; ButtonHeight = 0; IconSize = 22; IconAboveLabel = false; ButtonHover = ToolbarButtonHover.None;
         }
+    }
+
+    public class ToolbarWidgetSettings : ToolbarButtonSettings
+    {
+        public event EventHandler NativeRefreshRequested;
+        public void RequestNativeRefresh() => NativeRefreshRequested?.Invoke(this, EventArgs.Empty);
+        // With a shared toolbar enabled, this toolbar keeps its own items and layout instead of following the shared one.
+        private bool keepOwnToolbar;
+        public bool KeepOwnToolbar { get => keepOwnToolbar; set => SetValue(ref keepOwnToolbar, value); }
+        private ObservableCollection<ToolbarGroup> groups = new ObservableCollection<ToolbarGroup> { new ToolbarGroup { Id = "main", Name = "Main" } };
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public ObservableCollection<ToolbarGroup> Groups { get => groups; set => SetValue(ref groups, value ?? new ObservableCollection<ToolbarGroup>()); }
+        private ObservableCollection<ToolbarEntry> items = Defaults();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public ObservableCollection<ToolbarEntry> Items { get => items; set => SetValue(ref items, value ?? Defaults()); }
+        private Orientation orientation = Orientation.Horizontal;
+        public Orientation Orientation { get => orientation; set => SetValue(ref orientation, value); }
+        private NotificationBadgeStyle notificationBadgeStyle = NotificationBadgeStyle.Dot;
+        public NotificationBadgeStyle NotificationBadgeStyle { get => notificationBadgeStyle; set => SetValue(ref notificationBadgeStyle, value); }
         public static ObservableCollection<ToolbarEntry> Defaults() => new ObservableCollection<ToolbarEntry>
         {
             new ToolbarEntry { Id = "page.previous" }, new ToolbarEntry { Id = "page.select" },

@@ -902,7 +902,7 @@
                                                     <CheckBox Content="Light theme" IsChecked="{Binding Light}" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,4" ToolTip="Softer shadows for light panels"/>
                                                 </WrapPanel>
                                                 <controls:SettingsHeading Text="Toolbar, shelves and motion"/>
-                                                <controls:SettingsField Label="Toolbar buttons"><ComboBox x:Name="ThemeToolbarStyle" ItemsSource="{x:Static viewModels:StartPageViewModel.ToolbarStyleChoices}" SelectedItem="{Binding ToolbarStyle}"/></controls:SettingsField>
+                                                <controls:SettingsField Label="Toolbar and page tab buttons"><ComboBox x:Name="ThemeToolbarStyle" ItemsSource="{x:Static viewModels:StartPageViewModel.ToolbarStyleChoices}" SelectedItem="{Binding ToolbarStyle}"/></controls:SettingsField>
                                                 <controls:SettingsField Label="Toolbar hover"><ComboBox ItemsSource="{x:Static viewModels:StartPageViewModel.ToolbarHoverChoices}" SelectedItem="{Binding ToolbarHover}"/></controls:SettingsField>
                                                 <controls:SettingsSlider Label="Button corner radius" Value="{Binding ButtonCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
                                                 <controls:SettingsField Label="Shelf hover effect"><ComboBox ItemsSource="{x:Static viewModels:StartPageViewModel.ShelfHoverChoices}" SelectedItem="{Binding ShelfHover}"/></controls:SettingsField>
@@ -928,7 +928,7 @@
                                         <controls:SettingsPage x:Name="ThemePartsPage" Header="What changes" Tip="The parts of the dashboard a theme restyles">
                                             <TextBlock Text="Untick the parts a theme should leave as they are." TextWrapping="Wrap" Opacity=".85" Margin="0,0,0,4" Foreground="{DynamicResource TextBrush}"/>
                                             <CheckBox Content="Widget panels (and Featured / game detail sections with their own look)" IsChecked="{Binding ThemePanels}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                            <CheckBox Content="Toolbar buttons" IsChecked="{Binding ThemeToolbars}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                                            <CheckBox Content="Toolbar and page tab buttons" IsChecked="{Binding ThemeToolbars}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
                                             <CheckBox Content="Shelves and the game details popup" IsChecked="{Binding ThemeShelves}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
                                             <CheckBox Content="Page transition" IsChecked="{Binding ThemeTransitions}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"
                                                       ToolTip="On this page: the page gets its own transition. On every page: the global transition."/>

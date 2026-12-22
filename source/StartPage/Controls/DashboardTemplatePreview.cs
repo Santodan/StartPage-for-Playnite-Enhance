@@ -56,6 +56,9 @@ namespace LandingPage.Controls
             if (string.IsNullOrWhiteSpace(label))
                 switch (view.ViewId)
                 {
+                    case "PageTabs": label = "Page tabs"; break;
+                    case "GameLibraryList": label = "Library list"; break;
+                    case "NotesWidget": label = "Notes"; break;
                     case "DigitalClock": label = "12:34"; break;
                     case "ToolbarWidget": label = "Page navigation / profiles"; break;
                     case "TextWidget": label = view.TextSettings.Text.Split('\n')[0]; break;

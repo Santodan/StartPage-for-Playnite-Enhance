@@ -1101,6 +1101,7 @@ namespace LandingPage
             views.Add(new StartPageViewArgsBase { ViewId = "MusicNowPlaying", Name = "Music now playing", Description = "What UniPlaySong is playing, with the game, progress and play/pause/next.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "SteamNews", Name = "Steam news", Description = "The hovered or selected game's Steam news with its pictures, like the Steam News Hub: picture, title, date and summary or the whole article, previous/next, click to read it.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "PlayniteWrapped", Name = "Playnite Wrapped", Description = "Your week, month or year in games as Playnite Wrapped counts it: total time against the period before, sessions, the longest session and the top games; opens Wrapped's story.", AllowMultipleInstances = true });
+            views.Add(new StartPageViewArgsBase { ViewId = "PageTabs", Name = "Page tabs", Description = "Switch dashboard pages with a horizontal row or vertical list of named tabs.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "GameLibraryList", Name = "Game library list", Description = "A searchable list of your games like a launcher's library sidebar (Steam, Xbox, GOG Galaxy): favorites, recent, every game with its icon; a click shows the game on the dashboard, a double-click plays.", AllowMultipleInstances = true });
             views.Add(new StartPageViewArgsBase { ViewId = "NotesWidget", Name = "Notes / checklist", Description = "A checklist or free notes you edit right on the dashboard (backlog, to-do, reminders).", AllowMultipleInstances = true });
             foreach (var entry in new[] { new[] { "AchievementProgress", "Achievement progress cards" }, new[] { "AchievementFinishNext", "Achievement finish next" }, new[] { "AchievementGoals", "Achievement goals" }, new[] { "GameAchievementList", "Game achievements list" } })
@@ -1162,6 +1163,7 @@ namespace LandingPage
             if (id == "DividerWidget") return new DividerWidgetView();
             if (id == "ShortcutWidget") return new ShortcutWidgetView();
             if (id == "NotesWidget") return new NotesWidgetView();
+            if (id == "PageTabs") return PageTabsView.CreateWidget();
             if (id == "GameLibraryList") return new GameLibraryListView();
             if (id == "RandomGame") return new RandomGameView();
             if (id == "ExtensionElement") return new ExtensionElementView();

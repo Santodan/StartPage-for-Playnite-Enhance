@@ -42,7 +42,16 @@ namespace LandingPage.Models.Layout
         private Settings.NotesWidgetSettings notesSettings;
         public Settings.NotesWidgetSettings NotesSettings { get => notesSettings ?? (notesSettings = new Settings.NotesWidgetSettings()); set => SetValue(ref notesSettings,value ?? new Settings.NotesWidgetSettings()); }
         public bool ShouldSerializeNotesSettings() => ViewId == "NotesWidget";
-        // Step 25.13: Game library list widget.
+        private Settings.PageTabsSettings pageTabsSettings;
+        public Settings.PageTabsSettings PageTabsSettings
+        {
+            get => pageTabsSettings ?? (pageTabsSettings = new Settings.PageTabsSettings());
+            set => SetValue(ref pageTabsSettings, value ?? new Settings.PageTabsSettings());
+        }
+        public bool ShouldSerializePageTabsSettings() => ViewId == "PageTabs";
+        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+
+
         private Settings.GameLibraryListSettings gameLibraryListSettings;
         public Settings.GameLibraryListSettings GameLibraryListSettings { get => gameLibraryListSettings ?? (gameLibraryListSettings = new Settings.GameLibraryListSettings()); set => SetValue(ref gameLibraryListSettings,value ?? new Settings.GameLibraryListSettings()); }
         public bool ShouldSerializeGameLibraryListSettings() => ViewId == "GameLibraryList";

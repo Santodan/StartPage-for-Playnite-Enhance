@@ -8,6 +8,30 @@ namespace LandingPage.Views
 {
     public partial class PanelAppearanceView : UserControl
     {
+        private void ResetTabButtons(object sender, RoutedEventArgs args)
+        {
+            if (!((sender as FrameworkElement)?.DataContext is LandingPage.Settings.PageTabsSettings tabs)) return;
+            tabs.ResetButtons();
+            tabs.UseStateTextColors = false;
+            tabs.ButtonWidth = 0;
+            tabs.Bold = tabs.Italic = false;
+            tabs.FocusColor = "#FF439BE8";
+        }
+
+        private void TabPagesChanged(object sender, DependencyPropertyChangedEventArgs args)
+        {
+            if (((ComboBox)sender).IsLoaded) LoadTabPages(sender, null);
+        }
+
+        private void LoadTabPages(object sender, RoutedEventArgs args)
+        {
+            var picker = (ComboBox)sender;
+            var pages = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.DashboardPages;
+            if (!(picker.DataContext is LandingPage.Settings.PageTabsSettings tabs) || pages == null) return;
+            picker.ItemsSource = pages.Select(page => new { page.Name, Entry = tabs.EditButton(page.Id) }).ToList();
+            picker.SelectedIndex = 0;
+        }
+
         public PanelAppearanceView()
         {
             InitializeComponent();

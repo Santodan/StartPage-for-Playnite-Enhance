@@ -2,6 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:LandingPage.Controls"
+    xmlns:settings="clr-namespace:LandingPage.Settings"
     xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings"
     xmlns:local="clr-namespace:LandingPage.Views"
     xmlns:m="clr-namespace:LandingPage.Models.Layout" xmlns:lpmodels="clr-namespace:LandingPage.Models"
@@ -70,6 +71,76 @@
         </DataTemplate>
         <DataTemplate x:Key="NotesWidgetEditor">
             <settingsViews:NotesWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.NotesSettings}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="PageTabsEditor">
+            <StackPanel DataContext="{Binding GridNode.ViewProperties.PageTabsSettings}">
+                <CheckBox Content="Stack page tabs vertically" IsChecked="{Binding Vertical}" Margin="0,6"/>
+                <CheckBox Content="Show page icons" IsChecked="{Binding ShowIcons}" Margin="0,6"/>
+                <CheckBox Content="Show page labels" IsChecked="{Binding ShowLabels}" Margin="0,6"/>
+                <controls:SettingsSlider x:Name="TabTextSize" Label="Tab text size" Value="{Binding FontSize}" Minimum="8" Maximum="48" Step="1" Precision="0"/>
+                <WrapPanel>
+                    <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,6,16,6"/>
+                    <CheckBox Content="Italic" IsChecked="{Binding Italic}" Margin="0,6"/>
+                </WrapPanel>
+                <controls:SettingsHeading Text="Button layout"/>
+                <controls:SettingsColumns>
+                    <controls:SettingsSlider Label="Button width (0 = automatic)" Value="{Binding ButtonWidth}" Minimum="0" Maximum="600" Step="1" Precision="0"/>
+                    <controls:SettingsSlider Label="Button spacing" Value="{Binding Spacing}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                </controls:SettingsColumns>
+                <controls:SettingsColumns>
+                 <controls:SettingsField Label="Button style">
+                  <ComboBox x:Name="ButtonStyleSelector" SelectedValue="{Binding ButtonStyle}" SelectedValuePath="Tag">
+                   <ComboBoxItem Content="Theme (Playnite's buttons)" Tag="{x:Static settings:ToolbarButtonStyle.Theme}"/>
+                   <ComboBoxItem Content="Flat (shows on hover)" Tag="{x:Static settings:ToolbarButtonStyle.Flat}"/>
+                   <ComboBoxItem Content="Filled" Tag="{x:Static settings:ToolbarButtonStyle.Filled}"/>
+                   <ComboBoxItem Content="Outlined" Tag="{x:Static settings:ToolbarButtonStyle.Outlined}"/>
+                   <ComboBoxItem Content="Pill (fully rounded)" Tag="{x:Static settings:ToolbarButtonStyle.Pill}"/>
+                  </ComboBox>
+                 </controls:SettingsField>
+                 <controls:SettingsField Label="Hover effect">
+                  <ComboBox SelectedValue="{Binding ButtonHover}" SelectedValuePath="Tag">
+                   <ComboBoxItem Content="None" Tag="{x:Static settings:ToolbarButtonHover.None}"/>
+                   <ComboBoxItem Content="Grow" Tag="{x:Static settings:ToolbarButtonHover.Grow}"/>
+                   <ComboBoxItem Content="Lift" Tag="{x:Static settings:ToolbarButtonHover.Lift}"/>
+                   <ComboBoxItem Content="Glow" Tag="{x:Static settings:ToolbarButtonHover.Glow}"/>
+                  </ComboBox>
+                 </controls:SettingsField>
+                </controls:SettingsColumns>
+                <controls:SettingsColumns>
+                 <controls:PopupColorPicker Label="Button color" SelectedColor="{Binding ButtonColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                 <controls:PopupColorPicker Label="Hover color" SelectedColor="{Binding HoverColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                 <controls:PopupColorPicker Label="Selected page color" SelectedColor="{Binding ActiveColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                 <controls:PopupColorPicker Label="Outline color" SelectedColor="{Binding ButtonBorderColor, Mode=TwoWay, ValidatesOnExceptions=True}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
+                 <controls:PopupColorPicker Label="Text and icon color" SelectedColor="{Binding ButtonTextColor, Mode=TwoWay, ValidatesOnExceptions=True}" UseCustomColor="{Binding UseButtonTextColor, Mode=TwoWay}" Margin="0,4,8,4"/>
+                </controls:SettingsColumns>
+                <controls:SettingsColumns>
+                 <controls:SettingsSlider Label="Button opacity" Value="{Binding ButtonOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+                 <controls:SettingsSlider Label="Corner radius" Value="{Binding ButtonCornerRadius}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+                 <controls:SettingsSlider Label="Outline width" Value="{Binding ButtonBorderWidth}" Minimum="0" Maximum="12" Step="0.5" Precision="1"/>
+                 <controls:SettingsSlider Label="Button height (0 = automatic)" Value="{Binding ButtonHeight}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+                 <controls:SettingsSlider Label="Side padding" Value="{Binding ButtonPaddingX}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
+                 <controls:SettingsSlider Label="Top and bottom padding" Value="{Binding ButtonPaddingY}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                 <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="10" Maximum="64" Step="1" Precision="0"/>
+                </controls:SettingsColumns>
+                <CheckBox Content="Label under the icon" IsChecked="{Binding IconAboveLabel}"/>
+                <controls:SettingsHint Text="Theme uses Playnite's buttons. Choose another style for custom button colors and corners. Pages without icons always show their name."/>
+                <controls:SettingsHeading Text="Page highlights"/>
+                <CheckBox Content="Use separate hover and selected text colors" IsChecked="{Binding UseStateTextColors}"/>
+                <controls:SettingsColumns IsEnabled="{Binding UseStateTextColors}">
+                    <controls:PopupColorPicker Label="Hover text" SelectedColor="{Binding HoverTextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                    <controls:PopupColorPicker Label="Selected text" SelectedColor="{Binding SelectedTextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                </controls:SettingsColumns>
+                <controls:PopupColorPicker Label="Keyboard focus border" SelectedColor="{Binding FocusColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
+                <controls:SettingsField Label="Individual page">
+                    <ComboBox x:Name="TabPagePicker" DisplayMemberPath="Name" Loaded="LoadTabPages" DataContextChanged="TabPagesChanged"/>
+                </controls:SettingsField>
+                <controls:SettingsField Label="Button label (blank uses page name)">
+                    <TextBox Text="{Binding SelectedItem.Entry.Label, ElementName=TabPagePicker, UpdateSourceTrigger=PropertyChanged}"/>
+                </controls:SettingsField>
+                <controls:PopupColorPicker Label="Page button color" DataContext="{Binding SelectedItem.Entry, ElementName=TabPagePicker}"
+                    SelectedColor="{Binding Color, Mode=TwoWay}" UseCustomColor="{Binding UseColor, Mode=TwoWay}"/>
+                <Button Content="Reset buttons" Click="ResetTabButtons" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
+            </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="GameLibraryListEditor">
             <settingsViews:GameLibraryListSettingsView DataContext="{Binding GridNode.ViewProperties.GameLibraryListSettings}"/>
@@ -194,6 +265,10 @@
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="NotesWidget">
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                                 <Setter Property="ContentTemplate" Value="{StaticResource NotesWidgetEditor}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="PageTabs">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource PageTabsEditor}"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="GameLibraryList">
                                                                 <Setter Property="Visibility" Value="Visible"/>

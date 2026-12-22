@@ -185,11 +185,12 @@ namespace LandingPage.Models
             Validate(profile);
             var copy = Clone(profile.Snapshot);
             AchievementWidgetSettings.MigrateLegacySnapshot(copy);
+            var pageIds = new Dictionary<Guid, Guid>();
             var ids = new Dictionary<Guid, Guid>();
             var referenced = new HashSet<Guid>(copy.Pages.SelectMany(page => page.Layout.Enumerate()).Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.InstanceId));
             foreach (var page in copy.Pages)
             {
-                var oldPage = page.Id; page.Id = Guid.NewGuid();
+                var oldPage = page.Id; page.Id = Guid.NewGuid(); pageIds[oldPage] = page.Id;
                 if (copy.ActivePageId == oldPage) copy.ActivePageId = page.Id;
                 foreach (var node in page.Layout.Enumerate())
                     if (node.ViewProperties is ViewProperties view && view.PluginId == builtinPluginId)
@@ -197,6 +198,13 @@ namespace LandingPage.Models
                         if (!ids.TryGetValue(view.InstanceId, out var replacement)) ids[view.InstanceId] = replacement = Guid.NewGuid();
                         view.InstanceId = replacement;
                     }
+            }
+            foreach (var node in copy.Pages.SelectMany(page => page.Layout.Enumerate()))
+            {
+                if (node.ViewProperties?.ViewId != "PageTabs") continue;
+                var tabs = node.ViewProperties.PageTabsSettings;
+                if (tabs.Overrides != null) tabs.Overrides = tabs.Overrides.ToDictionary(
+                    pair => pageIds.TryGetValue(pair.Key, out var id) ? id : pair.Key, pair => pair.Value);
             }
             copy.Shelves = copy.Shelves.Where(pair => referenced.Contains(pair.Key)).ToDictionary(pair => ids.TryGetValue(pair.Key, out var replacement) ? replacement : pair.Key, pair => pair.Value);
             // Step 25.6: the shared toolbar is identified by its panel's instance id, which was just replaced: follow it, or the
