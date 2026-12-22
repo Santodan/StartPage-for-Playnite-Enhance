@@ -36,6 +36,9 @@ played (playtime), Top rated (user score), Random picks, Recently updated, All g
 **Duplicate** adds an independent copy of a shelf below it. **Extend** adds a shelf that carries on where this one
 stops, by skipping the games already shown.
 
+Large shelves (80 games or more) build only the covers near the visible part, also in the **Cover grid**, so
+**Show all matching games** works for big libraries. A grouped cover grid still builds every cover: limit its number of games.
+
 ## Sorting and grouping
 
 Sort fields are name, sorting name, last activity, date added, playtime, release date, critic, user and community

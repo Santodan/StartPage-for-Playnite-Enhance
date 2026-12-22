@@ -118,7 +118,7 @@ namespace LandingPage.Views
 
         private void ShelfLayoutChanged(object sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName == nameof(ShelveProperties.DisplayStyle)) ApplyDisplayStyle();
+            if (args.PropertyName == nameof(ShelveProperties.DisplayStyle) || args.PropertyName == nameof(ShelveProperties.GroupBy)) ApplyDisplayStyle();
             if (args.PropertyName == nameof(ShelveProperties.HoverShowDetails) && observedShelf?.HoverShowDetails == false
                 && DataContext is ShelveViewModel shelf && shelf.ParentViewModel is ShelvesViewModel)
                 shelf.ParentViewModel.ShowDetails = false;
@@ -139,7 +139,8 @@ namespace LandingPage.Views
             if (GameListBox == null || !(DataContext is ShelveViewModel model)) return;
             var style = model.ShelveProperties.DisplayStyle;
             // Step 25.2 second pass: large cover rows and compact lists only build the games on screen.
-            var large = model.IsLargeShelf && style != ShelfDisplayStyle.CoverGrid;
+            // Step 25.16: cover grids too, unless they are grouped.
+            var large = model.IsLargeShelf && (style != ShelfDisplayStyle.CoverGrid || model.ShelveProperties.GroupBy == GroupingField.None);
             if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large) return;
             styledList = GameListBox; appliedStyle = style; appliedLarge = large;
             var original = style == ShelfDisplayStyle.CoverRow;
@@ -177,11 +178,11 @@ namespace LandingPage.Views
                 ScrollViewer.SetVerticalScrollBarVisibility(GameListBox, grid || compact ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
                 GameListBox.SetValue(ScrollViewerHelper.UseHorizontalScrollingProperty, !grid && !compact);
             }
-            ApplyVirtualization(large, style == ShelfDisplayStyle.CompactList ? Orientation.Vertical : Orientation.Horizontal);
+            ApplyVirtualization(large, style == ShelfDisplayStyle.CompactList ? Orientation.Vertical : Orientation.Horizontal, style == ShelfDisplayStyle.CoverGrid);
             InvalidateMeasure();
         }
 
-        private void ApplyVirtualization(bool on, Orientation orientation)
+        private void ApplyVirtualization(bool on, Orientation orientation, bool grid)
         {
             if (!on)
             {
@@ -190,11 +191,11 @@ namespace LandingPage.Views
                     GameListBox.ClearValue(property);
                 return;
             }
-            var panel = new FrameworkElementFactory(typeof(VirtualizingStackPanel));
-            panel.SetValue(VirtualizingStackPanel.OrientationProperty, orientation);
+            var panel = new FrameworkElementFactory(grid ? typeof(Controls.VirtualizingWrapPanel) : typeof(VirtualizingStackPanel));
+            if (!grid) panel.SetValue(VirtualizingStackPanel.OrientationProperty, orientation);
             var itemsPanel = new ItemsPanelTemplate(panel);
             GameListBox.ItemsPanel = itemsPanel;
-            if (GameListBox.GroupStyle.Count > 0) GameListBox.GroupStyle[0].Panel = itemsPanel;
+            if (!grid && GameListBox.GroupStyle.Count > 0) GameListBox.GroupStyle[0].Panel = itemsPanel;
             VirtualizingPanel.SetIsVirtualizing(GameListBox, true);
             VirtualizingPanel.SetIsVirtualizingWhenGrouping(GameListBox, true);
             VirtualizingPanel.SetScrollUnit(GameListBox, ScrollUnit.Pixel);

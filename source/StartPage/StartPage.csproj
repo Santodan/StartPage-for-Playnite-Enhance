@@ -153,6 +153,7 @@
     <Compile Include="Controls\ColorPicker.xaml.cs">
       <DependentUpon>ColorPicker.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Controls\VirtualizingWrapPanel.cs" />
     <Compile Include="Controls\WidgetPalette.cs" />
     <Compile Include="Controls\ShelfHover.cs" />
     <Compile Include="Controls\RoundedClip.cs" />
@@ -264,6 +265,7 @@
     <Compile Include="Converters\MultiplyConverter.cs" />
     <Compile Include="Converters\NullToHiddenConverter.cs" />
     <Compile Include="Converters\ObjectToGroupHeaderConverter.cs" />
+    <Compile Include="Converters\ShelfArtworkConverter.cs" />
     <Compile Include="Converters\ShelfSpacingConverter.cs" />
     <Compile Include="Converters\OneMinusConverter.cs" />
     <Compile Include="Converters\LockGlyphConverter.cs" />

@@ -357,8 +357,50 @@ $body = @'
     $realized = @(0..399 | Where-Object { $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex($_) -ne $null }).Count
     if ($realized -ge 100 -or $realized -lt 1) { throw ('A large shelf built covers that are off screen: ' + $realized) }
     if (@($shelfModel.Games | ForEach-Object { $_.Game.Name })[0..2] -join ',' -ne 'Many 1,Many 2,Many 3') { throw 'A large shelf lost the game order' }
+    # Step 25.16 (owner report: crashes with more than 800 games): a cover grid also builds only the covers near the visible
+    # part, reaches every game when scrolled, and keeps its order; covers are kept at the size they are shown.
+    $oldStyle = $shelf.DisplayStyle; $oldCard = $shelf.CardWidth
+    $hugeGames = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new()
+    foreach ($index in 1..2000) { $g = [Playnite.SDK.Models.Game]::new(); $g.Name = "Huge $index"; $g.IsInstalled = $true; $hugeGames.Add($g) }
+    $shelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CoverGrid; $shelf.CardWidth = 80
+    [void]$applySelection.Invoke($shelfModel,@(,$hugeGames)); $deadline = [datetime]::UtcNow.AddSeconds(40)
+    while ($shelfModel.IsLoadingGames -and [datetime]::UtcNow -lt $deadline) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background) }
+    Flush-Look
+    $gridPanel = @(Get-Tree $shelfView.GameListBox | Where-Object { $_ -is [LandingPage.Controls.VirtualizingWrapPanel] })[0]
+    if (!$gridPanel) { throw 'A large cover grid is not virtualized' }
+    $scroll = $gridPanel.ScrollOwner; $flags = [Reflection.BindingFlags]'Instance,NonPublic'
+    function Built { [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('RealizedCount',$flags).GetValue($gridPanel) }
+    $columns = [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('Columns',$flags).GetValue($gridPanel)
+    if ($shelfModel.Games.Count -ne 2000 -or (Built) -gt 120 -or (Built) -lt $columns -or $columns -lt 4) { throw "Cover grid of 2000 games: $($shelfModel.Games.Count) loaded, $(Built) built, $columns columns" }
+    foreach ($part in 0,.25,.5,.9,1,.3,0) {
+        $scroll.ScrollToVerticalOffset($scroll.ScrollableHeight * $part); Flush-Look
+        $shown = @($gridPanel.Children | Where-Object { $p = $_.TranslatePoint([Windows.Point]::new(0,0),$gridPanel); $p.Y -gt -$_.ActualHeight -and $p.Y -lt $gridPanel.ViewportHeight })
+        if ((Built) -gt 160 -or $shown.Count -lt $columns) { throw "Scrolled to ${part}: $(Built) covers built, $($shown.Count) in sight" }
+        $order = @($shown | Sort-Object { [Math]::Round($_.TranslatePoint([Windows.Point]::new(0,0),$gridPanel).Y) },{ $_.TranslatePoint([Windows.Point]::new(0,0),$gridPanel).X } | ForEach-Object { [int]($_.DataContext.Game.Name -replace '\D') })
+        for ($i = 1; $i -lt $order.Count; $i++) { if ($order[$i] -ne $order[$i-1] + 1) { throw "Scrolled to ${part}: the order is broken ($($order -join ','))" } }
+        if ($part -eq 1 -and $order[-1] -ne 2000) { throw "The end of the grid shows game $($order[-1]) instead of 2000" }
+        if ($part -eq 0 -and $order[0] -ne 1) { throw "The start of the grid shows game $($order[0])" }
+    }
+    $shelfView.GameListBox.ScrollIntoView($shelfModel.Games[1499]); Flush-Look
+    if (!$shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex(1499)) { throw 'The grid cannot jump to a game that is not built' }
+    $shelfModel.Games.RemoveAt(1499); $shelfModel.Games.Move(1490,1495); Flush-Look
+    $names = @($gridPanel.Children | ForEach-Object { $_.DataContext.Game.Name }); if ($names -contains 'Huge 1500' -or @($names | Select-Object -Unique).Count -ne $names.Count) { throw 'Removing and moving games left wrong covers' }
+    $scroll.ScrollToTop(); $shelf.CardWidth = 160; Flush-Look; Flush-Look
+    if ([LandingPage.Controls.VirtualizingWrapPanel].GetProperty('Columns',$flags).GetValue($gridPanel) -ge $columns) { throw 'Wider cards do not change the columns' }
+    $picture = [IO.Path]::Combine([IO.Path]::GetTempPath(),"sp-cover-$([guid]::NewGuid().ToString('N')).png")
+    try {
+        $big = [Windows.Media.Imaging.WriteableBitmap]::new(600,900,96,96,[Windows.Media.PixelFormats]::Bgr32,$null); $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($big)); $file = [IO.File]::Create($picture); $encoder.Save($file); $file.Dispose()
+        $converter = [LandingPage.Converters.ShelfArtworkConverter]::new(); $small = $converter.Convert([object[]]@($picture.ToString(),[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture)
+        if ($small.PixelWidth -lt 100 -or $small.PixelWidth -gt 330) { throw "A 600 pixel cover on a 100 pixel card is kept at $($small.PixelWidth) pixels" }
+        $large = $converter.Convert([object[]]@($picture.ToString(),[double]900),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture); if ($large.PixelWidth -ne 600) { throw 'A cover is enlarged beyond its file' }
+        if ($converter.Convert(@($null,[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'A game without a cover must show the default cover' }
+    } finally { Remove-Item $picture -ErrorAction SilentlyContinue }
+    $shelf.DisplayStyle = $oldStyle; $shelf.CardWidth = $oldCard
+    # The changed settings reload the shelf a moment later; that must not mix with the next selection.
+    $quiet = [datetime]::UtcNow.AddMilliseconds(1500); while([datetime]::UtcNow -lt $quiet) { Flush-Look; Start-Sleep -Milliseconds 20 }
+    'PASS: a cover grid of 2000 games builds only the covers near the visible part, reaches every game in order and keeps covers at the size they are shown.'
     [void]$applySelection.Invoke($shelfModel,@(,$lookGames)); Flush-Look
-    if ($shelfModel.IsLargeShelf -or $shelfModel.IsLoadingGames -or $shelfModel.Games.Count -ne 3 -or $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex(2) -eq $null) { throw 'A shelf that became small again did not go back to its normal panel' }
+    if ($shelfModel.IsLargeShelf -or $shelfModel.IsLoadingGames -or $shelfModel.Games.Count -ne 3 -or $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex(2) -eq $null) { throw "A shelf that became small again did not go back to its normal panel: large $($shelfModel.IsLargeShelf), loading $($shelfModel.IsLoadingGames), $($shelfModel.Games.Count) games" }
     $items = @(0..2 | ForEach-Object { $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex($_) })
     'PASS: large shelves load in steps with a progress bar, keep their order and only build visible covers; small shelves return to normal.'
 

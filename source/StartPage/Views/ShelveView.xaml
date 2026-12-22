@@ -19,6 +19,7 @@
              d:DesignHeight="450" d:DesignWidth="800"
              d:DataContext="{d:DesignData IsDesignTimeCreatable=False, Type=lpvm:ShelveViewModel}">
     <UserControl.Resources>
+        <conv:ShelfArtworkConverter x:Key="ShelfArtworkConverter"/>
         <system:Boolean x:Key="False">False</system:Boolean>
         <system:Boolean x:Key="True">True</system:Boolean>
         <system:Int32 x:Key="Zero">0</system:Int32>
@@ -413,7 +414,7 @@
                             <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.CoverAspectRatio"/>
                         </MultiBinding>
                     </Grid.Height>
-                    <Image Source="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}" Stretch="UniformToFill"/>
+                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|1.5" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Image.Source></Image>
                     <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <Border Style="{StaticResource MetadataCardPanel}" Visibility="{Binding Visibility, ElementName=MetadataInfo}">
@@ -426,7 +427,7 @@
         <DataTemplate x:Key="ShelfCompactTemplate">
             <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
                 <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}">
-                    <Image Source="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}" Stretch="UniformToFill"/>
+                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Image.Source></Image>
                     <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <local:ShelfGameInfo Model="{Binding}" VerticalAlignment="Center"
@@ -443,13 +444,13 @@
                     <Image Stretch="UniformToFill">
                         <Image.Style>
                             <Style TargetType="Image">
-                                <Setter Property="Source" Value="{Binding Game.BackgroundImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}"/>
+                                <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Game.BackgroundImage}" Value="{x:Null}">
-                                        <Setter Property="Source" Value="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}"/>
+                                        <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Game.BackgroundImage}" Value="">
-                                        <Setter Property="Source" Value="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverter}, TargetNullValue={StaticResource DefaultGameCover}, FallbackValue={StaticResource DefaultGameCover}}"/>
+                                        <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
