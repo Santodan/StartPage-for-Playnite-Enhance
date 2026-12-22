@@ -1,5 +1,29 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.16
+    RequiredApiVersion: 6.15.0
+    ReleaseDate: 2026-12-22
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.16/santodan_StartPage_Enhanced_Plugin_0_25_16.pext
+    Changelog:
+      - Added a welcome guide that builds dashboards from a few questions and sets up the background, animations, startup and sidebar.
+      - Added Reset StartPage, which returns every setting to its default after copying the old settings files.
+      - Added keyboard and controller navigation for the dashboard, with a Keymaps settings page.
+      - Added four Home launcher layouts and per-page Fullscreen-style launcher options.
+      - Added Page tabs, Game filters, Fullscreen game browser, Game carousel, Game spotlight and Fullscreen layers widgets.
+      - Added using a single page of a dashboard layout.
+      - Added live previews to the Sidebar and top bar, Background, and Covers and shelves settings pages.
+      - Added example intros and page change clips that come with the extension.
+      - Added Continue in a new shelf and a note of which games a shelf shows.
+      - Improved the settings and widget editors with sub tabs instead of folding sections.
+      - Improved the glass dock, which now uses the same background color setting as the theme's sidebar.
+      - Improved speed when the background follows the hovered game, and undo on large pages.
+      - Fixed crashes with large shelves in the Cover grid.
+      - Fixed text and progress bars flickering while the background changes.
+      - Fixed backgrounds that ignored games opened on the dashboard.
+      - Fixed the sidebar position and glass dock in themes such as Harmony and Mythos.
+      - Fixed sidebar buttons being cut when they grow or glow.
+      - Fixed game detail widgets keeping default colors and sizes after loading.
+      - Now requires a Playnite version with SDK 6.15 or newer.
   - Version: 0.25.13
     RequiredApiVersion: 6.1.0
     ReleaseDate: 2026-12-21

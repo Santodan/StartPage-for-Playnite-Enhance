@@ -1642,7 +1642,7 @@ Built (version 0.25.13):
   The step 25.13 test layout was removed from the gallery.
 - Tests: DashboardThemes, LauncherDashboards, StarterProfiles and UtilityWidgets. See [Dashboard themes](docs/DASHBOARD-THEMES.md).
 
-## Step 25.14 findings: controller and keyboard navigation (completed, 0.25.14)
+## Step 25.14 findings: controller and keyboard navigation (released in 0.25.16)
 
 - Use the existing Desktop sidebar view as the input scope. Keyboard and controller actions should share WPF focus and the existing previous/next page and widget commands. Give game items a visible focus indicator, keep focused items in view, and restore focus after the destination page initializes using page, widget instance and game IDs.
 - Preserve native keyboard behavior in text fields, lists, menus and dialogs. Handle dashboard actions only while StartPage owns the interaction, and suspend them during editing, transitions and game launch.
@@ -1656,7 +1656,7 @@ First implementation (version 0.25.14): Desktop keyboard and controller share WP
 - Navigation focus uses the configured shelf hover effect on the focused cover. Moving the mouse hands hover back to the pointer.
 - Extension settings > Keymaps has Keyboard and Controller tabs. On Controller, select an action and press a controller button to bind it, or use the individual input dropdowns. The owner confirmed the navigation and keymap behaved as intended.
 
-## Step 25.15 findings: Fullscreen-style Desktop launcher (awaiting user testing, 0.25.15)
+## Step 25.15 findings: Fullscreen-style Desktop launcher (released in 0.25.16)
 
 The installed Fullscreen themes (Default, Aniki ReMake, PS5 Experience and Solaris) were compared with StartPage. Doc: [Fullscreen comparison and setup guide](docs/FULLSCREEN-COMPARISON.md).
 
@@ -1670,7 +1670,7 @@ The installed Fullscreen themes (Default, Aniki ReMake, PS5 Experience and Solar
 - Fixes: undo no longer slows down on large pages, and game detail widgets no longer keep default colors and sizes when their settings load after the first drawing.
 - Tests: LauncherDashboards, StarterProfiles, PlayniteChrome, DashboardPages, UtilityWidgets. Live theme compatibility, controller hardware and monitor scaling still need testing in Playnite.
 
-## Step 25.16 findings: welcome guide and reset (tested by the owner, 0.25.16)
+## Step 25.16 findings: welcome guide and reset (released in 0.25.16)
 
 Added from the owner's request. The owner tested the points below in Playnite and confirmed that they work as wanted. Doc: [Welcome guide and reset](docs/WELCOME-GUIDE.md).
 

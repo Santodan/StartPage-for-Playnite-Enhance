@@ -38,7 +38,7 @@ Reference commit: `git show 5fdb7a1` ("Prepare experimental 0.21.0 release") plu
 
 ```yaml
   - Version: X.Y.Z
-    RequiredApiVersion: 6.1.0
+    RequiredApiVersion: 6.15.0   # the PlayniteSDK version in StartPage.csproj
     ReleaseDate: YYYY-MM-DD
     PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/vX.Y.Z/santodan_StartPage_Enhanced_Plugin_X_Y_Z.pext
     Changelog:
