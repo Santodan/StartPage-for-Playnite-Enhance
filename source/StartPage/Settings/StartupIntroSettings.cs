@@ -144,6 +144,16 @@ namespace LandingPage.Settings
             }
         }
 
+        // The clip is a 2.2 s intro followed by a seamless 2 s breathing loop (make_intro.py): play it once in full, then repeat
+        // the loop until Playnite and the dashboard are ready (at most 30 s). Used by the editor and the welcome guide.
+        public void UseBundledLogo(string path)
+        {
+            Source = IntroMediaSource.File; MediaPath = path;
+            Length = IntroLength.UntilDashboardLoaded; MinimumMs = BundledLogoIntroMs; MaximumMs = 30000;
+            AfterEnd = MediaEndBehavior.RepeatEnd; AfterEndRepeatMs = BundledLogoLoopMs;
+            Enabled = true;
+        }
+
         // Shared with transition media: the chosen file, or a random supported file from the folder.
         public static string ResolveMedia(IntroMediaSource source,string mediaPath,string folderPath,Random random = null,System.Collections.Generic.IEnumerable<string> files = null)
         {

@@ -377,6 +377,11 @@ namespace LandingPage
         // Color of panel outlines, highlights and drop targets in Edit Mode.
         public string EditModeAccentColor { get => editModeAccentColor; set => SetValue(ref editModeAccentColor, string.IsNullOrWhiteSpace(value) ? "#FFFFFF" : value.Trim()); }
 
+        // Step 25.16: the welcome guide opens with StartPage until it is used or closed. Only new installations and a reset turn it
+        // on, so settings saved by earlier versions load with it off.
+        private bool welcomeGuidePending = false;
+        public bool WelcomeGuidePending { get => welcomeGuidePending; set => SetValue(ref welcomeGuidePending, value); }
+
         private bool lockLayout = false;
         public bool LockLayout { get => lockLayout; set => SetValue(ref lockLayout, value); }
         private DashboardSettingsWindowStyle dashboardSettingsWindow = DashboardSettingsWindowStyle.Panels;
@@ -580,7 +585,7 @@ namespace LandingPage
             else
             {
                 LandingPageExtension.logger.Info("No loaded settings found. Falling back to default");
-                Settings = new LandingPageSettings();
+                Settings = new LandingPageSettings { WelcomeGuidePending = true };
                 Settings.ShelveProperties = new ObservableCollection<ShelveProperties> { ShelveProperties.RecentlyPlayed, ShelveProperties.RecentlyAdded };
             }
 
@@ -617,6 +622,8 @@ namespace LandingPage
         private bool SettingsUnchanged() => editingSnapshot != null && Newtonsoft.Json.Linq.JToken.DeepEquals(
             Newtonsoft.Json.Linq.JToken.Parse(editingSnapshot),
             Newtonsoft.Json.Linq.JToken.Parse(Serialization.ToJson(Settings, false)));
+
+        internal bool HasUnsavedChanges => editingClone != null && !SettingsUnchanged();
 
         public void BeginEdit()
         {

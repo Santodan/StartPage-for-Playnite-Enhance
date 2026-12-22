@@ -63,7 +63,7 @@ namespace LandingPage.Controls
 
         public void Stop() => stop?.TrySetResult(true);
 
-        private static Border SamplePage(string title, Color top, Color bottom)
+        internal static Border SamplePage(string title, Color top, Color bottom)
         {
             var background = new LinearGradientBrush(top, bottom, 90); background.Freeze();
             var page = new Border { Background = background, CornerRadius = new CornerRadius(4) };

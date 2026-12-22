@@ -64,6 +64,7 @@ namespace LandingPage.Views
             HookStartupAnimation();
             HookEditing();
             HookDashboardNavigation();
+            HookWelcomeGuide();
         }
 
         private static bool firstFrameTraced;

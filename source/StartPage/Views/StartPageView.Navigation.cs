@@ -117,8 +117,9 @@ namespace LandingPage.Views
         internal void NavigateWithController(ControllerInput button)
         {
             if (!controllerHints) { controllerHints = true; RefreshLauncherHints(); }
-            if (DataContext is StartPageViewModel model)
-                NavigateDashboard(model.Settings.Settings.Shortcuts.ControllerKey(button), true);
+            if (!(DataContext is StartPageViewModel model)) return;
+            if (IsWelcomeGuideOpen) welcomeGuide.NavigateWithController(model.Settings.Settings.Shortcuts.ControllerKey(button));
+            else NavigateDashboard(model.Settings.Settings.Shortcuts.ControllerKey(button), true);
         }
 
         private bool NavigateDashboard(Key key, bool controller)

@@ -31,8 +31,24 @@ namespace LandingPage.Models
                 if (value == pageChoice || value < 0 || value > Profile.Snapshot.Pages.Count) return;
                 singlePage = value == 0 ? null : ForPage(Profile.Snapshot.Pages[value - 1]);
                 SetValue(ref pageChoice, value, nameof(PageChoice), nameof(SelectedLayout), nameof(AddCaption), nameof(UpdateCaption));
+                PreviewIndex = Math.Max(0, value - 1);
             }
         }
+
+        // The page in a card's picture. Its arrows only look around; the pages to use stay as chosen.
+        private int previewIndex;
+        public int PreviewIndex
+        {
+            get => previewIndex;
+            set
+            {
+                var count = Profile.Snapshot.Pages.Count;
+                if (count > 0) SetValue(ref previewIndex, ((value % count) + count) % count, nameof(PreviewIndex), nameof(PreviewPage), nameof(PreviewText));
+            }
+        }
+        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public DashboardPage PreviewPage => Profile.Snapshot.Pages.ElementAtOrDefault(previewIndex);
+        public string PreviewText => PreviewPage?.Name + (HasPageChoices ? " (" + (previewIndex + 1) + " of " + Profile.Snapshot.Pages.Count + ")" : "");
 
         [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
         public DashboardStarterTemplate SelectedLayout => singlePage ?? this;

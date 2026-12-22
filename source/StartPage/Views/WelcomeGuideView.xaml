@@ -1,0 +1,196 @@
+<UserControl x:Class="LandingPage.Views.WelcomeGuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:LandingPage.Controls"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             shell:WindowChrome.IsHitTestVisibleInChrome="True" Focusable="True" FocusVisualStyle="{x:Null}"
+             KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Guide_PreviewKeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown"/>
+        <Style x:Key="GuideText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="StatusText" TargetType="TextBlock" BasedOn="{StaticResource GuideText}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Style.Triggers><DataTrigger Binding="{Binding Status}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+        </Style>
+        <Style x:Key="GuideButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="16,7"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+        <!-- An answer: a card with an accent border and a check mark while it is selected. -->
+        <Style x:Key="OptionCard" TargetType="ToggleButton">
+            <Setter Property="Width" Value="216"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Card" CornerRadius="10" BorderThickness="2" BorderBrush="#40808080" Background="#18808080" Padding="12,10">
+                            <DockPanel>
+                                <TextBlock x:Name="Check" DockPanel.Dock="Right" Text="&#x2713;" FontWeight="Bold" Foreground="{DynamicResource GlyphBrush}" Visibility="Hidden" Margin="6,0,0,0"/>
+                                <ContentPresenter/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#30808080"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                                <Setter TargetName="Card" Property="Background" Value="#48808080"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="OptionTemplate">
+            <ToggleButton Style="{StaticResource OptionCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}">
+                <StackPanel>
+                    <Border Height="38" CornerRadius="6" Margin="0,0,0,8" Background="{Binding Theme.PreviewPage}" Visibility="{Binding HasTheme, Converter={StaticResource Shown}}">
+                        <Border Margin="10,8,46,8" CornerRadius="4" Background="{Binding Theme.PreviewSurface}" BorderBrush="{Binding Theme.PreviewBorder}" BorderThickness="1">
+                            <Border Width="34" Height="6" CornerRadius="3" HorizontalAlignment="Left" Margin="6,0,0,0" Background="{Binding Theme.PreviewAccent}"/>
+                        </Border>
+                    </Border>
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Style="{StaticResource GuideText}"/>
+                    <TextBlock Text="{Binding Text}" Opacity=".75" Margin="0,3,0,0" Style="{StaticResource GuideText}"/>
+                </StackPanel>
+            </ToggleButton>
+        </DataTemplate>
+        <DataTemplate x:Key="LayoutTemplate">
+            <Border Width="292" CornerRadius="10" BorderThickness="1" BorderBrush="#40808080" Background="#18808080" Padding="10" Margin="0,0,12,12">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,-8">
+                        <Button Content="Use this" Click="Use_Click" Style="{StaticResource GuideButton}"/>
+                        <Button Content="Add as extra pages" Click="Add_Click" Style="{StaticResource GuideButton}"
+                                Visibility="{Binding DataContext.HasDashboard, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Shown}}"/>
+                    </WrapPanel>
+                    <StackPanel>
+                        <controls:DashboardTemplatePreview Layout="{Binding PreviewPage.Layout}" Shelves="{Binding Profile.Snapshot.Shelves}"/>
+                        <DockPanel Margin="0,6,0,0" Visibility="{Binding HasPageChoices, Converter={StaticResource Shown}}">
+                            <Button DockPanel.Dock="Left" Content="&#x25C0;" Click="PreviousPage_Click" Padding="12,4" ToolTip="Previous page" AutomationProperties.Name="Previous page"/>
+                            <Button DockPanel.Dock="Right" Content="&#x25B6;" Click="NextPage_Click" Padding="12,4" ToolTip="Next page" AutomationProperties.Name="Next page"/>
+                            <TextBlock Text="{Binding PreviewText}" TextAlignment="Center" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource GuideText}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,2" Style="{StaticResource GuideText}"/>
+                        <TextBlock Text="{Binding Description}" Opacity=".8" Style="{StaticResource GuideText}"/>
+                        <ComboBox ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding PageChoice, Mode=TwoWay}" AutomationProperties.Name="Pages to use"
+                                  Visibility="{Binding HasPageChoices, Converter={StaticResource Shown}}" Margin="0,6,0,0"/>
+                        <ItemsControl ItemsSource="{Binding SelectedLayout.Profile.Snapshot.Pages}" Margin="0,6,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="8" Background="#30808080" Padding="8,2" Margin="0,0,4,4"><TextBlock Text="{Binding Name}" FontSize="11" Style="{StaticResource GuideText}"/></Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+        <Style x:Key="LayoutList" TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="ItemTemplate" Value="{StaticResource LayoutTemplate}"/>
+            <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="#B0000000">
+        <Border x:Name="GuidePanel" MaxWidth="1000" MaxHeight="820" Margin="24" Padding="28,22" CornerRadius="16" VerticalAlignment="Center" Background="{DynamicResource PopupBackgroundBrush}">
+            <DockPanel IsEnabled="{Binding IsReady}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}" Opacity=".7" VerticalAlignment="Center" Style="{StaticResource GuideText}"/>
+                    <TextBlock Text="{Binding Heading}" FontSize="28" FontWeight="SemiBold" Style="{StaticResource GuideText}"/>
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,-8">
+                    <Button x:Name="BackButton" DockPanel.Dock="Left" Content="Back" Click="Back_Click" Style="{StaticResource GuideButton}" Visibility="{Binding CanGoBack, Converter={StaticResource Shown}}"/>
+                    <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" Click="Next_Click" Margin="8,0,0,8" Style="{StaticResource GuideButton}" Visibility="{Binding IsQuestion, Converter={StaticResource Shown}}"/>
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Click="Close_Click" Margin="8,0,0,8" Style="{StaticResource GuideButton}" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <TextBlock x:Name="StatusLine" DockPanel.Dock="Bottom" Text="{Binding Status}" Style="{StaticResource StatusText}"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14" Visibility="{Binding IsMotion, Converter={StaticResource Shown}}">
+                    <Border DockPanel.Dock="Left" CornerRadius="6" BorderThickness="1" BorderBrush="#40808080" Padding="1"><controls:GuideMotionPreview x:Name="MotionPreview" Width="284" Height="160"/></Border>
+                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource GuideText}" Text="{Binding Message, ElementName=MotionPreview}"/>
+                </DockPanel>
+                <ScrollViewer x:Name="GuideScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <Grid x:Name="GuideContent">
+                        <StackPanel x:Name="WelcomePage" Visibility="{Binding IsWelcome, Converter={StaticResource Shown}}">
+                            <TextBlock FontSize="15" Style="{StaticResource GuideText}" Text="Answer a few questions and StartPage suggests dashboards made for you. You can also pick one of the ready-made dashboards, or close this guide and build your own page."/>
+                            <WrapPanel Margin="0,20,0,8">
+                                <Button x:Name="StartButton" Content="Set up my dashboard" FontSize="15" Click="Start_Click" Style="{StaticResource GuideButton}"/>
+                                <Button x:Name="AllDashboardsButton" Content="Show all dashboards" FontSize="15" Click="AllDashboards_Click" Style="{StaticResource GuideButton}"/>
+                            </WrapPanel>
+                            <TextBlock Opacity=".75" Style="{StaticResource GuideText}" Text="To open this guide again, right-click the dashboard and choose Welcome guide."/>
+                            <StackPanel Margin="0,24,0,0" Visibility="{Binding HasDashboard, Converter={StaticResource Shown}}">
+                                <TextBlock Text="Start over" FontSize="16" FontWeight="SemiBold" Style="{StaticResource GuideText}"/>
+                                <TextBlock Opacity=".75" Margin="0,2,0,8" Style="{StaticResource GuideText}" Text="Put every StartPage setting back to its default and begin with an empty dashboard."/>
+                                <Button x:Name="ShowResetButton" Content="Reset StartPage..." HorizontalAlignment="Left" Click="ShowReset_Click" Style="{StaticResource GuideButton}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <ItemsControl x:Name="QuestionList" ItemsSource="{Binding Questions}" Focusable="False" Visibility="{Binding IsQuestion, Converter={StaticResource Shown}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,14" Visibility="{Binding IsShown, Converter={StaticResource Shown}}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Play again" Click="Preview_Click" Margin="8,0,10,0" VerticalAlignment="Top" AutomationProperties.HelpText="{Binding Title}" Style="{StaticResource GuideButton}" Visibility="{Binding CanPreview, Converter={StaticResource Shown}}"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource GuideText}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Hint}" Opacity=".75" Style="{StaticResource GuideText}"/>
+                                        <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{StaticResource OptionTemplate}" Focusable="False" Margin="0,8,0,0">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel x:Name="ResultsPage" Visibility="{Binding IsResults, Converter={StaticResource Shown}}">
+                            <TextBlock Margin="0,0,0,12" Style="{StaticResource GuideText}" Text="Your current dashboard is saved as a profile before it is replaced." Visibility="{Binding HasDashboard, Converter={StaticResource Shown}}"/>
+                            <StackPanel Margin="0,0,0,12" Visibility="{Binding ChangesSettings, Converter={StaticResource Shown}}">
+                                <TextBlock Margin="0,0,0,8" Style="{StaticResource GuideText}" Text="Using a layout also changes the extension settings you answered. Happy with your dashboard? Change only the settings, background and sidebar."/>
+                                <Button x:Name="SettingsOnlyButton" Content="Change only the settings" HorizontalAlignment="Left" Click="Settings_Click" Style="{StaticResource GuideButton}"/>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding HasSuggestions, Converter={StaticResource Shown}}">
+                                <TextBlock Text="Made from your answers" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" Style="{StaticResource GuideText}"/>
+                                <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding Suggestions}" Style="{StaticResource LayoutList}"/>
+                            </StackPanel>
+                            <TextBlock Text="All dashboards" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,4" Style="{StaticResource GuideText}"/>
+                            <controls:SettingsTabs x:Name="AllDashboardTabs" Key="GuideDashboardTypes">
+                                <controls:SettingsPage Header="Complete dashboards" Tip="Ready-to-use dashboards for different levels of detail">
+                                    <ItemsControl x:Name="CompleteList" ItemsSource="{Binding Dashboard.CompleteDashboards}" Style="{StaticResource LayoutList}"/>
+                                </controls:SettingsPage>
+                                <controls:SettingsPage Header="Launcher layouts" Tip="Layouts inspired by PC launchers and console home screens">
+                                    <ItemsControl x:Name="LauncherList" ItemsSource="{Binding Dashboard.LauncherDashboards}" Style="{StaticResource LayoutList}"/>
+                                </controls:SettingsPage>
+                                <controls:SettingsPage Header="Individual layouts" Tip="Pages focused on a particular activity or style">
+                                    <TextBlock Text="Pick a page from any dashboard, or browse the individual layouts." Opacity=".75" Margin="0,0,0,4" Style="{StaticResource GuideText}"/>
+                                    <ComboBox x:Name="IndividualPagePicker" AutomationProperties.Name="Pages to use" ItemsSource="{Binding Dashboard.IndividualPageChoices}" SelectedIndex="{Binding Dashboard.IndividualPageIndex, Mode=TwoWay}" MinHeight="30" MaxWidth="480" HorizontalAlignment="Left" MinWidth="292" Margin="0,0,0,10"/>
+                                    <ItemsControl x:Name="IndividualList" ItemsSource="{Binding Dashboard.DisplayedIndividualLayouts}" Style="{StaticResource LayoutList}"/>
+                                </controls:SettingsPage>
+                            </controls:SettingsTabs>
+                        </StackPanel>
+                        <StackPanel x:Name="FinishedPage" Visibility="{Binding IsFinished, Converter={StaticResource Shown}}">
+                            <TextBlock Text="{Binding FinishedText}" FontSize="15" Style="{StaticResource GuideText}"/>
+                            <Button x:Name="UndoSettingsButton" Content="Put my old settings back" HorizontalAlignment="Left" Margin="0,12,0,0" Click="UndoSettings_Click" Style="{StaticResource GuideButton}" Visibility="{Binding CanUndoSettings, Converter={StaticResource Shown}}"/>
+                            <TextBlock Margin="0,14,0,0" Style="{StaticResource GuideText}" Text="Right-click the dashboard to make it yours:"/>
+                            <TextBlock Margin="12,6,0,0" Style="{StaticResource GuideText}" Text="&#x2022;  Enter Edit Mode to move, add and change widgets."/>
+                            <TextBlock Margin="12,4,0,0" Style="{StaticResource GuideText}" Text="&#x2022;  Manage dashboard pages to add pages and change the theme or background."/>
+                            <TextBlock Margin="12,4,0,0" Style="{StaticResource GuideText}" Text="&#x2022;  Welcome guide to try another layout or start over."/>
+                            <Button x:Name="TryAnotherButton" Content="Try another layout" HorizontalAlignment="Left" Margin="0,20,0,8" Click="Start_Click" Style="{StaticResource GuideButton}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ResetPage" Visibility="{Binding IsReset, Converter={StaticResource Shown}}">
+                            <TextBlock FontSize="15" Style="{StaticResource GuideText}" Text="This removes every dashboard page and widget and puts all StartPage settings back to their defaults, including shortcuts, backgrounds, intros and the sidebar options. Your games and other extensions are not touched."/>
+                            <TextBlock Margin="0,12,0,0" Style="{StaticResource GuideText}" Text="A copy of your current settings files is kept in StartPage's data folder. Your saved profiles, themes and presets stay, and your dashboard is saved with them as the profile &quot;Before the reset&quot;, unless you check the box below. Afterwards this guide starts again."/>
+                            <CheckBox x:Name="DeleteSavedToggle" Margin="0,16,0,0" IsChecked="{Binding DeleteSaved}" Foreground="{DynamicResource TextBrush}" Content="Also delete my saved profiles, themes and presets"/>
+                            <Button x:Name="ResetButton" Content="Reset StartPage" HorizontalAlignment="Left" Margin="0,20,0,8" Click="Reset_Click" Style="{StaticResource GuideButton}"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

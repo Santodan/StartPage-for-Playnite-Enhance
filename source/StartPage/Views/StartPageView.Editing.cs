@@ -46,7 +46,7 @@ namespace LandingPage.Views
         }
 
         private bool AnyOverlayOpen => PanelPropertiesOverlay.Visibility == Visibility.Visible || PagesOverlay.Visibility == Visibility.Visible || ProfilesOverlay.Visibility == Visibility.Visible
-            || AppearanceOverlay.Visibility == Visibility.Visible || QuickDeletePageOverlay.Visibility == Visibility.Visible;
+            || AppearanceOverlay.Visibility == Visibility.Visible || QuickDeletePageOverlay.Visibility == Visibility.Visible || IsWelcomeGuideOpen;
 
         private static bool IsTyping(object focused)
             => focused is TextBoxBase || focused is PasswordBox || (focused is ComboBox combo && combo.IsEditable);

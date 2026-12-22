@@ -655,6 +655,7 @@ namespace LandingPage
             //Settings.IgnoreTagId = PlayniteApi.Database.Tags.Add("[SPG] Ignored").Id;
             //Settings.IgnoreMostPlayedTagId = PlayniteApi.Database.Tags.Add("[SPG] Most Played Ignored").Id;
             PlayStartupIntroAtLaunch();
+            AnnounceWelcomeGuide();
             var switchWithLowPrio = false;
             var parentWindow = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.Name == "WindowMain");
             parentWindow?.Dispatcher.Invoke(() =>

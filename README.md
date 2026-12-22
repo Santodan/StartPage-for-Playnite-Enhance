@@ -78,7 +78,9 @@ Some data depends on other extensions. Weekly Activity, Most Played and period p
 
 ## Start with a profile
 
-Right-click the dashboard background, choose **Dashboard profiles...**, then expand **Starter profiles**.
+On the first start, the [welcome guide](docs/WELCOME-GUIDE.md) asks a few questions and suggests dashboards. Open it again with a right-click on the dashboard > **Welcome guide...**.
+
+To choose a starter yourself, right-click the dashboard background, choose **Dashboard profiles...**, then expand **Starter profiles**.
 
 | Profile | Layout |
 | --- | --- |
@@ -110,6 +112,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 
 ## Guides
 
+- [Welcome guide and reset](docs/WELCOME-GUIDE.md)
 - [Dashboard pages and toolbar](docs/DASHBOARD-PAGES.md)
 - [Dashboard profiles and starter templates](docs/DASHBOARD-PROFILES.md)
 - [Achievement dashboard and existing provider features](docs/ACHIEVEMENT-DASHBOARD.md)

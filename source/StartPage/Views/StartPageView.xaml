@@ -107,6 +107,8 @@
             <MenuItem Header="Manage dashboard pages..." Click="ManagePages_Click"/>
             <MenuItem Header="Dashboard profiles..." Click="ManageProfiles_Click"/>
             <MenuItem x:Name="AllSettingsEntry" Header="All dashboard settings..." Click="AllSettings_Click"/>
+            <MenuItem x:Name="WelcomeGuideEntry" Header="Welcome guide..." Click="WelcomeGuide_Click"/>
+            <MenuItem x:Name="ResetStartPageEntry" Header="Reset StartPage..." Click="ResetStartPage_Click"/>
             <MenuItem Header="Previous dashboard page" Command="{Binding PreviousPageCommand}"/>
             <MenuItem Header="Next dashboard page" Command="{Binding NextPageCommand}"/>
             <Separator/>
@@ -357,6 +359,7 @@
                 <TextBlock Text="Add widgets in Edit Mode, or start from a dashboard profile." TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,12" Foreground="{DynamicResource TextBrush}"/>
                 <WrapPanel HorizontalAlignment="Center">
                     <Button x:Name="EmptyPageEditButton" Content="Edit layout" Command="{Binding EnterEditModeCommand}" Margin="0,0,6,6" Padding="12,4"/>
+                    <Button Content="Welcome guide..." Click="WelcomeGuide_Click" Margin="0,0,6,6" Padding="12,4"/>
                     <Button Content="Dashboard profiles..." Click="ManageProfiles_Click" Margin="0,0,6,6" Padding="12,4"/>
                     <Button Content="Manage pages..." Click="ManagePages_Click" Margin="0,0,0,6" Padding="12,4"/>
                 </WrapPanel>

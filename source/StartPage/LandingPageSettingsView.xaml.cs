@@ -116,6 +116,35 @@ namespace LandingPage
             (DataContext as LandingPageSettingsViewModel)?.ImportOriginalSettings();
         }
 
+        // Step 25.16: closes the settings, then opens the guide on StartPage, so these settings are saved or cancelled first.
+        internal static Func<string, MessageBoxButton, MessageBoxResult> AskBeforeGuide = (text, buttons) => Playnite.SDK.API.Instance.Dialogs.ShowMessage(text, "StartPage", buttons);
+        private GuideRequest guideRequest;
+        private void OpenGuide_Click(object sender, RoutedEventArgs e) => RequestGuide(GuideRequest.Guide);
+        private void ResetStartPage_Click(object sender, RoutedEventArgs e) => RequestGuide(GuideRequest.Reset);
+        private void RequestGuide(GuideRequest request)
+        {
+            var window = Window.GetWindow(this); if (window == null) return;
+            var model = DataContext as LandingPageSettingsViewModel;
+            // Playnite's Add-ons window also holds the settings of other extensions.
+            var others = window.GetType().Name == "AddonsWindow" ? "The Add-ons window closes, so save changes to other extensions first." : null;
+            if (model?.HasUnsavedChanges == true)
+            {
+                var answer = AskBeforeGuide("Save your changes to the StartPage settings before the guide opens?" + (others == null ? "" : "\n\n" + others), MessageBoxButton.YesNoCancel);
+                if (answer == MessageBoxResult.Yes) model.EndEdit(); else if (answer != MessageBoxResult.No) return;
+            }
+            else if (others != null && AskBeforeGuide(others + "\n\nContinue to the guide?", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            guideRequest = request;
+            window.Closed += GuideWindow_Closed;
+            window.Close();
+        }
+        private void GuideWindow_Closed(object sender, EventArgs e)
+        {
+            ((Window)sender).Closed -= GuideWindow_Closed;
+            var reset = guideRequest == GuideRequest.Reset;
+            guideRequest = GuideRequest.None;
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() => LandingPageExtension.Instance?.OpenWelcomeGuide(reset)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
         private async void CheckUpdates_Click(object sender,RoutedEventArgs e)
         {
             CheckUpdatesButton.IsEnabled = false;

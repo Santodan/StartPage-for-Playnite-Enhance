@@ -44,11 +44,19 @@ namespace LandingPage.Controls
                 var stars = sized.Where(child => child.Size.IsStar).Sum(child => child.Size.IsStar ? child.Size.Value : 1);
                 var offset = 0.0;
                 if (node.BackgroundLayer == BackgroundPanel.Full && background != null) DrawNode(drawing, background, bounds);
+                // The game's artwork behind the other panel of a layered area ("Fullscreen layers"), with that panel's covers on top.
+                var layered = background?.ViewProperties?.ViewId == "LauncherSpotlight";
+                if (layered) drawing.DrawRoundedRectangle(Brushes.SteelBlue, null, bounds, 4, 4);
                 foreach (var child in sized)
                 {
                     var length = child.Size.IsAuto ? 20 : child.Size.IsAbsolute ? Math.Max(24, child.Size.Value * scale) : Math.Max(0, available-fixedSize) * (child.Size.IsStar ? child.Size.Value : 1) / Math.Max(1,stars);
                     var rectangle = horizontal ? new Rect(bounds.X+offset,bounds.Y,length,bounds.Height) : new Rect(bounds.X,bounds.Y+offset,bounds.Width,length);
-                    DrawNode(drawing, child, rectangle);
+                    if (!layered) DrawNode(drawing, child, rectangle);
+                    else if (ReferenceEquals(child, background))
+                        drawing.DrawText(new FormattedText("Game spotlight", System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 9, Brushes.White, 1.0), new Point(rectangle.X + 7, rectangle.Y + 5));
+                    else
+                        for (var x = rectangle.X + 8; x + 14 <= rectangle.Right - 8; x += 20)
+                            drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(47,53,65)), new Pen(Brushes.White, .6), new Rect(x, rectangle.Y + Math.Max(4, rectangle.Height / 2 - 11), 14, Math.Min(22, Math.Max(4, rectangle.Height - 8))), 2, 2);
                     offset += length+4;
                 }
                 return;
