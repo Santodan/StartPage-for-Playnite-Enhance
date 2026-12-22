@@ -359,6 +359,9 @@ $body = @'
     if(!$widgetsPage -or $widgetsPage.StarterKey -ne 'spotlight') { throw 'Starter pages are not stamped with their starter' }
     # Make it look like a page added by an older build: no stamp, an older layout, plus a retired page.
     $widgetsPage.StarterKey = $null; $widgetsPage.Icon = 'T'; $widgetsPage.Layout = [LandingPage.Models.DashboardPages]::CreateDefaultLayout()
+    $widgetsPage.ShowPageTabs = $widgetsPage.VerticalTabs = $true
+    $widgetsPage.LauncherTextSize = 23
+    $widgetsPage.LauncherBarOpacity = 0.3
     $oldTrailer = [LandingPage.Models.DashboardPage]::new(); $oldTrailer.Name = 'Retired spotlight page'; $vm.Pages.Add($oldTrailer)
     # Simulate another page from a retired starter key.
     $oldKeyed = [LandingPage.Models.DashboardPage]::new(); $oldKeyed.Name = 'Old spotlight layout'; $oldKeyed.StarterKey = 'retired-spotlight'; $vm.Pages.Add($oldKeyed)
@@ -368,6 +371,7 @@ $body = @'
     $task = $vm.UpdateStarterPagesAsync($vmTemplate); Wait-Task $task
     if(!$task.Result) { throw ('Update my pages failed: '+$vm.ProfileStatus) }
     $updated = @($vm.Pages | Where-Object Name -eq 'Spotlight')
+    if (!$updated[0].ShowPageTabs -or !$updated[0].VerticalTabs -or $updated[0].LauncherTextSize -ne 23 -or $updated[0].LauncherBarOpacity -ne 0.3) { throw 'Starter refresh reset the page launcher preferences' }
     if($updated.Count -ne 1 -or @($vm.Pages | Where-Object Name -eq 'Retired spotlight page').Count) { throw 'The starter page was duplicated or the retired page was kept' }
     $updatedWidgets = @($updated[0].Layout.Enumerate() | Where-Object { $_.ViewProperties -and $_.ViewProperties.ViewId -eq 'FeaturedGame' })
     if($updatedWidgets.Count -ne 1 -or $updated[0].Icon -ne 'T' -or $updated[0].StarterKey -ne 'spotlight' -or $vm.Pages.IndexOf($updated[0]) -ne $widgetsIndex) { throw 'The page was not refreshed in place with its icon kept' }

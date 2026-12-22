@@ -16,14 +16,25 @@ $settingsType.GetProperty('BackgroundImagePath').SetValue($context,'Z:\Private\m
 $settingsType.GetProperty('BackgroundImageUri').SetValue($context,[uri]'file:///Z:/Private/my-background.jpg')
 $builtin = [guid]'a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5'
 $templates = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin)
-if ($templates.Count -ne 11 -or (@($templates | ForEach-Object Key) -join ',') -ne 'beginner,expert,retro-arcade,minimal,achievements,library,spotlight,inspector,insights,achievement-cards,test-step') { throw 'Expected eleven starter templates' }
+if ($templates.Count -ne 11 -or (@($templates | ForEach-Object Key) -join ',') -ne 'beginner,expert,retro-arcade,minimal,achievements,library,spotlight,inspector,insights,achievement-cards,layers') { throw 'Expected eleven starter templates' }
 if ($settingsType.GetProperty('DashboardPages').GetValue($context).Count -ne 0 -or $settingsType.GetProperty('BackgroundImagePath').GetValue($context) -ne 'Z:\Private\my-background.jpg') { throw 'Generating templates changed the live dashboard' }
-$allowed = @('DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','GameDetailDetails','GameLibraryList','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame','ExtensionElement','HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped')
+$allowed = @('PageTabs','GameFilters','LauncherBrowser','LauncherRail','LauncherSpotlight','DigitalClock','TextWidget','ToolbarWidget','GameShelves','RecentAchivements','FeaturedGame','GameDetailArtwork','GameDetailTitle','GameDetailDescription','GameDetailActivity','GameDetailActions','GameDetailDetails','GameLibraryList','LibraryStatistics','LibraryChart','AchievementProgress','AchievementFinishNext','ImageWidget','DividerWidget','ShortcutWidget','NotesWidget','RandomGame','ExtensionElement','HowLongToBeatTimes','GameScreenshots','GameTrailer','GameLogo','MusicNowPlaying','SteamNews','PlayniteWrapped')
 $previewHashes = [Collections.Generic.HashSet[string]]::new()
 $output = Join-Path $env:TEMP ('StartPage-starter-previews-' + [guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($output)
 foreach ($template in $templates) {
     [LandingPage.Models.DashboardProfiles]::Validate($template.Profile)
+    if ($template.HasPageChoices) {
+        for ($i = 1; $i -le $template.Profile.Snapshot.Pages.Count; $i++) {
+            $template.PageChoice = $i
+            $one = $template.SelectedLayout.Profile
+            [LandingPage.Models.DashboardProfiles]::Validate($one)
+            $only = $one.Snapshot.Pages[0]
+            $shelfCount = @($only.Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'GameShelves' }).Count
+            if ($one.Snapshot.Pages.Count -ne 1 -or $only.Id -ne $one.Snapshot.ActivePageId -or $one.Snapshot.Shelves.Count -ne $shelfCount -or $only.Name -ne $template.Profile.Snapshot.Pages[$i-1].Name) { throw "Single-page extraction failed for $($template.Name)" }
+        }
+        $template.PageChoice = 0
+    }
     if (!$template.Description -or !$template.Notes) { throw 'Starter cards need descriptions and dependency notes' }
     $snapshot = $template.Profile.Snapshot
     $shelfIds = [Collections.Generic.HashSet[guid]]::new()
@@ -90,7 +101,11 @@ $retro = $templates | Where-Object Key -eq 'retro-arcade'
 $retroPage = $retro.Profile.Snapshot.Pages[0]
 $retroViews = @($retroPage.Layout.Enumerate() | Where-Object ViewProperties | ForEach-Object ViewProperties)
 if ($retroPage.ThemeKey -ne 'retro-arcade' -or $retroPage.UseGlobalBackground -or ($retroViews | Where-Object ViewId -eq 'GameLibraryList').GameLibraryListSettings.Grouping -ne 'Platform' -or $retroViews.ViewId -notcontains 'RandomGame') { throw 'Retro Arcade needs its own look, platform browser and random picker' }
-'PASS: ten portable starters, page navigation, shelf recipes, achievement provider, independent snapshots, profile round-trip, and distinct rendered previews.'
+$layers = $templates | Where-Object Key -eq 'layers'
+$groups = @($layers.Profile.Snapshot.Pages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object BackgroundChild)
+$looks = @($groups | ForEach-Object LayerLook)
+if ($layers.Profile.Snapshot.Pages.Count -ne 2 -or $groups.Count -ne 6 -or !($looks | Where-Object ShowTopOnHover) -or !($looks | Where-Object Blur) -or !($looks | Where-Object CornerRadius) -or !($looks | Where-Object TopMargin) -or @($looks | Where-Object Shade | ForEach-Object ShadeFrom | Select-Object -Unique).Count -ne 4 -or !($groups | Where-Object BackgroundLayer -eq 'Last')) { throw 'The Layers starter must show every layer setting' }
+'PASS: eleven portable starters, page navigation, shelf recipes, achievement provider, independent snapshots, profile round-trip, and distinct rendered previews.'
 ('Preview artifacts: ' + $output)
 
 # Provider-backed dashboard: discover capabilities rather than adding duplicate achievement widgets.

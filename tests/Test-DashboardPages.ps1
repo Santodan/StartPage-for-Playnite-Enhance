@@ -225,6 +225,7 @@ public class DashboardTestProxy : RealProxy
         }).GetTransparentProxy();
     }
     public static int LibraryEnumerations;
+    public static readonly List<Platform> FixturePlatforms = new List<Platform>();
     public static readonly List<Game> FeaturedFixtureGames = new List<Game>();
     public static IPlayniteAPI Create(string directory, Plugin plugin)
     {
@@ -247,8 +248,16 @@ public class DashboardTestProxy : RealProxy
             if(call.MethodName == "get_Count") return 0;
             return null;
         }).GetTransparentProxy();
+        var platforms = new DashboardTestProxy(typeof(IItemCollection<Platform>), call =>
+        {
+            if (call.MethodName == "GetEnumerator") return ((IEnumerable<Platform>)FixturePlatforms).GetEnumerator();
+            if (call.MethodName == "get_Count") return FixturePlatforms.Count;
+            if (call.MethodName == "CopyTo") FixturePlatforms.CopyTo((Platform[])call.Args[0],(int)call.Args[1]);
+            return null;
+        }).GetTransparentProxy();
         var database = new DashboardTestProxy(typeof(IGameDatabaseAPI), call =>
         {
+            if (call.MethodName == "get_Platforms") return platforms;
             if (call.MethodName == "get_Games") return games;
             if (call.MethodName == "get_CompletionStatuses") return completionStatuses;
             if (call.MethodName == "GetFullFilePath") return call.Args[0];
@@ -813,7 +822,24 @@ try {
     $window.UpdateLayout()
     $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
     $navigationStarter = @($templates | Where-Object Key -eq 'test-step')
-    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages.Count -ne 2) { throw 'Expected one controller and keyboard test dashboard with two pages' }
+    if ($navigationStarter.Count) { throw 'Obsolete launcher test dashboard is still available' }
+    $pagePicker = $view.FindName('IndividualPagePicker')
+    if (!$pagePicker.IsVisible -or $pagePicker.ActualHeight -lt 20 -or $pagePicker.SelectedIndex -ne 0) { throw 'Individual layouts must open with a visible page picker' }
+    foreach ($choice in 'Home - Console','Home - Cinema','Home - Vertical library','Home - Cover gallery','Steam: Game','Backlog') {
+        $option = @($pagePicker.Items | Where-Object { $_ -eq $choice -or $_.StartsWith($choice + ' (') })[0]
+        if (!$option) { throw "Missing page option: $choice" }
+        $pagePicker.SetCurrentValue([Windows.Controls.Primitives.Selector]::SelectedItemProperty, $option)
+        $window.UpdateLayout()
+        $cards = $view.FindName('IndividualDashboardList').Items
+        if ($cards.Count -ne 1 -or $cards[0].Profile.Snapshot.Pages.Count -ne 1 -or $cards[0].Profile.Snapshot.Pages[0].Name -ne $choice) { throw "Wrong individual page shown for $choice" }
+    }
+    $pagePicker.SetCurrentValue([Windows.Controls.Primitives.Selector]::SelectedIndexProperty, [int]0)
+    $view.FindName('ThemeTabs').ShowPage('Customize')
+    $window.UpdateLayout()
+    $preview = $view.FindName('CustomizePreview')
+    if (!$preview.IsVisible -or !$preview.Background -or !$preview.DataContext.Name -or $preview.ActualHeight -lt 120) { throw 'Customize opened without a readable preview' }
+    $view.FindName('ThemeTabs').ShowPage('Dashboard layouts')
+    $window.UpdateLayout()
     $expectedPreviewCount = @($templates | ForEach-Object { $_.Profile.Snapshot.Pages }).Count
     if ($starterPreviews.Count -ne $expectedPreviewCount -or @($starterPreviews | Where-Object { !$_.Layout -or !$_.Shelves }).Count -ne 0) { throw "Starter gallery preview layout/shelf bindings failed ($($starterPreviews.Count) of $expectedPreviewCount previews)" }
     if ($starterButtons.Count -ne $templates.Count -or @($starterButtons | Where-Object { !$_.Command -or !$_.CommandParameter }).Count -ne 0) { throw 'Starter gallery cards are missing their commands or template parameters' }
@@ -1018,9 +1044,17 @@ try {
     [void]$layout.Children.Add($previousButton); [void]$layout.Children.Add($nextButton)
     Wait-Task ($vm.SwitchPageAsync($vm.Pages[0]))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    $launcherPage = $vm.SelectedPage
+    $launcherPage.ShowPageTabs = $launcherPage.VerticalTabs = $launcherPage.ShowInputHints = $true
+    $window.UpdateLayout()
+    $tabs = $view.FindName('LauncherTabs')
+    if (!$tabs.IsVisible -or $tabs.SelectedItem -ne $launcherPage -or [Windows.Controls.DockPanel]::GetDock($view.FindName('LauncherHeader')) -ne 'Left') { throw 'Launcher page tabs did not follow the active page' }
+    if ($view.FindName('LauncherHints').Text -notmatch 'Esc') { throw 'Launcher hints omitted the return key' }
     if ($previousButton.IsEnabled -or !$nextButton.IsEnabled) { throw 'Navigation buttons did not refresh after switch to first page without mouse input' }
     Wait-Task ($vm.SwitchPageAsync($vm.Pages[$vm.Pages.Count - 1]))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    if ($tabs.IsVisible -or $view.FindName('LauncherHints').IsVisible) { throw 'Launcher controls stayed visible on an ordinary page' }
+    $launcherPage.ShowPageTabs = $launcherPage.VerticalTabs = $launcherPage.ShowInputHints = $false
     if (!$previousButton.IsEnabled -or $nextButton.IsEnabled) { throw 'Navigation buttons did not refresh after switch to last page without mouse input' }
     $applyButton = [Windows.Controls.Button]::new(); $applyButton.Command = $vm.ApplyDashboardProfileCommand
     $confirmPageButton = [Windows.Controls.Button]::new(); $confirmPageButton.Command = $vm.DeletePageCommand
