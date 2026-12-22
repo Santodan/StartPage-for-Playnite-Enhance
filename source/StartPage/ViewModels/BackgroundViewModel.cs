@@ -25,6 +25,9 @@ namespace LandingPage.ViewModels
         internal Game currentlyHoveredGame;
         internal Game lastHoveredGame;
         internal Game lastSelectedGame;
+        // The game pointed at or opened on the dashboard, whichever happened last.
+        private Game followedGame;
+        private int artworkRequest;
         private static readonly Random rng = new Random();
 
         private IPlayniteAPI playniteAPI;
@@ -100,21 +103,49 @@ namespace LandingPage.ViewModels
             {
                 if (ReferenceEquals(lastHoveredGame, value)) return;
                 SetValue(ref lastHoveredGame, value);
-                hoverBackgroundTimer?.Stop();
-                if (!CanRefreshHoverBackground()) return;
-                // Let the pointer settle before loading full-screen artwork for a newly hovered tile.
-                if (hoverBackgroundTimer == null)
-                {
-                    hoverBackgroundTimer = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher)
-                    { Interval = TimeSpan.FromMilliseconds(250) };
-                    hoverBackgroundTimer.Tick += (sender, args) =>
-                    {
-                        hoverBackgroundTimer.Stop();
-                        if (CanRefreshHoverBackground()) UpdateBackgroundImagePath(false);
-                    };
-                }
-                hoverBackgroundTimer.Start();
+                if (value != null) followedGame = value;
+                QueueFollowedBackground();
             }
+        }
+
+        private void QueueFollowedBackground()
+        {
+            hoverBackgroundTimer?.Stop();
+            if (!CanRefreshHoverBackground()) return;
+            // Let the pointer settle before loading full-screen artwork for a newly hovered tile.
+            if (hoverBackgroundTimer == null)
+            {
+                hoverBackgroundTimer = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher)
+                { Interval = TimeSpan.FromMilliseconds(250) };
+                hoverBackgroundTimer.Tick += (sender, args) =>
+                {
+                    hoverBackgroundTimer.Stop();
+                    if (CanRefreshHoverBackground()) UpdateBackgroundImagePath(false);
+                };
+            }
+            hoverBackgroundTimer.Start();
+        }
+
+        // Step 25.16 (owner report: the background of the Game details page never changed). "The game I point at" on a page
+        // with a list of games and nothing to point at is the game selected in that list, the one the page shows.
+        private bool PageShowsSelectedGame
+        {
+            get
+            {
+                var views = Settings.Settings.GridLayout?.Enumerate().Select(node => node.ViewProperties?.ViewId).Where(id => id != null).ToList();
+                return views != null && !views.Contains("GameShelves") && views.Any(id => id == "GameLibraryList" || id == "LauncherRail" || id == "LauncherBrowser");
+            }
+        }
+
+        internal Game FollowedGame => (PageShowsSelectedGame ? plugin?.FeaturedSelectedGame ?? lastSelectedGame : null) ?? followedGame ?? LastHoveredGame;
+
+        // A game was opened on the dashboard itself (a list, a launcher row or "Show it on the dashboard").
+        internal void ShowDashboardGame(Game game)
+        {
+            if (game == null) return;
+            followedGame = game;
+            LastSelectedGame = game;
+            if (!PageShowsSelectedGame) QueueFollowedBackground();
         }
 
         private bool CanRefreshHoverBackground() => !IsApplyingPage
@@ -127,7 +158,9 @@ namespace LandingPage.ViewModels
             set
             {
                 SetValue(ref lastSelectedGame, value);
-                if (!Settings.Settings.ShowCurrentlyPlayedBackground || plugin.RunningGames.Count == 0)
+                var source = Settings.Settings.BackgroundImageSource;
+                if (source == BackgroundImageSource.LastHovered) { if (PageShowsSelectedGame) QueueFollowedBackground(); }
+                else if (source == BackgroundImageSource.LastSelected && (!Settings.Settings.ShowCurrentlyPlayedBackground || plugin.RunningGames.Count == 0))
                     UpdateBackgroundImagePath(false);
             }
         }
@@ -149,6 +182,7 @@ namespace LandingPage.ViewModels
         public void UpdateBackgroundImagePath(bool updateRandomBackground = true)
         {
             Game gameSource = null;
+            var follows = false;
             Uri path = ScheduledOrPlaylistPath(updateRandomBackground);
             if (path == null && Settings.Settings.BackgroundImageUri is Uri)
             {
@@ -271,6 +305,7 @@ namespace LandingPage.ViewModels
                         }
                     case BackgroundImageSource.LastSelected:
                         {
+                            follows = LastSelectedGame != null;
                             if (LastSelectedGame != null && LastSelectedGame.BackgroundImage != null)
                             {
                                 var databasePath = LastSelectedGame.BackgroundImage;
@@ -289,16 +324,18 @@ namespace LandingPage.ViewModels
 
                     case BackgroundImageSource.LastHovered:
                         {
-                            if (LastHoveredGame != null && LastHoveredGame.BackgroundImage != null)
+                            var followed = FollowedGame;
+                            follows = followed != null;
+                            if (followed?.BackgroundImage != null)
                             {
-                                var databasePath = LastHoveredGame.BackgroundImage;
+                                var databasePath = followed.BackgroundImage;
                                 if (!string.IsNullOrEmpty(databasePath))
                                 {
                                     var fullPath = GetFullFilePath(databasePath);
                                     if (Uri.TryCreate(fullPath, UriKind.RelativeOrAbsolute, out var uri))
                                     {
                                         path = uri;
-                                        gameSource = LastHoveredGame;
+                                        gameSource = followed;
                                     }
                                 }
                             }
@@ -306,6 +343,8 @@ namespace LandingPage.ViewModels
                         break;
                 }
             }
+            // A game without a background picture keeps the one that is shown.
+            if (path == null && follows && BackgroundImagePath != null) { ++artworkRequest; return; }
             if (path == null)
             {
                 var recentlyPlayedGames = playniteAPI.Database.Games.OrderByDescending(g => g.LastActivity);

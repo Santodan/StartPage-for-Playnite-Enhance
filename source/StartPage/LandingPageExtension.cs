@@ -389,6 +389,7 @@ namespace LandingPage
             if (game == null) return;
             FeaturedSelectedGame = game;
             if (viewModel != null) viewModel.LastSelectedGame = game;
+            backgroundViewModel?.ShowDashboardGame(game);
             ExtensionDiagnostics.RecordAsync(this,$"Game shown on the dashboard: {game.Id}.");
             FeaturedSelectionChanged?.Invoke(this, EventArgs.Empty);
             DashboardGameShown?.Invoke(this, EventArgs.Empty);

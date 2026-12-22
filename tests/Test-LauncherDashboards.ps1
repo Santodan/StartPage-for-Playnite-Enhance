@@ -17,6 +17,8 @@ $body = @'
     function Flush-Layout { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout() }
     function Pump-For($milliseconds) { $until = [datetime]::UtcNow.AddMilliseconds($milliseconds); do { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); Start-Sleep -Milliseconds 10 } while([datetime]::UtcNow -lt $until) }
     $settings = $settingsModel.Settings
+    # The Cinema trailer asks for the running games once its delay is over (on a slow PC that is within this test).
+    $plugin.GetType().GetField('<RunningGames>k__BackingField',$flags).SetValue($plugin,[Collections.Generic.List[Playnite.SDK.Models.Game]]::new())
     # The fixture prefix creates this registry later in Test-DashboardPages; replacing a dashboard with shelves needs it.
     if(!$plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'shelvesViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.ShelvesViewModel]]::new()) }
 
@@ -110,9 +112,31 @@ $body = @'
     if($hoverBackground.BackgroundImageQueue.Count -ne 1 -or !$hoverBackground.BackgroundImagePath.AbsoluteUri.EndsWith('initial.png')) { throw 'Rapid hover loaded intermediate backgrounds' }
     Pump-For 500
     if($hoverBackground.BackgroundImageQueue.Count -ne 2 -or !$hoverBackground.BackgroundImagePath.AbsoluteUri.EndsWith('three.png')) { throw 'The background did not settle on the last hovered game' }
+    # The background follows whatever happened last: pointing at a game or opening one on the dashboard. Only on a page with a list and no
+    # shelves the selected game is "the game I point at" (owner report: the Game details background never changed).
+    function New-ArtGame($name,$art = $true) { $game = [Playnite.SDK.Models.Game]::new($name); if($art) { $game.BackgroundImage = 'file:///' + $tempRoot.Replace('\','/') + '/' + $name + '.png' }; $game }
+    function Shown-Art { [IO.Path]::GetFileNameWithoutExtension($hoverBackground.BackgroundImagePath.LocalPath) }
+    function New-PageOf([string[]]$ids) { $root = [LandingPage.Models.Layout.GridNode]::new(); foreach($id in $ids) { $node = [LandingPage.Models.Layout.GridNode]::new(); $node.ViewProperties = [LandingPage.Models.Layout.ViewProperties]::new(); $node.ViewProperties.PluginId = $plugin.Id; $node.ViewProperties.ViewId = $id; $root.Children.Add($node) }; ,$root }
+    $selectedField = $plugin.GetType().GetField('<FeaturedSelectedGame>k__BackingField',$flags); $selectedBefore = $selectedField.GetValue($plugin)
+    $backgroundField = $plugin.GetType().GetField('backgroundViewModel',$flags); $backgroundBefore = $backgroundField.GetValue($plugin); $backgroundField.SetValue($plugin,$hoverBackground)
+    Set-Setting $hoverSettings.Settings 'GridLayout' (New-PageOf 'GameShelves','GameLibraryList')
+    $plugin.ShowGameOnDashboard((New-ArtGame 'opened')); Pump-For 500; if((Shown-Art) -ne 'opened') { throw "Opening a game on the dashboard left the background on $(Shown-Art)" }
+    $hoverBackground.LastHoveredGame = New-ArtGame 'pointed'; Pump-For 500; if((Shown-Art) -ne 'pointed') { throw 'Pointing at a game after opening one must win' }
+    $hoverBackground.LastSelectedGame = New-ArtGame 'library'; Pump-For 500; if((Shown-Art) -ne 'pointed') { throw "Selecting a game in Playnite's library must not move a hovered background" }
+    $hoverBackground.LastHoveredGame = New-ArtGame 'plain' $false; Pump-For 500; if((Shown-Art) -ne 'pointed') { throw 'A game without a picture must keep the background' }
+    Set-Setting $hoverSettings.Settings 'GridLayout' (New-PageOf 'GameLibraryList','GameDetailTitle')
+    foreach($name in 'listA','listB','listC') { $plugin.ShowGameOnDashboard((New-ArtGame $name)) }
+    if((Shown-Art) -ne 'pointed') { throw 'Going through a list loads every background' }
+    Pump-For 500; if((Shown-Art) -ne 'listC') { throw "The background does not follow the list: $(Shown-Art)" }
+    # Back on that page after pointing at something elsewhere, the page still shows its selected game.
+    Set-Field $hoverBackground 'followedGame' (New-ArtGame 'elsewhere'); [void]$hoverBackground.GetType().GetMethod('RefreshPageBackground',$flags).Invoke($hoverBackground,@()); if((Shown-Art) -ne 'listC') { throw 'The page with the list opens with another background' }
+    Set-Setting $hoverSettings.Settings 'GridLayout' (New-PageOf 'GameShelves'); [void]$hoverBackground.GetType().GetMethod('RefreshPageBackground',$flags).Invoke($hoverBackground,@()); if((Shown-Art) -ne 'elsewhere') { throw 'A page with shelves must keep the last game pointed at' }
+    Set-Setting $hoverSettings.Settings 'BackgroundImageSource' ([LandingPage.BackgroundImageSource]::LastSelected)
+    $plugin.ShowGameOnDashboard((New-ArtGame 'chosen')); Pump-For 100; if((Shown-Art) -ne 'chosen') { throw 'The selected-game background ignores games opened on the dashboard' }
+    $backgroundField.SetValue($plugin,$backgroundBefore); $selectedField.SetValue($plugin,$selectedBefore)
     $hoverBackground.Unsubscribe()
-    'PASS: rapid hover queues only the final game background.'
-    # The cover grids use a non-virtualized wrap panel. Check the actual selection window with a large library,
+    'PASS: rapid hover queues only the final game background, and it follows the game pointed at, opened on the dashboard or selected in a list.'
+    # The launcher layouts start with a limited library grid (large grids are virtualized since 25.16). Check the actual selection window with a large library,
     # including a serialized profile and a user changing its limit.
     $largeLibrary = [Playnite.SDK.Models.Game[]]@(1..850 | ForEach-Object { [Playnite.SDK.Models.Game]::new("Game $_") })
     foreach($key in @('launcher-epic','launcher-gog')) {
