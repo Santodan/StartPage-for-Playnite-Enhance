@@ -51,13 +51,15 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   constantly. Restores the theme's sidebar border on hide/unload.
 - `Controls/BackgroundArtwork.cs`, `BackgroundMediaArtwork.cs`, `Utils/BackgroundGifDecoder.cs`,
   `Utils/BackgroundMediaFiles.cs`: images, GIF, video. Effects: `BackgroundEffectsLayer` (in `Controls/BackgroundArtwork.cs`).
+- Hovered/selected backgrounds: `BackgroundViewModel.FollowedGame` (last game pointed at or opened via `ShowGameOnDashboard`;
+  on a page with a list and no shelves the selected game), published after `DashboardBackgroundCache.LoadAsync` decoded it.
+  `BackgroundMediaArtwork` must do nothing per opacity change for still pictures: invalidating it lays out the dashboard every frame.
 - Appearance settings: `Settings/BackgroundAppearanceSettings.cs` (has `Copy()` - add new props there; deep-copy
   collections). Step 25.7 per-background options also live there so pages, the shared background and profiles carry them:
   `Boomerang`, playlist (`UsePlaylist`, `Playlist`, order, seconds, wait for media), schedule (`UseSchedule`, `Schedule` of
   `Settings/BackgroundScheduleRule`), `WhileGameRuns`/`GameVolume`, `Motion`/`Parallax`. `SourceProperties` = what Reset keeps.
 - Editor: one tabbed `Views/Settings/BackgroundEditorView` (DataContext = `LandingPageSettings`, the projection; tabs Source,
-  Look, Framing, Motion, Playback, Playnite window), hosted by the settings Background tab and the page manager ("Page
-  background" expander, `PageBackgroundEditor`, whose `SetPath` = `StartPageViewModel.SetPageImage`). File lists:
+  Look, Framing, Motion, Playback, Playnite window), hosted by the settings Background tab and the page manager (This page > Background sub tab, `PageBackgroundEditor`, whose `SetPath` = `StartPageViewModel.SetPageImage`). File lists:
   `Controls/MediaFileList`.
 - Playlist/schedule resolution: `BackgroundViewModel.ScheduledOrPlaylistPath` (schedule > playlist > file > folder > game),
   timers `UpdateSourceTimers` (1 s playlist check, 30 s schedule), `OnClipEnded` from `BackgroundMediaArtwork.ClipEndedEvent`
@@ -72,7 +74,18 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   Also: sidebar position (local DockPanel.Dock + turned template parts), theme parts beside the buttons (`Sections`, rules
   `SidebarParts`), glass dock (`ApplyGlassFrame`), hover animation (`ShelfHoverMath.Evaluate` + `UpdateHover`, test hook `HoverAt`).
   Toolbar window/Exit buttons: `Utils/PlayniteWindowCommands`.
+  Step 25.16: sidebars that float over the page (Harmony, Mythos) are handled by `DetectFloating`/`PlaceFloating`/`UpdateFloatingInsets`;
+  `ApplyOverflow` opens the theme's scroll viewer while every button fits, so growing buttons are not cut; one background color for
+  both styles (`UseSidebarColor`/`SidebarColor`/`SidebarColorOpacity`; `DockTint*` only load old files).
+  Live preview: `Controls/PlayniteWindowPreview` (sidebar, Background and Covers settings pages; `PreviewReveal`, plugin `PreviewChrome`).
   Never write `PlayniteSettings` (Playnite saves them). Test: PlayniteChrome. Doc: SIDEBAR-AND-TOP-BAR.
+- Welcome guide and reset (step 25.16): `Views/WelcomeGuideView` + `ViewModels/WelcomeGuideViewModel` (questions, suggestions), host
+  `Views/StartPageView.WelcomeGuide.cs`, apply/undo/reset `ViewModels/StartPageViewModel.WelcomeGuide.cs`, entry points
+  `LandingPageExtension.WelcomeGuide.cs`, generated dashboards `Models/DashboardStarterTemplates.Guide.cs`, answers to settings
+  `Models/GuideChoices.cs` (sidebar) and `Models/GuideSettings.cs` (the rest), packed clips `Settings/ExampleMedia.cs` (linked in the
+  csproj). `LandingPageSettings.WelcomeGuidePending` is on only for new installations and after a reset. Test: WelcomeGuide.
+  Doc: WELCOME-GUIDE.
+- Editors use `controls:SettingsTabs`/`SettingsPage`, never folding `Expander`s (SettingsWindow test checks every XAML file).
 - Tests: BackgroundAppearance, BackgroundMedia, BackgroundPlaylist (all reuse the Test-DashboardPages fixture). Doc:
   `docs/ANIMATED-BACKGROUNDS.md`.
 

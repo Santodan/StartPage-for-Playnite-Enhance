@@ -82,6 +82,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `MediaFileList`, `WindowBackdrop` | BackgroundPlaylist, SettingsLayout | no |
 | `GlassFrost` (frosted panels), `DashboardLooksViewModel` (panel looks) | BackgroundPlaylist, PanelAppearance, FeaturedGame, DashboardThemes | yes |
 | `DashboardThemes`, `DashboardThemesViewModel` (dashboard themes, step 25.13) | DashboardThemes, WidgetColors, StarterProfiles, LauncherDashboards | no |
+| Welcome guide and reset (`DashboardStarterTemplates.Guide`, `WelcomeGuideView(Model)`, `*.WelcomeGuide.cs`, `ExampleMedia`) | WelcomeGuide, StarterProfiles | no |
 | `StartPageView.SettingsCenter` ("One window" dashboard settings) | SettingsCenter, DashboardThemes | yes |
 | GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
 | Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |
@@ -104,7 +105,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |
 | `LandingPageSettingsView`, `Localization/en_US.xaml` | SettingsWindow, SettingsLayout | no |
 | `StartupPageRule`, `ShortcutSettings`, `PlayniteRestart`, `ShortcutBox` | LayoutEditing, SettingsSerialization, SettingsWindow, PlayniteChrome | no |
-| Playnite sidebar and top bar (`PlayniteChrome`, `PlayniteChromeSettings`), toolbar window buttons (`PlayniteWindowCommands`) | PlayniteChrome, SettingsWindow, SettingsSerialization, ToolbarSizeAndSharing | no |
+| Playnite sidebar and top bar (`PlayniteChrome`, `PlayniteChromeSettings`, `PlayniteWindowPreview`), toolbar window buttons (`PlayniteWindowCommands`) | PlayniteChrome, SettingsWindow, SettingsSerialization, ToolbarSizeAndSharing | no |
 | `ContentAutoScroll` | ContentAutoScroll | yes |
 | `FloatingPanel` / `PopupHelper` / `NotificationPanelCloser` | FloatingPanels / PopupZOrder / NotificationPanel (+D) | no / no / yes |
 | A test script `tests/Test-X.ps1` | that test | - |

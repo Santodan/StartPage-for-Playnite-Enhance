@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -42,6 +42,7 @@ $rules = @(
     @('^(Models/DashboardThemes|ViewModels/DashboardThemesViewModel)', @('DashboardThemes','WidgetColors','StarterProfiles','LauncherDashboards')),
     @('^(Models/DashboardStarterTemplates\.Launchers|Views/GameLibraryListView|Settings/GameLibraryListSettings|Views/Settings/GameLibraryListSettingsView)', @('LauncherDashboards','StarterProfiles')),
     @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
+    @('^(Models/(DashboardStarterTemplates\.Guide|GuideChoices|GuideSettings)|ViewModels/(WelcomeGuideViewModel|StartPageViewModel\.WelcomeGuide)|Views/(WelcomeGuideView|StartPageView\.WelcomeGuide)|LandingPageExtension\.WelcomeGuide|Controls/GuideMotionPreview|Settings/ExampleMedia)', @('WelcomeGuide','StarterProfiles')),
     @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
     @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
@@ -62,7 +63,7 @@ $rules = @(
     @('^(Models/DashboardTransitionPreset|Settings/PageTransitionSettings)', @('TransitionPresets','SettingsSerialization','TransitionMediaFit',$D)),
     @('^(Settings/TransitionMediaSettings|Controls/TransitionMediaLayer|Controls/TransitionPreviewBox|Views/Settings/TransitionMediaSettingsView)', @('TransitionMediaFit','MediaEndRepeat','SettingsLayout',$D)),
     @('^(Settings/StartupPageRule|Settings/ShortcutSettings|Utils/PlayniteRestart|Controls/ShortcutBox)', @('LayoutEditing','SettingsSerialization','SettingsWindow','PlayniteChrome')),
-    @('^(Utils/PlayniteChrome|Utils/PlayniteWindowCommands|Settings/PlayniteChromeSettings)', @('PlayniteChrome','SettingsWindow','SettingsSerialization','ToolbarSizeAndSharing')),
+    @('^(Utils/PlayniteChrome|Controls/PlayniteWindowPreview|Utils/PlayniteWindowCommands|Settings/PlayniteChromeSettings)', @('PlayniteChrome','SettingsWindow','SettingsSerialization','ToolbarSizeAndSharing')),
     # --- backgrounds and media
     @('^ViewModels/BackgroundViewModel\.cs$', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization','LauncherDashboards',$D)),
     @('^(Settings/BackgroundAppearanceSettings|Settings/BackgroundScheduleRule|Controls/BackgroundArtwork\.|Views/BackgroundView|ViewModels/BackgroundViewModel|Views/Settings/BackgroundEditorView|Views/Settings/BackgroundAppearanceSettingsView)', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization',$D)),
@@ -85,7 +86,7 @@ $rules = @(
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played
     @('^Controls/ShelfHover', @('ShelfHover','ShelfLook',$D)),
-    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|SidewaysTextBlock)|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
+    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|SidewaysTextBlock|VirtualizingWrapPanel)|Converters/ShelfArtworkConverter|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
     @('^(Models/GameActivity/|ViewModels/GameActivity/|Views/MostPlayedView|Views/Settings/MostPlayedSettingsView|Views/GameDetails|Controls/TrailerPlayer)', @('AdvancedShelfRules','ShelfLook','SettingsLayout',$D)),
     @('^Views/GameActivityView', @($D)),
     # --- widgets
