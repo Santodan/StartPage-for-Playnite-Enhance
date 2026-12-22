@@ -110,6 +110,7 @@ namespace LandingPage.Utils
             slide = null;
             RemoveIconStyle();
             StopHover(); hoverModel = null;
+            StopOverflow();
             StopLogoPlacement();
             StopFloating();
         }
@@ -151,6 +152,7 @@ namespace LandingPage.Utils
             ApplyGlassFrame(settings,captionRoom);
             PlaceFloating(settings);
             ApplyHoverModel(settings);
+            ApplyOverflow(settings);
             if (settings.SidebarStyle == SidebarStyleKind.GlassDock) sidebar.Dispatcher.BeginInvoke(new Action(() => CheckSidebarSize()),System.Windows.Threading.DispatcherPriority.Loaded);
 
             if (!slides)
@@ -623,6 +625,51 @@ namespace LandingPage.Utils
             }
             catch (InvalidOperationException) { }
             finally { placingLogo = false; }
+        }
+
+        // ------------------------------------------------------------------ buttons that grow past the sidebar
+
+        // Step 25.16 (owner report: buttons cut at the dock's edge): the themes put the buttons in a scroll viewer, which cuts
+        // everything outside its area, so also a growing or glowing button. While every button fits there is nothing to
+        // scroll and the scroll viewer shows them without that area; with too many buttons it scrolls as before.
+        private static ControlTemplate openTemplate;
+        private static bool overflowHooked;
+        private static ScrollViewer ButtonsScroll()
+        {
+            for (DependencyObject parent = ButtonsPanel(); parent != null && !ReferenceEquals(parent,sidebar); parent = VisualTreeHelper.GetParent(parent)) if (parent is ScrollViewer viewer) return viewer;
+            return null;
+        }
+
+        private static void ApplyOverflow(PlayniteChromeSettings settings)
+        {
+            if (settings.SidebarHoverEffect == Models.ShelfHoverEffect.None && settings.SidebarIconGlow == IconGlowMode.Off)
+            {
+                StopOverflow();
+                if (ButtonsScroll() is ScrollViewer scroll) Give(scroll,Control.TemplateProperty);
+                return;
+            }
+            if (!overflowHooked) { sidebar.LayoutUpdated += CheckOverflow; overflowHooked = true; }
+            CheckOverflow(null,EventArgs.Empty);
+        }
+
+        private static void StopOverflow()
+        {
+            if (overflowHooked && sidebar != null) sidebar.LayoutUpdated -= CheckOverflow;
+            overflowHooked = false;
+        }
+
+        private static void CheckOverflow(object sender,EventArgs e)
+        {
+            var scroll = sidebar == null ? null : ButtonsScroll(); var panel = ButtonsPanel();
+            if (scroll == null || panel == null || !scroll.IsArrangeValid || scroll.ActualWidth <= 0 || scroll.ActualHeight <= 0) return;
+            var horizontal = !IsVertical(DockPanel.GetDock(sidebar));
+            var needed = panel.Children.OfType<UIElement>().Sum(item => horizontal ? item.DesiredSize.Width : item.DesiredSize.Height);
+            var fits = needed <= (horizontal ? scroll.ActualWidth : scroll.ActualHeight) + .5;
+            var open = openTemplate != null && ReferenceEquals(scroll.Template,openTemplate);
+            if (fits == open) return;
+            if (!fits) { Give(scroll,Control.TemplateProperty); return; }
+            if (openTemplate == null) openTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("<ControlTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" TargetType=\"ScrollViewer\"><ContentPresenter Margin=\"{TemplateBinding Padding}\"/></ControlTemplate>");
+            Set(scroll,Control.TemplateProperty,openTemplate);
         }
 
         // ------------------------------------------------------------------ hover animation (the shelves' hover effects)

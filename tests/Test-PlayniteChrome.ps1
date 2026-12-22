@@ -223,7 +223,18 @@ try {
     $plainGlass = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"UseSidebarColor":true,"SidebarColor":"#E53935","SidebarStyle":1,"DockTint":"#121212","DockTintOpacity":0.78}',$chromeType); if ($plainGlass.UseSidebarColor) { throw 'An untouched glass dock changed its color' }
     $themed = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"UseSidebarColor":true,"SidebarColor":"#E53935","SidebarStyle":0,"DockTint":"#000000","DockTintOpacity":0.54}',$chromeType); if ($themed.SidebarColor -ne '#E53935') { throw "The theme style's color was replaced by the unused glass color" }
 
+    # Buttons in a scroll viewer, as every theme has them, may grow past the frame; with too many buttons it still scrolls.
+    $scroll = $sidebar.Template.FindName('ScrollSidebarItems',$sidebar)
+    function Is-Cut { $node = [Windows.Media.VisualTreeHelper]::GetParent($panel); while($node -and $node -ne $border) { if ([Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($node)) { return $true }; $node = [Windows.Media.VisualTreeHelper]::GetParent($node) }; $false }
+    if (!(Is-Cut)) { throw 'Test setup: the scroll viewer should cut its content' }
+    foreach ($side in 'Bottom','Left','Right') { $settings.SidebarPosition = $side; $settings.SidebarHoverEffect = 'Dock'; $C::Apply($window,$settings,$true); Pump 60; if (Is-Cut) { throw "Growing buttons are still cut on the $side" } }
+    $extra = foreach ($i in 1..40) { $b = [Windows.Controls.Button]::new(); $b.Width = $b.Height = 44; [void]$panel.Children.Add($b); $b }; Pump 80
+    if (!(Is-Cut) -or $scroll.ScrollableHeight -le 0) { throw 'Too many buttons can no longer be scrolled' }
+    foreach ($b in $extra) { $panel.Children.Remove($b) }; Pump 80; if (Is-Cut) { throw 'The buttons are cut again although they fit' }
+    $settings.SidebarHoverEffect = 'None'; $settings.SidebarPosition = 'Playnite'; $C::Apply($window,$settings,$true); Pump 40
+    if (!(Is-Cut) -or $scroll.ReadLocalValue([Windows.Controls.Control]::TemplateProperty) -ne $unset) { throw 'The theme scroll viewer was not given back' }
     $settings.SidebarStyle = 'Theme'; $C::Apply($window,$settings,$true); Pump 40
+    'PASS: the background color applies to the theme style and the glass dock, an older glass color is carried over, and growing buttons are not cut while they fit.'
     'PASS: the glass dock rounds, tints and shadows the sidebar frame with a gap, fits it to its buttons and gives the buttons a rounded highlight; the theme frame comes back.'
 
     # ---------------------------------------------------------------- toolbar window buttons
