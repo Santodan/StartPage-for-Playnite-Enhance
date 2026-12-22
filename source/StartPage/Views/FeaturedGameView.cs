@@ -83,7 +83,8 @@ namespace LandingPage.Views
             if (view.observed != null) view.observed.PropertyChanged -= view.SettingChanged;
             view.observed = args.NewValue as FeaturedGameSettings;
             if (view.observed != null) view.observed.PropertyChanged += view.SettingChanged;
-            view.dirty = true;
+            // Other settings can look different for the same game: render again even when the game stays.
+            view.dirty = view.forceRender = true;
             if (view.visible) view.QueueRefresh();
         }
         // Database/import events may arrive on workers. Defer before accessing any
