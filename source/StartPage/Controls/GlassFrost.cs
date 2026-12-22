@@ -200,12 +200,24 @@ namespace LandingPage.Controls
                 Updated?.Invoke(this, EventArgs.Empty);
             }
 
+            // A fade between two pictures is over in a moment, so panels follow it in a few steps instead of five times a second.
+            private DateTime fadeSince = DateTime.MinValue; private bool fading;
+
             private void Tick()
             {
                 if (clients == 0) { timer.Stop(); return; }
                 if (!view.IsLoaded || !view.IsVisible || Window.GetWindow(view)?.WindowState == WindowState.Minimized) return;
                 var current = new Size(view.Viewport?.ActualWidth ?? 0, view.Viewport?.ActualHeight ?? 0);
+                var fades = Changing && !IsAnimated;
+                if (fades && !fading) fadeSince = DateTime.UtcNow;
+                fading = fades;
                 var waited = DateTime.UtcNow - rendered;
+                if (fades && current == size)
+                {
+                    var inFade = DateTime.UtcNow - fadeSince;
+                    if ((inFade < waited ? inFade : waited).TotalMilliseconds >= Math.Max(350, cost * 15)) Refresh();
+                    return;
+                }
                 if (current != size || (Changing && waited.TotalMilliseconds >= cost * 10) || Look != look && waited.TotalMilliseconds >= cost * 10 || waited > rest) Refresh();
             }
         }

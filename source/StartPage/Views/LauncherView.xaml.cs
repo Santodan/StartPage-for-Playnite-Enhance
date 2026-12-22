@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -31,6 +32,7 @@ namespace LandingPage.Views
         private readonly DispatcherTimer hover = new DispatcherTimer();
         // The game of the shelf the pointer was on last; it stays until another game is pointed at or selected.
         private Game hovered;
+        private string shownArtwork;
         private LandingPageExtension plugin;
         private Game current;
         private bool updating;
@@ -166,6 +168,7 @@ namespace LandingPage.Views
             hover.Stop();
             StopPreview();
             Backdrop.Source = Logo.Source = null;
+            shownArtwork = null;
             plugin = null;
         }
 
@@ -458,7 +461,7 @@ namespace LandingPage.Views
             {
                 Details.Visibility = Visibility.Collapsed;
                 BrowseSurface.Visibility = Visibility.Visible;
-                Backdrop.Source = null;
+                Backdrop.Source = null; shownArtwork = null;
             }
             else if (Details.IsVisible) UpdateDetails();
             ScheduleArtwork();
@@ -476,19 +479,28 @@ namespace LandingPage.Views
             if (!railOnly && IsVisible && current != null) artwork.Start();
         }
 
-        private void LoadArtwork()
+        private async void LoadArtwork()
         {
             if (current == null || !IsVisible || Options == null || Details.IsVisible) return;
-            Backdrop.Source = null;
+            var game = current;
             try
             {
-                var path = Options.ShowBackdrop ? Resolve(current.BackgroundImage ?? current.CoverImage) : null;
-                if (Uri.TryCreate(path, UriKind.Absolute, out var uri)) Backdrop.Source = Converters.DashboardBackgroundCache.Load(uri) as ImageSource;
+                // Pictures are read on a worker thread; the old one stays until the new one is ready.
+                var path = Options.ShowBackdrop ? Resolve(game.BackgroundImage ?? game.CoverImage) : null;
+                var picture = Uri.TryCreate(path, UriKind.Absolute, out var uri) ? Converters.DashboardBackgroundCache.LoadAsync(uri) : null;
+                var showLogo = Options.ShowLogo;
+                var logoFile = showLogo ? FeaturedGameView.ExtraMetadataFile(game, "Logo.png") : null;
+                var logo = logoFile == null ? null : await Task.Run(() => FeaturedGameView.LoadLocalImage(logoFile));
+                var backdrop = picture == null ? null : await picture as ImageSource;
+                if (plugin == null || current != game || !IsVisible || Options == null || Details.IsVisible) return;
+                var changed = backdrop == null || path != shownArtwork || Backdrop.Source == null;
+                shownArtwork = backdrop == null ? null : path;
+                if (changed) Backdrop.Source = backdrop;
+                if (changed && backdrop != null && SystemParameters.ClientAreaAnimation)
+                    Backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+                Logo.Source = logo;
             }
-            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Launcher artwork unavailable."); }
-            if (Backdrop.Source != null && SystemParameters.ClientAreaAnimation)
-                Backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
-            Logo.Source = Options.ShowLogo ? FeaturedGameView.LoadLocalImage(FeaturedGameView.ExtraMetadataFile(current, "Logo.png")) : null;
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Launcher artwork unavailable."); return; }
             Logo.Visibility = Visible(Logo.Source != null);
             Title.Visibility = Visible(Logo.Source == null);
             if (Options.PreviewTrailer && !Details.IsVisible && !Controls.BackgroundMediaArtwork.GameRunning)

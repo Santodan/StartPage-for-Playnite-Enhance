@@ -65,6 +65,7 @@ namespace LandingPage.ViewModels
             get => backgroundImagePath;
             set
             {
+                ++artworkRequest; // artwork that is still loading for an earlier game comes too late now
                 SetValue(ref backgroundImagePath, value);
                 if (BackgroundImageQueue.Count == 0)
                 {
@@ -74,7 +75,8 @@ namespace LandingPage.ViewModels
                 {
                     BackgroundImageQueue.Add(new BackgroundQueueItem(value, 0));
                 }
-                while(BackgroundImageQueue.Count > 5)
+                // Pointing at one game after another: every picture in the queue is drawn and blurred on each frame of the fade.
+                while(BackgroundImageQueue.Count > 3)
                 {
                     BackgroundImageQueue.RemoveAt(0);
                 }
@@ -347,11 +349,8 @@ namespace LandingPage.ViewModels
             if (path == null && follows && BackgroundImagePath != null) { ++artworkRequest; return; }
             if (path == null)
             {
-                var recentlyPlayedGames = playniteAPI.Database.Games.OrderByDescending(g => g.LastActivity);
-                var recentlyAddedGames = playniteAPI.Database.Games.OrderByDescending(g => g.Added);
-                gameSource = recentlyPlayedGames.OrderByDescending(g => g.LastActivity)
-                    .Concat(recentlyAddedGames.OrderByDescending(g => g.Added))
-                    .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage));
+                gameSource = playniteAPI.Database.Games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage))
+                    .OrderByDescending(g => g.LastActivity).FirstOrDefault();
                 var databasePath = gameSource?.BackgroundImage;
                 if (!string.IsNullOrEmpty(databasePath))
                 {
@@ -364,18 +363,29 @@ namespace LandingPage.ViewModels
             }
             if (path is Uri && path != BackgroundImagePath)
             {
-                itemShownAt = DateTime.UtcNow; clipEndedSinceShown = false;
-                Application.Current.Dispatcher.Invoke(() =>
+                var dispatcher = Application.Current.Dispatcher;
+                dispatcher.Invoke(() =>
                 {
-                    if (backgroundRefreshTimer != null && backgroundRefreshTimer.IsEnabled)
-                    {
-                        backgroundRefreshTimer.Stop();
-                        backgroundRefreshTimer.Start();
-                    }
-                    BackgroundSourceGame = gameSource != null ? new GameModel(gameSource) : null;
-                    BackgroundImagePath = path;
+                    var request = ++artworkRequest;
+                    // Reading a full-screen picture takes a while; the dashboard stays responsive and the fade starts once it is ready.
+                    var loading = follows && BackgroundImagePath != null ? Converters.DashboardBackgroundCache.LoadAsync(path) : null;
+                    if (loading == null || loading.IsCompleted) { Publish(path, gameSource); return; }
+                    loading.ContinueWith(done => dispatcher.BeginInvoke(new Action(() => { if (request == artworkRequest) Publish(path, gameSource); })), TaskScheduler.Default);
                 });
             }
+            else ++artworkRequest;
+        }
+
+        private void Publish(Uri path, Game gameSource)
+        {
+            itemShownAt = DateTime.UtcNow; clipEndedSinceShown = false;
+            if (backgroundRefreshTimer != null && backgroundRefreshTimer.IsEnabled)
+            {
+                backgroundRefreshTimer.Stop();
+                backgroundRefreshTimer.Start();
+            }
+            BackgroundSourceGame = gameSource != null ? new GameModel(gameSource) : null;
+            BackgroundImagePath = path;
         }
 
         public void UpdateBackgroundTimer()
@@ -518,7 +528,8 @@ namespace LandingPage.ViewModels
                             }
                             backgroundImageTimer.Stop();
                             stopwatch.Stop();
-                            GC.Collect();
+                            // Free the old pictures in the background: a full blocking collection stops the whole client.
+                            GC.Collect(2, GCCollectionMode.Optimized, false);
                         }
                     };
                 }
@@ -564,6 +575,7 @@ namespace LandingPage.ViewModels
         internal void RefreshPageBackground()
         {
             hoverBackgroundTimer?.Stop();
+            ++artworkRequest;
             backgroundImageTimer?.Stop();
             BackgroundImageQueue.Clear();
             backgroundImagePath = null;

@@ -94,6 +94,13 @@ $body = @'
     Set-Setting $settingsModel.Settings 'RenderScale' ([double]1); Set-Setting $settingsModel.Settings 'BlurAmount' ([double]0); Flush-Background
     'PASS: all sizing/zoom modes bypass low-resolution render caching, use the actual blur radius and enable high-quality image scaling.'
     $cachedImage = $boundArt.Source; $activeAppearance = (Get-Setting $settingsModel.Settings 'BackgroundAppearance'); $activeAppearance.Zoom = 1.5; $activeAppearance.PositionX = .2; Flush-Background
+    # A fade changes only the opacity: it must not lay out the dashboard again on every frame (owner report: slow while the background changes).
+    $script:layouts = 0; $countLayout = [EventHandler]{ $script:layouts++ }; $window.UpdateLayout(); $boundArt.add_LayoutUpdated($countLayout)
+    foreach($step in 1..10) { $boundArt.Opacity = 1 - $step / 20; $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle) }
+    $boundArt.remove_LayoutUpdated($countLayout); $boundArt.Opacity = 1; if($script:layouts -gt 3) { throw "Fading a still background laid out the dashboard $($script:layouts) times" }
+    # Pictures far larger than the screens are read smaller, but always large enough to fill them.
+    $cacheType = [LandingPage.LandingPageExtension].Assembly.GetType('LandingPage.Converters.DashboardBackgroundCache'); $decodeWidth = $cacheType.GetMethod('DecodeWidth',[Reflection.BindingFlags]'Static,NonPublic,Public'); $screens = [Windows.Size]::new(2400,1350)
+    if($decodeWidth.Invoke($null,@(7680,4320,$screens)) -ne 2400 -or $decodeWidth.Invoke($null,@(7680,1350,$screens)) -ne 0 -or $decodeWidth.Invoke($null,@(1920,1080,$screens)) -ne 0 -or $decodeWidth.Invoke($null,@(7680,4320,[Windows.Size]::new(0,0))) -ne 0) { throw 'The size backgrounds are read at is wrong' }
     if(![object]::ReferenceEquals($boundArt.Source,$cachedImage) -or $background.BackgroundImageQueue[0] -ne $queueItem) { throw 'Framing changes reload or replace the cached background' }
     $capture = [LandingPage.Models.DashboardBackground]::Capture($settingsModel.Settings); $copy = $capture.Copy(); $copy.Appearance.Zoom = 3
     if($capture.Appearance.Zoom -ne 1.5 -or $activeAppearance.Zoom -ne 1.5) { throw 'Captured/copied page appearances share settings' }

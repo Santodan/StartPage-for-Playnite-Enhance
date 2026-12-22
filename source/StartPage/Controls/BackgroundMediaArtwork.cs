@@ -137,7 +137,9 @@ namespace LandingPage.Controls
         }
         private void VisibilityChanged()
         {
-            if(!IsLoaded) return;
+            // Step 25.16 (owner report, slow while the background changes): a still picture has nothing to start or stop, but it was
+            // reloaded on every frame of a fade, and each time the whole dashboard was laid out again.
+            if(!IsLoaded || !BackgroundMediaFiles.IsAnimated(MediaUri)) return;
             if(!IsVisible || !PlaybackVisible || Opacity<=0) CloseMedia();
             else if(!loading && player == null && cancellation == null && !ended && MediaError == null) Reload();
             else UpdatePlayback();
