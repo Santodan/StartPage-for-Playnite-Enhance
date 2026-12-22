@@ -79,6 +79,10 @@ Five more GIFs in every folder:
 
 Try `line/ecg-pulse.gif` on a divider with *Repeated along the line*, `backgrounds/thunderstorm.gif` with *Play backwards at the end* off, and the transparent transitions with *Over the effect*.
 
+## Packed with the extension
+
+Five intros (`neon-horizon`, `particle-ring`, `curtain-reveal`, `neon-sign`, `glitch-title`) and ten transitions (`stripes-sweep`, `diamonds`, `pixel-dissolve`, `lightning-flash`, `glitch`, `burst-ring`, `comet-swoosh`, `confetti`, `light-sweep`, `heartbeat-pulse`) are copied to the extension's `Resources/Examples` folder and offered in the welcome guide. To add one, link it in `StartPage.csproj` and list it in `Settings/ExampleMedia.cs`.
+
 ## Regenerating
 
     cd examples/media

@@ -104,6 +104,7 @@
     <Compile Include="Views\RandomGameView.cs" />
     <Compile Include="Views\Settings\RandomGameSettingsView.xaml.cs"><DependentUpon>RandomGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Controls\PlayniteWindowPreview.cs" />
+    <Compile Include="Settings\ExampleMedia.cs" />
     <Compile Include="Views\NotesWidgetView.cs" />
     <Page Include="Views\PageTabsView.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
     <Compile Include="Views\PageTabsView.xaml.cs"><DependentUpon>PageTabsView.xaml</DependentUpon></Compile>
@@ -466,6 +467,66 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Resources\Intro\startpage-intro.mp4">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\stripes-sweep.gif">
+      <Link>Resources\Examples\Transitions\stripes-sweep.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\diamonds.gif">
+      <Link>Resources\Examples\Transitions\diamonds.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\pixel-dissolve.mp4">
+      <Link>Resources\Examples\Transitions\pixel-dissolve.mp4</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\lightning-flash.gif">
+      <Link>Resources\Examples\Transitions\lightning-flash.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\glitch.gif">
+      <Link>Resources\Examples\Transitions\glitch.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\burst-ring.gif">
+      <Link>Resources\Examples\Transitions\burst-ring.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\comet-swoosh.gif">
+      <Link>Resources\Examples\Transitions\comet-swoosh.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\confetti.gif">
+      <Link>Resources\Examples\Transitions\confetti.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\light-sweep.gif">
+      <Link>Resources\Examples\Transitions\light-sweep.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\transitions\heartbeat-pulse.gif">
+      <Link>Resources\Examples\Transitions\heartbeat-pulse.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\intros\neon-horizon.mp4">
+      <Link>Resources\Examples\Intros\neon-horizon.mp4</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\intros\particle-ring.mp4">
+      <Link>Resources\Examples\Intros\particle-ring.mp4</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\intros\curtain-reveal.mp4">
+      <Link>Resources\Examples\Intros\curtain-reveal.mp4</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\intros\neon-sign.gif">
+      <Link>Resources\Examples\Intros\neon-sign.gif</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\examples\media\intros\glitch-title.gif">
+      <Link>Resources\Examples\Intros\glitch-title.gif</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Resources\TestMedia\divider-horse.gif">
