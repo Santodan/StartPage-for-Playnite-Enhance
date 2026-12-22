@@ -12,7 +12,8 @@
              xmlns:viewModels="clr-namespace:LandingPage.ViewModels"
              xmlns:sys="clr-namespace:System;assembly=mscorlib"
              xmlns:conv="clr-namespace:LandingPage.Converters"
-             xmlns:pn="clr-namespace:Playnite.SDK;assembly=Playnite.SDK" xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:system1="clr-namespace:System;assembly=System"
+             xmlns:pn="clr-namespace:Playnite.SDK;assembly=Playnite.SDK" xmlns:layoutModels="clr-namespace:LandingPage.Models.Layout"
+             xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:system1="clr-namespace:System;assembly=System"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800"
              d:DataContext="{d:DesignInstance IsDesignTimeCreatable=False, Type={x:Type viewModels:StartPageViewModel}}"
@@ -1275,6 +1276,42 @@
                         <TextBox x:Name="PanelNameBox" Text="{Binding GridNode.Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Shown in Edit Mode and in the layout outline. Empty shows the widget name."/>
                         <CheckBox x:Name="PanelLockToggle" Content="Lock this panel" IsChecked="{Binding GridNode.Locked}" Margin="0,8,0,0"
                                   ToolTip="A locked panel cannot be moved, resized, split, merged or removed, and the dividers next to it are fixed."/>
+                        <StackPanel x:Name="LayerSettings" Visibility="{Binding IsLayerGroup, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <TextBlock Text="Layers" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="{Binding BackgroundModel.PanelLabel, Mode=OneWay}"/>
+                            <TextBlock Opacity=".8" Margin="0,2,0,6">
+                                <TextBlock.Text><MultiBinding StringFormat="{}Layered area: {0:0} × {1:0} px"><Binding Path="View.ActualWidth" Mode="OneWay"/><Binding Path="View.ActualHeight" Mode="OneWay"/></MultiBinding></TextBlock.Text>
+                            </TextBlock>
+                            <ComboBox x:Name="LayerModePicker" SelectedValuePath="Tag" SelectedValue="{Binding LayerMode}" ToolTip="Where the background shows and how much room the widgets on top get">
+                                <ComboBoxItem Content="Widgets on top can use the whole area" Tag="Full"/>
+                                <ComboBoxItem Content="Keep a clear area at the top or left" Tag="First"/>
+                                <ComboBoxItem Content="Keep a clear area at the bottom or right" Tag="Last"/>
+                                <ComboBoxItem Content="No layers (panels side by side)" Tag="None"/>
+                            </ComboBox>
+                            <TextBlock Text="A clear area is a part of the background that no widget covers. Edit Mode then shows the panels side by side, so you can drag the divider to size it." Opacity=".8" Margin="0,4,0,0"/>
+                            <TextBlock Text="Background" Style="{StaticResource SectionTitle}"/>
+                            <controls:SettingsSlider x:Name="LayerShadeSlider" Label="Shade" Value="{Binding GridNode.LayerLook.Shade, Mode=TwoWay}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="LayerShadeFromPicker" SelectedValuePath="Tag" SelectedValue="{Binding GridNode.LayerLook.ShadeFrom}" VerticalAlignment="Center" ToolTip="Which part of the background is shaded">
+                                    <ComboBoxItem Content="Shade everything" Tag="{x:Static layoutModels:LayerShade.Even}"/>
+                                    <ComboBoxItem Content="Fade from the bottom" Tag="{x:Static layoutModels:LayerShade.Bottom}"/>
+                                    <ComboBoxItem Content="Fade from the top" Tag="{x:Static layoutModels:LayerShade.Top}"/>
+                                    <ComboBoxItem Content="Fade from the left" Tag="{x:Static layoutModels:LayerShade.Left}"/>
+                                    <ComboBoxItem Content="Fade from the right" Tag="{x:Static layoutModels:LayerShade.Right}"/>
+                                    <ComboBoxItem Content="Darken the edges" Tag="{x:Static layoutModels:LayerShade.Edges}"/>
+                                </ComboBox>
+                                <controls:PopupColorPicker Grid.Column="1" Label="Color" Margin="8,0,0,0" ShowCustomColorOption="False" SelectedColor="{Binding GridNode.LayerLook.ShadeColor, Mode=TwoWay}"/>
+                            </Grid>
+                            <controls:SettingsSlider x:Name="LayerBlurSlider" Label="Blur" Value="{Binding GridNode.LayerLook.Blur, Mode=TwoWay}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+                            <controls:SettingsSlider x:Name="LayerCornerSlider" Label="Rounded corners" Value="{Binding GridNode.LayerLook.CornerRadius, Mode=TwoWay}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+                            <TextBlock Text="Blur is off while you edit the background, and costs more when the background is a video." Opacity=".8"/>
+                            <TextBlock Text="Widgets on top" Style="{StaticResource SectionTitle}"/>
+                            <controls:SettingsSlider x:Name="LayerMarginSlider" Label="Space around the edges" Value="{Binding GridNode.LayerLook.TopMargin, Mode=TwoWay}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
+                            <CheckBox x:Name="LayerHoverToggle" Content="Show only while the mouse is over the area" IsChecked="{Binding GridNode.LayerLook.ShowTopOnHover}" Margin="0,6,0,0"
+                                      ToolTip="Outside Edit Mode the widgets on top fade out when the mouse leaves, so only the background shows. Moving to them with the keyboard shows them too."/>
+                            <Button Content="Reset layer look" Command="{Binding ResetLayerLookCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                        </StackPanel>
                         <StackPanel IsEnabled="{Binding CanResize}">
                             <TextBlock Text="Size" Style="{StaticResource SectionTitle}"/>
                             <TextBox x:Name="PanelSizeBox" Text="{Binding SizeText, UpdateSourceTrigger=LostFocus}" KeyDown="PanelSizeBox_KeyDown"

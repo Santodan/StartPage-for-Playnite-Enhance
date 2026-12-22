@@ -41,9 +41,22 @@ namespace LandingPage.Views
             InvalidateVisual();
         }
 
-        private void OpenAppearance_Click(object sender, RoutedEventArgs e)
+        private void OpenAppearance_Click(object sender, RoutedEventArgs e) => OpenAppearance((sender as FrameworkElement)?.DataContext as GridNodeViewModel, e);
+
+        private void OpenBackgroundSettings_Click(object sender, RoutedEventArgs e) => OpenAppearance((DataContext as GridNodeViewModel)?.BackgroundModel, e);
+
+        private void ArrangeLayers_Click(object sender, RoutedEventArgs e)
         {
-            var model = (sender as FrameworkElement)?.DataContext as GridNodeViewModel;
+            var button = (Button)sender;
+            button.ContextMenu.DataContext = DataContext;
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            button.ContextMenu.IsOpen = true;
+            e.Handled = true;
+        }
+
+        private void OpenAppearance(GridNodeViewModel model, RoutedEventArgs e)
+        {
             if (model?.GridNode.ViewProperties == null) return;
             DependencyObject parent = this;
             while (parent != null && !(parent is StartPageView))

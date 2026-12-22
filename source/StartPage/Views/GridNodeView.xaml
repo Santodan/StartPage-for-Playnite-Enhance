@@ -237,7 +237,7 @@
         </Border>
 
         <Grid Visibility="{Binding IsLeaf, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Border x:Name="EditPanel" CornerRadius="0" Margin="0" Background="Transparent" Visibility="{Binding EditModeEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
+            <Border x:Name="EditPanel" CornerRadius="0" Margin="0" Background="Transparent" Visibility="{Binding ShowEditPanel, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Opacity="1"
                     AllowDrop="True" 
                     PreviewMouseLeftButtonDown="EditPanel_PreviewMouseLeftButtonDown"
@@ -263,6 +263,14 @@
                     <ContextMenu UseLayoutRounding="True">
                         <MenuItem Header="Widget settings..." IsEnabled="{Binding HasView}" Click="OpenAppearance_Click"/>
                         <MenuItem Header="Panel properties..." Command="{Binding PanelPropertiesCommand}"/>
+                        <MenuItem Header="Layers" ToolTip="Place widgets on top of another widget.">
+                            <MenuItem Header="Place widgets on top of this one" Command="{Binding LayerOverCommand}" ToolTip="Keep this widget as the background and add an empty panel over it."/>
+                            <MenuItem Header="Layer settings..." Command="{Binding LayerSettingsCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="First panel behind the others" Command="{Binding LayerPanelCommand}" CommandParameter="First"/>
+                            <MenuItem Header="Last panel behind the others" Command="{Binding LayerPanelCommand}" CommandParameter="Last"/>
+                            <MenuItem Header="Turn off layering" Command="{Binding LayerPanelCommand}" CommandParameter="None"/>
+                        </MenuItem>
                         <MenuItem Header="Widget">
                             <MenuItem Header="Copy widget" Command="{Binding CopyWidgetCommand}" InputGestureText="Ctrl+C"/>
                             <MenuItem Header="Cut widget" Command="{Binding CutWidgetCommand}" InputGestureText="Ctrl+X"/>
@@ -559,6 +567,65 @@
                     </Style.Triggers>
                 </Style></ToggleButton.Style>
             </ToggleButton>
+        </Grid>
+
+        <!-- Layered group in Edit Mode: outline of the whole area, its size, and access to both layers and their settings. -->
+        <Grid x:Name="LayerControls">
+            <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                <MultiDataTrigger><MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding EditModeEnabled}" Value="True"/><Condition Binding="{Binding IsLayerGroup}" Value="True"/>
+                </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
+            </Style.Triggers></Style></Grid.Style>
+            <Rectangle IsHitTestVisible="False" StrokeThickness="2" StrokeDashArray="4 3" RadiusX="6" RadiusY="6" Margin="1">
+                <Rectangle.Stroke><SolidColorBrush Color="{Binding EditAccentColor}" Opacity="0.8"/></Rectangle.Stroke>
+            </Rectangle>
+            <Border x:Name="LayerBar" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding LayerBarMargin}" Padding="10,4" CornerRadius="6"
+                    Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <WrapPanel>
+                    <WrapPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="4,0,0,0"/><Setter Property="Padding" Value="6,2"/></Style>
+                    </WrapPanel.Resources>
+                    <TextBlock x:Name="LayerInfo" Style="{StaticResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0:0} × {1:0} px · {2}">
+                                <Binding ElementName="NodeGrid" Path="ActualWidth"/>
+                                <Binding ElementName="NodeGrid" Path="ActualHeight"/>
+                                <Binding Path="BackgroundModel.PanelLabel" Mode="OneWay" FallbackValue="Background"/>
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <Button x:Name="EditLayerButton" Command="{Binding ToggleBackgroundEditingCommand}" Visibility="{Binding IsStackedGroup, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Margin" Value="4,0,0,0"/><Setter Property="Padding" Value="6,2"/>
+                            <Setter Property="Content" Value="Edit background"/><Setter Property="ToolTip" Value="Choose, replace or set up the widget in the background."/>
+                            <Style.Triggers><DataTrigger Binding="{Binding IsEditingBackground}" Value="True">
+                                <Setter Property="Content" Value="Edit widgets on top"/><Setter Property="ToolTip" Value="Add, split and arrange the widgets over the background."/>
+                            </DataTrigger></Style.Triggers>
+                        </Style></Button.Style>
+                    </Button>
+                    <Button x:Name="ArrangeLayersButton" Content="Arrange" Click="ArrangeLayers_Click" Visibility="{Binding IsStackedGroup, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            ToolTip="Place the widgets on top in a ready-made arrangement. An arrangement is available when it has room for the widgets already there.">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="One panel over everything" Command="{Binding ArrangeLayersCommand}" CommandParameter="Whole"/>
+                                <Separator/>
+                                <MenuItem Header="Bar at the bottom" Command="{Binding ArrangeLayersCommand}" CommandParameter="Bottom"/>
+                                <MenuItem Header="Bar at the top" Command="{Binding ArrangeLayersCommand}" CommandParameter="Top"/>
+                                <MenuItem Header="Bars at the top and bottom" Command="{Binding ArrangeLayersCommand}" CommandParameter="TopBottom"/>
+                                <Separator/>
+                                <MenuItem Header="Column on the left" Command="{Binding ArrangeLayersCommand}" CommandParameter="Left"/>
+                                <MenuItem Header="Column on the right" Command="{Binding ArrangeLayersCommand}" CommandParameter="Right"/>
+                                <MenuItem Header="Columns on both sides" Command="{Binding ArrangeLayersCommand}" CommandParameter="Sides"/>
+                                <Separator/>
+                                <MenuItem Header="Card in the middle" Command="{Binding ArrangeLayersCommand}" CommandParameter="Center"/>
+                                <MenuItem Header="Four corners" Command="{Binding ArrangeLayersCommand}" CommandParameter="Corners"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="BackgroundSettingsButton" Content="Background settings" Click="OpenBackgroundSettings_Click" IsEnabled="{Binding BackgroundModel.HasView, Mode=OneWay, FallbackValue=False}" ToolTip="Widget settings of the background"/>
+                    <Button x:Name="LayerSettingsButton" Content="Layer settings" Command="{Binding LayerSettingsCommand}" ToolTip="Size of the layered area and how the background is placed"/>
+                </WrapPanel>
+            </Border>
         </Grid>
 
     </Grid>

@@ -20,7 +20,7 @@ namespace LandingPage.Models.Layout
         private Orientation cross;
         private double start,end;
         private List<Band> leftBands,rightBands;
-        private static bool Container(GridNode node) => node.ViewProperties == null && node.Padding == 0 && node.HorizontalAlignment == HorizontalAlignment.Stretch && node.VerticalAlignment == VerticalAlignment.Stretch;
+        private static bool Container(GridNode node) => node.ViewProperties == null && node.BackgroundChild == null && node.Padding == 0 && node.HorizontalAlignment == HorizontalAlignment.Stretch && node.VerticalAlignment == VerticalAlignment.Stretch;
         private static bool Weights(GridNode node) => node.Children.All(child => child.Size.IsStar && child.Size.Value > 0);
         private static bool Near(double a,double b) => Math.Abs(a-b)<Epsilon;
         private static bool PathBands(GridNode node,GridNode target,Orientation orientation,double start,double end,List<Band> bands)
@@ -59,6 +59,8 @@ namespace LandingPage.Models.Layout
             var otherIndex = sourceIndex+(next ? 1 : -1);
             if(sourceIndex < 0 || otherIndex < 0 || otherIndex >= owner.Children.Count) return null;
             var branch = owner.Children[sourceIndex]; var other = owner.Children[otherIndex];
+            // A background is behind its siblings, not beside them.
+            if(owner.BackgroundChild != null && (branch == owner.BackgroundChild || other == owner.BackgroundChild)) return null;
             if(!((branch.Size.IsStar && other.Size.IsStar) || (branch.Size.IsAbsolute && other.Size.IsAbsolute)) || branch.Size.Value <= 0 || other.Size.Value <= 0) return null;
             var cross = orientation == Orientation.Horizontal ? Orientation.Vertical : Orientation.Horizontal;
             var bands = new List<Band>(); if(!PathBands(branch,source,cross,0,1,bands)) return null;

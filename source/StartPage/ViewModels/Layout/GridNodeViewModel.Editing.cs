@@ -19,6 +19,11 @@ namespace LandingPage.ViewModels.Layout
     // panels, copy/paste/duplicate widgets, move/copy to another page, drop zones and undo checkpoints.
     public partial class GridNodeViewModel
     {
+        public ICommand AddLayersCommand { get; private set; }
+        public ICommand LayerPanelCommand { get; private set; }
+        public ICommand LayerOverCommand { get; private set; }
+        public ICommand ToggleBackgroundEditingCommand { get; private set; }
+        public ICommand LayerSettingsCommand { get; private set; }
         public ICommand PanelPropertiesCommand { get; private set; }
         public ICommand UseCurrentWidthCommand { get; private set; }
         public ICommand UseCurrentHeightCommand { get; private set; }
@@ -63,7 +68,86 @@ namespace LandingPage.ViewModels.Layout
         public bool IsHiddenBySize { get => isHiddenBySize; private set { if (value != isHiddenBySize) SetValue(ref isHiddenBySize, value); } }
 
         public bool IsLocked => GridNode?.Locked == true;
-        public bool CanResize => Parent != null && !IsLocked;
+        public bool CanResize => Parent != null && !IsLocked && !(IsBackgroundLayer && Parent.IsStackedGroup);
+
+        // ----- Layers: a group with one panel behind the others -----
+        public bool IsLayerGroup => GridNode?.BackgroundChild != null;
+        // The background takes no space of its own, so Edit Mode shows the real stack and edits one layer at a time.
+        public bool IsStackedGroup => IsLayerGroup && GridNode.BackgroundLayer == BackgroundPanel.Full;
+        internal bool IsBackgroundLayer => Parent != null && Parent.GridNode.BackgroundChild == GridNode;
+        public GridNodeViewModel BackgroundModel => ChildModels.FirstOrDefault(model => model.IsBackgroundLayer);
+        private bool isEditingBackground;
+        // True while the background of a stacked group is being edited; its other panels are then dimmed and click-through.
+        public bool IsEditingBackground
+        {
+            get => isEditingBackground;
+            set
+            {
+                if (value == isEditingBackground) return;
+                SetValue(ref isEditingBackground, value);
+                RefreshLayers();
+            }
+        }
+        // Editing controls of the layer that is not being edited stay hidden, so the two layers do not overlap.
+        public bool ShowEditPanel
+        {
+            get
+            {
+                for (var model = this; model.Parent != null; model = model.Parent)
+                    if (model.Parent.IsStackedGroup && model.Parent.IsEditingBackground != model.IsBackgroundLayer) return false;
+                return EditModeEnabled;
+            }
+        }
+        // Bars of nested layer groups go below each other.
+        public Thickness LayerBarMargin
+        {
+            get
+            {
+                var top = 8;
+                for (var model = Parent; model != null; model = model.Parent) if (model.IsLayerGroup) top += 44;
+                return new Thickness(8, top, 8, 8);
+            }
+        }
+        // Layer settings: how the background is placed. Changing it keeps the same panel as the background.
+        public string LayerMode
+        {
+            get => GridNode?.BackgroundLayer.ToString();
+            set
+            {
+                if (IsLocked || !IsLayerGroup || !Enum.TryParse(value, out BackgroundPanel mode) || mode == GridNode.BackgroundLayer) return;
+                var children = GridNode.Children;
+                var from = children.IndexOf(GridNode.BackgroundChild);
+                var to = mode == BackgroundPanel.None ? from : mode == BackgroundPanel.Last ? children.Count - 1 : 0;
+                if (from == to) { GridNode.BackgroundLayer = mode; return; }
+                foreach (var child in ChildModels.ToList()) child.DetachLayoutObservers();
+                View.Children.Clear();
+                GridNode.BackgroundLayer = mode;
+                children.Move(from, to);
+            }
+        }
+        private void RefreshLayers()
+        {
+            foreach (var node in AllNodes.ToList())
+            {
+                node.ApplyChildConstraints();
+                node.OnPropertyChanged(nameof(ShowEditPanel)); node.OnPropertyChanged(nameof(PanelLabel)); node.OnPropertyChanged(nameof(LayerBarMargin));
+                node.OnPropertyChanged(nameof(SizeDescription)); node.OnPropertyChanged(nameof(SizeText)); node.OnPropertyChanged(nameof(CanResize));
+            }
+            OnPropertyChanged(nameof(LayerMode));
+        }
+        // Before a panel leaves a layered group: without its background the group is a plain split, and a background
+        // that takes no space neither gives nor receives any.
+        private static void KeepLayersOnRemove(GridNode parent, GridNode removed, List<GridNode> siblings)
+        {
+            var background = parent.BackgroundChild;
+            if (background == null) return;
+            if (parent.BackgroundLayer == BackgroundPanel.Full)
+            {
+                if (removed == background) siblings.Clear();
+                else siblings.Remove(background);
+            }
+            if (removed == background) parent.BackgroundLayer = BackgroundPanel.None;
+        }
         public bool HasParent => Parent != null;
         public string AreaText => "StartPage is " + Math.Round(Root.View.ActualWidth).ToString(CultureInfo.InvariantCulture) + " x " + Math.Round(Root.View.ActualHeight).ToString(CultureInfo.InvariantCulture) + " px now.";
         private string sizeError;
@@ -74,14 +158,15 @@ namespace LandingPage.ViewModels.Layout
             get
             {
                 if (GridNode == null || Parent == null) return string.Empty;
+                if (IsBackgroundLayer && Parent.IsStackedGroup) return "100%";
                 if (GridNode.Size.IsAuto) return "auto";
                 if (GridNode.Size.IsAbsolute) return GridNode.Size.Value.ToString("0", CultureInfo.InvariantCulture) + "px";
-                var total = Parent.GridNode.Children.Where(child => child.Size.IsStar).Sum(child => child.Size.Value);
+                var total = Parent.GridNode.SizedChildren.Where(child => child.Size.IsStar).Sum(child => child.Size.Value);
                 return (total > 0 ? GridNode.Size.Value / total * 100 : 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
             }
             set
             {
-                if (Parent == null || IsLocked) return;
+                if (!CanResize) return;
                 var size = ParseSize(value, GridNode, Parent.GridNode);
                 if (size == null) { SizeError = "\"" + value + "\" is not a size. Use 40%, 300px, 2* or auto."; OnPropertyChanged(nameof(SizeText)); return; }
                 SizeError = null;
@@ -107,7 +192,8 @@ namespace LandingPage.ViewModels.Layout
                 return "#FFFFFF";
             }
         }
-        public string PanelLabel => string.IsNullOrEmpty(GridNode?.Name) ? (GridNode?.ViewProperties?.StartPageViewArgs?.Name ?? GridNode?.ViewProperties?.ViewId ?? "Empty panel") : GridNode.Name;
+        public string PanelLabel => (IsBackgroundLayer ? "Background: " : "")
+            + (string.IsNullOrEmpty(GridNode?.Name) ? (GridNode?.ViewProperties?.StartPageViewArgs?.Name ?? GridNode?.ViewProperties?.ViewId ?? "Empty panel") : GridNode.Name);
         public string SizeDescription
         {
             get
@@ -116,11 +202,12 @@ namespace LandingPage.ViewModels.Layout
                 var size = GridNode.Size;
                 string text;
                 if (Parent == null) text = "Page";
+                else if (IsBackgroundLayer && Parent.IsStackedGroup) text = "Fills the layered area";
                 else if (size.IsAuto) text = "Fit content";
                 else if (size.IsAbsolute) text = "Fixed " + size.Value.ToString("0", CultureInfo.InvariantCulture) + " px";
                 else
                 {
-                    var total = Parent.GridNode.Children.Where(child => child.Size.IsStar).Sum(child => child.Size.Value);
+                    var total = Parent.GridNode.SizedChildren.Where(child => child.Size.IsStar).Sum(child => child.Size.Value);
                     text = (total > 0 ? (size.Value / total * 100).ToString("0", CultureInfo.InvariantCulture) : "100") + "% share";
                 }
                 if (GridNode.MinSize > 0 || GridNode.MaxSize > 0)
@@ -135,7 +222,15 @@ namespace LandingPage.ViewModels.Layout
         private void InitializeEditingCommands()
         {
             Func<bool> editable = () => EditModeEnabled && !IsLocked;
-            Func<bool> resizable = () => EditModeEnabled && Parent != null && !IsLocked;
+            Func<bool> resizable = () => EditModeEnabled && CanResize;
+            AddLayersCommand = new RelayCommand(() => Edit(AddLayers), () => editable() && IsLeaf && !HasView);
+            LayerOverCommand = new RelayCommand(() => Edit(AddLayers), () => editable() && IsLeaf && HasView && !IsBackgroundLayer);
+            ToggleBackgroundEditingCommand = new RelayCommand(() => IsEditingBackground = !IsEditingBackground, () => EditModeEnabled && IsStackedGroup);
+            LayerSettingsCommand = new RelayCommand(() => PanelPropertiesRequested?.Invoke(IsLayerGroup ? this : Parent), () => EditModeEnabled && (IsLayerGroup || Parent?.IsLayerGroup == true));
+            LayerPanelCommand = new RelayCommand<object>(value => Edit(() =>
+            {
+                if (Enum.TryParse(value as string, out BackgroundPanel placement)) Parent.GridNode.BackgroundLayer = placement;
+            }), value => editable() && Parent != null && !Parent.IsLocked && Parent.GridNode.Children.Count > 1);
             PanelPropertiesCommand = new RelayCommand(() => PanelPropertiesRequested?.Invoke(this), () => EditModeEnabled);
             UseCurrentWidthCommand = new RelayCommand(() => GridNode.HideBelowWidth = Math.Round(Root.View.ActualWidth) + 1, () => EditModeEnabled && Parent != null);
             UseCurrentHeightCommand = new RelayCommand(() => GridNode.HideBelowHeight = Math.Round(Root.View.ActualHeight) + 1, () => EditModeEnabled && Parent != null);
@@ -155,6 +250,7 @@ namespace LandingPage.ViewModels.Layout
                 () => EditModeEnabled && GridNode.ViewProperties != null && clipboardAppearance != null);
             SwapWithPreviousCommand = new RelayCommand(() => SwapWithSibling(-1), () => editable() && SwapSibling(-1) != null);
             SwapWithNextCommand = new RelayCommand(() => SwapWithSibling(1), () => editable() && SwapSibling(1) != null);
+            InitializeLayerCommands();
             // Responsive rules depend on the StartPage size, which only the page root sees change.
             View.SizeChanged += (sender, args) =>
             {
@@ -200,6 +296,9 @@ namespace LandingPage.ViewModels.Layout
                     OnPropertyChanged(nameof(PanelLabel)); break;
                 case "EditAccent":
                     OnPropertyChanged(nameof(EditAccentColor)); OnPropertyChanged(nameof(ShowPanelInfo)); OnPropertyChanged(nameof(ShowQuickButtons)); break;
+                case nameof(GridNode.BackgroundLayer): case nameof(GridNode.LayerLook):
+                    RefreshLayers();
+                    break;
                 case nameof(GridNode.PanelGap):
                     foreach (var node in AllNodes) node.ApplyChildConstraints(); break;
             }
@@ -234,11 +333,36 @@ namespace LandingPage.ViewModels.Layout
             var snap = LandingPageExtension.Instance?.Settings?.EditModeSnap ?? 0;
             var separator = SeparatorLength;
             var hiddenSlots = new HashSet<int>();
+            // A background that keeps its own space stays beside the others in Edit Mode; a Full one is always behind them.
+            var stacked = IsStackedGroup;
+            var background = IsLayerGroup && (stacked || !EditModeEnabled) ? GridNode.Children.IndexOf(GridNode.BackgroundChild) * 2 : -1;
+            var foreground = false;
+            for (var model = this; model != null && !foreground; model = model.Parent)
+                foreground = model.Parent?.IsLayerGroup == true && !model.IsBackgroundLayer;
+            var count = horizontal ? View.ColumnDefinitions.Count : View.RowDefinitions.Count;
             foreach (var element in children.OfType<GridNodeView>())
             {
                 if (!(element.DataContext is GridNodeViewModel model)) continue;
                 var node = model.GridNode;
-                var slot = horizontal ? Grid.GetColumn(element) : Grid.GetRow(element);
+                // The logical slot stays fixed even when the background spans all slots.
+                int slot = GridNode.Children.IndexOf(node) * 2;
+                if (slot < 0) continue;
+                bool behind = slot == background;
+                Panel.SetZIndex(element, behind ? -1 : 0);
+                var inactive = stacked && !behind && IsEditingBackground;
+                element.IsHitTestVisible = !inactive;
+                // Empty space in front of a background lets clicks through to it, except in Edit Mode.
+                element.Background = !EditModeEnabled && !behind && (foreground || IsLayerGroup) && node.ViewProperties == null ? null : System.Windows.Media.Brushes.Transparent;
+                if (horizontal)
+                {
+                    Grid.SetColumn(element, behind ? 0 : slot);
+                    Grid.SetColumnSpan(element, behind ? Math.Max(1, count) : 1);
+                }
+                else
+                {
+                    Grid.SetRow(element, behind ? 0 : slot);
+                    Grid.SetRowSpan(element, behind ? Math.Max(1, count) : 1);
+                }
                 var hide = (node.HideBelowWidth > 0 && width > 0 && width < node.HideBelowWidth) || (node.HideBelowHeight > 0 && height > 0 && height < node.HideBelowHeight);
                 model.IsHiddenBySize = hide;
                 var collapse = hide && !EditModeEnabled;
@@ -247,31 +371,36 @@ namespace LandingPage.ViewModels.Layout
                 if (horizontal && slot < View.ColumnDefinitions.Count)
                 {
                     var column = View.ColumnDefinitions[slot];
-                    column.MinWidth = collapse ? 0 : node.MinSize;
-                    column.MaxWidth = collapse ? 0 : node.MaxSize > 0 ? Math.Max(node.MaxSize, node.MinSize) : double.PositiveInfinity;
+                    column.MinWidth = collapse || (behind && stacked) ? 0 : node.MinSize;
+                    column.MaxWidth = collapse || (behind && stacked) ? 0 : node.MaxSize > 0 ? Math.Max(node.MaxSize, node.MinSize) : double.PositiveInfinity;
                 }
                 else if (!horizontal && slot < View.RowDefinitions.Count)
                 {
                     var row = View.RowDefinitions[slot];
-                    row.MinHeight = collapse ? 0 : node.MinSize;
-                    row.MaxHeight = collapse ? 0 : node.MaxSize > 0 ? Math.Max(node.MaxSize, node.MinSize) : double.PositiveInfinity;
+                    row.MinHeight = collapse || (behind && stacked) ? 0 : node.MinSize;
+                    row.MaxHeight = collapse || (behind && stacked) ? 0 : node.MaxSize > 0 ? Math.Max(node.MaxSize, node.MinSize) : double.PositiveInfinity;
                 }
             }
-            var count = horizontal ? View.ColumnDefinitions.Count : View.RowDefinitions.Count;
             foreach (var splitter in children.OfType<GridSplitter>())
             {
                 var slot = horizontal ? Grid.GetColumn(splitter) : Grid.GetRow(splitter);
                 // A divider disappears with a hidden neighbor (the one after it, or before it for the last panel).
                 var hidden = hiddenSlots.Contains(slot + 1) || (hiddenSlots.Contains(slot - 1) && slot + 1 == count - 1);
-                var length = hidden ? 0 : separator;
+                var overBackground = background >= 0 && Math.Abs(slot - background) == 1;
+                if (overBackground) splitter.Visibility = Visibility.Collapsed;
+                else splitter.ClearValue(UIElement.VisibilityProperty);
+                var length = hidden || overBackground ? 0 : separator;
                 if (horizontal) View.ColumnDefinitions[slot].Width = new GridLength(length);
                 else View.RowDefinitions[slot].Height = new GridLength(length);
-                var before = children.OfType<GridNodeView>().FirstOrDefault(element => (horizontal ? Grid.GetColumn(element) : Grid.GetRow(element)) == slot - 1)?.DataContext as GridNodeViewModel;
-                var after = children.OfType<GridNodeView>().FirstOrDefault(element => (horizontal ? Grid.GetColumn(element) : Grid.GetRow(element)) == slot + 1)?.DataContext as GridNodeViewModel;
+                var before = (children.ElementAtOrDefault(slot - 1) as GridNodeView)?.DataContext as GridNodeViewModel;
+                var after = (children.ElementAtOrDefault(slot + 1) as GridNodeView)?.DataContext as GridNodeViewModel;
                 splitter.IsEnabled = !(before?.IsLocked == true || after?.IsLocked == true);
+                splitter.IsHitTestVisible = !IsEditingBackground;
                 splitter.DragIncrement = snap > 0 ? snap : 1;
                 splitter.KeyboardIncrement = snap > 0 ? snap : 10;
             }
+            ApplyLayerLook();
+            OnPropertyChanged(nameof(IsLayerGroup)); OnPropertyChanged(nameof(IsStackedGroup)); OnPropertyChanged(nameof(BackgroundModel));
         }
 
         // Re-evaluates responsive rules after StartPage was resized.
@@ -282,7 +411,7 @@ namespace LandingPage.ViewModels.Layout
 
         private void MakeProportional()
         {
-            var siblings = Parent.GridNode.Children;
+            var siblings = Parent.GridNode.SizedChildren;
             var stars = siblings.Where(child => child.Size.IsStar && child != GridNode).ToList();
             if (stars.Count == 0) { GridNode.Size = new GridLength(1, GridUnitType.Star); return; }
             var lengths = Parent.ChildModels.Where(model => stars.Contains(model.GridNode)).Sum(model => model.CurrentLength());
@@ -300,7 +429,7 @@ namespace LandingPage.ViewModels.Layout
             if (text.EndsWith("%"))
             {
                 if (!double.TryParse(text.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out value) || value <= 0 || value >= 100) return null;
-                var others = parent?.Children.Where(child => child != node && child.Size.IsStar).Sum(child => child.Size.Value) ?? 0;
+                var others = parent?.SizedChildren.Where(child => child != node && child.Size.IsStar).Sum(child => child.Size.Value) ?? 0;
                 return others <= 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(value / (100 - value) * others, GridUnitType.Star);
             }
             if (text.EndsWith("*"))
@@ -326,6 +455,25 @@ namespace LandingPage.ViewModels.Layout
             if (ratios.Length < 2 || ratios.Length > 12 || ratios.Any(value => value <= 0)) return null;
             return Tuple.Create(orientation.Value, ratios);
         }
+
+        // Turns this panel into a layered area: its widget (if any) becomes the background, with one empty panel over it.
+        private void AddLayers()
+        {
+            var node = GridNode;
+            var widget = node.ViewProperties;
+            var background = new GridNode
+            {
+                ViewProperties = widget, Padding = node.Padding,
+                HorizontalAlignment = node.HorizontalAlignment, VerticalAlignment = node.VerticalAlignment
+            };
+            if (widget != null) node.ViewProperties = null;
+            node.Orientation = Orientation.Vertical;
+            node.BackgroundLayer = BackgroundPanel.Full;
+            node.Children = new ObservableCollection<GridNode> { background, new GridNode() };
+            // Start with the layer that still needs a widget.
+            IsEditingBackground = widget == null;
+        }
+
 
         internal void SplitInto(string parameter)
         {
@@ -355,7 +503,7 @@ namespace LandingPage.ViewModels.Layout
             if (target == null || !target.IsLeaf) return null;
             var parent = FindParent(root, target);
             var created = new GridNode();
-            if (parent != null && parent.Orientation == orientation)
+            if (parent != null && parent.Orientation == orientation && parent.BackgroundChild != target)
             {
                 var index = parent.Children.IndexOf(target);
                 if (target.Size.IsStar) { var half = target.Size.Value / 2; target.Size = new GridLength(half, GridUnitType.Star); created.Size = new GridLength(half, GridUnitType.Star); }
@@ -382,6 +530,7 @@ namespace LandingPage.ViewModels.Layout
             var siblings = new List<GridNode>();
             if (index > 0) siblings.Add(parent.Children[index - 1]);
             if (index < parent.Children.Count - 1) siblings.Add(parent.Children[index + 1]);
+            KeepLayersOnRemove(parent, node, siblings);
             if (node.Size.IsStar) foreach (var sibling in siblings.Where(sibling => sibling.Size.IsStar))
                 sibling.Size = new GridLength(sibling.Size.Value + node.Size.Value / siblings.Count(item => item.Size.IsStar), GridUnitType.Star);
             parent.Children.Remove(node);
@@ -556,7 +705,8 @@ namespace LandingPage.ViewModels.Layout
                 return created;
             }
             var panel = new GridNode();
-            root.Children.Add(panel);
+            // The last panel may be the background: keep it last.
+            root.Children.Insert(root.BackgroundLayer == BackgroundPanel.Last ? root.Children.Count - 1 : root.Children.Count, panel);
             return panel;
         }
 
@@ -647,6 +797,8 @@ namespace LandingPage.ViewModels.Layout
             View.Children.Clear();
             var node = GridNode;
             node.Orientation = target.Orientation;
+            node.BackgroundLayer = target.BackgroundLayer;
+            node.LayerLook = target.LayerLook;
             node.HorizontalAlignment = target.HorizontalAlignment; node.VerticalAlignment = target.VerticalAlignment;
             node.Padding = target.Padding; node.Locked = target.Locked; node.MinSize = target.MinSize; node.MaxSize = target.MaxSize;
             node.HideBelowWidth = target.HideBelowWidth; node.HideBelowHeight = target.HideBelowHeight; node.Name = target.Name; node.PanelGap = target.PanelGap;

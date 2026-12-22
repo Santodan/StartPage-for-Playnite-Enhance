@@ -279,7 +279,7 @@ namespace LandingPage.Views
             var node = model.GridNode;
             string text;
             if (model.IsLeaf) text = model.PanelLabel;
-            else text = (string.IsNullOrEmpty(node.Name) ? (node.Orientation == Orientation.Horizontal ? "Columns" : "Rows") : node.Name) + " (" + node.Children.Count + ")";
+            else text = (string.IsNullOrEmpty(node.Name) ? (model.IsLayerGroup ? "Layers" : node.Orientation == Orientation.Horizontal ? "Columns" : "Rows") : node.Name) + " (" + node.Children.Count + ")";
             if (model.Parent != null) text += "  —  " + model.SizeDescription;
             var item = new OutlineItem { Text = text, Model = model };
             foreach (var child in model.ChildModels) item.Children.Add(BuildOutline(child, depth + 1));

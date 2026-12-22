@@ -33,17 +33,23 @@ namespace LandingPage.Controls
             if (bounds.Width < 5 || bounds.Height < 5) return;
             if (node.Children.Count > 0)
             {
+                var background = node.BackgroundChild;
+                var sized = node.SizedChildren.ToList();
+                // Keep the background widget label in its own slot so foreground panels cannot hide it.
+                if (background != null) drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(47,53,65)), null, bounds, 4, 4);
                 var horizontal = node.Orientation == Orientation.Horizontal;
-                var available = Math.Max(0, (horizontal ? bounds.Width : bounds.Height) - 4 * (node.Children.Count - 1));
+                var available = Math.Max(0, (horizontal ? bounds.Width : bounds.Height) - 4 * (sized.Count - 1));
                 var scale = horizontal ? ActualWidth / 1200 : ActualHeight / 720;
-                var fixedSize = node.Children.Where(child => child.Size.IsAbsolute || child.Size.IsAuto).Sum(child => child.Size.IsAuto ? 20 : Math.Max(24, child.Size.Value * scale));
-                var stars = node.Children.Where(child => child.Size.IsStar).Sum(child => child.Size.IsStar ? child.Size.Value : 1);
+                var fixedSize = sized.Where(child => child.Size.IsAbsolute || child.Size.IsAuto).Sum(child => child.Size.IsAuto ? 20 : Math.Max(24, child.Size.Value * scale));
+                var stars = sized.Where(child => child.Size.IsStar).Sum(child => child.Size.IsStar ? child.Size.Value : 1);
                 var offset = 0.0;
-                foreach (var child in node.Children)
+                if (node.BackgroundLayer == BackgroundPanel.Full && background != null) DrawNode(drawing, background, bounds);
+                foreach (var child in sized)
                 {
                     var length = child.Size.IsAuto ? 20 : child.Size.IsAbsolute ? Math.Max(24, child.Size.Value * scale) : Math.Max(0, available-fixedSize) * (child.Size.IsStar ? child.Size.Value : 1) / Math.Max(1,stars);
                     var rectangle = horizontal ? new Rect(bounds.X+offset,bounds.Y,length,bounds.Height) : new Rect(bounds.X,bounds.Y+offset,bounds.Width,length);
-                    DrawNode(drawing, child, rectangle); offset += length+4;
+                    DrawNode(drawing, child, rectangle);
+                    offset += length+4;
                 }
                 return;
             }

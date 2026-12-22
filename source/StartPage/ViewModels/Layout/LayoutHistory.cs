@@ -194,7 +194,8 @@ namespace LandingPage.ViewModels.Layout
             key.Append('(').Append((int)node.Orientation).Append(';').Append(node.Size.ToString()).Append(';')
                .Append((int)node.HorizontalAlignment).Append(';').Append((int)node.VerticalAlignment).Append(';').Append(node.Padding).Append(';')
                .Append(node.Locked).Append(';').Append(node.MinSize).Append(';').Append(node.MaxSize).Append(';')
-               .Append(node.HideBelowWidth).Append(';').Append(node.HideBelowHeight).Append(';').Append(node.Name).Append(';').Append(node.PanelGap);
+               .Append(node.HideBelowWidth).Append(';').Append(node.HideBelowHeight).Append(';').Append(node.Name).Append(';').Append(node.PanelGap).Append(';').Append(node.BackgroundLayer);
+            if (node.BackgroundChild != null) key.Append(";l:").Append(node.LayerLook.HistoryKey());
             if (node.ViewProperties is ViewProperties view)
             {
                 if (settings)

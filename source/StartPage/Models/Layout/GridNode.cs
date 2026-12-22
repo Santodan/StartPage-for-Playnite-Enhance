@@ -12,10 +12,27 @@ using System.Collections;
 
 namespace LandingPage.Models.Layout
 {
+    // First/Last: that panel keeps its own space and also fills the group behind the others.
+    // Full: the first panel fills the group and takes no space, so the other panels cover the whole area.
+    public enum BackgroundPanel { None, First, Last, Full }
+
     public class GridNode : ObservableObjectExt
     {
         private GridLength size = new GridLength(1, GridUnitType.Star);
         public GridLength Size { get => size; set => SetValue(ref size, value); }
+
+        private BackgroundPanel backgroundPanel;
+        public BackgroundPanel BackgroundLayer { get => backgroundPanel; set => SetValue(ref backgroundPanel, value); }
+        public bool ShouldSerializeBackgroundLayer() => BackgroundLayer != BackgroundPanel.None && Children.Count > 1;
+        // The panel drawn behind its siblings, or null when this group is not layered.
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public GridNode BackgroundChild => Children == null || Children.Count < 2 || BackgroundLayer == BackgroundPanel.None ? null
+            : BackgroundLayer == BackgroundPanel.Last ? Children[Children.Count - 1] : Children[0];
+        private LayerLook layerLook;
+        public LayerLook LayerLook { get => layerLook ?? (layerLook = new LayerLook()); set => SetValue(ref layerLook, value); }
+        public bool ShouldSerializeLayerLook() => BackgroundChild != null && layerLook != null && !layerLook.IsDefault;
+        // Children that take space along the group's direction (a Full background takes none).
+        internal IEnumerable<GridNode> SizedChildren => BackgroundLayer == BackgroundPanel.Full ? Children.Where(child => child != BackgroundChild) : Children;
 
         private Orientation orientation;
         public Orientation Orientation { get => orientation; set => SetValue(ref orientation, value); }
@@ -69,6 +86,8 @@ namespace LandingPage.Models.Layout
             if (parent?.Children.Count == 1)
             {
                 parent.Orientation = current.Orientation;
+                parent.BackgroundLayer = current.BackgroundLayer;
+                parent.LayerLook = current.LayerLook;
                 parent.ViewProperties = current.ViewProperties;
                 parent.HorizontalAlignment = current.HorizontalAlignment;
                 parent.VerticalAlignment = current.VerticalAlignment;

@@ -35,6 +35,8 @@ namespace LandingPage.ViewModels.Layout
             set
             {
                 SetValue(ref editModeEnabled, value);
+                if (!value) IsEditingBackground = false;
+                OnPropertyChanged(nameof(ShowEditPanel));
                 if (!value && GridNode.ViewProperties?.FeaturedGameSettings?.EditSectionLayout == true)
                     GridNode.ViewProperties.FeaturedGameSettings.EditSectionLayout = false;
                 foreach (FrameworkElement child in View.Children)
@@ -214,11 +216,13 @@ namespace LandingPage.ViewModels.Layout
             public string Name { get; set; }
             public List<WidgetMenuEntry> Children { get; set; } = new List<WidgetMenuEntry>();
             public AvailableView View { get; set; }
-            public ICommand Command => View == null ? null : AvailableView.AddCommand;
+            public ICommand LayoutCommand { get; set; }
+            public ICommand Command => LayoutCommand ?? (View == null ? null : AvailableView.AddCommand);
             // Step 25.5: a disabled entry says why (a widget that can be added once and where it already is).
             public string Description
             {
                 get {
+                    if (LayoutCommand != null) return "Put one widget in the background, such as artwork or an image, and place other widgets on top of it.";
                     var args = View?.ViewArgs; if (args == null) return null;
                     if (args.AllowMultipleInstances) return args.Description;
                     var owner = LandingPageExtension.Instance;
@@ -238,6 +242,7 @@ namespace LandingPage.ViewModels.Layout
                     foreach (var group in provider.Value.GroupBy(args => args.PluginId == owner.Id ? WidgetCategory(args.ViewId) : "")
                         .OrderBy(group => group.Key == "General" ? 0 : group.Key == "Achievements" ? 1 : group.Key == "Library" ? 2 : group.Key == "Extensions" ? 4 : 3)) {
                         var items = group.Select(args => new WidgetMenuEntry { Name = args.Name, View = new AvailableView(this,args) }).ToList();
+                        if (group.Key == "General") items.Add(new WidgetMenuEntry { Name = "Fullscreen layers", LayoutCommand = AddLayersCommand });
                         if (string.IsNullOrEmpty(group.Key)) folder.Children.AddRange(items);
                         else folder.Children.Add(new WidgetMenuEntry { Name = group.Key, Children = items });
                     }
@@ -422,6 +427,7 @@ namespace LandingPage.ViewModels.Layout
                     siblings.Add(Parent.GridNode.Children[index - 1]);
                 if (index < Parent.GridNode.Children.Count - 1)
                     siblings.Add(Parent.GridNode.Children[index + 1]);
+                KeepLayersOnRemove(Parent.GridNode, GridNode, siblings);
                 siblings.ForEach(s => s.Size = new GridLength(s.Size.Value + GridNode.Size.Value / siblings.Count, GridUnitType.Star));
                 Parent.GridNode.Children.Remove(GridNode);
                 var properties = GridNode.ViewProperties;
@@ -637,10 +643,10 @@ namespace LandingPage.ViewModels.Layout
         {
             for (var owner = this; owner != null; owner = owner.Parent) {
                 var node = owner.GridNode;
-                if (node.Orientation == outer || node.Children.Count < 2) continue;
+                if (node.Orientation == outer || node.Children.Count < 2 || node.BackgroundChild != null) continue;
                 var index = node.Children.ToList().FindIndex(child => child.Enumerate().Contains(GridNode));
                 if (index < 0) continue;
-                Func<GridNode,bool> eligible = child => child.ViewProperties == null && child.Orientation == outer
+                Func<GridNode,bool> eligible = child => child.ViewProperties == null && child.BackgroundChild == null && child.Orientation == outer
                     && child.Size.IsStar && child.Size.Value > 0 && child.Children.Count >= 2
                     && child.Children.All(cell => cell.Size.IsStar && cell.Size.Value > 0);
                 if (!eligible(node.Children[index])) continue;
@@ -662,6 +668,7 @@ namespace LandingPage.ViewModels.Layout
         private void DetachLayoutObservers()
         {
             foreach (var child in View.Children.OfType<GridNodeView>().Select(element => element.DataContext).OfType<GridNodeViewModel>().ToList()) child.DetachLayoutObservers();
+            WatchLook(null);
             GridNode.PropertyChanged -= Node_PropertyChanged;
             GridNode.Children.CollectionChanged -= Children_CollectionChanged;
             View.Children.Clear();
@@ -708,7 +715,7 @@ namespace LandingPage.ViewModels.Layout
                     Parent.GridNode.Children.Add(new GridNode());
                     return;
                 }
-                else if (Parent.GridNode.Orientation == orientation)
+                else if (Parent.GridNode.Orientation == orientation && !IsBackgroundLayer)
                 {
                     var index = Parent.GridNode.Children.IndexOf(GridNode);
                     var length = GridNode.Size.Value / 2;
@@ -922,9 +929,10 @@ namespace LandingPage.ViewModels.Layout
                 Header = node.Orientation == Orientation.Horizontal ? ResourceProvider.GetString("LOC_SPG_AddPanelLeft") : ResourceProvider.GetString("LOC_SPG_AddPanelTop"),
                 Command = new RelayCommand(() =>
                 {
-                    var newSize = node.Children.First().Size.Value / 2;
+                    var index = node.BackgroundChild == node.Children.First() ? 1 : 0;
+                    var newSize = node.Children[index].Size.Value / 2;
                     var newNode = new GridNode { Size = new GridLength(newSize, GridUnitType.Star) };
-                    node.Children.Insert(0, newNode);
+                    node.Children.Insert(index, newNode);
                 })
             });
             addItem.Items.Add(new MenuItem
@@ -932,9 +940,10 @@ namespace LandingPage.ViewModels.Layout
                 Header = node.Orientation == Orientation.Horizontal ? ResourceProvider.GetString("LOC_SPG_AddPanelRight") : ResourceProvider.GetString("LOC_SPG_AddPanelBottom"),
                 Command = new RelayCommand(() =>
                 {
-                    var newSize = node.Children.Last().Size.Value / 2;
+                    var index = node.BackgroundChild == node.Children.Last() ? node.Children.Count - 1 : node.Children.Count;
+                    var newSize = node.Children[index - 1].Size.Value / 2;
                     var newNode = new GridNode { Size = new GridLength(newSize, GridUnitType.Star) };
-                    node.Children.Add(newNode);
+                    node.Children.Insert(index, newNode);
                 })
             });
             return addItem;
