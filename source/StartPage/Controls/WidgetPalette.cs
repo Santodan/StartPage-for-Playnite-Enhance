@@ -65,12 +65,14 @@ namespace LandingPage.Controls
         {
             public ImageSource Tinted;
             public ImageSource Original;
+            public Brush Brush;
         }
 
         private sealed class Controller
         {
             private readonly FrameworkElement host;
-            private readonly DispatcherTimer timer;
+            private readonly DispatcherTimer timer, soon;
+            private double baseInterval = 200;
             private PanelAppearance appearance;
             private bool subscribed;
             private Brush text, chart, highlight, icon;
@@ -90,10 +92,13 @@ namespace LandingPage.Controls
             {
                 this.host = host;
                 timer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(200) };
-                // Changed adaptive colors: put the originals back first, so recolored icons are tinted from their own images.
-                timer.Tick += (sender, args) => Safely(() => { if (mode != DashboardColorMode.Theme && UpdateAdaptive()) RestoreAll(); Apply(); });
+                timer.Tick += (sender, args) => Safely(Apply);
+                // New rows and covers get their colors right away instead of at the next check.
+                soon = new DispatcherTimer(DispatcherPriority.Loaded, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(60) };
+                soon.Tick += (sender, args) => { soon.Stop(); if (timer.IsEnabled) Safely(Apply); };
+                host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((sender, args) => { if (timer.IsEnabled && !soon.IsEnabled) soon.Start(); }), true);
                 host.Loaded += (sender, args) => { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; Safely(Refresh); };
-                host.Unloaded += (sender, args) => { timer.Stop(); Unsubscribe(); RestoreAll(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); };
+                host.Unloaded += (sender, args) => { timer.Stop(); soon.Stop(); Unsubscribe(); RestoreAll(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); };
                 // A widget given its look after it loaded (the Loaded handler above has already run) must follow color changes too.
                 if (host.IsLoaded) { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; }
             }
@@ -113,22 +118,28 @@ namespace LandingPage.Controls
             }
 
             private void AppearanceChanged(object sender, PropertyChangedEventArgs args) => Safely(Refresh);
-            private void AdaptiveChanged(object sender, EventArgs args) { if (host.IsLoaded) Safely(Refresh); }
+            private void AdaptiveChanged(object sender, EventArgs args) { if (host.IsLoaded) Safely(args == AdaptiveColors.BackgroundChanged && timer.IsEnabled ? (Action)Recolor : Refresh); }
+            // Another background: change the colors in place. Putting the theme's colors back first made the text flicker.
+            private void Recolor()
+            {
+                if (mode != DashboardColorMode.Theme) UpdateAdaptive();
+                else if (guardText != null) UpdateGuard();
+                Apply();
+            }
             // Owner report (step 25.7): an error while recoloring a widget crashed Playnite (it runs from timers and change
             // events). Recoloring is cosmetic: log it, stop this widget's timer and leave its colors as they are.
             private void Safely(Action action)
             {
                 try { action(); }
-                catch (Exception ex) { timer.Stop(); LandingPageExtension.logger?.Warn(ex, "Widget colors could not be applied."); }
+                catch (Exception ex) { timer.Stop(); soon.Stop(); LandingPageExtension.logger?.Warn(ex, "Widget colors could not be applied."); }
             }
             private DashboardColorMode mode;
-            private string adaptiveKey;
             internal Color? AdaptiveTextColor { get; private set; }
-            // Recomputes the adaptive colors (what is behind the widget may have changed); true when they changed.
-            private bool UpdateAdaptive()
+            // Recomputes the adaptive colors (what is behind the widget may have changed).
+            private void UpdateAdaptive()
             {
                 var colors = AdaptiveColors.ColorsFor(host, appearance, mode);
-                if (colors == null) { AdaptiveTextColor = null; return false; }
+                if (colors == null) { AdaptiveTextColor = null; return; }
                 var custom = appearance.Enabled;
                 var titleCustom = GetIsTitle(host) && custom && appearance.ColorMode == PanelColorMode.Dashboard;
                 text = titleCustom ? null : custom && appearance.CustomizeText ? MakeBrush(appearance.TextColor) : Freeze(colors.Text);
@@ -136,9 +147,6 @@ namespace LandingPage.Controls
                 chart = custom && appearance.CustomizeCharts ? MakeBrush(appearance.ChartColor) : mode == DashboardColorMode.MaterialYou ? Freeze(colors.Chart) : null;
                 highlight = custom && appearance.CustomizeHighlights ? MakeBrush(appearance.HighlightColor) : mode == DashboardColorMode.MaterialYou ? Freeze(colors.Highlight) : null;
                 AdaptiveTextColor = (text as SolidColorBrush)?.Color; baseSurface = colors.Surface;
-                var key = colors.Key + "|" + titleCustom;
-                if (key == adaptiveKey) return false;
-                adaptiveKey = key; return true;
             }
             private static Brush Freeze(Color color) { var brush = new SolidColorBrush(color); brush.Freeze(); return brush; }
 
@@ -149,13 +157,13 @@ namespace LandingPage.Controls
                 if (!host.IsLoaded || appearance == null) return;
                 if (!subscribed) { appearance.PropertyChanged += AppearanceChanged; subscribed = true; }
                 // Step 25.7: adaptive colors (readable text, Material You) for widgets without their own colors.
-                mode = AdaptiveColors.EffectiveMode(appearance); adaptiveKey = null; AdaptiveTextColor = null; guardText = null; baseSurface = null;
+                mode = AdaptiveColors.EffectiveMode(appearance); AdaptiveTextColor = null; guardText = null; baseSurface = null;
                 if (mode != DashboardColorMode.Theme)
                 {
                     AdaptiveColors.Watch(host);
                     UpdateAdaptive();
+                    baseInterval = 400; timer.Start();
                     Apply();
-                    timer.Interval = TimeSpan.FromMilliseconds(400); timer.Start();
                     return;
                 }
                 guardText = null;
@@ -168,10 +176,10 @@ namespace LandingPage.Controls
                 highlight = custom && appearance.CustomizeHighlights ? MakeBrush(appearance.HighlightColor) : null;
                 icon = custom && appearance.CustomizeIcons ? MakeBrush(appearance.IconColor) : null;
                 // The theme safeguard re-checks once a second (new covers, rows); custom colors keep 200 ms.
-                timer.Interval = TimeSpan.FromMilliseconds(custom ? 200 : 1000);
-                Apply();
+                baseInterval = custom ? 200 : 1000;
                 // Refresh realized/virtualized items and hover/selection states without touching widget data.
                 timer.Start();
+                Apply();
             }
 
             // What is behind the widget (its own fill over the background); readable text for it.
@@ -195,6 +203,7 @@ namespace LandingPage.Controls
             {
                 var key = Tuple.Create(element, property);
                 touched.Add(key);
+                if (saved.ContainsKey(key) && SameColor(element.GetValue(property), value)) return;
                 if (!saved.ContainsKey(key)) saved[key] = new SavedValue
                 {
                     Value = element.GetValue(property),
@@ -206,6 +215,9 @@ namespace LandingPage.Controls
                 if (!saved[key].HadLocalValue && (source == BaseValueSource.Inherited || source == BaseValueSource.Default || source == BaseValueSource.Local)) element.SetValue(property, value);
                 else element.SetCurrentValue(property, value);
             }
+
+            private static bool SameColor(object current, object wanted) => ReferenceEquals(current, wanted)
+                || current is SolidColorBrush a && wanted is SolidColorBrush b && a.IsFrozen && a.Color == b.Color && a.Opacity == b.Opacity;
 
             private void Restore(Tuple<DependencyObject, DependencyProperty> key)
             {
@@ -234,9 +246,10 @@ namespace LandingPage.Controls
                 // glyphs (one-color symbols on a transparent background, and drawn vector icons) take the text color.
                 var shown = iconTints.TryGetValue(image, out var known) && image.Source == known.Tinted ? known.Original : image.Source;
                 if (!IsGlyph(shown)) return;
-                if (!iconTints.TryGetValue(image, out var tint) || image.Source != tint.Tinted)
+                if (!iconTints.TryGetValue(image, out var tint) || image.Source != tint.Tinted || !SameColor(tint.Brush, icon))
                 {
-                    var source = image.Source;
+                    // The icon's own image, also when it still shows the previous color.
+                    var source = shown;
                     var width = source.Width > 0 && !double.IsInfinity(source.Width) ? source.Width : image.ActualWidth;
                     var height = source.Height > 0 && !double.IsInfinity(source.Height) ? source.Height : image.ActualHeight;
                     var drawing = new DrawingGroup { OpacityMask = new ImageBrush(source) { Stretch = Stretch.Fill } };
@@ -244,7 +257,7 @@ namespace LandingPage.Controls
                     // Owner report (step 25.7): some icons use an image that cannot be frozen (still loading, animated); leave them.
                     if (!drawing.CanFreeze) return;
                     drawing.Freeze();
-                    tint = new IconTint { Tinted = new DrawingImage(drawing), Original = source };
+                    tint = new IconTint { Tinted = new DrawingImage(drawing), Original = source, Brush = icon };
                     tint.Tinted.Freeze();
                     iconTints[image] = tint;
                     // A recycled image may have received a new source binding since the last scan.
@@ -317,9 +330,15 @@ namespace LandingPage.Controls
             private void Apply()
             {
                 if (!host.IsVisible) return;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 touched.Clear();
                 Visit(host, false, false, false, baseSurface);
                 foreach (var key in saved.Keys.Where(key => !touched.Contains(key)).ToArray()) Restore(key);
+                // A widget with hundreds of covers takes longer to walk: check it less often, so it costs a few percent at most.
+                var cost = watch.Elapsed.TotalMilliseconds;
+                var next = TimeSpan.FromMilliseconds(Math.Max(baseInterval, Math.Min(3000, cost * 25)));
+                if (Math.Abs((timer.Interval - next).TotalMilliseconds) > 50) timer.Interval = next;
+                soon.Interval = TimeSpan.FromMilliseconds(Math.Max(60, Math.Min(600, cost * 5)));
             }
 
             // Step 25.7 (owner report: black text on a black overlay with Material You): the solid backdrop behind this element
@@ -355,13 +374,20 @@ namespace LandingPage.Controls
                 return AdaptiveColors.IsDark(surface.Value) ? ReadableLight : ReadableDark;
             }
 
+            private static readonly Dictionary<Type, bool> chartTypes = new Dictionary<Type, bool>();
+            private static bool IsChart(Type type)
+            {
+                if (!chartTypes.TryGetValue(type, out var chart))
+                    chartTypes[type] = chart = type.Name.IndexOf("Chart", StringComparison.OrdinalIgnoreCase) >= 0
+                        || type.Name == "GameActivityView" || type.Namespace?.IndexOf("LiveCharts", StringComparison.OrdinalIgnoreCase) >= 0;
+                return chart;
+            }
+
             private void Visit(DependencyObject element, bool inChart, bool customContentColor, bool inImageWidget, Color? local)
             {
                 local = LocalSurface(element, local);
                 inImageWidget |= element is Views.ImageWidgetView || GetKeepImageColors(element);
-                var type = element.GetType();
-                inChart |= type.Name.IndexOf("Chart", StringComparison.OrdinalIgnoreCase) >= 0
-                    || type.Name == "GameActivityView" || type.Namespace?.IndexOf("LiveCharts", StringComparison.OrdinalIgnoreCase) >= 0;
+                inChart = inChart || IsChart(element.GetType());
                 if (element is Views.ClockView clockView) customContentColor = clockView.Settings?.UseCustomColors == true;
                 if (element is Views.ShelfGameInfo info) customContentColor = info.Settings?.CustomizeMetadataText == true;
                 if (GetPreserveTextColor(element)) customContentColor = true;
@@ -369,7 +395,8 @@ namespace LandingPage.Controls
                 if (text != null && !customContentColor)
                 {
                     if (element is TextBlock) Paint(element, TextBlock.ForegroundProperty, ReadableOn(text, local));
-                    else if (element is Control) Paint(element, Control.ForegroundProperty, ReadableOn(text, local));
+                    // A progress bar's foreground is its bar. It gets the highlight below; painting both made it change color on every check.
+                    else if (element is Control && !(highlight != null && element is ProgressBar)) Paint(element, Control.ForegroundProperty, ReadableOn(text, local));
                 }
                 else if (guardText != null && !customContentColor && (element is TextBlock || element is Control))
                 {

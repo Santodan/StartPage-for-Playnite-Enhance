@@ -106,8 +106,10 @@ namespace LandingPage.Controls
             // Video frames are not captured by WPF snapshots: frosted panels then show their fill only.
             private bool ShowsVideo => view.DataContext is ViewModels.BackgroundViewModel model && Utils.BackgroundMediaFiles.IsVideo(model.BackgroundImagePath);
 
-            private bool Changing => view.IsMotionRunning || view.IsParallaxActive
-                || (view.DataContext is ViewModels.BackgroundViewModel model && (model.BackgroundImageQueue.Count > 1 || (Utils.BackgroundMediaFiles.IsGif(model.BackgroundImagePath) && model.Settings?.Settings?.BackgroundAppearance?.PlayMedia != false)));
+            private bool Changing => IsAnimated || (view.DataContext is ViewModels.BackgroundViewModel model && model.BackgroundImageQueue.Count > 1);
+            // Keeps changing by itself (motion, parallax or a playing GIF), unlike a fade to another picture.
+            internal bool IsAnimated => view.IsMotionRunning || view.IsParallaxActive
+                || (view.DataContext is ViewModels.BackgroundViewModel model && ((Utils.BackgroundMediaFiles.IsGif(model.BackgroundImagePath) && model.Settings?.Settings?.BackgroundAppearance?.PlayMedia != false)));
 
             public BitmapSource Get(double blur)
             {
@@ -170,11 +172,30 @@ namespace LandingPage.Controls
                 return seed;
             }
 
+            // Owner report (step 25.16, slow client): a snapshot is drawn on the interface thread. One that takes long is taken
+            // less often (about a tenth of the time at most), and a still background that stays the same less and less.
+            private double cost; private TimeSpan rest = StillInterval; private string look; private byte[] previous;
+            private static readonly TimeSpan StillInterval = TimeSpan.FromSeconds(2), LongestInterval = TimeSpan.FromSeconds(16);
+            internal TimeSpan NextStillRefresh => rest;
+            private string Look => view.DataContext is ViewModels.BackgroundViewModel model
+                ? string.Join("|", model.BackgroundImagePath, model.BackgroundImageQueue.Count, model.Settings?.Settings?.BlurAmount, model.Settings?.Settings?.OverlayOpacity, model.Settings?.Settings?.NoiseOpacity) : null;
+
+            private void Rest(string current)
+            {
+                var small = snapshots.Values.FirstOrDefault(item => item != null); byte[] now = null;
+                if (small != null) { now = new byte[small.PixelWidth * small.PixelHeight * 4]; small.CopyPixels(now, small.PixelWidth * 4, 0); }
+                var same = now != null && previous != null && now.Length == previous.Length && current == look && now.SequenceEqual(previous);
+                rest = same ? TimeSpan.FromTicks(Math.Min(LongestInterval.Ticks, rest.Ticks * 2)) : StillInterval;
+                previous = now; look = current;
+            }
+
             public void Refresh()
             {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 pixels = null; seed = null; seedRead = false;
                 var keys = snapshots.Keys.ToList(); snapshots.Clear();
                 if (!ShowsVideo) foreach (var key in keys) snapshots[key] = Render(view.Viewport, key);
+                Rest(Look); cost = watch.Elapsed.TotalMilliseconds;
                 rendered = DateTime.UtcNow; size = new Size(view.Viewport?.ActualWidth ?? 0, view.Viewport?.ActualHeight ?? 0);
                 Updated?.Invoke(this, EventArgs.Empty);
             }
@@ -184,7 +205,8 @@ namespace LandingPage.Controls
                 if (clients == 0) { timer.Stop(); return; }
                 if (!view.IsLoaded || !view.IsVisible || Window.GetWindow(view)?.WindowState == WindowState.Minimized) return;
                 var current = new Size(view.Viewport?.ActualWidth ?? 0, view.Viewport?.ActualHeight ?? 0);
-                if (Changing || current != size || DateTime.UtcNow - rendered > TimeSpan.FromSeconds(2)) Refresh();
+                var waited = DateTime.UtcNow - rendered;
+                if (current != size || (Changing && waited.TotalMilliseconds >= cost * 10) || Look != look && waited.TotalMilliseconds >= cost * 10 || waited > rest) Refresh();
             }
         }
     }

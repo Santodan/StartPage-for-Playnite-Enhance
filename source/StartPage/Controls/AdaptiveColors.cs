@@ -32,7 +32,9 @@ namespace LandingPage.Controls
         public static readonly Color DarkText = Color.FromRgb(0x14, 0x14, 0x16), LightText = Color.FromRgb(0xF4, 0xF4, 0xF6);
         // Raised when the dashboard color settings change or the background's palette changes.
         public static event EventHandler Changed;
-        public static void NotifyChanged() { lastKeys.Clear(); Changed?.Invoke(null, EventArgs.Empty); }
+        public static void NotifyChanged() { published.Clear(); pending.Clear(); Changed?.Invoke(null, EventArgs.Empty); }
+        // The arguments of Changed when only the background's colors changed: widgets change color in place then.
+        internal static readonly EventArgs BackgroundChanged = new EventArgs();
 
         private static LandingPageSettings Settings => LandingPageExtension.Instance?.SettingsViewModel?.Settings;
 
@@ -118,9 +120,12 @@ namespace LandingPage.Controls
         {
             var settings = Settings;
             var source = GlassFrost.SourceFor(GlassFrost.FindBackground(element));
-            var seed = settings != null && !settings.MaterialSeedFromBackground ? Parse(settings.MaterialSeedColor, FallbackSeed) : source?.Seed() ?? Parse(settings?.MaterialSeedColor, FallbackSeed);
+            // The colors of the last settled background, so widgets that ask during a fade all get the same palette.
+            Color? average, vibrant;
+            if (source != null && published.TryGetValue(source, out var colors)) { average = colors[0]; vibrant = colors[1]; } else { average = source?.Average(Rect.Empty); vibrant = source?.Seed(); }
+            var seed = settings != null && !settings.MaterialSeedFromBackground ? Parse(settings.MaterialSeedColor, FallbackSeed) : vibrant ?? Parse(settings?.MaterialSeedColor, FallbackSeed);
             var tone = settings?.MaterialTone ?? MaterialTone.Automatic;
-            var dark = tone == MaterialTone.Dark || (tone == MaterialTone.Automatic && IsDark(source?.Average(Rect.Empty) ?? Color.FromRgb(0x20, 0x20, 0x20)));
+            var dark = tone == MaterialTone.Dark || (tone == MaterialTone.Automatic && IsDark(average ?? Color.FromRgb(0x20, 0x20, 0x20)));
             return Material(seed, dark);
         }
 
@@ -155,7 +160,12 @@ namespace LandingPage.Controls
 
         // ---- watcher: notices palette changes of the backgrounds in use ----
         private static readonly List<WeakReference<FrameworkElement>> watched = new List<WeakReference<FrameworkElement>>();
-        private static readonly Dictionary<GlassFrost.Source, string> lastKeys = new Dictionary<GlassFrost.Source, string>();
+        // Owner report (step 25.16, flickering text and progress bars): a background that follows the game fades for a second,
+        // and every sample of that fade gave every widget new colors. Samples (average, seed, four quarters) are compared by
+        // distance, and a new one is published once two in a row agree, or after SettleLimit for a background that never rests.
+        private static readonly Dictionary<GlassFrost.Source, Color?[]> published = new Dictionary<GlassFrost.Source, Color?[]>();
+        private static readonly Dictionary<GlassFrost.Source, Tuple<Color?[], DateTime>> pending = new Dictionary<GlassFrost.Source, Tuple<Color?[], DateTime>>();
+        private static readonly TimeSpan SettleLimit = TimeSpan.FromSeconds(4), Resting = TimeSpan.FromSeconds(1), Settling = TimeSpan.FromMilliseconds(350);
         private static readonly HashSet<GlassFrost.Source> clients = new HashSet<GlassFrost.Source>();
         private static DispatcherTimer watcher;
         // Watched elements (tests).
@@ -165,14 +175,33 @@ namespace LandingPage.Controls
         {
             watched.RemoveAll(item => !item.TryGetTarget(out var alive) || ReferenceEquals(alive, element));
             watched.Add(new WeakReference<FrameworkElement>(element));
-            if (watcher == null) { watcher = new DispatcherTimer(DispatcherPriority.Background, element.Dispatcher) { Interval = TimeSpan.FromSeconds(1) }; watcher.Tick += (s, e) => Check(); }
+            if (watcher == null) { watcher = new DispatcherTimer(DispatcherPriority.Background, element.Dispatcher) { Interval = Resting }; watcher.Tick += (s, e) => Check(); }
             if (!watcher.IsEnabled) watcher.Start();
         }
 
         public static void Unwatch(FrameworkElement element)
         {
             watched.RemoveAll(item => !item.TryGetTarget(out var alive) || ReferenceEquals(alive, element));
-            if (watched.Count == 0) { watcher?.Stop(); foreach (var source in clients) source.RemoveClient(); clients.Clear(); lastKeys.Clear(); }
+            if (watched.Count == 0) { watcher?.Stop(); foreach (var source in clients) source.RemoveClient(); clients.Clear(); published.Clear(); pending.Clear(); }
+        }
+
+        private static Color?[] Sample(GlassFrost.Source source)
+        {
+            double width = source.Viewport?.ActualWidth ?? 0, height = source.Viewport?.ActualHeight ?? 0;
+            Color? Part(double x, double y) => width < 2 || height < 2 ? null : source.Average(new Rect(x * width, y * height, width / 2, height / 2));
+            return new[] { source.Average(Rect.Empty), source.Seed(), Part(0, 0), Part(.5, 0), Part(0, .5), Part(.5, .5) };
+        }
+
+        internal static bool Similar(Color?[] a, Color?[] b, int tolerance)
+        {
+            for (var index = 0; index < a.Length; index++)
+            {
+                if (a[index].HasValue != b[index].HasValue) return false;
+                if (!a[index].HasValue) continue;
+                Color x = a[index].Value, y = b[index].Value;
+                if (Math.Max(Math.Abs(x.R - y.R), Math.Max(Math.Abs(x.G - y.G), Math.Abs(x.B - y.B))) > tolerance) return false;
+            }
+            return true;
         }
 
         // Keeps the snapshots of the backgrounds in use fresh and raises Changed when a palette changes.
@@ -185,18 +214,24 @@ namespace LandingPage.Controls
                 var source = GlassFrost.SourceFor(GlassFrost.FindBackground(element));
                 if (source != null) sources.Add(source);
             }
-            foreach (var source in clients.Where(source => !sources.Contains(source)).ToList()) { source.RemoveClient(); clients.Remove(source); lastKeys.Remove(source); }
+            foreach (var source in clients.Where(source => !sources.Contains(source)).ToList()) { source.RemoveClient(); clients.Remove(source); published.Remove(source); pending.Remove(source); }
             var changed = false;
             foreach (var source in sources)
             {
                 if (clients.Add(source)) source.AddClient();
-                var average = source.Average(Rect.Empty); var seed = source.Seed();
-                // Coarse steps, so small changes of an animated background do not repaint every widget each second.
-                string Coarse(Color? color) => color == null ? "-" : (color.Value.R / 24) + "." + (color.Value.G / 24) + "." + (color.Value.B / 24);
-                var key = Coarse(average) + "|" + Coarse(seed);
-                if (!lastKeys.TryGetValue(source, out var last) || last != key) { lastKeys[source] = key; changed = true; }
+                var sample = Sample(source);
+                if (published.TryGetValue(source, out var last))
+                {
+                    // A playing or moving background must change clearly before every widget follows it.
+                    if (Similar(last, sample, source.IsAnimated ? 56 : 20)) { pending.Remove(source); continue; }
+                    var since = pending.TryGetValue(source, out var waiting) ? waiting.Item2 : DateTime.UtcNow;
+                    if (waiting == null || (!Similar(waiting.Item1, sample, 6) && DateTime.UtcNow - since < SettleLimit)) { pending[source] = Tuple.Create(sample, since); continue; }
+                    pending.Remove(source);
+                }
+                published[source] = sample; changed = true;
             }
-            if (changed) Changed?.Invoke(null, EventArgs.Empty);
+            if (watcher != null) { var next = pending.Count > 0 ? Settling : Resting; if (watcher.Interval != next) watcher.Interval = next; }
+            if (changed) Changed?.Invoke(null, BackgroundChanged);
         }
     }
 }

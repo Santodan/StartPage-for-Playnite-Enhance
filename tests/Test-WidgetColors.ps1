@@ -83,7 +83,7 @@ $body = @'
     Show-Background $darkPng; $source.Refresh()
     Set-Setting $settings 'WidgetColorMode' ([LandingPage.Controls.DashboardColorMode]::Readable); [LandingPage.Controls.AdaptiveColors]::NotifyChanged(); Flush-Layout; Pump-For 500
     if($label.Foreground.Color -ne $colors::LightText) { throw "Readable mode leaves dark text on a dark background ($($label.Foreground))" }
-    Show-Background $lightPng; $source.Refresh(); Pump-For 700
+    Show-Background $lightPng; $source.Refresh(); $until = [datetime]::UtcNow.AddSeconds(6); do { Pump-For 200 } while($label.Foreground.Color -ne $colors::DarkText -and [datetime]::UtcNow -lt $until); Pump-For 300  # a new background is followed once it rests
     if($label.Foreground.Color -ne $colors::DarkText) { throw "Readable text does not follow a light background ($($label.Foreground))" }
     if($titleBlock.Foreground.Color -ne $colors::DarkText) { throw 'The panel title of a plain panel is not made readable' }
     $plainAppearance.Enabled = $true; $plainAppearance.Background = '#000000'; $plainAppearance.BackgroundOpacity = .9; Flush-Layout; Pump-For 700
@@ -108,6 +108,24 @@ $body = @'
     if(!$hasSurface.Invoke($null,@($frame)) -or $frame.Background -isnot [Windows.Media.SolidColorBrush]) { throw 'Plain panels get no Material You surface' }
     $colors::ToHsl($frame.Background.Color,[ref]$h,[ref]$s,[ref]$l); if(($h -gt 25 -and $h -lt 335)) { throw "The surface does not follow the background seed (hue $h)" }
     $text = $adaptiveText.Invoke($null,@($hostControl)); if(!$text -or $colors::Contrast($text,$frame.Background.Color) -lt 4.5) { throw 'Material You text is not readable on its surface' }
+    # Step 25.16 (owner report: text and progress bars flicker): while the background fades from one game to the next, colors
+    # change once to the final palette, not with every step, and never go back to the theme colors or to the text color between.
+    $fadeHost = [Windows.Controls.ContentControl]::new(); $fadeStack = [Windows.Controls.StackPanel]::new(); $fadeText = [Windows.Controls.TextBlock]::new(); $fadeText.Text = 'Playtime'; $fadeText.Foreground = [Windows.Media.Brushes]::Black
+    $fadeBar = [Windows.Controls.ProgressBar]::new(); $fadeBar.Width = 80; $fadeBar.Height = 8; $fadeBar.Value = 40; $fadeBar.Foreground = [Windows.Media.Brushes]::Black; [void]$fadeStack.Children.Add($fadeText); [void]$fadeStack.Children.Add($fadeBar)
+    $fadeHost.Content = $fadeStack; [void]$panelStack.Children.Add($fadeHost); [LandingPage.Controls.WidgetPalette]::SetAppearance($fadeHost,$plainAppearance); Flush-Layout; Pump-For 1500
+    if($fadeBar.Foreground -eq [Windows.Media.Brushes]::Black -or $fadeText.Foreground -eq [Windows.Media.Brushes]::Black) { throw 'The palette does not reach progress bars and text' }
+    $script:barColors = [Collections.Generic.List[string]]::new(); $script:textColors = [Collections.Generic.List[string]]::new(); $foreground = [Windows.Controls.Control]::ForegroundProperty; $textForeground = [Windows.Controls.TextBlock]::ForegroundProperty
+    $barWatch = [ComponentModel.DependencyPropertyDescriptor]::FromProperty($foreground,[Windows.Controls.ProgressBar]); $textWatch = [ComponentModel.DependencyPropertyDescriptor]::FromProperty($textForeground,[Windows.Controls.TextBlock])
+    $onBar = [EventHandler]{ $script:barColors.Add($fadeBar.Foreground.ToString()) }; $onText = [EventHandler]{ $script:textColors.Add($fadeText.Foreground.ToString()) }
+    $barWatch.AddValueChanged($fadeBar,$onBar); $textWatch.AddValueChanged($fadeText,$onText)
+    foreach($step in 1..12) { $share = $step / 12; $file = New-Png (Join-Path $media "fade$step.png") (200 - 180 * $share) (30 + 60 * $share) (40 + 170 * $share)
+        Set-Field $background 'backgroundImagePath' ([uri]$file); $background.BackgroundImageQueue.Clear(); $background.BackgroundImageQueue.Add([LandingPage.ViewModels.BackgroundQueueItem]::new([uri]$file,1)); $source.Refresh(); Pump-For 130 }
+    $until = [datetime]::UtcNow.AddSeconds(10); do { Pump-For 500; $colors::ToHsl($fadeBar.Foreground.Color,[ref]$h,[ref]$s,[ref]$l) } while(($h -lt 180 -or $h -gt 260) -and [datetime]::UtcNow -lt $until); Pump-For 1500
+    $barWatch.RemoveValueChanged($fadeBar,$onBar); $textWatch.RemoveValueChanged($fadeText,$onText)
+    if($script:barColors.Count -lt 1 -or $script:barColors.Count -gt 2 -or $script:textColors.Count -gt 2) { throw "A background fade changed the progress bar $($script:barColors.Count) times ($($script:barColors -join ',')) and the text $($script:textColors.Count) times ($($script:textColors -join ','))" }
+    $colors::ToHsl($fadeBar.Foreground.Color,[ref]$h,[ref]$s,[ref]$l); if($h -lt 180 -or $h -gt 260) { throw "After the fade the progress bar does not have the new color (hue $h)" }
+    [void]$panelStack.Children.Remove($fadeHost); Show-Background $redPng; $source.Refresh(); Pump-For 2000
+    "PASS: a background fade of 12 steps recolors a progress bar $($script:barColors.Count) time(s) and text $($script:textColors.Count) time(s)."
     Set-Setting $settings 'MaterialSeedFromBackground' $false; Set-Setting $settings 'MaterialSeedColor' '#2060E0'; [LandingPage.Controls.AdaptiveColors]::NotifyChanged(); Flush-Layout; Pump-For 600
     $colors::ToHsl($frame.Background.Color,[ref]$h,[ref]$s,[ref]$l); if($h -lt 190 -or $h -gt 250) { throw "The surface does not use the chosen seed color (hue $h)" }
     Set-Setting $settings 'MaterialTone' ([LandingPage.Controls.MaterialTone]::Light); [LandingPage.Controls.AdaptiveColors]::NotifyChanged(); Flush-Layout; Pump-For 600
