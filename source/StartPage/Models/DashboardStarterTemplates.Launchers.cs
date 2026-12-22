@@ -18,6 +18,49 @@ namespace LandingPage.Models
         private const int LauncherLibraryGameLimit = 200;
         private static readonly string[] launcherKeys = { "steam", "epic", "gog", "xbox", "playstation", "switch", "big-picture" };
 
+        private static readonly (string Key, string Name, LauncherLayout Layout, string Theme, string Description)[] fullscreenPresets =
+        {
+            ("console-home", "Console home", LauncherLayout.Top, "playstation", "Square tiles above game artwork, logo and launch controls."),
+            ("cinema", "Cinema", LauncherLayout.Bottom, "big-picture", "Portrait covers below a spotlight with muted local trailer previews."),
+            ("vertical", "Vertical library", LauncherLayout.Left, "gog", "A vertical rail alongside the selected game's details and actions."),
+            ("gallery", "Cover gallery", LauncherLayout.Grid, "steam", "A searchable wall of portrait covers with a separate details screen.")
+        };
+
+        private static void AddBrowserPage(LandingPageSettings settings, Guid pluginId,
+            (string Key, string Name, LauncherLayout Layout, string Theme, string Description) preset)
+        {
+            var options = new LauncherSettings();
+            options.Layout = preset.Layout;
+            options.TileSize = preset.Layout == LauncherLayout.Grid ? 138 : 110;
+            options.Portrait = preset.Layout == LauncherLayout.Bottom || preset.Layout == LauncherLayout.Grid;
+            options.PreviewTrailer = preset.Layout == LauncherLayout.Bottom;
+            options.ShowFilters = false;
+            options.Shade = preset.Layout == LauncherLayout.Grid ? .68 : .27;
+            options.Accent = DashboardThemes.Launchers.First(theme => theme.Key == preset.Theme).Accent;
+            var browser = FullscreenLayers(settings, pluginId, preset.Layout == LauncherLayout.Top ? null : options);
+            if (preset.Layout == LauncherLayout.Top)
+            {
+                var shelf = settings.ShelveInstanceSettings[browser.Children[0].ViewProperties.InstanceId].ShelveProperties[0];
+                shelf.UseCustomAspectRatio = true;
+                shelf.CoverAspectRatio = 1;
+                shelf.UseCustomCoverWidth = true;
+                shelf.CoverWidth = 120;
+                shelf.ShowShelfName = false;
+                browser.Children[1].ViewProperties.LauncherSettings.Shade = options.Shade;
+            }
+            var layout = Stack(Orientation.Vertical, PageTabs(pluginId), GameFilters(pluginId), Weight(browser, 1));
+            AddPage(settings, HomeName(preset.Name), layout);
+            var page = settings.DashboardPages.Last();
+            page.HideCaption = page.AutoHideSidebar = page.EdgeToEdge = true;
+            page.ShowInputHints = page.CenterFocusedGame = true;
+            page.LauncherBarOpacity = .45;
+        }
+
+        internal static string OriginalLauncherName(string key)
+            => fullscreenPresets.FirstOrDefault(preset => LauncherPrefix + preset.Key == key).Name;
+
+        private static string HomeName(string name) => "Home - " + (name == "Console home" ? "Console" : name);
+
         // A layered panel uses ordinary widgets, so their settings, lifetime and
         // profile ownership are exactly the same as for a split dashboard.
         internal static GridNode FullscreenLayers(LandingPageSettings settings, Guid pluginId, LauncherSettings browser)
@@ -62,8 +105,24 @@ namespace LandingPage.Models
             return layers;
         }
 
+        private static GridNode GameFilters(Guid pluginId)
+        {
+            var node = Widget("GameFilters", pluginId);
+            node.ViewProperties.ShowLabel = false;
+            node.Size = System.Windows.GridLength.Auto;
+            return node;
+        }
+
+        private static GridNode PageTabs(Guid pluginId)
+        {
+            var tabs = Widget("PageTabs", pluginId);
+            tabs.ViewProperties.ShowLabel = false;
+            return Height(tabs, 64);
+        }
+
         public static IReadOnlyList<DashboardStarterTemplate> CreateLaunchers(LandingPageSettings context, Guid builtinPluginId)
-            => launcherKeys.Select(key => Build(LauncherPrefix + key, context, builtinPluginId)).ToList();
+            => launcherKeys.Concat(fullscreenPresets.Select(preset => preset.Key))
+                .Select(key => Build(LauncherPrefix + key, context, builtinPluginId)).ToList();
 
         // A shelf rule for launcher pages: a click shows the game on the dashboard (the game widgets follow it), a double-click plays.
         private static ShelveProperties LauncherRule(string name, SortingField sorting, int count, ShelfDisplayStyle style)
@@ -123,6 +182,17 @@ namespace LandingPage.Models
         private static void BuildLauncher(string key, LandingPageSettings settings, Guid pluginId, DashboardStarterTemplate result)
         {
             var themeKey = key.Substring(LauncherPrefix.Length);
+            var preset = fullscreenPresets.FirstOrDefault(candidate => candidate.Key == themeKey);
+            if (preset.Key != null)
+            {
+                result.Name = HomeName(preset.Name);
+
+                result.Description = preset.Description;
+                result.Notes = "Choose a game count in Game filters. Edit the game selector and spotlight separately in Edit Mode.";
+                AddBrowserPage(settings, pluginId, preset);
+                ApplyStarterTheme(settings, DashboardThemes.Launchers.First(item => item.Key == preset.Theme));
+                return;
+            }
             var theme = DashboardThemes.Launchers.FirstOrDefault(item => item.Key == themeKey) ?? DashboardThemes.Launchers[0];
             result.Notes = "Launcher dashboards adapt to the dashboard area. Library grids start with up to 200 games; change the number in the shelf's Games settings. Click a game to show it on the dashboard, double-click to play. Everything can be changed afterwards like any page.";
             switch (themeKey)
@@ -229,6 +299,11 @@ namespace LandingPage.Models
                         Weight(LauncherShelves(settings, pluginId, "", tiles), 1),
                         Height(title, 112), Height(actions, 112),
                         Split(Orientation.Horizontal, 1.6, Weight(activity, 1), Weight(description, 1.4))));
+                    var gamesPage = settings.DashboardPages.Last();
+                    gamesPage.UseGlobalBackground = false;
+                    gamesPage.CenterFocusedGame = gamesPage.ShowInputHints = true;
+                    gamesPage.EdgeToEdge = true;
+                    gamesPage.LauncherBarOpacity = .4;
                     break;
                 }
                 case "big-picture":
@@ -324,6 +399,11 @@ namespace LandingPage.Models
                     break;
                 }
             }
+            foreach (var page in settings.DashboardPages)
+            {
+                if (page.Layout.Enumerate().Any(node => node.ViewProperties?.ViewId == "GameShelves" || node.ViewProperties?.ViewId == "GameLibraryList"))
+                    page.Layout.Children.Insert(1, GameFilters(pluginId));
+            }
             ApplyStarterTheme(settings, theme);
         }
 
@@ -344,6 +424,11 @@ namespace LandingPage.Models
                         // Keep the panel hit area fixed while its border highlights.
                         properties.Appearance.HoverScale = 1;
                         properties.Appearance.HoverLift = 0;
+                    }
+                    if (properties.ViewId == "PageTabs")
+                    {
+                        theme.ApplyToToolbar(properties.PageTabsSettings);
+                        properties.PageTabsSettings.ButtonHover = ToolbarButtonHover.None;
                     }
                     if (properties.ViewId == "ToolbarWidget")
                     {

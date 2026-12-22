@@ -25,12 +25,10 @@ namespace LandingPage.Models
 
     public static partial class DashboardStarterTemplates
     {
-        public const string TestStarterKey = "test-step";
-
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId)
             => new[] { Build("beginner", context, builtinPluginId), Build("expert", context, builtinPluginId), Build("retro-arcade", context, builtinPluginId), Build("minimal", context, builtinPluginId), Build("achievements", context, builtinPluginId), Build("library", context, builtinPluginId),
                 Build("spotlight", context, builtinPluginId), Build("inspector", context, builtinPluginId), Build("insights", context, builtinPluginId),
-                Build("achievement-cards", context, builtinPluginId), Build(TestStarterKey, context, builtinPluginId) };
+                Build("achievement-cards", context, builtinPluginId) };
 
         // Use only views advertised by one enabled provider; no dependency on its assemblies or private settings.
         public static IReadOnlyList<DashboardStarterTemplate> Create(LandingPageSettings context, Guid builtinPluginId,
@@ -85,35 +83,6 @@ namespace LandingPage.Models
             var result = new DashboardStarterTemplate { Key = key };
             Func<string, GridNode> widget = id => Widget(id, pluginId);
             if (key.StartsWith(LauncherPrefix, StringComparison.Ordinal)) BuildLauncher(key, settings, pluginId, result);
-            else if (key == TestStarterKey)
-            {
-                result.Name = "Test: step 25.14 controller and keyboard";
-                result.Description = "Two pages with a cover shelf, a game list and a cover grid.";
-                result.Notes = "Enable Desktop controller support in Playnite's Input settings, then use the checklist.";
-                result.RetiredKeys = new[] { "test-utility", "test-backgrounds" };
-                result.RetiredPages = new[] { "Step 25.6 widgets", "Step 25.6 new widgets", "Step 25.6 trailer",
-                    "Step 25.7 playlist and motion", "Step 25.7 schedule and window", "Step 25.7 Material You and toolbar",
-                    "Step 25.8 random transition", "Step 25.8 sequence intro", "Step 25.9 game launch", "Step 25.10 extensions",
-                    "Step 25.11 sidebar and top bar", "Step 25.12 game details popup" };
-
-                var notes = widget("NotesWidget");
-                Decorate(notes, "Navigation checklist");
-                notes.ViewProperties.NotesSettings.Add("Move with the arrow keys, D-pad or left stick. Check the focus outline and shelf hover effect.");
-                notes.ViewProperties.NotesSettings.Add("Use Enter or A on a game. Open its actions with Shift+F10 or X.");
-                notes.ViewProperties.NotesSettings.Add("Switch pages with Ctrl+Page Up/Down or the bumpers, then check that focus returns.");
-                notes.ViewProperties.NotesSettings.Add("Scroll the game list and check that typing in search keeps its normal behavior.");
-                var covers = LauncherRule("Cover shelf", SortingField.Name, 20, ShelfDisplayStyle.CoverRow);
-                covers.HoverEffect = ShelfHoverEffect.Dock;
-                AddPage(settings, "Step 25.14 shelf and checklist", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    LauncherShelves(settings, pluginId, "Cover shelf", covers), notes));
-
-                var grid = LauncherRule("Cover grid", SortingField.Name, 30, ShelfDisplayStyle.CoverGrid);
-                grid.HoverEffect = ShelfHoverEffect.Lift;
-                AddPage(settings, "Step 25.14 list and grid", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, LibraryList(pluginId, "Game list"),
-                        LauncherShelves(settings, pluginId, "Cover grid", grid))));
-                ApplyStarterTheme(settings, DashboardThemes.Glass());
-            }
             else if (key == "beginner")
             {
                 result.Name = "Beginner";
