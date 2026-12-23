@@ -27,6 +27,7 @@ namespace LandingPage.Views
         public TextBlock Counter { get; } = new TextBlock { Foreground = Brushes.White, FontSize = 12, Margin = new Thickness(8,4,8,4) };
         public int ImagesShown { get; private set; }
         public static Func<string,ImageSource> ImageLoader { get; set; } = LoadImage;
+        private static readonly Func<string,ImageSource> defaultLoader = ImageLoader;
         private readonly DispatcherTimer slideTimer = new DispatcherTimer();
         private bool hovering;
         private readonly Random random = new Random();
@@ -101,10 +102,13 @@ namespace LandingPage.Views
         private FrameworkElement Thumbnails(bool grid,ScreenshotsWidgetSettings options)
         {
             Panel panel = grid ? (Panel)new UniformGrid { Columns = options.GridColumns } : new StackPanel { Orientation = Orientation.Horizontal };
+            // Thumbnails are decoded at the size shown: 30 full screenshots took hundreds of MB.
+            var shown = options.ThumbnailHeight * 16.0 / 9; if (grid && Body.ActualWidth > 0) shown = Math.Max(shown,Body.ActualWidth / Math.Max(1,options.GridColumns)); else if (grid) shown = Math.Max(shown,480);
+            var pixels = (int)Math.Ceiling(shown * VisualTreeHelper.GetDpi(this).DpiScaleX);
             for (var index = 0; index < Shots.Count; index++)
             {
                 var at = index;
-                var image = new Image { Source = ImageLoader(Shots[index].Thumbnail), Stretch = Stretch.UniformToFill };
+                var image = new Image { Source = ImageLoader == defaultLoader ? LoadImage(Shots[index].Thumbnail,pixels) : ImageLoader(Shots[index].Thumbnail), Stretch = Stretch.UniformToFill };
                 var frame = new Border { Child = image, Margin = new Thickness(options.Spacing / 2), CornerRadius = new CornerRadius(options.CornerRadius), Cursor = options.ClickAction == ScreenshotClick.None ? null : Cursors.Hand };
                 if (grid) frame.Height = options.ThumbnailHeight; else { frame.Height = options.ThumbnailHeight; frame.Width = options.ThumbnailHeight * 16 / 9; }
                 frame.SizeChanged += (s,e) => frame.Clip = new RectangleGeometry(new Rect(e.NewSize),options.CornerRadius,options.CornerRadius);
@@ -203,13 +207,15 @@ namespace LandingPage.Views
 
         protected override void Closed() { slideTimer.Stop(); }
 
-        private static ImageSource LoadImage(string path)
+        private static ImageSource LoadImage(string path) => LoadImage(path,1920);
+        private static ImageSource LoadImage(string path,int width)
         {
             try
             {
                 if (string.IsNullOrEmpty(path)) return null;
+                if (Uri.TryCreate(path,UriKind.Absolute,out var file) && file.IsFile) return Utils.BoundedImage.LoadFile(file.LocalPath,width);
                 var image = new BitmapImage(); image.BeginInit(); image.UriSource = new Uri(path,UriKind.Absolute);
-                image.DecodePixelWidth = 1920; image.CacheOption = BitmapCacheOption.OnLoad; image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; image.EndInit();
+                image.DecodePixelWidth = width; image.CacheOption = BitmapCacheOption.OnLoad; image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; image.EndInit(); if (image.CanFreeze) image.Freeze();
                 return image;
             }
             catch (Exception) { return null; }

@@ -27,6 +27,11 @@ public class FakeElement : PluginUserControl {
     public FakeElement() { Content = new TextBlock { Text = "fake element" }; }
     public override void GameContextChanged(Game oldContext, Game newContext) { Games.Add(newContext == null ? "(none)" : newContext.Name); }
 }
+// Built like Playnite's own: a plugin's API object, the root they share, its extension factory and the registered elements.
+public class FakeSupport { public Plugin Source { get; set; } public List<string> ElementList { get; set; } }
+public class FakeFactory { public List<FakeSupport> CustomElementList = new List<FakeSupport>(); }
+public class FakeRootApi { private readonly FakeFactory extensions = new FakeFactory(); public FakeFactory Factory { get { return extensions; } } }
+public class FakeApi { public FakeRootApi RootApi { get; set; } }
 public class FakeExtension : GenericPlugin {
     public static Guid FakeId = Guid.Parse("a1b2c3d4-e5f6-7890-abcd-ef1234567890"); // UniPlaySong's id, so the catalog knows it
     public int Calls; public FakeElement Last; public bool Throw;
@@ -140,6 +145,9 @@ try {
     # Owner request: only extensions that have elements. Playnite's list of registered elements decides and names them.
     $with = [OtherWithElements]::new(); $without = [OtherWithout]::new()
     $Catalog::InstalledPlugins = [Func[Collections.Generic.IEnumerable[Playnite.SDK.Plugins.Plugin]]]{ ,([Playnite.SDK.Plugins.Plugin[]]@($fake,$with,$without)) }
+    $api = [FakeApi]::new(); $api.RootApi = [FakeRootApi]::new(); $support = [FakeSupport]::new(); $support.Source = $with; $support.ElementList = [Collections.Generic.List[string]]@('NowPlayingPanel','BigButton'); $api.RootApi.Factory.CustomElementList.Add($support)
+    $read = $Catalog.GetMethod('ReadRegisteredElements',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,[object[]]@($api))
+    if (!$read -or ($read[[OtherWithElements]::OtherId] -join ',') -ne 'NowPlayingPanel,BigButton') { throw 'Playnite''s list of registered elements was not read' }
     $registered = [Collections.Generic.Dictionary[guid,Collections.Generic.List[string]]]::new(); $list = [Collections.Generic.List[string]]::new(); $list.Add('NowPlayingPanel'); $list.Add('BigButton'); $registered[[OtherWithElements]::OtherId] = $list
     $Catalog::RegisteredElements = [Func[Collections.Generic.Dictionary[guid,Collections.Generic.List[string]]]]{ $registered }
     $others = @([LandingPage.Views.Settings.ExtensionElementSettingsView]::Choices() | Where-Object { $_.Name -like 'Other installed*' })

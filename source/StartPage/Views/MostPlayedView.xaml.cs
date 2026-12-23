@@ -30,7 +30,6 @@ namespace LandingPage.Views
             Unloaded += (sender,args) => LandingPageExtension.Instance?.ClearFeaturedHoveredGame(this);
         }
 
-        static readonly Random rng = new Random();
 
         public void UserControl_SizeChanged(object sender, SizeChangedEventArgs e)
         {
@@ -102,14 +101,6 @@ namespace LandingPage.Views
             }
         }
 
-        private void Description_Closed(object sender, EventArgs e)
-        {
-            if (rng.NextDouble() <= 0.25)
-            {
-                GC.Collect();
-            }
-        }
-
         private static DispatcherTimer dispatcherTimer = null;
 
         private static GameModel clickedModel = null;
@@ -143,10 +134,12 @@ namespace LandingPage.Views
         // Step 25.2 second pass: click and double-click actions from the Most Played look settings.
         internal LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPage.ViewModels.GameActivity.MostPlayedViewModel)?.Look;
 
-        private void DispatcherTimer_Tick(object sender, EventArgs e)
+        // Static like its timer: an instance handler kept the first view of the session in memory.
+        private static void DispatcherTimer_Tick(object sender, EventArgs e)
         {
             dispatcherTimer.Stop();
-            clickedModel?.Execute(clickedAction);
+            var model = clickedModel; clickedModel = null;
+            model?.Execute(clickedAction);
         }
 
         private void ListBoxItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)

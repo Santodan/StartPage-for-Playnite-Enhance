@@ -162,9 +162,11 @@
                             <ComboBoxItem Content="The hovered game" Tag="{x:Static settings:GameFollowMode.Hovered}"/>
                         </ComboBox>
                     </controls:SettingsField>
-                    <CheckBox x:Name="GameFollowKeepLastToggle" Style="{StaticResource SettingCheck}" Content="Keep the last hovered game when the mouse leaves the games (instead of going back to the selected game)" IsChecked="{Binding Settings.GameFollow.KeepLastHovered}"/>
+                    <CheckBox x:Name="GameFollowKeepLastToggle" Style="{StaticResource SettingCheck}" Content="Keep the last hovered game when the mouse leaves the games (instead of going back to the selected game)" IsChecked="{Binding Settings.GameFollow.KeepHovered}"/>
                     <controls:SettingsSlider x:Name="GameFollowDelaySlider" Label="Hover delay (ms)" Value="{Binding Settings.GameFollow.HoverDelayMs}" Minimum="0" Maximum="3000" Step="50" Precision="0" HorizontalAlignment="Left" MinWidth="320"/>
                     <controls:SettingsHint Text="Used by every Featured game, game detail, achievement and extension widget whose game source is Dashboard default (the default for new game detail and extension widgets). A widget can still choose its own source in its settings."/>
+                    <CheckBox x:Name="PlayniteGameMenuToggle" Style="{StaticResource SettingCheck}" Content="Right-clicking a game opens Playnite's game menu" IsChecked="{Binding Settings.UsePlayniteGameMenu}"/>
+                    <controls:SettingsHint Text="The same menu as in Playnite's library, for games in shelves, lists, the fullscreen widgets and other game widgets. Hold Shift while right-clicking for StartPage's menu, or right-click where there is no game. Off: always StartPage's menu."/>
                     <Button x:Name="UseGameFollowEverywhereButton" Content="Use the dashboard default on every game widget" Click="UseGameFollowEverywhere_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0"
                             ToolTip="Switches every widget on every dashboard page that follows the hovered or selected game to Dashboard default. Pinned, last played, random and other sources stay. Cancel undoes it."/>
                     <TextBlock x:Name="GameFollowStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>

@@ -497,7 +497,6 @@ namespace LandingPage.ViewModels.Layout
             }
             View.Children.Clear();
             GridNode.ViewProperties = null;
-            GC.Collect();
         }
 
         internal static void SwapViewProperties(GridNodeViewModel source, GridNodeViewModel target)
@@ -751,6 +750,8 @@ namespace LandingPage.ViewModels.Layout
 
         private async Task CreateViewAsync(GridNode node, Action<GridNode> visitor = null)
         {
+            // The old panels' models would keep listening to the layout (and be kept in memory by it) after every rebuild.
+            foreach (var child in View.Children.OfType<GridNodeView>().Select(element => element.DataContext).OfType<GridNodeViewModel>().ToList()) child.DetachLayoutObservers();
             View.Children.Clear();
             View.RowDefinitions.Clear();
             View.ColumnDefinitions.Clear();

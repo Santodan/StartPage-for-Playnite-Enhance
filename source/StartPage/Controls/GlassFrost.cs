@@ -84,6 +84,8 @@ namespace LandingPage.Controls
         {
             private readonly BackgroundView view;
             private readonly Dictionary<int, BitmapSource> snapshots = new Dictionary<int, BitmapSource>();
+            // Blur values asked for since the last refresh: only those are drawn again (a changed blur left its old one behind).
+            private readonly HashSet<int> used = new HashSet<int>();
             private readonly DispatcherTimer timer;
             private int clients;
             private DateTime rendered = DateTime.MinValue;
@@ -114,7 +116,7 @@ namespace LandingPage.Controls
             public BitmapSource Get(double blur)
             {
                 if (ShowsVideo) return null;
-                var key = (int)Math.Round(blur);
+                var key = (int)Math.Round(blur); used.Add(key);
                 if (!snapshots.TryGetValue(key, out var snapshot)) { snapshot = Render(view.Viewport, key); snapshots[key] = snapshot; rendered = DateTime.UtcNow; }
                 return snapshot;
             }
@@ -193,7 +195,7 @@ namespace LandingPage.Controls
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 pixels = null; seed = null; seedRead = false;
-                var keys = snapshots.Keys.ToList(); snapshots.Clear();
+                var keys = snapshots.Keys.Where(used.Contains).ToList(); snapshots.Clear(); used.Clear();
                 if (!ShowsVideo) foreach (var key in keys) snapshots[key] = Render(view.Viewport, key);
                 Rest(Look); cost = watch.Elapsed.TotalMilliseconds;
                 rendered = DateTime.UtcNow; size = new Size(view.Viewport?.ActualWidth ?? 0, view.Viewport?.ActualHeight ?? 0);
@@ -206,6 +208,7 @@ namespace LandingPage.Controls
             private void Tick()
             {
                 if (clients == 0) { timer.Stop(); return; }
+                if (BackgroundMediaArtwork.GameRunning) return; // the first tick after the game catches up
                 if (!view.IsLoaded || !view.IsVisible || Window.GetWindow(view)?.WindowState == WindowState.Minimized) return;
                 var current = new Size(view.Viewport?.ActualWidth ?? 0, view.Viewport?.ActualHeight ?? 0);
                 var fades = Changing && !IsAnimated;

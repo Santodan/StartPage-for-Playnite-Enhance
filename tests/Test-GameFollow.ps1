@@ -15,13 +15,15 @@ $json = [Newtonsoft.Json.JsonConvert]; $D = [LandingPage.Settings.GameFollowDefa
 
 # Settings.
 $follow = [LandingPage.Settings.GameFollowSettings]::new()
-if ($follow.Mode -ne 'HoveredOrSelected' -or $follow.KeepLastHovered -or $follow.HoverDelayMs -ne 150) { throw 'Game widget defaults are wrong' }
+if ($follow.Mode -ne 'HoveredOrSelected' -or !$follow.KeepHovered -or $follow.HoverDelayMs -ne 150) { throw 'Game widget defaults are wrong' }
 $follow.HoverDelayMs = 99999; if ($follow.HoverDelayMs -ne 3000) { throw 'Hover delay is not clamped' }
 $old = [LandingPage.LandingPageSettings].GetProperty('GameFollow').GetValue($json::DeserializeObject('{}',[LandingPage.LandingPageSettings]))
-if (!$old -or $old.Mode -ne 'HoveredOrSelected' -or $old.KeepLastHovered) { throw 'Older configs do not load with the old behaviour (hovered, else selected)' }
-$follow.Mode = 'Selected'; $follow.KeepLastHovered = $true
+if (!$old -or $old.Mode -ne 'HoveredOrSelected' -or !$old.KeepHovered) { throw 'Older configs do not load as hovered (kept), else selected' }
+$savedOff = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Mode":0,"KeepLastHovered":false,"HoverDelayMs":150}',$follow.GetType()); if (!$savedOff.KeepHovered) { throw 'The old default saved as off must not stay off' }
+$chosenOff = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"KeepHovered":false}',$follow.GetType()); if ($chosenOff.KeepHovered) { throw 'Turning keep off was not remembered' }
+$follow.Mode = 'Selected'; $follow.KeepHovered = $true
 $copy = $json::DeserializeObject($json::SerializeObject($follow),[LandingPage.Settings.GameFollowSettings])
-if ($copy.Mode -ne 'Selected' -or !$copy.KeepLastHovered) { throw 'Game widget defaults did not round-trip' }
+if ($copy.Mode -ne 'Selected' -or !$copy.KeepHovered) { throw 'Game widget defaults did not round-trip' }
 'PASS: game widget defaults, limits, older configs and round-trip.'
 
 # The default as seen by the widgets.
@@ -32,7 +34,7 @@ $featured = [LandingPage.Settings.FeaturedGameSettings]::new(); $featured.Source
 if ($featured.EffectiveSource -ne 'HoveredOrSelectedGame') { throw 'Dashboard default did not resolve to hovered, else selected' }
 $null = $D::Current; $script:live.Mode = 'Hovered'
 if ($featured.EffectiveSource -ne 'HoveredGame' -or $script:raised -lt 1) { throw 'Changing the default did not reach the widgets' }
-$script:live.KeepLastHovered = $true; $script:live.HoverDelayMs = 700
+$script:live.KeepHovered = $true; $script:live.HoverDelayMs = 700
 if (!$featured.EffectiveKeepLastHoveredGame -or $featured.EffectiveHoverDelay -ne 700) { throw 'Keep last hovered and the delay do not follow the default' }
 $featured.Source = 'SelectedGame'; $featured.KeepLastHoveredGame = $false
 if ($featured.EffectiveSource -ne 'SelectedGame' -or $featured.EffectiveKeepLastHoveredGame) { throw "A widget's own source must win" }
@@ -58,13 +60,13 @@ try {
     $view.SelectedGame = [Func[Playnite.SDK.Models.Game]]{ $a }
     $view.HoveredGame = [Func[bool,Playnite.SDK.Models.Game]]{ param($keep) if ($script:keptOnly) { if ($keep) { $b } else { $null } } else { $script:hovered } }
     $view.TimesSource = [Func[Playnite.SDK.Models.Game,LandingPage.Models.HltbTimeKind,LandingPage.Models.HltbTimes]]{ param($g,$k) $null }
-    $script:live.Mode = 'Selected'; $script:live.KeepLastHovered = $false
+    $script:live.Mode = 'Selected'; $script:live.KeepHovered = $false
     $window.Content = $view; Pump 80; $view.UpdateGame($true)
     if ($view.Game.Name -ne 'Selected') { throw "Dashboard default selected: widget shows $($view.Game.Name)" }
     $script:live.Mode = 'HoveredOrSelected'; Pump 60
     if ($view.Game.Name -ne 'Hovered') { throw 'The widget did not follow the changed default' }
     $script:keptOnly = $true; $view.UpdateGame(); if ($view.Game.Name -ne 'Selected') { throw 'Without keep last hovered the selected game should come back' }
-    $script:live.KeepLastHovered = $true; Pump 60; if ($view.Game.Name -ne 'Hovered') { throw 'Keep last hovered did not keep the hovered game' }
+    $script:live.KeepHovered = $true; Pump 60; if ($view.Game.Name -ne 'Hovered') { throw 'Keep last hovered did not keep the hovered game' }
     'PASS: an extension widget follows default changes live and keeps the last hovered game when asked.'
 } finally { $window.Close() }
 

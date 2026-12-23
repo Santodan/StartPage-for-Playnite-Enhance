@@ -37,6 +37,8 @@ namespace LandingPage.Converters
 
         // Fills the box like the shelf does (cropped), never larger than the file.
         internal static BitmapSource Load(string path, double boxWidth, double boxHeight)
+            => Utils.ImageCache.Covers.File(path, "box" + Math.Ceiling(boxWidth) + "x" + Math.Ceiling(boxHeight), () => Read(path, boxWidth, boxHeight));
+        private static BitmapSource Read(string path, double boxWidth, double boxHeight)
         {
             var uri = new Uri(path);
             int width, height;
@@ -47,7 +49,7 @@ namespace LandingPage.Converters
             }
             var scale = Math.Max(boxWidth / width, boxHeight / height) * Sharpness * Dpi;
             var image = new BitmapImage(); image.BeginInit();
-            image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; image.CacheOption = BitmapCacheOption.OnLoad;
+            image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache; image.CacheOption = BitmapCacheOption.OnLoad;
             if (scale < .9) image.DecodePixelWidth = Math.Max(1, (int)Math.Ceiling(width * scale));
             image.UriSource = uri; image.EndInit(); image.Freeze();
             return image;

@@ -46,6 +46,7 @@ namespace LandingPage.Views
 
         public Func<IEnumerable<Game>> GamesSource { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games;
         public Game CurrentGame => current;
+        internal bool IsGameText(DependencyObject source) => source is Visual visual && ((Hero.IsVisible && Hero.IsAncestorOf(visual)) || (Details.IsVisible && Details.IsAncestorOf(visual)));
 
         public LauncherView(string id)
         {
@@ -210,7 +211,7 @@ namespace LandingPage.Views
         }
 
         private void GamesChanged(object sender, Playnite.SDK.ItemCollectionChangedEventArgs<Game> args) => Dispatcher.BeginInvoke(new Action(QueueRefresh));
-        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> args) => Dispatcher.BeginInvoke(new Action(QueueRefresh));
+        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> args) { if (Utils.GameUpdates.ChangesLists(args) || Utils.GameUpdates.Contains(args, current)) Dispatcher.BeginInvoke(new Action(QueueRefresh)); }
         private void QueueRefresh()
         {
             refresh.Stop();

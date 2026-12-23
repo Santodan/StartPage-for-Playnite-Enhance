@@ -711,7 +711,14 @@ namespace LandingPage.Utils
         }
         public static void HoverAt(Point? point) { if (hoverModel != null && lookActive) UpdateHover(point); }
 
-        private static Panel ButtonsPanel() => sidebar == null ? null : PlayniteWindowArea.Part(sidebar,"PART_PanelSideBarItems") as Panel;
+        // Asked for on every layout pass and mouse move: the sidebar is searched only when its template was replaced.
+        private static Panel buttonsPanel; private static FrameworkElement buttonsPanelOwner;
+        private static Panel ButtonsPanel()
+        {
+            if (sidebar == null) { buttonsPanel = null; buttonsPanelOwner = null; return null; }
+            if (ReferenceEquals(buttonsPanelOwner,sidebar) && buttonsPanel?.IsLoaded == true && sidebar.IsAncestorOf(buttonsPanel)) return buttonsPanel;
+            buttonsPanelOwner = sidebar; return buttonsPanel = PlayniteWindowArea.Part(sidebar,"PART_PanelSideBarItems") as Panel;
+        }
 
         private static void ApplyHoverModel(PlayniteChromeSettings settings)
         {
@@ -796,6 +803,8 @@ namespace LandingPage.Utils
         // ------------------------------------------------------------------ sidebar position and layout
 
         private static Dock themeDock;
+        // The side Playnite's own settings (or the theme) use.
+        public static Dock ThemeDock => themeDock;
 
         // Moves the sidebar to another side by its own DockPanel.Dock (Playnite's SidebarPosition setting stays as it is) and
         // turns its button row the way the theme does for that side. Gives everything back when it is the theme's side again.

@@ -290,8 +290,9 @@ namespace LandingPage
             {
                 Application.Current.Dispatcher.BeginInvoke(new Action(async () =>
                 {
-                    await Task.Delay(100);
-                    await startPageViewModel.Opened();
+                    // async void lambda: a failure must not reach Playnite's dispatcher.
+                    try { await Task.Delay(100); await startPageViewModel.Opened(); }
+                    catch (Exception ex) { logger.Error(ex, "StartPage dashboard could not be opened again."); }
                 }), System.Windows.Threading.DispatcherPriority.Background);
             }
 
@@ -322,9 +323,10 @@ namespace LandingPage
                 catch (Exception ex) { logger.Error(ex, "Unable to close the StartPage dashboard cleanly."); }
             }
 
-
-            GC.Collect();
         }
+
+        // Step 25.18: hides the SDK method: safe against interrupted writes, skips unchanged settings, never throws.
+        internal bool SavePluginSettings(LandingPageSettings settings) => Utils.SettingsStore.Save(Utils.SettingsStore.PathFor(this), settings);
 
         private Dictionary<string,Guid> previewFallbackGames;
         internal event EventHandler FeaturedFallbackChanged;
@@ -366,12 +368,16 @@ namespace LandingPage
         internal Game FeaturedHoveredGame { get; private set; }
         internal Game LastFeaturedHoveredGame { get; private set; }
         private object featuredHoverOwner, featuredHoverGroup;
+        // Step 25.18 (owner report): with "keep the last hovered game", widgets that show the hovered, else the selected game stay on
+        // the last hovered one until another game is selected (they went back to the library list's selection at once).
+        private bool selectedAfterHover;
+        internal static bool KeepsHovered(bool keepLast) => keepLast && Instance?.selectedAfterHover != true;
         internal void SetFeaturedHoveredGame(Game game, object owner, object group)
         {
             if (game == null && !ReferenceEquals(owner,featuredHoverOwner)) return;
             featuredHoverOwner = game == null ? null : owner;
             featuredHoverGroup = game == null ? null : group;
-            if (game != null) LastFeaturedHoveredGame = game;
+            if (game != null) { LastFeaturedHoveredGame = game; selectedAfterHover = false; }
             if (ReferenceEquals(FeaturedHoveredGame,game)) return;
             FeaturedHoveredGame = game;
             ExtensionDiagnostics.RecordAsync(this,$"Game preview hover context: game={game?.Id}, last={LastFeaturedHoveredGame?.Id}.");
@@ -389,6 +395,7 @@ namespace LandingPage
         public void ShowGameOnDashboard(Game game)
         {
             if (game == null) return;
+            selectedAfterHover |= game.Id != FeaturedSelectedGame?.Id || FeaturedHoveredGame == null;
             FeaturedSelectedGame = game;
             if (viewModel != null) viewModel.LastSelectedGame = game;
             backgroundViewModel?.ShowDashboardGame(game);
@@ -401,7 +408,9 @@ namespace LandingPage
         public override void OnGameSelected(OnGameSelectedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnGameSelected");
-            FeaturedSelectedGame = args.NewValue?.FirstOrDefault();
+            var selectedGame = args.NewValue?.FirstOrDefault();
+            if (selectedGame != null && selectedGame.Id != FeaturedSelectedGame?.Id) selectedAfterHover = true;
+            FeaturedSelectedGame = selectedGame;
             FeaturedSelectionChanged?.Invoke(this, EventArgs.Empty);
             if (viewModel != null)
             {
@@ -464,7 +473,7 @@ namespace LandingPage
             }
             else
             {
-                if (Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(RunningGames.Last().BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
+                if (!string.IsNullOrEmpty(RunningGames.Last().BackgroundImage) && Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(RunningGames.Last().BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
                 {
                     startPageViewModel.BackgroundViewModel.BackgroundImagePath = uri;
                 }
@@ -509,7 +518,7 @@ namespace LandingPage
                     Settings.RenderScale = 1;
                 }
             }
-            if (Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(game.BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
+            if (!string.IsNullOrEmpty(game.BackgroundImage) && Uri.TryCreate(PlayniteApi.Database.GetFullFilePath(game.BackgroundImage), UriKind.RelativeOrAbsolute, out var uri))
             {
                 startPageViewModel.BackgroundViewModel.BackgroundImagePath = uri;
             }
@@ -682,7 +691,7 @@ namespace LandingPage
             //SavePluginSettings(Settings);
             if (Settings.EnableStartupOverride || Settings.MoveToTopOfList)
             {
-                logger.Debug("Trying to execute unsupported actions...");
+                logger.Debug("Looking for Playnite's main window.");
                 var mainWindow = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain");
                 if (mainWindow == null)
                     logger.Debug("MainWindow could not be found.");
@@ -753,12 +762,19 @@ namespace LandingPage
             {
                 if (plugin is IStartPageExtension extension)
                 {
-                    if (extension.GetAvailableStartPageViews() is StartPageExtensionArgs extensionArgs
-                        && extensionArgs.Views != null
-                        && extensionArgs.Views.Any())
+                    // Another extension's failure (or the same name used twice) must not stop StartPage from starting.
+                    try
                     {
-                        AllAvailableViews.Add(extensionArgs.ExtensionName, extensionArgs.Views.Select(v => new StartPageViewArgs(v, plugin.Id)).ToList());
+                        if (extension.GetAvailableStartPageViews() is StartPageExtensionArgs extensionArgs
+                            && extensionArgs.Views != null
+                            && extensionArgs.Views.Any())
+                        {
+                            var name = string.IsNullOrEmpty(extensionArgs.ExtensionName) ? plugin.GetType().Name : extensionArgs.ExtensionName;
+                            var views = extensionArgs.Views.Select(v => new StartPageViewArgs(v, plugin.Id)).ToList();
+                            if (AllAvailableViews.TryGetValue(name, out var listed)) listed.AddRange(views); else AllAvailableViews.Add(name, views);
+                        }
                     }
+                    catch (Exception ex) { logger.Error(ex, $"The widgets of the extension {plugin.GetType().Name} could not be listed."); }
                 }
             }
 
@@ -881,7 +897,7 @@ namespace LandingPage
         }
         private void SetGlobalBackground()
         {
-            logger.Debug("Trying to execute unsupported actions...");
+            logger.Debug("Looking for Playnite's main window.");
             var mainWindow = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain");
             if (mainWindow == null)
                 logger.Debug("MainWindow could not be found.");
@@ -916,7 +932,7 @@ namespace LandingPage
 
         private void UnsetGlobalBackground()
         {
-            logger.Debug("Trying to execute unsupported actions...");
+            logger.Debug("Looking for Playnite's main window.");
             var mainWindow = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain");
             if (mainWindow == null)
                 logger.Debug("MainWindow could not be found.");
@@ -1005,6 +1021,8 @@ namespace LandingPage
                 GridNode.Minimize(Settings.GridLayout, null);
             }
             SavePluginSettings(Settings);
+            Utils.ProfileStore.Flush(); // a queued save would not run any more
+            ExtensionDiagnostics.Flush();
         }
 
         public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
@@ -1255,13 +1273,6 @@ namespace LandingPage
                 if (mostPlayedViewModels.TryGetValue(instanceId, out var played)) played.OnViewClosed();
                 mostPlayedViewModels.Remove(instanceId);
             }
-            if (viewId == "WeeklyActivity")
-            {
-
-            }
-            GC.Collect();
-            GC.Collect(1);
-            GC.Collect(2);
         }
     }
 }

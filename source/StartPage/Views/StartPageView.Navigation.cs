@@ -375,6 +375,18 @@ namespace LandingPage.Views
         {
             var plugin = LandingPageExtension.Instance;
             if (plugin == null) return false;
+            if (Utils.PlayniteGameMenu.Enabled && Utils.PlayniteGameMenu.Open(game, item, System.Windows.Controls.Primitives.PlacementMode.Bottom) is ContextMenu native)
+            {
+                native.Closed += (sender, args) =>
+                {
+                    if (navigationMenu == native) navigationMenu = null;
+                    if (CanNavigateDashboard) item.Focus();
+                };
+                navigationMenu = native;
+                // Its items exist only once it is open.
+                Dispatcher.BeginInvoke(new Action(() => { if (native.IsOpen) native.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); }), System.Windows.Threading.DispatcherPriority.Input);
+                return true;
+            }
             var menu = new ContextMenu { PlacementTarget = item, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             var activate = new MenuItem { Header = game.IsInstalled ? "Play" : "Install", IsEnabled = !game.IsLaunching };
             activate.Click += (sender, args) =>

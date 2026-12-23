@@ -59,7 +59,7 @@
     <ComboBoxItem Content="Hovered game, otherwise selected game" Tag="{x:Static settings:FeaturedGameSource.HoveredOrSelectedGame}"/>
    </ComboBox></controls:SettingsField>
    <controls:SettingsSlider Label="Hover update delay (ms)" Value="{Binding HoverDelayMilliseconds}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
-   <CheckBox Content="Keep last hovered game (hover-only mode)" IsChecked="{Binding KeepLastHoveredGame}" Margin="0,4,0,0"/>
+   <CheckBox Content="Keep the last hovered game when the mouse leaves" IsChecked="{Binding KeepLastHoveredGame}" Margin="0,4,0,0"/>
    <controls:SettingsHint Text="Hover follows games in StartPage shelves and Most Played without changing the library selection. The combined mode returns to the selected game when the pointer leaves a game. Automatic filters apply to both modes." Margin="0,6,0,4"/>
    <controls:SettingsField Label="Pinned game"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding PinnedGameName}" TextWrapping="Wrap" VerticalAlignment="Center"/><Button Grid.Column="1" Content="Choose pinned game..." Click="ChooseGame_Click" Margin="6,0,0,0" Padding="10,4"/></Grid></controls:SettingsField>
    <controls:SettingsColumns><CheckBox Content="Installed games only (automatic selection)" IsChecked="{Binding InstalledOnly}"/>

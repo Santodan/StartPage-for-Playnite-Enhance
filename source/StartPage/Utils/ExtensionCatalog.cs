@@ -131,17 +131,19 @@ namespace LandingPage.Utils
         public static bool IsInstalled(Guid id) => Plugin(id) != null;
 
         // Owner request: only extensions that have elements are offered. Playnite keeps the elements every plugin registered
-        // (AddCustomElementSupport) in its extension factory: PlayniteApi.extensions.CustomElementList, items with Source
+        // (AddCustomElementSupport) in its extension factory: PlayniteApi.RootApi.extensions.CustomElementList, items with Source
         // (the plugin), SourceName and ElementList. Read by reflection; null when this Playnite does not have them (then the
         // list falls back to every installed extension). Test hook.
-        public static Func<Dictionary<Guid,List<string>>> RegisteredElements = ReadRegisteredElements;
+        public static Func<Dictionary<Guid,List<string>>> RegisteredElements = () => ReadRegisteredElements(LandingPageExtension.Instance?.PlayniteApi);
 
-        private static Dictionary<Guid,List<string>> ReadRegisteredElements()
+        internal static Dictionary<Guid,List<string>> ReadRegisteredElements(object api)
         {
             try
             {
-                var api = LandingPageExtension.Instance?.PlayniteApi; if (api == null) return null;
+                if (api == null) return null;
                 var all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                // Every plugin gets its own API object; what they share, like the extensions, is in its root.
+                api = api.GetType().GetProperty("RootApi",all)?.GetValue(api) ?? api;
                 object factory = null;
                 for (var type = api.GetType(); type != null && factory == null; type = type.BaseType) factory = type.GetField("extensions",all)?.GetValue(api);
                 if (!(factory?.GetType().GetField("CustomElementList",all)?.GetValue(factory) is System.Collections.IEnumerable list)) return null;

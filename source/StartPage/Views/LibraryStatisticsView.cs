@@ -118,6 +118,8 @@ namespace LandingPage.Views
             PreviewMouseWheel += ChartMouseWheel;
             optionsTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMilliseconds(75) };
             optionsTimer.Tick += (sender,args) => { optionsTimer.Stop(); Queue(); };
+            dataTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };
+            dataTimer.Tick += (sender,args) => { dataTimer.Stop(); if(dataWaiting) { dataWaiting = false; dataTimer.Start(); Queue(); } };
             layoutLogTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
             layoutLogTimer.Tick += (sender,args) => { layoutLogTimer.Stop(); LogChartLayout(); };
             viewport.ScrollChanged += (sender,args) => ScheduleLayoutLog("scroll/extent changed");
@@ -270,7 +272,13 @@ namespace LandingPage.Views
             Queue();
         }
         private void FilterChanged() { periodsDirty = achievementsDirty = true; Queue(); }
-        private void DataChanged(object sender,EventArgs args) { periodsDirty = true; Queue(); }
+        // Library updates arrive one by one (metadata downloads, imports): the first is drawn at once, the following together.
+        private readonly DispatcherTimer dataTimer; private bool dataWaiting;
+        private void DataChanged(object sender,EventArgs args) { 
+            if(!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => DataChanged(sender,args))); return; }
+            periodsDirty = true; if(!visible || closed) return;
+            if(dataTimer.IsEnabled) dataWaiting = true; else { dataTimer.Start(); Queue(); }
+        }
         private void Queue()
         {
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(Queue)); return; }
@@ -290,7 +298,7 @@ namespace LandingPage.Views
         private bool watchingAchievements;
         private void AchievementDataChanged(object sender,EventArgs args) => Dispatcher.BeginInvoke(new Action(() => { if(!visible || closed) return; achievementsDirty = true; Queue(); }));
         private void StopWatchingAchievements() { if(watchingAchievements) { AchievementDataWatcher.Changed -= AchievementDataChanged; watchingAchievements = false; } }
-        private void Hide() { StopWatchingAchievements(); optionsTimer.Stop(); layoutLogTimer.Stop(); if(activeManipulation is Thumb thumb) thumb.CancelDrag(); else activeManipulation?.ReleaseMouseCapture(); manipulating = false; if(chartOnly && allowExtraCharts) Settings.EditCharts = false; foreach(var child in extraViews.Values) child.Hide(); StopHistoryWatching(); visible = false; if(source != null) { source.Changed -= DataChanged; DashboardGameFilter.Changed -= FilterChanged; source = null; } }
+        private void Hide() { StopWatchingAchievements(); optionsTimer.Stop(); dataTimer.Stop(); layoutLogTimer.Stop(); if(activeManipulation is Thumb thumb) thumb.CancelDrag(); else activeManipulation?.ReleaseMouseCapture(); manipulating = false; if(chartOnly && allowExtraCharts) Settings.EditCharts = false; foreach(var child in extraViews.Values) child.Hide(); StopHistoryWatching(); visible = false; if(source != null) { source.Changed -= DataChanged; DashboardGameFilter.Changed -= FilterChanged; source = null; } }
         private void ObserveHistory()
         {
             if(history == null) return;

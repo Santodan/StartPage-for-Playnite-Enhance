@@ -87,7 +87,7 @@ namespace LandingPage.Views
             PreviousButton.Click += (s,e) => Run("previous");
             PlayButton.Click += (s,e) => Run("toggle");
             NextButton.Click += (s,e) => Run("next");
-            poll.Tick += (s,e) => Refresh();
+            poll.Tick += (s,e) => { if (Window.GetWindow(this)?.WindowState != WindowState.Minimized) Refresh(true); };
             Settings = placeholder = new NowPlayingWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.NowPlayingSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
             Loaded += (s,e) => { Attach(); Hub(true); poll.Start(); };
@@ -128,12 +128,19 @@ namespace LandingPage.Views
             catch (Exception ex) { LandingPageExtension.logger?.Debug(ex,"Music button failed."); }
         }
 
-        public void Refresh()
+        private string drawn;
+        // Everything the widget shows of the player. The poll (twice a second) draws only when it changed.
+        private static string Signature(NowPlayingState state) => string.Join("|",state.HasSong,state.Title,state.Artist,state.Album,state.Game?.Id,state.SourceName,state.Kind,state.Available,state.Status,state.IsActive,state.IsPaused,state.IsRecent,
+            (int?)state.Position?.TotalSeconds,state.Duration,state.TimeFrom,state.CanTogglePlay,state.CanNext,state.CanPrevious,state.ArtPath,state.ArtBytes?.Length);
+
+        public void Refresh() => Refresh(false);
+        private void Refresh(bool onlyChanges)
         {
             var options = Settings; if (options == null) return;
             try { State = (StateSource != null ? StateSource() : MusicHub.Current(options.Source,options.Prefer,options.WindowsApp)) ?? new NowPlayingState(); }
             catch (Exception) { State = new NowPlayingState(); }
             var state = State;
+            var signature = Signature(state); if (onlyChanges && signature == drawn) return; drawn = signature;
             var silent = !state.HasSong;
             SilentText.Text = silent ? SilentMessage(state,options) : string.Empty;
             SilentText.FontSize = options.TextSize;
@@ -197,7 +204,7 @@ namespace LandingPage.Views
             string key; Func<ImageSource> load;
             if (options.UseTrackArt && state.ArtBytes != null && state.ArtBytes.Length > 0) { key = "bytes:" + state.Title + "|" + state.Artist + "|" + state.ArtBytes.Length; var bytes = state.ArtBytes; load = () => FromBytes(bytes); }
             else if (options.UseTrackArt && !string.IsNullOrEmpty(state.ArtPath)) { key = "path:" + state.ArtPath; var path = state.ArtPath; load = () => FromPath(path); }
-            else { var path = options.ShowCover ? ResolvePath?.Invoke(state.Game?.CoverImage) : null; key = "game:" + path; load = () => TrailerWidgetView.Load(path); }
+            else { var path = options.ShowCover ? ResolvePath?.Invoke(state.Game?.CoverImage) : null; key = "game:" + path; load = () => TrailerWidgetView.Load(path,600); }
             if (key == CoverFor) return;
             CoverFor = key;
             try { Cover.Source = load(); } catch (Exception) { Cover.Source = null; }
@@ -216,6 +223,7 @@ namespace LandingPage.Views
                 if (!Uri.TryCreate(path,UriKind.Absolute,out var uri)) return null;
                 if (uri.IsFile && !File.Exists(uri.LocalPath)) return null;
                 var image = new BitmapImage(); image.BeginInit(); image.UriSource = uri; image.CacheOption = BitmapCacheOption.OnLoad; image.DecodePixelWidth = 600; image.EndInit();
+                if (image.CanFreeze) image.Freeze();
                 return image;
             }
             catch (Exception) { return null; }

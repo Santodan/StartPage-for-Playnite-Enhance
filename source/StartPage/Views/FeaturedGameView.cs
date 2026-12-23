@@ -145,7 +145,10 @@ namespace LandingPage.Views
                     || item.NewData?.Id == context.FeaturedHoveredGame?.Id || (UsesHover && item.NewData?.Id == context.LastFeaturedHoveredGame?.Id)
                     || (Settings.Source == FeaturedGameSource.Pinned && item.NewData?.Id == Settings.PinnedGameId))) return;
             }
-            previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp(); forceRender = true; dirty = true; QueueRefresh();
+            // Step 25.18: another game's update can change which game is shown, but not how the shown one looks.
+            var lists = Utils.GameUpdates.ChangesLists(args); var shown = game == null || Utils.GameUpdates.Contains(args,game);
+            if (!lists && !shown) return;
+            previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp(); forceRender |= shown || Settings.ShowSimilarGames; dirty = true; QueueRefresh();
         }
         private void GamesChanged(object sender, ItemCollectionChangedEventArgs<Game> args) { if(DeferToDispatcher(() => GamesChanged(sender,args))) return; similarResults.Clear(); previewRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp(); forceRender = true; dirty = true; QueueRefresh(); }
         private void SelectionChanged(object sender, EventArgs args)
@@ -210,8 +213,8 @@ namespace LandingPage.Views
                 var options = Settings;
                 var selectedId = LandingPageExtension.Instance.FeaturedSelectedGame?.Id ?? Api.MainView?.SelectedGames?.FirstOrDefault()?.Id;
                 var hoverGame = LandingPageExtension.Instance.FeaturedHoveredGame;
-                // Step 25.10: the dashboard default can keep the last hovered game also for "hovered, else selected".
-                if (hoverGame == null && options.EffectiveKeepLastHoveredGame && (options.EffectiveSource == FeaturedGameSource.HoveredGame || (options.FollowsDashboard && options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame))) hoverGame = LandingPageExtension.Instance.LastFeaturedHoveredGame;
+                // Step 25.18: "hovered, else selected" keeps the last hovered game until another one is selected.
+                if (hoverGame == null && options.EffectiveKeepLastHoveredGame && (options.EffectiveSource == FeaturedGameSource.HoveredGame || (options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame && LandingPageExtension.KeepsHovered(true)))) hoverGame = LandingPageExtension.Instance.LastFeaturedHoveredGame;
                 var hoveredId = hoverGame?.Id;
                 Game next; var ignoreGlobal = DashboardGameFilter.Ignores(this);
                 if (options.Source == FeaturedGameSource.Pinned) next = Api.Database.Games.Get(options.PinnedGameId);

@@ -28,7 +28,15 @@ namespace LandingPage.ViewModels
         public ShelveProperties ShelveProperties { get => shelveProperties; set => SetValue(ref shelveProperties, value); }
 
         private LandingPage.Settings.ShelvesSettings shelveSettings = new LandingPage.Settings.ShelvesSettings();
-        public LandingPage.Settings.ShelvesSettings ShelveSettings { get => shelveSettings; set => SetValue(ref shelveSettings, value); }
+        public LandingPage.Settings.ShelvesSettings ShelveSettings { get => shelveSettings; 
+            set
+            {
+                if (ReferenceEquals(shelveSettings, value)) return;
+                if (shelveSettings != null) shelveSettings.PropertyChanged -= ShelveSettings_PropertyChanged;
+                SetValue(ref shelveSettings, value);
+                if (shelveSettings != null) shelveSettings.PropertyChanged += ShelveSettings_PropertyChanged;
+            }
+        }
 
         // Step 25.12: this shelf's own popup settings (a copy of the widget's when turned on) or the widget's.
         public bool HasOwnPopup
@@ -227,8 +235,15 @@ namespace LandingPage.ViewModels
                 UpdateOrder(ShelveProperties, CollectionViewSource);
                 UpdateSorting(ShelveProperties, CollectionViewSource);
                 UpdateGrouping(ShelveProperties, CollectionViewSource);
-                await UpdateGamesAsync(ShelveProperties, true);
+                await RefreshGamesAsync(ShelveProperties);
             }
+        }
+
+        // For event handlers: a failed refresh is logged and never reaches Playnite's dispatcher.
+        private async Task RefreshGamesAsync(ShelveProperties properties)
+        {
+            try { await UpdateGamesAsync(properties, true); }
+            catch (Exception ex) { LandingPageExtension.logger?.Error(ex, "Refreshing a shelf failed."); }
         }
 
         private async void ShelveProperties_PropertyChangedAsync(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -239,7 +254,7 @@ namespace LandingPage.ViewModels
                 if (e.PropertyName == nameof(ShelveProperties.SkippedGames) || e.PropertyName == nameof(ShelveProperties.NumberOfGames) || e.PropertyName == nameof(ShelveProperties.UnlimitedGames)) OnPropertyChanged(nameof(RangeText));
                 if (ShelveProperties.AffectsGameSelection(e.PropertyName) && SelectionValueChanged(shelveProperties, e.PropertyName))
                 {
-                    await UpdateGamesAsync(shelveProperties, true);
+                    await RefreshGamesAsync(shelveProperties);
                 }
                 if (e.PropertyName == nameof(ShelveProperties.Order))
                 {
@@ -634,7 +649,7 @@ namespace LandingPage.ViewModels
 
             if (shelveProperties.SortBy == SortingField.Custom)
             {
-                cvs.View.Refresh();
+                cvs.View?.Refresh(); // no view yet while the shelf is created
                 return;
             }
 
@@ -795,7 +810,7 @@ namespace LandingPage.ViewModels
                     if ((i + 1) % LoadBatchSize != 0 || i + 1 >= selection.Count) continue;
                     LoadingProgress = (i + 1) / (double)selection.Count;
                     LoadingText = $"Loading games... {i + 1} of {selection.Count}";
-                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    await Utils.DispatcherPause.Breathe();
                     if (generation != applyGeneration) return;
                 }
                 if (generation == applyGeneration) FinishSelection(completed);

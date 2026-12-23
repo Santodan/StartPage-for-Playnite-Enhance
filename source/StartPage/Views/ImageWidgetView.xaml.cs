@@ -289,13 +289,7 @@ namespace LandingPage.Views
                 // Decode fully before closing the stream, so the widget does not lock the image file.
                 using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.StreamSource = stream;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-                    ImageSource = bitmap;
+                    ImageSource = BoundedImage.Decode(stream, 2560);
                 }
                 Status = string.Empty;
             }

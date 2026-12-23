@@ -98,7 +98,7 @@ namespace LandingPage.Settings
         public Guid? ResolveGoalGame(Guid? selected, Guid? hovered) => EffectiveGameSource == AchievementGoalSource.HoveredOrSelectedGame ? hovered ?? selected
             : EffectiveGameSource == AchievementGoalSource.HoveredGame ? hovered : EffectiveGameSource == AchievementGoalSource.SelectedGame ? selected : null;
         [Newtonsoft.Json.JsonIgnore] public AchievementGoalSource EffectiveGameSource => GameSource == AchievementGoalSource.DashboardDefault ? GameFollowDefaults.ToAchievement(GameFollowDefaults.Current.Mode) : GameSource;
-        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => GameSource == AchievementGoalSource.DashboardDefault ? GameFollowDefaults.Current.KeepLastHovered : KeepLastHoveredGame;
+        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => GameSource == AchievementGoalSource.DashboardDefault ? GameFollowDefaults.Current.KeepHovered : KeepLastHoveredGame;
         private AchievementCardLayout layout;
         public AchievementCardLayout Layout { get => layout; set => SetValue(ref layout,value); }
         private AchievementProgressStyle progressStyle;
@@ -317,7 +317,7 @@ namespace LandingPage.Settings
         private static AchievementWidgetSettings CreateBase(string id) => new AchievementWidgetSettings {
             ArtworkSize = id == "RecentAchivements" ? 35 : 54,
             GameSource = id == "GameAchievementList" ? AchievementGoalSource.HoveredOrSelectedGame : AchievementGoalSource.PinnedGames,
-            Limit = id == "GameAchievementList" ? 0 : id == "RecentAchivements" ? 20 : 12,
+            Limit = id == "GameAchievementList" ? 0 : id == "RecentAchivements" ? 50 : 12,
             ListOrder = id == "RecentAchivements" ? AchievementListOrder.RecentUnlock : AchievementListOrder.ProviderOrder,
             Layout = id == "AchievementProgress" ? AchievementCardLayout.Cards : AchievementCardLayout.Rows,
             ProgressStyle = id == "AchievementProgress" ? AchievementProgressStyle.Ring : AchievementProgressStyle.Bar,

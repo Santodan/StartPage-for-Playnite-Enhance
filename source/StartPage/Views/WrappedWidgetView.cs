@@ -123,7 +123,7 @@ namespace LandingPage.Views
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1,GridUnitType.Star) });
             if (options.ShowCovers)
             {
-                var cover = TrailerWidgetView.Load(ResolvePath?.Invoke(game?.CoverImage));
+                var cover = TrailerWidgetView.Load(ResolvePath?.Invoke(game?.CoverImage),200);
                 if (cover != null) row.Children.Add(new Border { Child = new Image { Source = cover, Stretch = Stretch.UniformToFill }, Width = options.TextSize * 2.6, Height = options.TextSize * 3.5, CornerRadius = new CornerRadius(3), ClipToBounds = true, Margin = new Thickness(0,0,8,0) });
             }
             var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

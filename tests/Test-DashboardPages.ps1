@@ -822,7 +822,7 @@ try {
     $window.UpdateLayout()
     $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
     $navigationStarter = @($templates | Where-Object Key -eq 'test-step')
-    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages[0].Name -notlike 'Step 25.17*') { throw 'There must be one test dashboard, for the current step' }
+    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages[0].Name -notlike 'Step 25.18*') { throw 'There must be one test dashboard, for the current step' }
     $pagePicker = $view.FindName('IndividualPagePicker')
     if (!$pagePicker.IsVisible -or $pagePicker.ActualHeight -lt 20 -or $pagePicker.SelectedIndex -ne 0) { throw 'Individual layouts must open with a visible page picker' }
     foreach ($choice in 'Home - Console','Home - Cinema','Home - Vertical library','Home - Cover gallery','Steam: Game','Backlog') {
@@ -1806,6 +1806,8 @@ try {
         # Step 25.10: an own source (not Dashboard default) so the widget's own 0 ms delay applies.
         $detailProps.GameDetailSettings.Source = [LandingPage.Settings.FeaturedGameSource]::HoveredOrSelectedGame
         $detailProps.GameDetailSettings.HoverDelayMilliseconds = 0
+        # Step 25.18: kept, the last hovered game would stay (Test-PerformanceStability); these checks are about returning to the selected one.
+        $detailProps.GameDetailSettings.KeepLastHoveredGame = $false
         $detailNode = [LandingPage.Models.Layout.GridNode]::new(); $detailNode.ViewProperties = $detailProps
         $detailModel = [LandingPage.ViewModels.Layout.GridNodeViewModel]::new($detailNode); $detailModel.IsLeaf = $true; $detailModel.HasView = $true
         [void]$detailModel.View.Children.Add($detailWidget)
@@ -1976,7 +1978,9 @@ try {
     $updates = [Collections.Generic.List[Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]]::new()
     $updates.Add([Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]::new($extraStatsGame,$extraStatsGame))
     $statsSource.GetType().GetMethod('Updated',$flags).Invoke($statsSource,@($null,[Playnite.SDK.ItemUpdatedEventArgs[Playnite.SDK.Models.Game]]::new($updates)))
-    $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
+    # Step 25.18: a change soon after another is drawn together with the ones that follow (within 0.4 s).
+    $until = [datetime]::UtcNow.AddMilliseconds(900); while([datetime]::UtcNow -lt $until) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 20 }
+    $window.UpdateLayout()
     $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null,$false))
     if(!(@([ToolbarTestVisuals]::Text($statsWidget) | ForEach-Object Text) -contains $sourceTotals.Playtime)) { throw 'Library update did not refresh rendered playtime' }
     $otherStatsId = [guid]::NewGuid(); $otherStatsWidget = $plugin.GetStartPageView('LibraryStatistics',$otherStatsId)
@@ -2543,7 +2547,7 @@ try {
         $foreignMenu = $picker.Items[1]
         if ($foreignMenu.Children.Count -ne 1 -or $foreignMenu.Children[0].Name -ne 'External entry' -or !$foreignMenu.Children[0].View) { throw 'External provider entries were unexpectedly regrouped' }
         # Exercise the actual WPF leaf style without relying on native popup focus/capture.
-        $leafStyle = $pickerHost.Resources['WidgetMenuItemStyle']
+        $leafStyle = $picker.FindResource('WidgetMenuItemStyle')
         $recentEntry = @($providerMenu.Children[1].Children | Where-Object { $_.View.ViewArgs.ViewId -eq 'RecentAchivements' })[0]
         $recentMenu = [Windows.Controls.MenuItem]::new(); $recentMenu.Style = $leafStyle; $recentMenu.DataContext = $recentEntry
         [void]$pickerHost.Content.Children.Add($recentMenu); $window.UpdateLayout()

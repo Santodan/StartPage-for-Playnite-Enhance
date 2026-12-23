@@ -93,6 +93,31 @@ namespace LandingPage.Models
             return HltbTimeKind.Classic;
         }
 
+        // ---------------------------------------------------------------- GameActivity
+
+        // Every session GameActivity has stored: GameActivity\<game id>.json.
+        public static List<PeriodSession> GameActivitySessions()
+        {
+            var result = new List<PeriodSession>();
+            try
+            {
+                var folder = DataFolder(GuideParts.GameActivityId); folder = folder == null ? null : Path.Combine(folder,"GameActivity");
+                if (folder == null || !Directory.Exists(folder)) return result;
+                foreach (var file in Directory.EnumerateFiles(folder,"*.json"))
+                {
+                    if (!Guid.TryParse(Path.GetFileNameWithoutExtension(file),out var game)) continue;
+                    try
+                    {
+                        foreach (var item in (JObject.Parse(File.ReadAllText(file))["Items"] as JArray)?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+                            if (item.Value<DateTime?>("DateSession") is DateTime start) result.Add(new PeriodSession { GameId = game, DateSession = start, ElapsedSeconds = item.Value<ulong?>("ElapsedSeconds") ?? 0 });
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex,"Reading GameActivity data failed."); }
+            return result;
+        }
+
         // ---------------------------------------------------------------- screenshots
 
         // Screenshot Utilities: one JSON per provider in ExtensionsData\<id>\<game id>\<provider id>\<provider id>.json.

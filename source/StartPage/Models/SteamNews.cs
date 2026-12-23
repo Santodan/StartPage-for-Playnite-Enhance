@@ -99,6 +99,11 @@ namespace LandingPage.Models
             try { text = await Download("https://store.steampowered.com/feeds/news/app/" + Uri.EscapeDataString(steamId) + "/l=" + Uri.EscapeDataString(language)).ConfigureAwait(false); }
             catch (Exception ex) { LandingPageExtension.logger?.Debug(ex,"Steam news could not be downloaded."); }
             var items = Parse(text);
+            if (text != null)
+            {
+                foreach (var old in cache.Where(item => DateTime.UtcNow - item.Value.At >= CacheTime).Select(item => item.Key).ToList()) cache.TryRemove(old,out _);
+                if (cache.Count >= 50) cache.Clear();
+            }
             if (text != null) cache[key] = new Entry { At = DateTime.UtcNow, Items = items };
             return items;
         }

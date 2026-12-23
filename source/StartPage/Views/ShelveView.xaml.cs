@@ -228,10 +228,12 @@ namespace LandingPage.Views
         private static GameClickAction clickedAction = GameClickAction.OpenInLibrary;
         private ShelveProperties ClickSettings => (DataContext as ShelveViewModel)?.ShelveProperties;
 
-        private void DispatcherTimer_Tick(object sender, EventArgs e)
+        // Static like its timer: an instance handler kept the first view of the session in memory.
+        private static void DispatcherTimer_Tick(object sender, EventArgs e)
         {
             dispatcherTimer.Stop();
-            clickedModel?.Execute(clickedAction);
+            var model = clickedModel; clickedModel = null;
+            model?.Execute(clickedAction);
         }
 
         // Step 25.2 second pass: click and double-click actions chosen per shelf (defaults: select in library, play).

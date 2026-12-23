@@ -140,7 +140,6 @@ namespace LandingPage.ViewModels
                 CaptureCurrentPage();
                 landingPage.SavePluginSettings(settings.Settings);
                 RefreshEmptyPage();
-                GC.Collect();
             });
 
             
@@ -227,15 +226,20 @@ namespace LandingPage.ViewModels
             }
         }
 
-        private Task InitializeAndOpenViews()
+        // Step 25.18: one widget at a time, with room for input and drawing in between. All of them in one go kept Playnite
+        // frozen for several seconds on a full page.
+        private async Task InitializeAndOpenViews()
         {
+            var root = RootNodeViewModel;
             var tasks = new List<Task>();
-            foreach (var node in RootNodeViewModel.AllNodes)
+            foreach (var node in root.AllNodes.ToList())
             {
+                if (node.GridNode?.ViewProperties == null) continue;
+                if (tasks.Count > 0) await Utils.DispatcherPause.Breathe();
+                if (root != RootNodeViewModel) break;
                 tasks.Add(node.InitializeAndOpenViewAsync());
             }
-
-            return Task.WhenAll(tasks);
+            await Task.WhenAll(tasks);
         }
 
         private bool isPageVisible = true;
@@ -248,19 +252,23 @@ namespace LandingPage.ViewModels
 
         private async Task OpenPageAsync()
         {
-            var tasks = new List<Task>();
-            foreach (var node in RootNodeViewModel.AllNodes.Where(n => n.HasView))
+            var nodes = RootNodeViewModel.AllNodes.Where(n => n.HasView).ToList();
+            var tasks = nodes.Select(OpenWidgetAsync).ToList();
+            foreach (var node in nodes)
             {
-                tasks.Add(node.OpenViewAsync());
-            }
-
-            foreach (var node in RootNodeViewModel.AllNodes.Where(n => n.HasView))
-            {
-                node.OpenView();
+                try { node.OpenView(); }
+                catch (Exception ex) { LandingPageExtension.logger.Error(ex, $"Failed to open widget {node.GridNode?.ViewProperties?.ViewId}"); }
             }
             await Task.WhenAll(tasks);
 
             Subscribe();
+        }
+
+        // One failing widget must not keep the others closed.
+        private static async Task OpenWidgetAsync(GridNodeViewModel node)
+        {
+            try { await node.OpenViewAsync(); }
+            catch (Exception ex) { LandingPageExtension.logger.Error(ex, $"Failed to open widget {node.GridNode?.ViewProperties?.ViewId}"); }
         }
 
         public async Task Closed()

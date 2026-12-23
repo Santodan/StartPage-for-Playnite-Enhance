@@ -11,8 +11,10 @@ namespace LandingPage.Settings
         private GameFollowMode mode = GameFollowMode.HoveredOrSelected;
         public GameFollowMode Mode { get => mode; set => SetValue(ref mode,Enum.IsDefined(typeof(GameFollowMode),value) ? value : GameFollowMode.HoveredOrSelected); }
         // When the mouse leaves the games, keep showing the last hovered game (else fall back to the selected game).
-        private bool keepLastHovered;
-        public bool KeepLastHovered { get => keepLastHovered; set => SetValue(ref keepLastHovered,value); }
+        // Step 25.18 (owner report): on by default, so the mouse can move from a shelf to a widget. The new name (it was
+        // KeepLastHovered) leaves the old default behind that every settings file has saved as "off".
+        private bool keepHovered = true;
+        public bool KeepHovered { get => keepHovered; set => SetValue(ref keepHovered,value); }
         // 150 ms: what game detail widgets used before the dashboard default existed.
         private int hoverDelayMs = 150;
         public int HoverDelayMs { get => hoverDelayMs; set => SetValue(ref hoverDelayMs,Math.Max(0,Math.Min(3000,value))); }

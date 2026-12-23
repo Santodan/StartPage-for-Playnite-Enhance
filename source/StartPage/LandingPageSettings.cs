@@ -137,6 +137,9 @@ namespace LandingPage
         // Step 25.10: the game that game widgets follow by default (General > Game widgets).
         private Settings.GameFollowSettings gameFollow;
         public Settings.GameFollowSettings GameFollow { get => gameFollow ?? (gameFollow = new Settings.GameFollowSettings()); set { SetValue(ref gameFollow, value ?? new Settings.GameFollowSettings()); Settings.GameFollowDefaults.Raise(); } }
+        // Step 25.18 (owner request): right-clicking a game in a widget opens Playnite's game menu (General > Game widgets).
+        private bool usePlayniteGameMenu = true;
+        public bool UsePlayniteGameMenu { get => usePlayniteGameMenu; set => SetValue(ref usePlayniteGameMenu, value); }
         // Step 25.17 (owner request): the games every widget leaves out (General > Global game filter). Not part of a profile: its
         // tags and genres belong to this library, and a loaded profile must not bring excluded games back.
         private Settings.GameListFilter globalGameFilter;
@@ -200,10 +203,10 @@ namespace LandingPage
         private bool showTitleOnCover = true;
         public bool ShowTitleOnCover { get => showTitleOnCover; set => SetValue(ref showTitleOnCover, value); }
 
-        private int maxNumberRecentAchievements = 6;
+        private int maxNumberRecentAchievements = 50;
         public int MaxNumberRecentAchievements { get => maxNumberRecentAchievements; set => SetValue(ref maxNumberRecentAchievements, value); }
 
-        private int maxNumberRecentAchievementsPerGame = 3;
+        private int maxNumberRecentAchievementsPerGame = 5;
         public int MaxNumberRecentAchievementsPerGame { get => maxNumberRecentAchievementsPerGame; set => SetValue(ref maxNumberRecentAchievementsPerGame, value); }
 
         private bool enableNotifications = true;
@@ -557,6 +560,7 @@ namespace LandingPage
 
             // Load saved settings
             LandingPageSettings savedSettings = null;
+            var configPath = Utils.SettingsStore.PathFor(plugin);
             try
             {
                 savedSettings = plugin.LoadPluginSettings<LandingPageSettings>();
@@ -564,22 +568,20 @@ namespace LandingPage
             catch (Exception ex)
             {
                 LandingPageExtension.logger.Error(ex, "Failed to load settings");
+            }
+            // A damaged or empty file must not be taken for a first start: that would replace every dashboard with the defaults.
+            if (savedSettings == null && File.Exists(configPath))
+            {
+                savedSettings = Utils.SettingsStore.Recover(configPath, out var asideTo);
+                var kept = asideTo == null ? string.Empty : $"\n\nThe unreadable file was kept as '{asideTo}'.";
                 try
                 {
-                    var configPath = Path.Combine(plugin.PlayniteApi.Paths.ExtensionsDataPath, plugin.Id.ToString());
-                    var currentFilePath = Path.Combine(configPath, "config.json");
-                    var newFilePath = Path.Combine(configPath, $"config_{DateTime.Now.ToString("yyyy_MM_dd-HH_mm_ss")}.json");
-                    File.Move(currentFilePath, newFilePath);
-                    plugin.PlayniteApi.Dialogs.ShowMessage($"StartPage config could not be loaded. Falling back to default config.\n\nThe possibly corrupted config was moved to '{newFilePath}' for debugging purposes.", "StartPage Error");
-                    LandingPageExtension.logger.Info($"Moved possibly corrupted config from '{currentFilePath}' to '{newFilePath}'");
+                    plugin.PlayniteApi.Dialogs?.ShowMessage((savedSettings != null
+                        ? "The StartPage settings could not be read. The settings from before the last change were restored."
+                        : "The StartPage settings could not be read. StartPage starts with its default settings.") + kept, "StartPage Error");
                 }
-                catch (Exception)
-                {
-                    plugin.PlayniteApi.Dialogs.ShowMessage($"StartPage config could not be loaded. Falling back to default config.", "StartPage Error");
-                }
-
+                catch (Exception ex) { LandingPageExtension.logger.Warn(ex, "The settings message could not be shown."); }
             }
-
 
             // LoadPluginSettings returns null if not saved data is available.
             if (savedSettings != null)

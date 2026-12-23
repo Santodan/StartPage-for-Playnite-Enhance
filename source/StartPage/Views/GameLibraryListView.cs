@@ -172,7 +172,7 @@ namespace LandingPage.Views
             }
         }
         private void GamesChanged(object sender, Playnite.SDK.ItemCollectionChangedEventArgs<Game> e) => Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); }));
-        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> e) => Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); }));
+        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> e) { if (Utils.GameUpdates.ChangesLists(e)) Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); })); }
         private void SelectionChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() => MarkSelected(LandingPageExtension.Instance?.FeaturedSelectedGame)));
 
         // Shows the game chosen elsewhere (a shelf, Playnite's library) as selected, without running the click action.

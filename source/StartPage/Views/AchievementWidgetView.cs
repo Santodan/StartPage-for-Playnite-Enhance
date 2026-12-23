@@ -108,7 +108,7 @@ namespace LandingPage.Views
         {
             var hovered = plugin?.FeaturedHoveredGame;
             if (hovered == null && Settings.EffectiveKeepLastHoveredGame
-                && (Settings.EffectiveGameSource == AchievementGoalSource.HoveredGame || Settings.EffectiveGameSource == AchievementGoalSource.HoveredOrSelectedGame))
+                && (Settings.EffectiveGameSource == AchievementGoalSource.HoveredGame || (Settings.EffectiveGameSource == AchievementGoalSource.HoveredOrSelectedGame && LandingPageExtension.KeepsHovered(true))))
                 hovered = plugin?.LastFeaturedHoveredGame;
             return Settings.ResolveGoalGame(plugin?.FeaturedSelectedGame?.Id ?? plugin?.PlayniteApi.MainView?.SelectedGames?.FirstOrDefault()?.Id,hovered?.Id);
         }

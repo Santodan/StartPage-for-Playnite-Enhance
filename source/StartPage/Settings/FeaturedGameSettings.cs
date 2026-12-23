@@ -67,7 +67,7 @@ namespace LandingPage.Settings
         // Step 25.10: the source in use (the dashboard default resolved), its keep-last-hovered and hover delay.
         [Newtonsoft.Json.JsonIgnore] public bool FollowsDashboard => source == FeaturedGameSource.DashboardDefault;
         [Newtonsoft.Json.JsonIgnore] public FeaturedGameSource EffectiveSource => FollowsDashboard ? GameFollowDefaults.ToFeatured(GameFollowDefaults.Current.Mode) : source;
-        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => FollowsDashboard ? GameFollowDefaults.Current.KeepLastHovered : KeepLastHoveredGame;
+        [Newtonsoft.Json.JsonIgnore] public bool EffectiveKeepLastHoveredGame => FollowsDashboard ? GameFollowDefaults.Current.KeepHovered : KeepLastHoveredGame;
         [Newtonsoft.Json.JsonIgnore] public int EffectiveHoverDelay => FollowsDashboard ? GameFollowDefaults.Current.HoverDelayMs : HoverDelayMilliseconds;
         private int hoverDelayMilliseconds = 150;
         public int HoverDelayMilliseconds { get => hoverDelayMilliseconds; set => SetValue(ref hoverDelayMilliseconds,Math.Max(0,Math.Min(1000,value))); }

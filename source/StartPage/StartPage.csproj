@@ -88,6 +88,11 @@
     <Compile Include="Utils\PlayniteChrome.cs" />
     <Compile Include="Utils\PlayniteWindowCommands.cs" />
     <Compile Include="Utils\ProfileStore.cs" />
+    <Compile Include="Utils\SettingsStore.cs" />
+    <Compile Include="Utils\GameUpdates.cs" />
+    <Compile Include="Utils\PlayniteGameMenu.cs" />
+    <Compile Include="Utils\DispatcherPause.cs" />
+    <Compile Include="Utils\BoundedImage.cs" />
     <Compile Include="Settings\WidgetTextStyle.cs" />
     <Compile Include="Views\Settings\MusicSettingsView.xaml.cs"><DependentUpon>MusicSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Settings\GameFollowSettings.cs" />
@@ -375,6 +380,9 @@
     </Compile>
     <Compile Include="Views\GridNodePresetsView.xaml.cs">
       <DependentUpon>GridNodePresetsView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\GridNodeEditLayer.xaml.cs">
+      <DependentUpon>GridNodeEditLayer.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\GridNodeView.xaml.cs">
       <DependentUpon>GridNodeView.xaml</DependentUpon>
@@ -735,6 +743,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\GridNodePresetsView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\GridNodeEditLayer.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

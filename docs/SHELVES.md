@@ -26,6 +26,8 @@ The buttons along the top of the editor are **Refresh**, **Duplicate**, **Contin
 
 ## Adding shelves
 
+Right-clicking a game opens Playnite's own game menu, as in the library (Extension settings > General > Game widgets > **Right-clicking a game opens Playnite's game menu**). Hold Shift for StartPage's menu.
+
 Right-click an empty part of a shelf widget and choose **Add shelf**, or use **Add a shelf** in the widget settings.
 In a widget with no shelves, the **Add shelf** button opens the same list. Each choice is only a starting point, and
 every option can be changed afterwards:

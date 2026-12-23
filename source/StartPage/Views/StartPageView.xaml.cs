@@ -98,6 +98,10 @@ namespace LandingPage.Views
         private void Dashboard_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
             if (e.Handled || ContextMenu == null) return;
+            // Shift opens the dashboard's menu everywhere, also where a game fills the page.
+            if (Utils.PlayniteGameMenu.Enabled && (DataContext as ViewModels.StartPageViewModel)?.IsEditMode != true && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)
+                && Utils.PlayniteGameMenu.GameAt(e.OriginalSource as DependencyObject, this) is Playnite.SDK.Models.Game game
+                && Utils.PlayniteGameMenu.Open(game, this, System.Windows.Controls.Primitives.PlacementMode.MousePoint) != null) { e.Handled = true; return; }
             if (e.CursorLeft >= 0 && e.CursorTop >= 0 && GetCursorPos(out var cursor))
                 PositionDashboardContextMenuScreen(new Point(cursor.X, cursor.Y));
             else PositionDashboardContextMenu(new Point(24, 24));

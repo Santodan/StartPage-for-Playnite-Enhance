@@ -165,7 +165,7 @@ namespace LandingPage.Models
         internal LibraryStatisticsTotals Calculate(LibraryStatisticsSettings settings,bool automaticCompletion = false,IDictionary<Guid,decimal> periodSeconds = null,bool ignoreGlobalFilter = false) { lock(gate) return index.Calculate(settings,LibraryStatisticsIndex.ResolveCompletedStatuses(settings,api.Database.CompletionStatuses,automaticCompletion),periodSeconds,ignoreGlobalFilter); }
         internal HashSet<Guid> IncludedGameIds(LibraryStatisticsSettings settings,bool ignoreGlobalFilter = false) { lock(gate) return index.IncludedGameIds(settings,ignoreGlobalFilter); }
         private void Updated(object sender, ItemUpdatedEventArgs<Game> args)
-        { lock(gate) foreach(var item in args.UpdatedItems) index.Update(item.NewData); Changed?.Invoke(this,EventArgs.Empty); }
+        { lock(gate) foreach(var item in args.UpdatedItems) index.Update(item.NewData); if(Utils.GameUpdates.ChangesLists(args)) Changed?.Invoke(this,EventArgs.Empty); }
         private void CollectionChanged(object sender, ItemCollectionChangedEventArgs<Game> args)
         { lock(gate) { foreach(var game in args.RemovedItems) index.Remove(game.Id); foreach(var game in args.AddedItems) index.Update(game); } Changed?.Invoke(this,EventArgs.Empty); }
         private void NamesChanged(object sender,EventArgs args) => Changed?.Invoke(this,EventArgs.Empty);

@@ -27,6 +27,9 @@ namespace LandingPage
                 ?? Path.Combine(playniteAPI.Paths.ExtensionsDataPath, "e6aad2c9-6e06-4d8d-ac55-ac3b252b5f7b", "achievement_cache.db");
 
             _playniteAPI = playniteAPI;
+            // Before the watcher: its first event may come at once.
+            _timer = new System.Timers.Timer(TimeSpan.FromSeconds(4).TotalMilliseconds) { AutoReset = false };
+            _timer.Elapsed += _timer_Elapsed;
             var watchDir = Path.GetDirectoryName(_libraryPath);
             if (!string.IsNullOrWhiteSpace(watchDir) && Directory.Exists(watchDir))
             {
@@ -35,8 +38,6 @@ namespace LandingPage
                 _fileWatcher.Changed += _fileWatcher_Changed;
                 _fileWatcher.EnableRaisingEvents = true;
             }
-            _timer = new System.Timers.Timer(TimeSpan.FromSeconds(4).TotalMilliseconds) { AutoReset = false };
-            _timer.Elapsed += _timer_Elapsed;
         }
 
         private async void _timer_Elapsed(object sender, ElapsedEventArgs e)
@@ -46,7 +47,7 @@ namespace LandingPage
             timer.Stop();
             try
             {
-                await OnAchievementsUpdates?.Invoke(default);
+                if (OnAchievementsUpdates?.Invoke(default) is System.Threading.Tasks.Task update) await update;
             }
             catch (Exception ex)
             {
@@ -244,7 +245,7 @@ LIMIT @limit OFFSET @offset
 
         public void Dispose()
         {
-            _fileWatcher.Changed -= _fileWatcher_Changed;
+            if (_fileWatcher != null) _fileWatcher.Changed -= _fileWatcher_Changed; // null without the extension's folder
             ((IDisposable)_fileWatcher)?.Dispose();
             _timer?.Dispose();
         }

@@ -41,7 +41,7 @@ try {
     # ---------------------------------------------------------------- Edit Mode split bars under a theme Button style
     $themeButton = [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Setter Property="MinWidth" Value="{Binding ActualHeight, RelativeSource={RelativeSource Self}}"/><Setter Property="Padding" Value="14,6"/></Style>')
     $window.Resources.Add([Windows.Controls.Button],$themeButton)
-    $nodeXaml = [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/Views/GridNodeView.xaml')); $match = [regex]::Match($nodeXaml,'(?s)<Style x:Key="SplitBarButton".*?</Style>')
+    $nodeXaml = [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) 'source/StartPage/Views/GridNodeEditLayer.xaml')); $match = [regex]::Match($nodeXaml,'(?s)<Style x:Key="SplitBarButton".*?</Style>')
     $splitStyle = if ($match.Success) { [Windows.Markup.XamlReader]::Parse($match.Value.Replace('<Style x:Key="SplitBarButton"','<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"')) } else { $null }
     if (!$splitStyle) { throw 'The split bar style is missing' }
     $host2 = [Windows.Controls.Grid]::new(); $host2.Width = 400; $host2.Height = 300

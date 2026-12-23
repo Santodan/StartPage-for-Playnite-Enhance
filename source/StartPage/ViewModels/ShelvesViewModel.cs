@@ -195,7 +195,8 @@ namespace LandingPage.ViewModels
                 {
                     Shelves.ShelveProperties.Remove(svm.ShelveProperties);
                     ShelveViewModels.Remove(svm);
-                    await UpdateShelvesAsync();
+                    svm.OnViewClosed();
+                    await RefreshShelvesAsync();
                 }
             });
 
@@ -304,7 +305,7 @@ namespace LandingPage.ViewModels
                 var library = await Task.Run(() =>
                 {
                     var worker = System.Diagnostics.Stopwatch.StartNew();
-                    var snapshot = playniteAPI.Database.Games.ToList();
+                    var snapshot = playniteAPI.Database.Games.Select(game => game).ToList(); // enumerates a copy; ToList would read the live count
                     ExtensionDiagnostics.Record(plugin, $"Library snapshot worker: widget {InstanceId}, {worker.ElapsedMilliseconds} ms.");
                     return snapshot;
                 });
@@ -321,19 +322,23 @@ namespace LandingPage.ViewModels
             finally { IsBusy = false; refreshGate.Release(); if(isVisible && !closed) plugin.NotifyPreviewFallbackChanged(); }
         }
 
+        // For event handlers: a failed refresh is logged and never reaches Playnite's dispatcher.
+        private async Task RefreshShelvesAsync()
+        {
+            try { await UpdateShelvesAsync(); }
+            catch (Exception ex) { LandingPageExtension.logger?.Error(ex, "Refreshing the shelves failed."); }
+        }
+
         private async void Games_ItemUpdatedAsync(object sender, ItemUpdatedEventArgs<Game> e)
         {
-            if (e.UpdatedItems.Count > 0)
+            if (e.UpdatedItems.Count > 0 && Utils.GameUpdates.ChangesLists(e))
             {
                 System.Threading.Interlocked.Increment(ref libraryRevision);
                 if (!isVisible) return;
                 dispatcherTimer.Stop();
                 if(e.UpdatedItems.Any(u => u.NewData.LastActivity != u.OldData.LastActivity))
                 {
-                    await Application.Current.Dispatcher.InvokeAsync(async () =>
-                    {
-                        await UpdateShelvesAsync();
-                    });
+                    await Application.Current.Dispatcher.InvokeAsync(RefreshShelvesAsync);
                 } else
                 {
                     dispatcherTimer.Start();
@@ -345,7 +350,7 @@ namespace LandingPage.ViewModels
         {
             dispatcherTimer.Stop();
             dispatcherTimer.Tick -= DispatcherTimer_TickAsync;
-            await UpdateShelvesAsync();
+            await RefreshShelvesAsync();
             dispatcherTimer.Tick += DispatcherTimer_TickAsync;
         }
 
@@ -410,7 +415,7 @@ namespace LandingPage.ViewModels
         {
             if (closed || e.PropertyName != nameof(LandingPageSettings.IgnoreTagId)) return;
             System.Threading.Interlocked.Increment(ref libraryRevision);
-            if (isVisible) await UpdateShelvesAsync();
+            if (isVisible) await RefreshShelvesAsync();
         }
 
         private void MainWindow_Deactivated(object sender, EventArgs e)
@@ -424,7 +429,7 @@ namespace LandingPage.ViewModels
             if (e.PropertyName == nameof(LandingPage.Settings.ShelvesSettings.SkipGamesInPreviousShelves))
             {
                 System.Threading.Interlocked.Increment(ref libraryRevision);
-                if (isVisible) await UpdateShelvesAsync();
+                if (isVisible) await RefreshShelvesAsync();
             }
         }
 
@@ -439,12 +444,12 @@ namespace LandingPage.ViewModels
                 if (Settings.Settings.ShelveInstanceSettings.ContainsKey(InstanceId))
                 {
                     Shelves = Settings.Settings.ShelveInstanceSettings[InstanceId];
-                    for (int i = 0; i < Shelves.ShelveProperties.Count; ++i)
+                    for (int i = 0; i < Math.Min(Shelves.ShelveProperties.Count, ShelveViewModels.Count); ++i)
                     {
                         ShelveViewModels[i].ShelveProperties = Shelves.ShelveProperties[i];
                         ShelveViewModels[i].ShelveSettings = Shelves;
                     }
-                    if (isVisible) await UpdateShelvesAsync();
+                    if (isVisible) await RefreshShelvesAsync();
                 } else
                 {
                     Settings.Settings.ShelveInstanceSettings.Add(InstanceId, Shelves);

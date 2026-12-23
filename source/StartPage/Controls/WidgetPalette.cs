@@ -96,13 +96,13 @@ namespace LandingPage.Controls
             {
                 this.host = host;
                 timer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(200) };
-                timer.Tick += (sender, args) => Safely(Apply);
+                timer.Tick += (sender, args) => Safely(CheckAgain);
                 // New rows and covers get their colors right away instead of at the next check.
                 soon = new DispatcherTimer(DispatcherPriority.Loaded, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(60) };
                 soon.Tick += (sender, args) => { soon.Stop(); if (timer.IsEnabled) Safely(Apply); };
                 host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((sender, args) => { if (timer.IsEnabled && !soon.IsEnabled) soon.Start(); }), true);
                 host.Loaded += (sender, args) => { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; Safely(Refresh); };
-                host.Unloaded += (sender, args) => { timer.Stop(); soon.Stop(); Unsubscribe(); RestoreAll(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); };
+                host.Unloaded += (sender, args) => { timer.Stop(); soon.Stop(); host.LayoutUpdated -= LayoutChanged; Unsubscribe(); RestoreAll(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); };
                 // A widget given its look after it loaded (the Loaded handler above has already run) must follow color changes too.
                 if (host.IsLoaded) { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; }
             }
@@ -167,7 +167,7 @@ namespace LandingPage.Controls
                 {
                     AdaptiveColors.Watch(host);
                     UpdateAdaptive();
-                    baseInterval = 400; timer.Start();
+                    baseInterval = 400; StartChecking();
                     Apply();
                     return;
                 }
@@ -183,7 +183,7 @@ namespace LandingPage.Controls
                 // The theme safeguard re-checks once a second (new covers, rows); custom colors keep 200 ms.
                 baseInterval = custom ? 200 : 1000;
                 // Refresh realized/virtualized items and hover/selection states without touching widget data.
-                timer.Start();
+                StartChecking();
                 Apply();
             }
 
@@ -209,6 +209,7 @@ namespace LandingPage.Controls
                 var key = Tuple.Create(element, property);
                 touched.Add(key);
                 if (saved.ContainsKey(key) && SameColor(element.GetValue(property), value)) return;
+                changes++;
                 if (!saved.ContainsKey(key)) saved[key] = new SavedValue
                 {
                     Value = element.GetValue(property),
@@ -226,7 +227,7 @@ namespace LandingPage.Controls
 
             private void Restore(Tuple<DependencyObject, DependencyProperty> key)
             {
-                var value = saved[key];
+                var value = saved[key]; changes++;
                 if (value.HadLocalValue)
                 {
                     key.Item1.SetCurrentValue(key.Item2, value.Value);
@@ -332,11 +333,28 @@ namespace LandingPage.Controls
                 foreach (var key in saved.Keys.ToArray()) Restore(key);
             }
 
+            // Step 25.18: the timer looks at every element of the widget, on every widget, several times a second. It does so only
+            // when something can have changed: a layout pass (new rows, covers, text), the mouse or keyboard in the widget
+            // (hover and selection colors), a check that found work, and now and then in case all of these missed something.
+            private static readonly TimeSpan LongestRest = TimeSpan.FromSeconds(5);
+            private bool layoutChanged, wasPointed; private int changes; private DateTime applied;
+            internal static int Walks { get; private set; }
+            private void LayoutChanged(object sender, EventArgs args) => layoutChanged = true;
+            private void StartChecking() { host.LayoutUpdated -= LayoutChanged; host.LayoutUpdated += LayoutChanged; timer.Start(); }
+            private void CheckAgain()
+            {
+                if (BackgroundMediaArtwork.GameRunning || Window.GetWindow(host)?.WindowState == WindowState.Minimized) return;
+                var pointed = host.IsMouseOver || host.IsKeyboardFocusWithin;
+                if (!layoutChanged && !pointed && !wasPointed && changes == 0 && DateTime.UtcNow - applied < LongestRest) return;
+                wasPointed = pointed;
+                Apply();
+            }
+
             private void Apply()
             {
                 if (!host.IsVisible) return;
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                touched.Clear(); keepChosen = false;
+                touched.Clear(); keepChosen = false; layoutChanged = false; changes = 0; applied = DateTime.UtcNow; Walks++;
                 Visit(host, false, false, false, baseSurface);
                 foreach (var key in saved.Keys.Where(key => !touched.Contains(key)).ToArray()) Restore(key);
                 // A widget with hundreds of covers takes longer to walk: check it less often, so it costs a few percent at most.

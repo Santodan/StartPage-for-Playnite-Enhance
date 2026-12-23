@@ -22,15 +22,36 @@ namespace LandingPage.Views.Settings
         {
             InitializeComponent();
             UpdateParts();
-            Loaded += (sender,args) => AnimationsOffNotice.Visibility = WindowsAnimationsEnabled() ? Visibility.Collapsed : Visibility.Visible;
+            Loaded += (sender,args) => UpdateNotice();
         }
 
+        private static readonly string[] groupNames = { "Source","Sync","Title","Description","Activity","Details","Library","Scores","Links","Actions","Similar","Fields","Headings","TextExtras","Artwork","Spacing" };
+        // A group is built from its template the first time it is asked for: an editor uses many of these views, one or two groups each.
         private void UpdateParts()
         {
             if (Groups == null) return;
             var parts = new HashSet<string>((Parts ?? string.Empty).Split(',').Select(part => part.Trim()).Where(part => part.Length > 0),StringComparer.OrdinalIgnoreCase);
-            foreach (FrameworkElement group in Groups.Children)
-                group.Visibility = group.Tag is string name && parts.Contains(name) ? Visibility.Visible : Visibility.Collapsed;
+            var position = 0;
+            foreach (var name in groupNames)
+            {
+                var group = position < Groups.Children.Count ? Groups.Children[position] as FrameworkElement : null;
+                var built = group != null && (group.Tag as string) == name;
+                if (!built)
+                {
+                    if (!parts.Contains(name)) continue;
+                    group = (FrameworkElement)((DataTemplate)Resources[name]).LoadContent();
+                    if (NameScope.GetNameScope(group) is IEnumerable<KeyValuePair<string,object>> names)
+                        foreach (var item in names.ToList()) if (FindName(item.Key) == null) RegisterName(item.Key,item.Value);
+                    Groups.Children.Insert(position,group);
+                }
+                group.Visibility = parts.Contains(name) ? Visibility.Visible : Visibility.Collapsed;
+                ++position;
+            }
+            UpdateNotice();
+        }
+        private void UpdateNotice()
+        {
+            if (FindName("AnimationsOffNotice") is FrameworkElement notice) notice.Visibility = WindowsAnimationsEnabled() ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // The Featured game and Game: widgets on the same dashboard page as this editor's widget.
@@ -57,7 +78,7 @@ namespace LandingPage.Views.Settings
             if (!(DataContext is FeaturedGameSettings settings)) return;
             var targets = PageGameWidgets(OwnerNode()).Where(target => target != null && !ReferenceEquals(target,settings)).Distinct().ToList();
             foreach (var target in targets) copy(settings,target);
-            SyncStatus.Text = targets.Count == 0 ? "There are no other game widgets on this page." : $"Copied the {what} to {targets.Count} game widget{(targets.Count == 1 ? "" : "s")}.";
+            if (FindName("SyncStatus") is TextBlock status) status.Text = targets.Count == 0 ? "There are no other game widgets on this page." : $"Copied the {what} to {targets.Count} game widget{(targets.Count == 1 ? "" : "s")}.";
         }
         private void CopySource_Click(object sender, RoutedEventArgs args) => Copy((source,target) => source.CopySourceTo(target),"game source");
         private void CopyLook_Click(object sender, RoutedEventArgs args) => Copy((source,target) => source.CopyTextLookTo(target),"text look");

@@ -68,8 +68,20 @@ namespace LandingPage.ViewModels
                     disposable.Dispose();
                 }
                 SetValue(ref _inner, value);
-                _ = _inner?.InitializeAsync().ContinueWith(t => _inner?.OnViewShownAsync());
+                _ = ShowInnerAsync(_inner);
             } }
+
+        // Continues on the UI thread (it fills the widget's lists).
+        private async Task ShowInnerAsync(IAsyncStartPageControl inner)
+        {
+            if (inner == null) return;
+            try
+            {
+                await inner.InitializeAsync();
+                if (ReferenceEquals(inner, _inner)) await inner.OnViewShownAsync();
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Error(ex, "Changing the achievement source failed."); }
+        }
 
         public Task InitializeAsync()
         {

@@ -232,7 +232,7 @@
                     <ContentControl x:Name="Proxy" Visibility="{mu:LandingPageSettings Settings.ShowDetails}" Width="0" Height="0"/>
                 </Grid>
                 <Popup MinHeight="204.75" Height="{Binding ElementName=ImageGrid, Path=ActualHeight, Converter={StaticResource MultiplyConverter}, ConverterParameter=1.05}" Width="462" x:Name="Description" IsOpen="False" Placement="Right" PlacementTarget="{Binding ElementName=ImageGrid}" 
-                                       ClipToBounds="True" PopupAnimation="Fade" Closed="Description_Closed">
+                                       ClipToBounds="True" PopupAnimation="Fade">
                     <Popup.PlacementRectangle>
                         <MultiBinding Converter="{StaticResource ElementToScaledRectConverter}">
                             <MultiBinding.ConverterParameter>

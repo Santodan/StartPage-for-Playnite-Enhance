@@ -121,16 +121,7 @@ namespace LandingPage.Views
 
         protected override void Closed() { startTimer.Stop(); pending = null; }
 
-        internal static ImageSource Load(string path)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) return null;
-                var image = new BitmapImage(); image.BeginInit(); image.UriSource = new Uri(path); image.CacheOption = BitmapCacheOption.OnLoad; image.DecodePixelWidth = 1920; image.EndInit(); image.Freeze();
-                return image;
-            }
-            catch (Exception) { return null; }
-        }
+        internal static ImageSource Load(string path,int maxWidth = 1920) => Utils.BoundedImage.LoadFile(path,maxWidth);
     }
 
     // Step 25.10: the game's logo: ImageRotater's logos (optional, can rotate), else Extra Metadata Loader's Logo.png, else

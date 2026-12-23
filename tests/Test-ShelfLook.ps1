@@ -57,7 +57,7 @@ $body = @'
             $look.ClickAction = 'OpenInLibrary'
             [void]$single.Invoke($widget,@($item,$args))
             if (!$timer.GetValue($null).IsEnabled) { throw 'Cover single-click was suppressed' }
-            [void]$widget.GetType().GetMethod('DispatcherTimer_Tick',$flags).Invoke($widget,@($null,[EventArgs]::Empty))
+            [void]$widget.GetType().GetMethod('DispatcherTimer_Tick',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($null,[EventArgs]::Empty))
             [void]$double.Invoke($widget,@($item,$args))
             if ($script:opened -ne 2 -or $script:started -ne 2) { throw 'Cover click settings stopped working' }
         } finally {

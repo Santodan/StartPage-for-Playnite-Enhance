@@ -319,7 +319,7 @@ namespace LandingPage.ViewModels.SuccessStory
                             .AsParallel()
                             .Where(path => Guid.TryParse(Path.GetFileNameWithoutExtension(path), out var id) && playniteAPI.Database.Games.Get(id) is Game);
                         var deserializedFiles = validFiles
-                            .Select(path => { var a = DeserializeAchievementsFile(path); a.GameId = Guid.Parse(Path.GetFileNameWithoutExtension(path)); return a; })
+                            .Select(path => { var a = DeserializeAchievementsFile(path); if (a != null) a.GameId = Guid.Parse(Path.GetFileNameWithoutExtension(path)); return a; })
                             .OfType<Achievements>();
                         var withAchievements = deserializedFiles
                             .Where(ac => (ac.Items?.Count() ?? 0) > 0);

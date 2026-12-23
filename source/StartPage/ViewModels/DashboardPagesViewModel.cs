@@ -114,8 +114,8 @@ namespace LandingPage.ViewModels
                     EndPageNameEditing(true);
                     CaptureCurrentPage();
                     // Commit explicitly while retaining the rollback snapshot until the disk write succeeds.
-                    plugin.SavePluginSettings(Settings.Settings);
-                    var configPath = System.IO.Path.Combine(playniteAPI.Paths.ExtensionsDataPath, plugin.Id.ToString(), "config.json");
+                    if (!plugin.SavePluginSettings(Settings.Settings)) throw new InvalidOperationException("The settings file could not be written.");
+                    var configPath = Utils.SettingsStore.PathFor(plugin);
                     var saved = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(configPath));
                     var storedPages = saved["DashboardPages"] as Newtonsoft.Json.Linq.JArray;
                     if (storedPages == null || storedPages.Count != Pages.Count
@@ -383,16 +383,16 @@ namespace LandingPage.ViewModels
         {
             if (SelectedPage == null) return;
             SelectedPage.Layout = RootNodeViewModel.GridNode;
-            if (DashboardPages.UsesGlobalBackground(Settings.Settings,SelectedPage))
-                Settings.Settings.GlobalDashboardBackground = DashboardBackground.Capture(Settings.Settings);
-            else SelectedPage.Background = DashboardBackground.Capture(Settings.Settings);
-            if (!DashboardPages.UsesGlobalBackground(Settings.Settings,SelectedPage) && plugin.lastBackgroundUri != null)
+            var background = DashboardBackground.Capture(Settings.Settings);
+            if (plugin.lastBackgroundUri != null)
             {
-                // The playing-game background is temporary, not a page customization.
-                SelectedPage.Background.Blur = plugin.lastBlur;
-                SelectedPage.Background.RenderScale = plugin.lastBackgroundScale;
-                SelectedPage.Background.AnimationDuration = plugin.lastAnimationDuration;
+                // The playing-game background is temporary, not a customization (of the page or of the shared background).
+                background.Blur = plugin.lastBlur;
+                background.RenderScale = plugin.lastBackgroundScale;
+                background.AnimationDuration = plugin.lastAnimationDuration;
             }
+            if (DashboardPages.UsesGlobalBackground(Settings.Settings,SelectedPage)) Settings.Settings.GlobalDashboardBackground = background;
+            else SelectedPage.Background = background;
             Settings.Settings.GridLayout = SelectedPage.Layout;
             Settings.Settings.ActiveDashboardPageId = SelectedPage.Id;
         }
@@ -536,9 +536,14 @@ namespace LandingPage.ViewModels
                 Settings.Settings.ActiveDashboardPageId = previous.Id;
                 Settings.Settings.GridLayout = previous.Layout;
                 OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
-                ApplyPageBackground(previous, true);
-                if (isPageVisible) await OpenPageAsync();
-                if (editing) previousRoot.EditModeEnabled = true;
+                // The commands that switch pages are async void: a second failure here would reach Playnite.
+                try
+                {
+                    ApplyPageBackground(previous, true);
+                    if (isPageVisible) await OpenPageAsync();
+                    if (editing) previousRoot.EditModeEnabled = true;
+                }
+                catch (Exception restore) { LandingPageExtension.logger.Error(restore, "Restoring the previous dashboard page failed."); }
                 if(playniteAPI.Dialogs != null) playniteAPI.Dialogs.ShowErrorMessage("Unable to switch dashboard page. Your previous page has been restored.", "Dashboard pages");
                 else throw;
             }

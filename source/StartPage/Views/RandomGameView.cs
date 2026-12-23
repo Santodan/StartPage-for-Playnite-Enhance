@@ -154,7 +154,7 @@ namespace LandingPage.Views
                     }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException || ex is FileFormatException || ex is InvalidOperationException || ex is System.Runtime.InteropServices.COMException) { image = null; }
-            if (images.Count > 200) images.Clear();
+            if (images.Count >= 20) images.Clear();
             images[file] = image; return image;
         }
 

@@ -45,25 +45,9 @@ namespace LandingPage.Converters
             {
                 try
                 {
-                    BitmapImage bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    if (parameter is bool resize && resize)
-                    {
-                        if (LandingPageExtension.Instance.Settings.DownScaleCovers)
-                        {
-                            bmp.DecodePixelWidth = (int)Math.Round(LandingPageExtension.Instance.Settings.MaxCoverWidth * 1.15);
-                        }
-                    }
-                    bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.DelayCreation;
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    if (parameter is string maxHeightString && int.TryParse(maxHeightString, out var maxHeight))
-                    {
-                        bmp.DecodePixelHeight = maxHeight;
-                    }
-                    bmp.UriSource = uri;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    return bmp;
+                    var width = parameter is bool resize && resize && LandingPageExtension.Instance.Settings.DownScaleCovers
+                        ? (int)Math.Round(LandingPageExtension.Instance.Settings.MaxCoverWidth * 1.15) : 0;
+                    return Load(uri, width, parameter is string maxHeightString && int.TryParse(maxHeightString, out var maxHeight) ? maxHeight : 0);
                 }
                 catch (Exception ex)
                 {
@@ -72,6 +56,26 @@ namespace LandingPage.Converters
             }
             
             return DependencyProperty.UnsetValue;
+        }
+
+        // Files come from the shared cache; 0 = the picture's own size.
+        internal static BitmapSource Load(Uri uri, int width, int height)
+        {
+            BitmapSource Read()
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                if (width > 0) bmp.DecodePixelWidth = width;
+                // Without WPF's own cache: it goes by file name and keeps showing a cover that was replaced.
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | (uri.IsAbsoluteUri && uri.IsFile ? BitmapCreateOptions.IgnoreImageCache : BitmapCreateOptions.DelayCreation);
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                if (height > 0) bmp.DecodePixelHeight = height;
+                bmp.UriSource = uri;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            return uri.IsAbsoluteUri && uri.IsFile ? Utils.ImageCache.Covers.File(uri.LocalPath, width + "x" + height, Read) : Read();
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -121,25 +125,9 @@ namespace LandingPage.Converters
             {
                 try
                 {
-                    BitmapImage bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    if (LandingPageExtension.Instance.Settings.DownScaleCovers)
-                    {
-                        if (values[1] is Settings.ShelvesSettings shelveSettings)
-                        {
-                            bmp.DecodePixelWidth = (int)Math.Round(shelveSettings.MaxCoverWidth * 1.15);
-                        }
-                    }
-                    bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.DelayCreation;
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    if (parameter is string maxHeightString && int.TryParse(maxHeightString, out var maxHeight))
-                    {
-                        bmp.DecodePixelHeight = maxHeight;
-                    }
-                    bmp.UriSource = uri;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    return bmp;
+                    var width = LandingPageExtension.Instance.Settings.DownScaleCovers && values[1] is Settings.ShelvesSettings shelveSettings
+                        ? (int)Math.Round(shelveSettings.MaxCoverWidth * 1.15) : 0;
+                    return UriToBitmapImageConverter.Load(uri, width, parameter is string maxHeightString && int.TryParse(maxHeightString, out var maxHeight) ? maxHeight : 0);
                 }
                 catch (Exception ex)
                 {

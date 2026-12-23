@@ -176,7 +176,7 @@ namespace LandingPage.ViewModels
 
         public void Unsubscribe()
         {
-            hoverBackgroundTimer?.Stop();
+            hoverBackgroundTimer?.Stop(); libraryTimer?.Stop();
             playniteAPI.Database.Games.ItemUpdated -= Games_ItemUpdated;
             playniteAPI.Database.Games.ItemCollectionChanged -= Games_ItemCollectionChanged;
         }
@@ -196,7 +196,7 @@ namespace LandingPage.ViewModels
             {
                 if (System.IO.Directory.Exists(Settings.Settings.BackgroundImagePath))
                 {
-                    var mediaPaths = System.IO.Directory.EnumerateFiles(Settings.Settings.BackgroundImagePath).Where(Utils.BackgroundMediaFiles.IsSupportedFile).ToList();
+                    var mediaPaths = Utils.MediaFolder.Files(Settings.Settings.BackgroundImagePath); // empty when the folder cannot be read
                     var current = BackgroundImagePath?.IsAbsoluteUri == true && BackgroundImagePath.IsFile ? BackgroundImagePath.LocalPath : null;
                     var candidates = mediaPaths.Where(file => !string.Equals(file,current,StringComparison.OrdinalIgnoreCase)).ToList();
                     var selected = !updateRandomBackground && mediaPaths.Any(file => string.Equals(file,current,StringComparison.OrdinalIgnoreCase)) ? current
@@ -211,9 +211,9 @@ namespace LandingPage.ViewModels
                 {
                     case BackgroundImageSource.LastPlayed:
                         {
-                            var mostRecent = playniteAPI.Database.Games
-                                .OrderByDescending(g => g.LastActivity)
-                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g));
+                            Game mostRecent = null;
+                            foreach (var g in playniteAPI.Database.Games)
+                                if (!string.IsNullOrEmpty(g.BackgroundImage) && (mostRecent == null || Nullable.Compare(g.LastActivity, mostRecent.LastActivity) > 0) && DashboardGameFilter.GlobalMatches(g)) mostRecent = g;
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -556,8 +556,28 @@ namespace LandingPage.ViewModels
         {
             if (e.RemovedItems.Count + e.AddedItems.Count > 0)
             {
-                UpdateBackgroundImagePath(false);
+                QueueLibraryBackground();
             }
+        }
+
+        // Library updates arrive in bursts, also from worker threads: the background is chosen once, on the UI thread.
+        private DispatcherTimer libraryTimer;
+        private void QueueLibraryBackground()
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null) { UpdateBackgroundImagePath(false); return; }
+            if (!dispatcher.CheckAccess()) { dispatcher.BeginInvoke(new Action(QueueLibraryBackground)); return; }
+            if (libraryTimer == null)
+            {
+                libraryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };
+                libraryTimer.Tick += (s, a) =>
+                {
+                    libraryTimer.Stop();
+                    try { if (plugin.RunningGames.Count == 0) UpdateBackgroundImagePath(false); }
+                    catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Choosing the background after a library change failed."); }
+                };
+            }
+            if (!libraryTimer.IsEnabled) libraryTimer.Start();
         }
 
         private void Games_ItemUpdated(object sender, ItemUpdatedEventArgs<Game> e)
@@ -579,7 +599,7 @@ namespace LandingPage.ViewModels
             }
             if (e.UpdatedItems.Any(u => IsRelevantUpdate(u)))
             {
-                UpdateBackgroundImagePath(false);
+                QueueLibraryBackground();
             }
         }
         internal bool IsApplyingPage { get; set; }
@@ -721,7 +741,7 @@ namespace LandingPage.ViewModels
                 if (playlistTimer == null)
                 {
                     playlistTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
-                    playlistTimer.Tick += (s, e) => PlaylistTick();
+                    playlistTimer.Tick += (s, e) => { if (Application.Current?.MainWindow?.WindowState != WindowState.Minimized) PlaylistTick(); };
                 }
                 // Checked every second; the item changes once its time has passed (and its clip has ended, when waiting).
                 playlistTimer.Interval = TimeSpan.FromSeconds(1);

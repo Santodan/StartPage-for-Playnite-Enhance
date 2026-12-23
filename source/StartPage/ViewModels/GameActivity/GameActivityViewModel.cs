@@ -81,7 +81,8 @@ namespace LandingPage.ViewModels.GameActivity
             {
                 var t = (DispatcherTimer)s;
                 t.Stop();
-                await UpdatePlaytimeLastWeekAsync();
+                try { await UpdatePlaytimeLastWeekAsync(); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Updating the weekly activity failed."); }
             };
         }
 
@@ -107,7 +108,8 @@ namespace LandingPage.ViewModels.GameActivity
             if (e.PropertyName == nameof(Activities))
             {
                 Activities.CollectionChanged += Activities_CollectionChanged;
-                await UpdatePlaytimeLastWeekAsync();
+                try { await UpdatePlaytimeLastWeekAsync(); }
+                catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Updating the weekly activity failed."); }
             }
         }
 
@@ -134,14 +136,16 @@ namespace LandingPage.ViewModels.GameActivity
         public async Task UpdatePlaytimeLastWeekAsync()
         {
             var filter = DashboardGameFilter.Current;
+            // The file watcher changes the list on the UI thread while the worker counts.
+            var all = Activities.Where(activity => activity?.Items != null).ToList(); var ignore = IgnoreGlobalGameFilter;
             var week = await Task.Run(() =>
             {
-                if (Activities.Count == 0)
+                if (all.Count == 0)
                 {
                     return null;
                 }
                 var lastSevenDays = new[] { 6, 5, 4, 3, 2, 1, 0 }.Select(i => DateTime.Today.AddDays(-i).Date);
-                var summed = lastSevenDays.Select(day => new DayPlaytime { Day = day, Playtime = (ulong)Activities.Where(a => DashboardGameFilter.Includes(a.Id, IgnoreGlobalGameFilter)).SelectMany(a => a.Items).Where(item => item.DateSession.ToLocalTime().Date == day).Sum(item => (long)item.ElapsedSeconds) });
+                var summed = lastSevenDays.Select(day => new DayPlaytime { Day = day, Playtime = (ulong)all.Where(a => DashboardGameFilter.Includes(a.Id, ignore)).SelectMany(a => a.Items).Where(item => item.DateSession.ToLocalTime().Date == day).Sum(item => (long)item.ElapsedSeconds) }).ToList();
                 double max = summed.Max(dpt => dpt.Playtime);
                 max = (double.IsNaN(max) || max == 0) ? 1 : max;
                 var withSize = summed.Select(a => { a.Filled = (float)a.Playtime / max; a.Filled = double.IsNaN(a.Filled) ? 0 : a.Filled; return a; });
@@ -290,12 +294,15 @@ namespace LandingPage.ViewModels.GameActivity
                     if (await DeserializeActivityFileAsync(e.FullPath) is Activity activity)
                     {
                         ActivityLock.EnterWriteLock();
-                        if (Activities.FirstOrDefault(a => a.Id == activity.Id) is Activity old)
+                        try
                         {
-                            Activities.Remove(old);
+                            if (Activities.FirstOrDefault(a => a.Id == activity.Id) is Activity old)
+                            {
+                                Activities.Remove(old);
+                            }
+                            Activities.Add(activity);
                         }
-                        Activities.Add(activity);
-                        ActivityLock.ExitWriteLock();
+                        finally { ActivityLock.ExitWriteLock(); }
                     }
                 }
             });
@@ -328,12 +335,15 @@ namespace LandingPage.ViewModels.GameActivity
                     if (DeserializeActivityFile(e.FullPath) is Activity activity)
                     {
                         ActivityLock.EnterWriteLock();
-                        if (Activities.FirstOrDefault(a => a.Id == activity.Id) is Activity old)
+                        try
                         {
-                            Activities.Remove(old);
+                            if (Activities.FirstOrDefault(a => a.Id == activity.Id) is Activity old)
+                            {
+                                Activities.Remove(old);
+                            }
+                            Activities.Add(activity);
                         }
-                        Activities.Add(activity);
-                        ActivityLock.ExitWriteLock();
+                        finally { ActivityLock.ExitWriteLock(); }
                     }
                 }
             });

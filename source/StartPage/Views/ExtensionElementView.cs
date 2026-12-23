@@ -96,7 +96,7 @@ namespace LandingPage.Views
 
         // Step 25.10: Dashboard default resolves to Extension settings > General > Game widgets.
         public ExtensionGameSource EffectiveSource => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.ToExtension(GameFollowDefaults.Current.Mode) : Settings?.Source ?? ExtensionGameSource.HoveredOrSelected;
-        private bool EffectiveKeepLast => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.KeepLastHovered : Settings?.KeepLastHovered ?? false;
+        private bool EffectiveKeepLast => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.KeepHovered : Settings?.KeepLastHovered ?? false;
         private int EffectiveDelay => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.HoverDelayMs : Settings?.HoverDelayMs ?? 0;
         private void DefaultChanged(object sender,EventArgs e) => Defer(() => { if (Settings?.Source == ExtensionGameSource.DashboardDefault) UpdateGame(); });
         private void SelectionChanged(object sender,EventArgs e) => Defer(() => { var source = EffectiveSource; if (source == ExtensionGameSource.Selected || source == ExtensionGameSource.HoveredOrSelected) UpdateGame(); });
@@ -149,7 +149,7 @@ namespace LandingPage.Views
                     case ExtensionGameSource.Hovered: next = HoveredGame?.Invoke(keepLast); break;
                     case ExtensionGameSource.LastPlayed: next = LastPlayedGame?.Invoke(); break;
                     // Hovered, else selected; keeping the last hovered game makes it stay when the mouse leaves.
-                    default: next = HoveredGame?.Invoke(keepLast) ?? SelectedGame?.Invoke(); break;
+                    default: next = HoveredGame?.Invoke(LandingPageExtension.KeepsHovered(keepLast)) ?? SelectedGame?.Invoke(); break;
                 }
             }
             catch (Exception) { next = null; }

@@ -89,7 +89,7 @@ size**. A missing extension or a game without data shows a message (or nothing, 
   days played and the average session, the longest session and its game, and the **top games** (0 to 10) with covers and
   bars of their time. **A click on a top game** opens its Wrapped story, selects it in the library or does nothing; **Open
   Wrapped** opens Wrapped's story on that period. Leave hidden games out, text and total sizes, bar color. It asks Wrapped
-  again every five minutes. Without Wrapped (or with a version that changed these parts) it says so.
+  again every five minutes. Every Wrapped version works: when one changes its calculator, StartPage adds up the same sessions itself. Without Wrapped it says so.
 
 ### Other extensions' pictures in StartPage widgets
 
@@ -154,7 +154,7 @@ PKCE and the loopback sign-in against a stand-in Spotify, the encrypted sign-in,
 
 **Extension settings > General > Game widgets** sets the game that game widgets follow by default: the hovered game,
 else the selected game (as before), only the selected game, or only the hovered game; **Keep the last hovered game when the
-mouse leaves the games** (instead of going back to the selected game; off by default, as before) and the **Hover delay**
+mouse leaves the games** (instead of going back to the selected game; on by default) and the **Hover delay**
 (150 ms, as game detail widgets used before). Every Featured game, game
 detail, achievement and extension widget (and Image widget showing a game's pictures) whose game source is **Dashboard default** follows it, live. New game detail and
 extension widgets start on Dashboard default; a widget can still choose its own source.

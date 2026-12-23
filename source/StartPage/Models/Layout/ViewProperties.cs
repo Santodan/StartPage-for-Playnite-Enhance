@@ -109,10 +109,14 @@ namespace LandingPage.Models.Layout
         private Settings.LibraryStatisticsSettings libraryStatisticsSettings;
         public Settings.LibraryStatisticsSettings LibraryStatisticsSettings { get => libraryStatisticsSettings ?? (libraryStatisticsSettings = ViewId == "LibraryChart" ? Settings.LibraryStatisticsSettings.CreateChartSettings() : new Settings.LibraryStatisticsSettings()); set => SetValue(ref libraryStatisticsSettings,value ?? (ViewId == "LibraryChart" ? Settings.LibraryStatisticsSettings.CreateChartSettings() : new Settings.LibraryStatisticsSettings())); }
         public bool ShouldSerializeLibraryStatisticsSettings() => ViewId == "LibraryStatistics" || ViewId == "LibraryChart";
-        private Settings.ClockSettings clockSettings = new Settings.ClockSettings();
-        public Settings.ClockSettings ClockSettings { get => clockSettings; set => SetValue(ref clockSettings, value ?? new Settings.ClockSettings()); }
-        private Settings.TextWidgetSettings textSettings = new Settings.TextWidgetSettings();
-        public Settings.TextWidgetSettings TextSettings { get => textSettings; set => SetValue(ref textSettings, value ?? new Settings.TextWidgetSettings()); }
+        // Step 25.18: like every other widget's settings, these five are saved only with their own widget (they were more than half
+        // of config.json: each widget stored them all).
+        private Settings.ClockSettings clockSettings;
+        public Settings.ClockSettings ClockSettings { get => clockSettings ?? (clockSettings = new Settings.ClockSettings()); set => SetValue(ref clockSettings, value ?? new Settings.ClockSettings()); }
+        public bool ShouldSerializeClockSettings() => ViewId == null || ViewId == "DigitalClock";
+        private Settings.TextWidgetSettings textSettings;
+        public Settings.TextWidgetSettings TextSettings { get => textSettings ?? (textSettings = new Settings.TextWidgetSettings()); set => SetValue(ref textSettings, value ?? new Settings.TextWidgetSettings()); }
+        public bool ShouldSerializeTextSettings() => ViewId == null || ViewId == "TextWidget";
         private Settings.DividerWidgetSettings dividerSettings;
         public Settings.DividerWidgetSettings DividerSettings { get => dividerSettings ?? (dividerSettings = new Settings.DividerWidgetSettings()); set => SetValue(ref dividerSettings,value ?? new Settings.DividerWidgetSettings()); }
         public bool ShouldSerializeDividerSettings() => ViewId == "DividerWidget";
@@ -129,7 +133,6 @@ namespace LandingPage.Models.Layout
             set => SetValue(ref pageTabsSettings, value ?? new Settings.PageTabsSettings());
         }
         public bool ShouldSerializePageTabsSettings() => ViewId == "PageTabs";
-        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
         private Settings.GameFilterSettings gameFilterSettings;
         public Settings.GameFilterSettings GameFilterSettings
         {
@@ -138,6 +141,7 @@ namespace LandingPage.Models.Layout
         }
         public bool ShouldSerializeGameFilterSettings() => ViewId == "GameFilters";
 
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
         public bool IsLauncher => ViewId == "LauncherBrowser" || ViewId == "LauncherRail" || ViewId == "LauncherSpotlight";
         private Settings.LauncherSettings launcherSettings;
         public Settings.LauncherSettings LauncherSettings
@@ -179,17 +183,20 @@ namespace LandingPage.Models.Layout
         private Settings.WrappedWidgetSettings wrappedSettings;
         public Settings.WrappedWidgetSettings WrappedSettings { get => wrappedSettings ?? (wrappedSettings = new Settings.WrappedWidgetSettings()); set => SetValue(ref wrappedSettings,value ?? new Settings.WrappedWidgetSettings()); }
         public bool ShouldSerializeWrappedSettings() => ViewId == "PlayniteWrapped";
-        private Settings.ImageWidgetSettings imageSettings = new Settings.ImageWidgetSettings();
-        public Settings.ImageWidgetSettings ImageSettings { get => imageSettings; set => SetValue(ref imageSettings, value ?? new Settings.ImageWidgetSettings()); }
+        private Settings.ImageWidgetSettings imageSettings;
+        public Settings.ImageWidgetSettings ImageSettings { get => imageSettings ?? (imageSettings = new Settings.ImageWidgetSettings()); set => SetValue(ref imageSettings, value ?? new Settings.ImageWidgetSettings()); }
+        public bool ShouldSerializeImageSettings() => ViewId == null || ViewId == "ImageWidget";
         private Settings.FeaturedGameSettings gameDetailSettings;
         public Settings.FeaturedGameSettings GameDetailSettings { get => gameDetailSettings ?? (gameDetailSettings = GameDetailWidgets.CreateSettings(ViewId)); set => SetValue(ref gameDetailSettings,value ?? GameDetailWidgets.CreateSettings(ViewId)); }
         [DontSerialize, Newtonsoft.Json.JsonIgnore]
         public bool IsGameDetailWidget => GameDetailWidgets.Find(ViewId) != null;
         public bool ShouldSerializeGameDetailSettings() => ViewId?.StartsWith("GameDetail",StringComparison.Ordinal) == true;
-        private Settings.FeaturedGameSettings featuredGameSettings = new Settings.FeaturedGameSettings();
-        public Settings.FeaturedGameSettings FeaturedGameSettings { get => featuredGameSettings; set => SetValue(ref featuredGameSettings, value ?? new Settings.FeaturedGameSettings()); }
-        private Settings.ToolbarWidgetSettings toolbarSettings = new Settings.ToolbarWidgetSettings();
-        public Settings.ToolbarWidgetSettings ToolbarSettings { get => toolbarSettings; set => SetValue(ref toolbarSettings, value ?? new Settings.ToolbarWidgetSettings()); }
+        private Settings.FeaturedGameSettings featuredGameSettings;
+        public Settings.FeaturedGameSettings FeaturedGameSettings { get => featuredGameSettings ?? (featuredGameSettings = new Settings.FeaturedGameSettings()); set => SetValue(ref featuredGameSettings, value ?? new Settings.FeaturedGameSettings()); }
+        public bool ShouldSerializeFeaturedGameSettings() => ViewId == null || ViewId == "FeaturedGame";
+        private Settings.ToolbarWidgetSettings toolbarSettings;
+        public Settings.ToolbarWidgetSettings ToolbarSettings { get => toolbarSettings ?? (toolbarSettings = new Settings.ToolbarWidgetSettings()); set => SetValue(ref toolbarSettings, value ?? new Settings.ToolbarWidgetSettings()); }
+        public bool ShouldSerializeToolbarSettings() => ViewId == null || ViewId == "ToolbarWidget";
         private string viewId;
         public string ViewId { get => viewId; set { SetValue(ref viewId,value); OnPropertyChanged(nameof(IsGameDetailWidget)); } }
         private Guid instanceId = Guid.NewGuid();

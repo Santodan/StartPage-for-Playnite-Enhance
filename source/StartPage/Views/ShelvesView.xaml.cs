@@ -83,10 +83,12 @@ namespace LandingPage.Views
             }
         }
 
-        private void DispatcherTimer_Tick(object sender, EventArgs e)
+        // Static like its timer: an instance handler kept the first view of the session in memory.
+        private static void DispatcherTimer_Tick(object sender, EventArgs e)
         {
             dispatcherTimer.Stop();
-            clickedModel?.OpenCommand?.Execute(null);
+            var model = clickedModel; clickedModel = null;
+            model?.OpenCommand?.Execute(null);
         }
 
         private void ListBoxItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -125,15 +127,6 @@ namespace LandingPage.Views
             }
         }
 
-        static readonly Random rng = new Random();
-
-        private void Description_Closed(object sender, EventArgs e)
-        {
-            if (rng.NextDouble() <= 0.25)
-            {
-                GC.Collect();
-            }
-        }
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {

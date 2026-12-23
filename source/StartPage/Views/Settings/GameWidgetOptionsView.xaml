@@ -7,10 +7,10 @@
  <UserControl.Resources>
   <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,4,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
- </UserControl.Resources>
- <StackPanel x:Name="Groups">
+  <!-- One template per group: only the groups named in Parts are built (step 25.18). -->
 
   <!-- Game source extras -->
+  <DataTemplate x:Key="Source">
   <StackPanel Tag="Source">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Choose among the first N games"><numeric:IntBox x:Name="CandidateCountBox" Value="{Binding CandidateCount}" MinValue="1" MaxValue="50" Style="{StaticResource {x:Type TextBox}}" ToolTip="Last played, recently added, most played, top rated and recently updated: 1 shows the first game; more lets Another game and rotation move through them."/></controls:SettingsField>
@@ -21,8 +21,10 @@
    <controls:SettingsField Label="When no game matches"><ComboBox x:Name="EmptyBehaviorBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedEmptyBehavior}}}" SelectedItem="{Binding EmptyBehavior}"/></controls:SettingsField>
    <controls:SettingsField Label="Message" IsEnabled="{Binding EmptyBehavior, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static settings:FeaturedEmptyBehavior.Message}}"><TextBox Text="{Binding EmptyMessage, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Synchronize the game widgets of this page -->
+  <DataTemplate x:Key="Sync">
   <StackPanel Tag="Sync" Margin="0,10,0,0">
    <controls:SettingsHeading Text="Game widgets on this page" Margin="0,0,0,4"/>
    <controls:SettingsHint Text="Copy this widget's settings to the Featured game and Game: widgets on the same dashboard page, so they show the same game and look alike." Margin="0,2,0,4"/>
@@ -33,8 +35,10 @@
    </WrapPanel>
    <TextBlock x:Name="SyncStatus" Opacity=".8" TextWrapping="Wrap"/>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Title look -->
+  <DataTemplate x:Key="Title">
   <StackPanel Tag="Title">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Title alignment"><ComboBox x:Name="TitleAlignmentBox" SelectedValue="{Binding TitleAlignment}" SelectedValuePath="Tag">
@@ -54,14 +58,18 @@
     <controls:SettingsField Label="Separator"><TextBox Text="{Binding SubtitleSeparator, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
    </StackPanel>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Description extras -->
+  <DataTemplate x:Key="Description">
   <StackPanel Tag="Description">
    <controls:SettingsField Label="Show"><ComboBox x:Name="DescriptionSourceBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedDescriptionSource}}}" SelectedItem="{Binding DescriptionSource}"/></controls:SettingsField>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding DescriptionHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Activity extras -->
+  <DataTemplate x:Key="Activity">
   <StackPanel Tag="Activity">
    <controls:SettingsTabs Key="GameActivity" Pills="True">
    <controls:SettingsPage Header="What to show">
@@ -78,14 +86,18 @@
    </controls:SettingsPage>
    </controls:SettingsTabs>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Game details extras -->
+  <DataTemplate x:Key="Details">
   <StackPanel Tag="Details">
    <controls:SettingsColumns><CheckBox Content="Series" IsChecked="{Binding ShowSeries}"/><CheckBox Content="Age rating" IsChecked="{Binding ShowAgeRatings}"/><CheckBox Content="Region" IsChecked="{Binding ShowRegions}"/></controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding DetailsHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Library information extras -->
+  <DataTemplate x:Key="Library">
   <StackPanel Tag="Library">
    <controls:SettingsColumns><CheckBox Content="Library (source)" IsChecked="{Binding ShowLibrarySource}"/><CheckBox Content="Last played" IsChecked="{Binding ShowLibraryLastPlayed}"/>
     <CheckBox Content="Playtime" IsChecked="{Binding ShowLibraryPlaytime}"/><CheckBox Content="Play count" IsChecked="{Binding ShowLibraryPlayCount}"/>
@@ -93,8 +105,10 @@
     <CheckBox Content="Installation folder" IsChecked="{Binding ShowInstallDirectory}"/></controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding LibraryHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Scores extras -->
+  <DataTemplate x:Key="Scores">
   <StackPanel Tag="Scores">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Show scores as"><ComboBox x:Name="ScoreFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedScoreFormat}}}" SelectedItem="{Binding ScoreFormat}"/></controls:SettingsField>
@@ -102,8 +116,10 @@
    </controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ScoresHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Links extras -->
+  <DataTemplate x:Key="Links">
   <StackPanel Tag="Links">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Show links as"><ComboBox x:Name="LinkStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedLinkStyle}}}" SelectedItem="{Binding LinkStyle}"/></controls:SettingsField>
@@ -113,8 +129,10 @@
    <controls:SettingsField Label="Only links named (comma-separated, in this order; empty = all)"><TextBox x:Name="LinkFilterBox" Text="{Binding LinkFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="For example: Steam, Wikipedia, Official website. A part of the name is enough."/></controls:SettingsField>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding LinksHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Action extras -->
+  <DataTemplate x:Key="Actions">
   <StackPanel Tag="Actions">
    <controls:SettingsColumns><CheckBox Content="Add to / remove from favorites" IsChecked="{Binding ShowFavoriteButton}"/><CheckBox Content="Open installation folder" IsChecked="{Binding ShowFolderButton}"/>
     <CheckBox Content="Open manual" IsChecked="{Binding ShowManualButton}"/><CheckBox Content="Open the first link" IsChecked="{Binding ShowFirstLinkButton}"/>
@@ -143,8 +161,10 @@
     <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding ActionsHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
    </controls:SettingsColumns>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Similar games -->
+  <DataTemplate x:Key="Similar">
   <StackPanel Tag="Similar">
    <controls:SettingsHint Text="Games that share the most series, developers, genres, tags and other details with the shown game. The best matches come first."/>
    <controls:SettingsColumns>
@@ -186,8 +206,10 @@
    </controls:SettingsColumns>
    <controls:SettingsField Label="Heading (empty = none)"><TextBox Text="{Binding SimilarHeading, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Field layout and formats (activity, details, library information, scores) -->
+  <DataTemplate x:Key="Fields">
   <StackPanel Tag="Fields">
    <controls:SettingsHeading Text="Fields (activity, details, library information, scores)"/>
    <controls:SettingsColumns>
@@ -203,15 +225,19 @@
     <controls:SettingsSlider Label="Chip corner radius" Value="{Binding ChipCornerRadius}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
    </controls:SettingsColumns>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Headings -->
+  <DataTemplate x:Key="Headings">
   <StackPanel Tag="Headings">
    <controls:SettingsHeading Text="Section headings"/>
    <controls:SettingsField Label="Heading size (0 = field text size), style and color"><controls:TextFormatBar TextSize="{Binding HeadingSize}" MinSize="0" MaxSize="64" Bold="{Binding HeadingBold}" Italic="{Binding HeadingItalic}" Color="{Binding HeadingColor}" UseCustomColor="{Binding UseCustomHeadingColor}"/></controls:SettingsField>
    <controls:SettingsColumns><CheckBox Content="Capital letters" IsChecked="{Binding HeadingUppercase}"/><CheckBox Content="Line under each heading" IsChecked="{Binding HeadingLine}"/></controls:SettingsColumns>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Text alignment and shadow -->
+  <DataTemplate x:Key="TextExtras">
   <StackPanel Tag="TextExtras">
    <controls:SettingsField Label="Text alignment (fields, headings, plain text)"><ComboBox x:Name="TextAlignmentBox" SelectedValue="{Binding TextAlignment}" SelectedValuePath="Tag">
     <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/><ComboBoxItem Content="Justify" Tag="{x:Static TextAlignment.Justify}"/>
@@ -223,8 +249,10 @@
     <controls:PopupColorPicker Label="Shadow color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding TextShadowColor, Mode=TwoWay}"/>
    </controls:SettingsColumns>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Artwork extras -->
+  <DataTemplate x:Key="Artwork">
   <StackPanel Tag="Artwork">
    <controls:SettingsField Label="Artwork"><ComboBox x:Name="ArtworkTypeBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedArtworkType}}}" SelectedItem="{Binding ArtworkType}"/></controls:SettingsField>
    <controls:SettingsHint Text="Missing images fall back to the cover. Logos and trailers come from the Extra Metadata Loader extension; the trailer shows the still image until it starts." Margin="0,2,0,2"/>
@@ -293,10 +321,14 @@
     <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ArtworkDoubleClickAction}"/></controls:SettingsField>
    </controls:SettingsColumns>
   </StackPanel>
+  </DataTemplate>
 
   <!-- Section spacing (automatic layout) -->
+  <DataTemplate x:Key="Spacing">
   <StackPanel Tag="Spacing">
    <controls:SettingsSlider Label="Space between sections" Value="{Binding SectionSpacing}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
   </StackPanel>
- </StackPanel>
+  </DataTemplate>
+ </UserControl.Resources>
+ <StackPanel x:Name="Groups"/>
 </UserControl>

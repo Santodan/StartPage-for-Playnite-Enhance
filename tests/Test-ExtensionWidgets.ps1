@@ -390,6 +390,53 @@ try {
     if (!$B::Open($sum.Period) -or $plugin.Opened -ne ('Month ' + $expected.ToString('yyyy-MM'))) { throw "Open did not open Wrapped on the period: $($plugin.Opened)" }
     if (!$B::Open($null) -or $plugin.Opened -ne 'start') { throw 'Open without a period did not open Wrapped' }
     if (!$B::OpenGame($game.Id) -or $plugin.Opened -ne "game $($game.Id)") { throw "OpenGame did not open the game's story: $($plugin.Opened)" }
+    # Every version (owner report: 1.3.0 was refused): more calculator arguments, no calculator, and nothing StartPage knows.
+    # Its own assembly: Add-Type refuses names it already has.
+    $code = @"
+using System; using System.Collections.Generic; using System.Threading.Tasks;
+namespace PlayniteWrapped.Stats {
+    public enum PeriodKind { Week, Month, Year, All }
+    public struct Period { public PeriodKind Kind { get; set; } public DateTime Start { get; set; } public DateTime End { get; set; }
+        public static Period Containing(PeriodKind kind, DateTime day, DayOfWeek first) { return new Period { Kind = kind, Start = new DateTime(day.Year, 1, 1), End = new DateTime(day.Year + 1, 1, 1) }; }
+        public Period Previous() { return this; } }
+    public class CalcOptions { public bool ExcludeHidden { get; set; } }
+    public class Shot { } public class Marks { } public class Lib { }
+    public class Report { public TimeSpan TotalTime { get; set; } }
+    public static class WrappedCalculator { public static bool Broken;
+        public static Report Calculate(Period p, IReadOnlyList<PlayniteWrapped.Data.Session> all, Marks ach, Lib lib, CalcOptions o, IReadOnlyList<Shot> shots, int later, string more) {
+            if (Broken) throw new InvalidOperationException("changed");
+            return new Report { TotalTime = TimeSpan.FromHours(all != null && ach != null && lib != null && o != null && shots != null && more == null ? 9 : 1) }; } }
+}
+namespace PlayniteWrapped.Data {
+    public class Session { public Guid GameId { get; set; } public DateTime StartLocal { get; set; } public int Seconds { get; set; } }
+    public class Snapshot { public PlayniteWrapped.Stats.Lib Library { get; set; } public IReadOnlyList<Session> Sessions { get; set; } public PlayniteWrapped.Stats.Marks Achievements { get; set; } public IReadOnlyList<PlayniteWrapped.Stats.Shot> Screenshots { get; set; } }
+}
+namespace PlayniteWrapped {
+    public class NewerPlugin { public static Guid Game; public static object Made = new NewerPlugin(); public static Func<object> Source() { return () => Made; } public static void Break() { PlayniteWrapped.Stats.WrappedCalculator.Broken = true; }
+        public Task<PlayniteWrapped.Data.Snapshot> History() { var day = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            return Task.FromResult(new PlayniteWrapped.Data.Snapshot { Library = new PlayniteWrapped.Stats.Lib(), Achievements = new PlayniteWrapped.Stats.Marks(), Screenshots = new PlayniteWrapped.Stats.Shot[0],
+                Sessions = new[] { new PlayniteWrapped.Data.Session { GameId = Game, StartLocal = day.AddHours(1), Seconds = 3600 }, new PlayniteWrapped.Data.Session { GameId = Game, StartLocal = day.AddHours(5), Seconds = 7200 }, new PlayniteWrapped.Data.Session { GameId = Guid.NewGuid(), StartLocal = day.AddHours(9), Seconds = 1800 }, new PlayniteWrapped.Data.Session { GameId = Game, StartLocal = day.AddDays(-3), Seconds = 1800 } } }); } }
+    public class UnknownPlugin { public static Func<object> Source() { return () => new UnknownPlugin(); } }
+}
+"@
+    $made = [Microsoft.CSharp.CSharpCodeProvider]::new(); $wanted = [CodeDom.Compiler.CompilerParameters]::new(); $wanted.GenerateInMemory = $true
+    $built = $made.CompileAssemblyFromSource($wanted,$code); if ($built.Errors.HasErrors) { throw "The newer Wrapped stand-in does not compile: $($built.Errors[0])" }
+    $other = $built.CompiledAssembly.GetTypes(); $newer = $other | Where-Object Name -eq 'NewerPlugin'; $unknown = $other | Where-Object Name -eq 'UnknownPlugin'
+    $newer::Game = $game.Id; $B::PluginSource = $newer::Source(); $sum = $B::LoadAsync('Year',$false,$false).Result
+    if ($sum.Error -or $sum.Total.TotalHours -ne 9) { throw "A calculator with more arguments was not used: $($sum.Error) $($sum.Total)" }
+    $newer::Break(); $sum = $B::LoadAsync('Month',$false,$false).Result
+    if ($sum.Error -or $sum.Total.TotalMinutes -ne 210 -or $sum.Previous.TotalMinutes -ne 30 -or $sum.Sessions -ne 3 -or $sum.ActiveDays -ne 1 -or $sum.Average.TotalMinutes -ne 70 -or $sum.LongestGame -ne $game.Id -or $sum.Longest.TotalHours -ne 2 -or $sum.Top.Count -ne 2 -or $sum.Top[0].Value.TotalHours -ne 3) { throw "Without Wrapped's calculator its sessions were not added up: $($sum.Error) $($sum.Total) $($sum.Sessions)" }
+    $oldRoot = [LandingPage.Models.ExtensionData]::ExtensionsDataRoot; $activityRoot = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()); $activityFolder = Join-Path $activityRoot 'afbb1a0d-04a1-4d0c-9afa-c6e42ca855b4\GameActivity'
+    New-Item -ItemType Directory $activityFolder -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $activityFolder "$($game.Id).json"),'{"Items":[{"DateSession":"' + [datetime]::UtcNow.ToString('o') + '","ElapsedSeconds":5400}]}'); [IO.File]::WriteAllText((Join-Path $activityFolder "$([guid]::NewGuid()).json"),'broken')
+    [LandingPage.Models.ExtensionData]::ExtensionsDataRoot = [Func[string]]{ $activityRoot }.GetNewClosure(); $B::PluginSource = $unknown::Source()
+    # Not LoadAsync: a scriptblock root cannot run on the bridge's worker thread.
+    $sum = $B::AddUp([LandingPage.Models.ExtensionData]::GameActivitySessions(),'Year',$false,$false,[datetime]::Now)
+    if ($sum.Total.TotalMinutes -ne 90 -or $sum.Top[0].Key -ne $game.Id) { throw "GameActivity's sessions were not added up: $($sum.Total)" }
+    [LandingPage.Models.ExtensionData]::ExtensionsDataRoot = $oldRoot; Remove-Item $activityRoot -Recurse -Force
+    if ($B::LoadAsync('Year',$false,$false).Result.Error) { throw 'An unknown Wrapped version was refused' }
+    $B::PluginSource = [PlayniteWrapped.WrappedPlugin]::Source()
+    'PASS: every Wrapped version works: more calculator arguments, a changed calculator and an unknown version.'
     'PASS: Wrapped bridge reads the period with Wrapped''s own calculator and history, opens the period, Wrapped and a game.'
 
     $wv = [LandingPage.Views.WrappedWidgetView]::new()

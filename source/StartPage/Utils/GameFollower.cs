@@ -37,7 +37,7 @@ namespace LandingPage.Utils
             get { var value = source?.Invoke() ?? ExtensionGameSource.DashboardDefault; return value == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.ToExtension(GameFollowDefaults.Current.Mode) : value; }
         }
         private bool IsDefault => (source?.Invoke() ?? ExtensionGameSource.DashboardDefault) == ExtensionGameSource.DashboardDefault;
-        private bool KeepLast => IsDefault ? GameFollowDefaults.Current.KeepLastHovered : true;
+        private bool KeepLast => IsDefault ? GameFollowDefaults.Current.KeepHovered : true;
         private int Delay => IsDefault ? GameFollowDefaults.Current.HoverDelayMs : 150;
 
         public void Start()
@@ -78,7 +78,7 @@ namespace LandingPage.Utils
                     case ExtensionGameSource.Selected: next = SelectedGame?.Invoke(); break;
                     case ExtensionGameSource.Hovered: next = HoveredGame?.Invoke(KeepLast); break;
                     case ExtensionGameSource.LastPlayed: next = LastPlayedGame?.Invoke(); break;
-                    default: next = HoveredGame?.Invoke(KeepLast) ?? SelectedGame?.Invoke(); break;
+                    default: next = HoveredGame?.Invoke(LandingPageExtension.KeepsHovered(KeepLast)) ?? SelectedGame?.Invoke(); break;
                 }
             }
             catch (Exception) { next = null; }

@@ -52,11 +52,13 @@ namespace LandingPage.Views
             }
             hiddenTopBorders.Clear(); hiddenTopPanel = null;
         }
+        // A theme without such a line is searched at most once a second, not on every layout pass.
+        private double searchedTopHeight; private DateTime nextTopSearch;
         private void HideTopBorders(FrameworkElement topPanel)
         {
             if(topPanel == null || !topPanel.IsVisible) { RestoreTopBorders(); return; }
-            if(ReferenceEquals(topPanel,hiddenTopPanel) && hiddenTopBorders.Count>0) return;
-            RestoreTopBorders(); hiddenTopPanel = topPanel;
+            if(ReferenceEquals(topPanel,hiddenTopPanel) && (hiddenTopBorders.Count>0 || (topPanel.ActualHeight == searchedTopHeight && DateTime.UtcNow < nextTopSearch))) return;
+            RestoreTopBorders(); hiddenTopPanel = topPanel; searchedTopHeight = topPanel.ActualHeight; nextTopSearch = DateTime.UtcNow.AddSeconds(1);
             var bottom = topPanel.ActualHeight;
             foreach(var border in Descendants(topPanel).OfType<Border>()) {
                 var edge = border.BorderThickness;
@@ -162,6 +164,8 @@ namespace LandingPage.Views
             if(Math.Abs(old.Left-margin.Left)>.1 || Math.Abs(old.Top-margin.Top)>.1 || Math.Abs(old.Right-margin.Right)>.1 || Math.Abs(old.Bottom-margin.Bottom)>.1) BackgroundViewport.Margin = margin;
             UpdateLines();
         }
+        // The sidebar's border, looked for again only when it is gone (or at most once a second when the theme has none).
+        private Border sidebarHolder; private FrameworkElement sidebarHolderOwner; private DateTime nextHolderSearch;
         private void UpdateLines()
         {
             if(SeparatorCanvas == null) return;
@@ -172,7 +176,10 @@ namespace LandingPage.Views
             if(hostSidebar != null && !hostSidebar.IsLoaded) { hostSidebar = null; lineSidebarLookedUp = false; }
             if(hostSidebar == null && !lineSidebarLookedUp) { hostSidebar = Part(window,"PART_Sidebar"); lineSidebarLookedUp = true; }
             var sidebar = hostSidebar;
-            var border = sidebar == null ? null : Part(sidebar,"BorderContentHolder") as Border;
+            if(sidebar == null) sidebarHolder = null;
+            else if(sidebar != sidebarHolderOwner || (sidebarHolder == null ? DateTime.UtcNow > nextHolderSearch : !sidebarHolder.IsLoaded)) { sidebarHolder = Part(sidebar,"BorderContentHolder") as Border; nextHolderSearch = DateTime.UtcNow.AddSeconds(1); }
+            sidebarHolderOwner = sidebar;
+            var border = sidebarHolder;
             // The theme's own sidebar separator is hidden under the custom line, or on its own with Hide Playnite's sidebar line.
             var hideNative = lineSettings.ShowSidebarLine || lineSettings.HideSidebarSeparator;
             if(!hideNative || sidebar?.IsVisible != true || border != nativeSidebarBorder) RestoreSidebarBorder();

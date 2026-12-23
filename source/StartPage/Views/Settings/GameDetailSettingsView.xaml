@@ -59,7 +59,7 @@
     </ComboBox></controls:SettingsField>
     <controls:SettingsField Label="Pinned game"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding PinnedGameName}" TextWrapping="Wrap" VerticalAlignment="Center"/><Button Grid.Column="1" Content="Choose pinned game..." Click="ChooseGame_Click" Margin="6,0,0,0" Padding="10,4"/></Grid></controls:SettingsField>
     <controls:SettingsSlider Label="Hover delay (ms)" Value="{Binding HoverDelayMilliseconds}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
-    <controls:SettingsColumns><CheckBox Content="Keep last hovered game (hover-only mode)" IsChecked="{Binding KeepLastHoveredGame}"/>
+    <controls:SettingsColumns><CheckBox Content="Keep the last hovered game when the mouse leaves" IsChecked="{Binding KeepLastHoveredGame}"/>
     <CheckBox Content="Installed games only" IsChecked="{Binding InstalledOnly}"/>
     <CheckBox Content="Include hidden games" IsChecked="{Binding IncludeHidden}"/></controls:SettingsColumns>
     <local:GameWidgetOptionsView Parts="Source,Sync" Margin="0,4,0,0"/>

@@ -65,7 +65,10 @@ $body = @'
     $props.ViewId = 'TextWidget'
     $clone = [LandingPage.Models.DashboardProfiles]::Clone($props)
     if($clone.TextSettings.TextCase -ne 'Uppercase' -or !$clone.TextSettings.UsePlaceholders -or $clone.TextSettings.ShadowColor -ne '#FF112233' -or $clone.TextSettings.Link -ne 'https://example.org') { throw 'Text widget options do not survive a profile copy' }
+    if((Json $props).Contains('ClockSettings') -or (Json $props).Contains('FeaturedGameSettings')) { throw 'A text widget stores the settings of other widgets' }
+    $props.ViewId = 'DigitalClock'; $clone = [LandingPage.Models.DashboardProfiles]::Clone($props)
     if($clone.ClockSettings.Style -ne 'AnalogAndDigital' -or $clone.ClockSettings.TimeZoneId -ne 'Tokyo Standard Time' -or $clone.ClockSettings.HandColor -ne '#FFFF0000' -or $clone.ClockSettings.DatePosition -ne 'Left') { throw 'Clock options do not survive a profile copy' }
+    $props.ViewId = 'ImageWidget'; $clone = [LandingPage.Models.DashboardProfiles]::Clone($props)
     if($clone.ImageSettings.Source -ne 'Folder' -or $clone.ImageSettings.CornerRadius -ne 12 -or $clone.ImageSettings.ClickAction -ne 'NextImage') { throw 'Image options do not survive a profile copy' }
     foreach($id in @('DividerWidget','ShortcutWidget','NotesWidget')) {
         $props.ViewId = $id; $copy = [LandingPage.Models.DashboardProfiles]::Clone($props)

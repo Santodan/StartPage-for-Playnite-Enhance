@@ -110,6 +110,7 @@ namespace LandingPage.Views
         }
         private void AttachSettings()
         {
+            nativeRetryTimer.Interval = TimeSpan.FromSeconds(1);
             DetachSettings();
             if (IsLoaded && !ReferenceEquals(watchedOwn, Settings)) WatchShared(true);
             observedSettings = EffectiveSettings();
@@ -131,7 +132,9 @@ namespace LandingPage.Views
         private void RefreshPendingNative()
         {
             if (unresolvedNativeItems.Count == 0) return;
-            var window = Window.GetWindow(this);
+            var window = Window.GetWindow(this); if (window?.WindowState == WindowState.Minimized) return;
+            // A missing extension stays missing: look for it less and less often, up to every 30 seconds.
+            nativeRetryTimer.Interval = TimeSpan.FromSeconds(Math.Min(30, nativeRetryTimer.Interval.TotalSeconds * 1.5));
             var options = NativeToolbarCatalog.Discover(NativeToolbarCatalog.FindNativeTopPanel(window), window?.DataContext);
             // Only replace the rendered controls when a missing source becomes ready;
             // do not interrupt an open menu or search field on every timer tick.

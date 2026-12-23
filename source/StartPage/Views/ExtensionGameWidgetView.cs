@@ -13,7 +13,7 @@ namespace LandingPage.Views
     // Step 25.10: base of StartPage's widgets built on other extensions' data. Follows the hovered game, the selected game
     // or the last played one (with a hover delay), shows the game's name on top when asked, and a message instead of the
     // content (no game, no data, extension missing). Subclasses build Body and fill it in Render.
-    public abstract class ExtensionGameWidgetView<TSettings> : UserControl where TSettings : ExtensionGameWidgetSettings, new()
+    public abstract class ExtensionGameWidgetView<TSettings> : UserControl, Utils.IShowsGame where TSettings : ExtensionGameWidgetSettings, new()
     {
         public static readonly DependencyProperty SettingsProperty = DependencyProperty.Register(nameof(Settings),typeof(TSettings),typeof(ExtensionGameWidgetView<TSettings>),
             new PropertyMetadata(null,(s,e) => ((ExtensionGameWidgetView<TSettings>)s).SettingsChanged()));
@@ -92,7 +92,7 @@ namespace LandingPage.Views
 
         // Step 25.10: Dashboard default resolves to Extension settings > General > Game widgets.
         public ExtensionGameSource EffectiveSource => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.ToExtension(GameFollowDefaults.Current.Mode) : Settings?.Source ?? ExtensionGameSource.HoveredOrSelected;
-        private bool EffectiveKeepLast => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.KeepLastHovered : Settings?.KeepLastHovered ?? false;
+        private bool EffectiveKeepLast => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.KeepHovered : Settings?.KeepLastHovered ?? false;
         private int EffectiveDelay => Settings?.Source == ExtensionGameSource.DashboardDefault ? GameFollowDefaults.Current.HoverDelayMs : Settings?.HoverDelayMs ?? 0;
         private void DefaultChanged(object sender,EventArgs e) => Defer(() => { if (Settings?.Source == ExtensionGameSource.DashboardDefault) UpdateGame(); });
         private void SelectionChanged(object sender,EventArgs e) => Defer(() => { var source = EffectiveSource; if (source == ExtensionGameSource.Selected || source == ExtensionGameSource.HoveredOrSelected) UpdateGame(); });
@@ -119,7 +119,7 @@ namespace LandingPage.Views
                     case ExtensionGameSource.Hovered: next = HoveredGame?.Invoke(keepLast); break;
                     case ExtensionGameSource.LastPlayed: next = LastPlayedGame?.Invoke(); break;
                     // Hovered, else selected; keeping the last hovered game makes it stay when the mouse leaves.
-                    default: next = HoveredGame?.Invoke(keepLast) ?? SelectedGame?.Invoke(); break;
+                    default: next = HoveredGame?.Invoke(LandingPageExtension.KeepsHovered(keepLast)) ?? SelectedGame?.Invoke(); break;
                 }
             }
             catch (Exception) { next = null; }

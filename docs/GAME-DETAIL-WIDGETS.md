@@ -23,7 +23,7 @@ Open **Appearance → Game detail settings → Game source**. The default is **H
 
 - **Selected library game:** follows Playnite's current selection.
 - **Hovered StartPage game:** follows covers in StartPage shelves and Most Played. Keep last hovered game is enabled by default, allowing you to move the pointer to the detail widgets and use their buttons. Disable it for an empty state on pointer leave.
-- **Hovered game, otherwise selected game:** previews a hovered game, then returns to the selected game when the pointer leaves it.
+- **Hovered game, otherwise selected game:** previews a hovered game. With **Keep the last hovered game when the mouse leaves** (on by default) it stays until you hover or select another game; without it, the selected game returns.
 - **Pinned game:** stays on an explicitly chosen game.
 
 Hover previews do not change the actual library selection. Native library hover is not supported; native library selection is. The hover delay defaults to 150 ms to avoid updating every widget while sweeping over covers. Filters apply to selected/hovered modes; an explicit pin ignores them.

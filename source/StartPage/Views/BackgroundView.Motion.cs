@@ -38,8 +38,8 @@ namespace LandingPage.Views
             {
                 if (DataContext is ViewModels.BackgroundViewModel model && e.OriginalSource is BackgroundMediaArtwork art) model.OnClipEnded(art.MediaUri);
             }));
-            Loaded += (s, e) => { HookMotionWindow(); UpdateMotion(); GlassFrost.Register(this); };
-            Unloaded += (s, e) => { GlassFrost.Unregister(this); UnhookMotionWindow(); StopMotion(); if (motionSettings != null) PropertyChangedEventManager.RemoveHandler(motionSettings, MotionSettingsChanged, string.Empty); motionSettings = null; };
+            Loaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; BackgroundMediaArtwork.GameRunningChanged += MotionGameChanged; HookMotionWindow(); UpdateMotion(); GlassFrost.Register(this); };
+            Unloaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; GlassFrost.Unregister(this); UnhookMotionWindow(); StopMotion(); if (motionSettings != null) PropertyChangedEventManager.RemoveHandler(motionSettings, MotionSettingsChanged, string.Empty); motionSettings = null; };
             IsVisibleChanged += (s, e) => UpdateMotion();
             BackgroundImageLayer.SizeChanged += (s, e) => { if (Math.Abs(e.NewSize.Width - motionSize.Width) > 1 || Math.Abs(e.NewSize.Height - motionSize.Height) > 1) UpdateMotion(); };
         }
@@ -82,6 +82,7 @@ namespace LandingPage.Views
         }
 
         private void MotionWindowStateChanged(object sender, EventArgs e) => UpdateMotion();
+        private void MotionGameChanged(object sender, EventArgs e) => UpdateMotion();
 
         internal static bool AnimationsAllowed()
         {
@@ -105,6 +106,7 @@ namespace LandingPage.Views
             var options = motionSettings;
             var size = new Size(BackgroundImageLayer.ActualWidth, BackgroundImageLayer.ActualHeight); motionSize = size;
             if (options == null || !IsLoaded || !IsVisible || (motionWindow?.WindowState == WindowState.Minimized) || !AnimationsAllowed()) return;
+            if (BackgroundMediaArtwork.GameRunning) return; // the game needs the graphics card
             if (options.Motion == BackgroundMotion.None && !options.Parallax) return;
             var strength = options.MotionStrength;
             var pans = options.Motion == BackgroundMotion.SlowPan || options.Motion == BackgroundMotion.PanAndZoom;

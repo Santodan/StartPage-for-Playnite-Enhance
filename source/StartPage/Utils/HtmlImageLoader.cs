@@ -20,7 +20,7 @@ namespace LandingPage.Utils
     public static class HtmlImageLoader
     {
         private static RoutedEvent imageLoadEvent; private static Type handlerType;
-        private static readonly Dictionary<string,BitmapSource> cache = new Dictionary<string,BitmapSource>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ImageCache cache = new ImageCache(64L * 1024 * 1024);
         private static HttpClient client;
         // Test hook: downloads an address (null when it fails).
         public static Func<string,Task<byte[]>> Download = DownloadAsync;
@@ -90,11 +90,11 @@ namespace LandingPage.Utils
         {
             foreach (var address in new[] { src,fallback }.Where(IsWeb).Distinct())
             {
-                lock (cache) if (cache.TryGetValue(address,out var cached)) return cached;
+                if (cache.TryGet(address,out var cached)) return cached;
                 byte[] bytes = null;
                 try { bytes = await (Download?.Invoke(address) ?? Task.FromResult<byte[]>(null)).ConfigureAwait(false); } catch (Exception) { }
                 var image = Decode(bytes); if (image == null) continue;
-                lock (cache) { if (cache.Count > 200) cache.Clear(); cache[address] = image; if (address != src && IsWeb(src)) cache[src] = image; }
+                cache.Add(address,image); if (address != src && IsWeb(src)) cache.Add(src,image);
                 return image;
             }
             return null;
@@ -105,9 +105,7 @@ namespace LandingPage.Utils
             if (bytes == null || bytes.Length == 0) return null;
             try
             {
-                var image = new BitmapImage(); image.BeginInit(); image.StreamSource = new MemoryStream(bytes); image.CacheOption = BitmapCacheOption.OnLoad;
-                image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; image.EndInit(); image.Freeze();
-                return image;
+                using (var stream = new MemoryStream(bytes)) return BoundedImage.Decode(stream,1600);
             }
             catch (Exception) { return null; }
         }
