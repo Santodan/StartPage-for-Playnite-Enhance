@@ -40,7 +40,7 @@ Experimental **0.x** builds include published prereleases. From **1.0.0**, the c
 
 ## Install or move from the original StartPage
 
-1. Download the experimental `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_0_25_16.pext`.
+1. Download the experimental `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_0_25_18.pext`.
 2. Disable the original StartPage before enabling this fork. **They must not run together:** the shared runtime identity preserves settings and external widget compatibility.
 3. Open the `.pext` with Playnite and restart when prompted.
 4. Open StartPage from Playnite's sidebar. Enter Edit Mode from the dashboard's background menu to split panels and add widgets.
@@ -91,7 +91,7 @@ To choose a starter yourself, right-click the dashboard background, choose **Das
 | Game inspector | Separate artwork, title, full description with images, activity and actions follow the same game. |
 | Achievement dashboard | Customizable StartPage achievement progress cards and finish-next games. |
 | PlayniteAchievements dashboard (when available) | PlayniteAchievements game summaries, recent unlocks, statistics and activity calendar. |
-| Library insights | Library and period playtime counters beside source and installation charts. |
+| Library insights | Twelve library counters above six charts: playtime or new games per month, most played, sources, genres, completion and playtime ranges. |
 | Layers | Two example pages with widgets on top of artwork, images and other backgrounds. |
 
 Each profile includes navigation and can be customized afterward. **Add profile** saves a copy without changing the current dashboard. The add-pages option lets you try a profile alongside existing pages. Refreshing the starter gallery does not overwrite your saved profiles.
@@ -102,7 +102,7 @@ The [full customization roadmap](CUSTOMIZATION-ROADMAP.md) tracks implemented fe
 
 Implemented areas include widget appearance, shelf customization, dashboard pages and profiles, transitions, featured/selected-game widgets, library statistics and charts.
 
-Step 25.17, settings and editors, is complete: one Appearance tab for every widget's look, search and one reset button in widget settings, and a [global game filter](docs/GLOBAL-GAME-FILTER.md).
+Step 25.17, settings and editors, is complete: one Appearance tab for every widget's look, search and one reset button in widget settings, and a [global game filter](docs/GLOBAL-GAME-FILTER.md). Step 25.18, [performance and stability](docs/PERFORMANCE.md), is complete. The next version will be **1.0.0**, the first stable release.
 
 Planned areas include:
 

@@ -1,5 +1,25 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 0.25.18
+    RequiredApiVersion: 6.15.0
+    ReleaseDate: 2026-12-23
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v0.25.18/santodan_StartPage_Enhanced_Plugin_0_25_18.pext
+    Changelog:
+      - Added a global game filter that keeps games out of every widget and game background.
+      - Added search to the settings of every widget, and one Appearance tab for its look, with gradients and an accent color.
+      - Added Playnite's own game menu when you right-click a game in a widget.
+      - Added previews, widget looks, own pages, page selection and the place of Playnite's menu button to the welcome guide.
+      - Added the Your extensions dashboard, and pages with the widgets of the extensions you pick in the guide.
+      - Added a new icon, logo and startup video.
+      - Improved the Statistics and Activity pages with more counters and charts.
+      - Improved startup, page switches and memory use, and reduced work while Playnite is idle or a game runs.
+      - Improved the settings files, which are much smaller and are restored from a backup when damaged.
+      - Improved the launcher dashboards, which look closer to their apps.
+      - Fixed widgets going back to the selected game when the mouse leaves a shelf.
+      - Fixed Playnite Wrapped being reported as not supported.
+      - Fixed GameActivity and Playnite Achievements parts not being found.
+      - Fixed the reset clearing the global game filter.
+      - Fixed several crashes, and temporary game effects being saved in the shared background.
   - Version: 0.25.16
     RequiredApiVersion: 6.15.0
     ReleaseDate: 2026-12-22
