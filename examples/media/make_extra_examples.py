@@ -373,7 +373,7 @@ def heartbeat_logo():
         im.paste((255, 90, 120, 255), (0, 0), line.filter(ImageFilter.GaussianBlur(8)))
         im.paste((255, 220, 230, 255), (0, 0), line)
         size = int(300 * (1 + .12 * b)); im.alpha_composite(icon.resize((size, size), Image.LANCZOS), (W // 2 - size // 2, 420 - size // 2))
-        d = ImageDraw.Draw(im); text_center(d, 'StartPage', title, 650, (245, 247, 252, 255))
+        d = ImageDraw.Draw(im); text_center(d, 'StartPage Enhanced', title, 650, (245, 247, 252, 255))
         frames.append(im.convert('RGB'))
     vivid_gif(frames, os.path.join(INTROS, 'heartbeat-logo.gif'), 60)
 
@@ -398,7 +398,7 @@ def lightning_logo():
             if i % 4 == 1:  # a small crackle around the logo
                 a = rng.uniform(0, 2 * math.pi); x0, y0 = W / 2 + 180 * math.cos(a), 400 + 180 * math.sin(a)
                 draw_bolt(im, bolt_points(x0, y0, x0 + 90 * math.cos(a), y0 + 90 * math.sin(a), np.random.default_rng(i), 14, 5), np.random.default_rng(i), 3, branches=0)
-            d = ImageDraw.Draw(im); text_center(d, 'StartPage', title, 660, (235, 240, 255, int(255 * fade)))
+            d = ImageDraw.Draw(im); text_center(d, 'StartPage Enhanced', title, 660, (235, 240, 255, int(255 * fade)))
         frames.append(im.convert('RGB'))
     vivid_gif(frames, os.path.join(INTROS, 'lightning-logo.gif'), 90)
 
@@ -439,7 +439,7 @@ def orbit_dots():
                 d.ellipse([x - r, y - r, x + r, y + r], fill=color + (int(255 * (1 - tail / 10)),))
         im.alpha_composite(trails.filter(ImageFilter.GaussianBlur(6))); im.alpha_composite(trails)
         im.alpha_composite(icon, (W // 2 - 130, 430 - 130))
-        text_center(ImageDraw.Draw(im), 'StartPage', title, 700, (245, 247, 252, 255))
+        text_center(ImageDraw.Draw(im), 'StartPage Enhanced', title, 700, (245, 247, 252, 255))
         frames.append(im.convert('RGB'))
     vivid_gif(frames, os.path.join(INTROS, 'orbit-dots.gif'), 55)
 

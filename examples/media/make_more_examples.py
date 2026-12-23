@@ -438,12 +438,7 @@ def equalizer():
 
 
 def intro_images():
-    im = intro_bg(); icon = logo(480); im = im.convert('RGBA'); halo = Image.new('L', (W, H), 0)  # logo card
-    ImageDraw.Draw(halo).ellipse([W / 2 - 300, 130, W / 2 + 300, 730], fill=170)
-    im.paste(Image.new('RGBA', (W, H), (255, 196, 64, 255)), (0, 0), halo.filter(ImageFilter.GaussianBlur(110)))
-    im.alpha_composite(icon, (W // 2 - 240, 190)); d = ImageDraw.Draw(im)
-    text_center(d, 'StartPage', intro_font(96), 820, (245, 247, 252)); text_center(d, 'Enhanced', intro_font(52, False), 910, (255, 196, 64))
-    im.convert('RGB').save(os.path.join(INTROS, 'logo-card.png'), optimize=True)
+    # Resources/Intro/make_intro.py generates logo-card.png alongside the video.
     im = intro_bg((20, 12, 30), (90, 40, 80)); d = ImageDraw.Draw(im)  # welcome card
     text_center(d, 'Welcome back', intro_font(140), H / 2 - 40, (255, 240, 230)); text_center(d, 'your games are waiting', intro_font(52, False), H / 2 + 90, (250, 180, 170))
     im.save(os.path.join(INTROS, 'welcome-card.png'), optimize=True)

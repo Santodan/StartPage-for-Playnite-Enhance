@@ -37,7 +37,7 @@ For the **Startup intro** (extension settings) and page intros. Choose the folde
 
 | File | What it is |
 | --- | --- |
-| `startpage-logo.mp4` | The StartPage Enhanced logo: the house pops in with a gold glow, then the name rises in, then a 2 s heartbeat loop (the logo beats twice, each beat sends a gold shock ring outwards, the glow flares and sparkles circle the logo) that loops seamlessly (4.2 s). Same as **Use the StartPage logo intro**; set *If the GIF or video ends first* to *Repeat its last part* with 2000 ms to keep it pulsing while Playnite loads. |
+| `startpage-logo.mp4` | The camera pulls back as two dashboard panels and a controller slide into a house. A pulse of light reveals StartPage Enhanced at 1080p and 60 fps. The 4.2 s clip ends with a soft reflection across the logo. Select **Use the StartPage logo intro** or repeat the last 2000 ms to loop the reflection while Playnite loads. |
 | `neon-horizon.mp4` | A neon grid rolls toward you, a striped sun rises over the horizon, then READY TO PLAY (3.6 s). |
 | `particle-ring.mp4` | Hundreds of particles fly in and lock into a glowing ring, then Welcome back (3.2 s). |
 | `curtain-reveal.mp4` | Dark curtains slide apart over a warm gradient, a light sweep crosses, then Let's play (2.8 s). |

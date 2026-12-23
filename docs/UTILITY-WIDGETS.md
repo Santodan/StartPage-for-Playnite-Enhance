@@ -104,7 +104,7 @@ Shared backgrounds, intros and transition media can cover Playnite's sidebar and
 
 ## StartPage logo intro
 
-Extension settings > **Startup intro** (and a page's intro) has **Use the StartPage logo intro**: one click turns the intro on with a 1920x1080 animation of the StartPage Enhanced logo (the house pops in with a gold glow, then the name rises in), followed by a 2 s pulsing glow that loops seamlessly. The button sets the intro to play it once, then repeat the pulsing part until Playnite and the dashboard have loaded (at most 30 s). It is bundled with the extension (`Resources/Intro/startpage-intro.mp4`, made by `make_intro.py` from the extension icon); pick your own file or folder any time.
+Extension settings > **Startup intro** (and a page's intro) has **Use the StartPage logo intro**: the camera pulls back as a controller and two dashboard panels slide into a house. A pulse of light reveals the StartPage Enhanced name at 1920x1080 and 60 fps. The 4.2 s animation plays once, then a soft reflection repeats every two seconds until Playnite and the dashboard have loaded (at most 30 s). The extension includes `Resources/Intro/startpage-intro.mp4`. You can pick your own file or folder any time.
 
 ## Not added
 
