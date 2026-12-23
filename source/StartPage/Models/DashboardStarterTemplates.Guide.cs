@@ -10,7 +10,7 @@ namespace LandingPage.Models
     [Flags]
     public enum GuideInterests { None = 0, Continue = 1, Library = 2, Discover = 4, Achievements = 8, Statistics = 16 }
     public enum GuideStyle { Desktop, Launcher, Couch }
-    public enum GuideArrangement { SinglePage, PagePerTopic }
+    public enum GuideArrangement { SinglePage, PagePerTopic, Own }
     public enum GuideBackground { Artwork, SoftArtwork, Plain, Keep }
     public enum GuidePicture { LastPlayed, Pointed, Random, File }
 
@@ -20,6 +20,8 @@ namespace LandingPage.Models
         public GuideInterests Interests { get; set; } = GuideInterests.Continue;
         public GuideStyle Style { get; set; }
         public GuideArrangement Arrangement { get; set; }
+        // The pages the user filled, for GuideArrangement.Own.
+        public IReadOnlyList<GuidePagePlan> Pages { get; set; } = new GuidePagePlan[0];
         public GuideBackground Background { get; set; } = GuideBackground.SoftArtwork;
         public GuidePicture Picture { get; set; }
         public string PictureFile { get; set; }
@@ -32,8 +34,16 @@ namespace LandingPage.Models
         public AchievementsProvider AchievementsProvider { get; set; }
         public GuideExtensions Extensions { get; set; }
         public IReadOnlyList<GuideProvider> Providers { get; set; } = new GuideProvider[0];
+        // HowLongToBeat's own StartPage widgets, used next to StartPage's one when HowLongToBeat was picked.
+        public IReadOnlyList<StartPageViewArgs> HowLongToBeatViews { get; set; } = new StartPageViewArgs[0];
+        // The parts the installed extensions offer to themes ("extension id/part"); only these are placed.
+        public ISet<string> Elements { get; set; } = new HashSet<string>();
+        // How the widgets of those extensions look; null keeps what each page suggests.
+        public GuideWidgetLooks Looks { get; set; }
         // Null leaves Playnite's sidebar alone. Not part of the generated dashboards: profiles do not carry the sidebar.
         public GuideSidebar Sidebar { get; set; }
+        // Where Playnite's menu button (the sidebar's logo) goes; null = where it is now.
+        public LogoPlacement? MenuButton { get; set; }
         public bool Wants(GuideInterests interest) => (Interests & interest) == interest;
     }
 
@@ -47,7 +57,15 @@ namespace LandingPage.Models
         // The preferred arrangement comes first, then the alternatives.
         public static IReadOnlyList<DashboardStarterTemplate> CreateFromAnswers(GuideAnswers answers, LandingPageSettings context, Guid pluginId)
         {
-            var single = BuildGuide("single", "Everything on one page", "All your topics side by side on a single page." + (MorePages(answers) ? " Extension widgets that need more room get their own page." : ""), answers, context, pluginId, GuideSinglePage);
+            var made = GuideArrangements(answers, context, pluginId);
+            // Pages the user filled come first, also from the couch.
+            if (answers.Arrangement != GuideArrangement.Own || !answers.Pages.Any(page => page.Keys.Count > 0)) return made;
+            return new[] { BuildGuide("own", "My own pages", "The pages with what you put on them.", answers, context, pluginId, GuideOwnPages) }.Concat(made).ToList();
+        }
+
+        private static IReadOnlyList<DashboardStarterTemplate> GuideArrangements(GuideAnswers answers, LandingPageSettings context, Guid pluginId)
+        {
+            var single = BuildGuide("single", "Everything on one page", "All your topics side by side on a single page." + (answers.Wants(GuideInterests.Statistics) ? " The charts of your library get a page of their own." : "") + (answers.Extensions != GuideExtensions.None || answers.Providers.Count > 0 ? " Your extensions also get pages of their own." : ""), answers, context, pluginId, GuideSinglePage);
             var spotlight = BuildGuide("spotlight", "Big game artwork", "A large featured game over a row of covers. Your other topics get their own pages.", answers, context, pluginId, GuideSpotlight);
             var layers = BuildGuide("layers", "Fullscreen artwork", "The artwork of the game you point at fills the page, with your games on top of it. Your other topics get their own pages.", answers, context, pluginId, GuideLayers);
             // From the couch, the layout that looks like Playnite's fullscreen mode comes first.
@@ -83,7 +101,7 @@ namespace LandingPage.Models
             if (answers.Theme != null) ApplyStarterTheme(settings, answers.Theme);
             foreach (var page in settings.DashboardPages)
             {
-                page.StarterKey = GuidePrefix + key;
+                page.StarterKey = GuidePrefix + key; answers.Looks?.Apply(page);
                 // The look brings its own page transition; an answered question about the page change wins.
                 if (answers.Settings?.ChangesTransition == true) page.UseOwnTransition = false;
             }
@@ -186,13 +204,6 @@ namespace LandingPage.Models
 
         private static GridNode GuideRandomGame(Guid pluginId) => GuideWidget(pluginId, "RandomGame", "Pick a game for me");
 
-        private static GridNode GuideChart(Guid pluginId)
-        {
-            var node = GuideWidget(pluginId, "LibraryChart", "Playtime by source");
-            node.ViewProperties.LibraryStatisticsSettings = Chart(StatisticsBreakdown.Sources, StatisticsMetric.Playtime, StatisticsChartStyle.Bars);
-            return node;
-        }
-
         // ---- widgets built on other extensions ----
 
         private const int GuideRowWidgets = 4;
@@ -212,39 +223,147 @@ namespace LandingPage.Models
                 : Stack(Orientation.Vertical, Weight(content, 1), Height(GuideWidget(pluginId, "MusicNowPlaying", "Now playing"), 118));
         private static List<(GuideExtensions Extension, string ViewId, string Title, bool PerGame)> Picked(GuideAnswers answers)
             => extensionWidgets.Where(item => (answers.Extensions & item.Extension) != 0).ToList();
-        private static bool MorePages(GuideAnswers answers) => answers.Providers.Count > 0 || Picked(answers).Count > GuideRowWidgets;
 
-        // One or two columns, the first one taking the odd widget.
+        // One to three columns, the first ones taking the odd widgets.
         private static GridNode GuideColumns(IReadOnlyList<GridNode> nodes)
         {
             foreach (var node in nodes) Weight(node, 1);
             if (nodes.Count == 1) return nodes[0];
-            var first = (nodes.Count + 1) / 2;
-            GridNode Column(IEnumerable<GridNode> part) { var list = part.ToArray(); return list.Length == 1 ? list[0] : Split(Orientation.Vertical, 1, list); }
-            return Split(Orientation.Horizontal, 1, Column(nodes.Take(first)), Column(nodes.Skip(first)));
+            var count = nodes.Count > 4 ? 3 : 2; var columns = new List<GridNode>(); var used = 0;
+            for (var left = count; left > 0; left--)
+            {
+                var part = nodes.Skip(used).Take((nodes.Count - used + left - 1) / left).ToArray(); used += part.Length;
+                columns.Add(part.Length == 1 ? part[0] : Split(Orientation.Vertical, 1, part));
+            }
+            return Split(Orientation.Horizontal, 1, columns.ToArray());
         }
 
-        // Widgets about one game get the library list beside them to choose it.
-        private static void GuideExtensionPage(LandingPageSettings settings, Guid pluginId, GuideAnswers answers, string name, IReadOnlyList<(GuideExtensions Extension, string ViewId, string Title, bool PerGame)> items)
+        // Step 25.18 (owner request): the pages of the picked extensions. Every page is named after what it shows and holds
+        // more than the small widgets on the home page, also the parts the extensions offer to themes.
+        private static bool Has(GuideAnswers answers, GuideExtensions extension) => (answers.Extensions & extension) != 0;
+
+        // Null when the installed version does not offer the part.
+        private static GridNode GuideElement(Guid pluginId, GuideAnswers answers, Guid extension, string element, string title)
         {
-            if (items.Count == 0) return;
-            var widgets = GuideColumns(items.Select(item => GuideWidget(pluginId, item.ViewId, item.Title)).ToList());
-            AddPage(settings, name, Stack(Orientation.Vertical, GuideHeader(pluginId, answers), items.Any(item => item.PerGame)
-                ? Split(Orientation.Horizontal, 1, Width(LibraryList(pluginId, "My library"), 300), widgets) : widgets));
+            if (!answers.Elements.Contains(GuideParts.Key(extension, element))) return null;
+            var node = GuideWidget(pluginId, "ExtensionElement", title); var options = node.ViewProperties.ExtensionElementSettings;
+            options.ExtensionId = extension; options.ElementName = element;
+            return node;
         }
 
-        private static void GuideProviderPages(LandingPageSettings settings, Guid pluginId, GuideAnswers answers)
+        // On a page with the library list, everything is about the game chosen there, not about one pointed at on another page.
+        private static GridNode OfChosenGame(GridNode node)
         {
-            foreach (var provider in answers.Providers.Where(item => item.Views.Count > 0))
-                AddPage(settings, provider.Name, Stack(Orientation.Vertical, GuideHeader(pluginId, answers),
-                    GuideColumns(provider.Views.Select(view => GuideWidget(view.PluginId, view.ViewId, view.Name)).ToList())));
+            var view = node?.ViewProperties;
+            switch (view?.ViewId)
+            {
+                case "GameTrailer": view.TrailerSettings.Source = ExtensionGameSource.Selected; break;
+                case "GameScreenshots": view.ScreenshotsSettings.Source = ExtensionGameSource.Selected; break;
+                case "HowLongToBeatTimes": view.HowLongToBeatSettings.Source = ExtensionGameSource.Selected; break;
+                case "SteamNews": view.SteamNewsSettings.Source = ExtensionGameSource.Selected; break;
+                case "ExtensionElement": view.ExtensionElementSettings.Source = ExtensionGameSource.Selected; break;
+            }
+            return node;
+        }
+
+        private static GridNode BesideLibrary(Guid pluginId, GridNode content)
+            => Split(Orientation.Horizontal, 1, Width(LibraryList(pluginId, "My library"), 300), Weight(content, 1));
+        private static GridNode[] Found(params GridNode[] nodes) => nodes.Where(node => node != null).ToArray();
+
+        // onHome: the widgets the home page already has, so a page never repeats only those.
+        private static void GuideExtensionPages(LandingPageSettings settings, Guid pluginId, GuideAnswers answers, ISet<string> onHome)
+        {
+            void Page(string name, GridNode content) => AddPage(settings, name, Stack(Orientation.Vertical, GuideHeader(pluginId, answers), Weight(content, 1)));
+
+            bool trailers = Has(answers, GuideExtensions.Trailers), screenshots = Has(answers, GuideExtensions.Screenshots);
+            if (trailers || screenshots)
+            {
+                var media = new List<GridNode>();
+                if (trailers)
+                {
+                    var trailer = OfChosenGame(GuideWidget(pluginId, "GameTrailer", "Trailer"));
+                    trailer.ViewProperties.TrailerSettings.PreferMicro = false; trailer.ViewProperties.TrailerSettings.ShowControls = true;
+                    media.Add(Weight(trailer, 1.5));
+                }
+                if (screenshots)
+                {
+                    var pictures = OfChosenGame(GuideWidget(pluginId, "GameScreenshots", "Screenshots"));
+                    pictures.ViewProperties.ScreenshotsSettings.Layout = trailers ? ScreenshotLayout.Strip : ScreenshotLayout.Grid;
+                    media.Add(Weight(pictures, 1));
+                }
+                Page(trailers && screenshots ? "Trailers and screenshots" : trailers ? "Trailers" : "Screenshots", BesideLibrary(pluginId, media.Count == 1 ? media[0] : Stack(Orientation.Vertical, media.ToArray())));
+            }
+            if (Has(answers, GuideExtensions.News))
+            {
+                var news = Weight(OfChosenGame(GuideWidget(pluginId, "SteamNews", "Steam news")), 1);
+                var players = OfChosenGame(GuideElement(pluginId, answers, Utils.ExtensionCatalog.NewsViewerId, "PlayersInGameViewerControl", "Playing now on Steam"));
+                Page("News", BesideLibrary(pluginId, players == null ? news : Stack(Orientation.Vertical, Height(players, 130), news)));
+            }
+
+            var own = Has(answers, GuideExtensions.HowLongToBeat) ? answers.HowLongToBeatViews.Take(2).Select(view => GuideWidget(view.PluginId, view.ViewId, view.Name)).ToList() : new List<GridNode>();
+            if (Has(answers, GuideExtensions.Activity))
+            {
+                Page("Activity", ActivityOverview(pluginId, new[] { GuideWidget(pluginId, "WeeklyActivity", "Your week") }.Concat(own).ToList()));
+                var charts = Found(OfChosenGame(GuideElement(pluginId, answers, GuideParts.GameActivityId, "PluginChartTime", "Playtime of the game")),
+                    OfChosenGame(GuideElement(pluginId, answers, GuideParts.GameActivityId, "PluginChartLog", "Performance of the game")));
+                if (charts.Length > 0) Page("Game activity", GameActivityPage(pluginId, charts));
+            }
+            else if (own.Any(node => !onHome.Contains(node.ViewProperties.ViewId))) Page("Activity", GuideColumns(own));
+
+            if (Has(answers, GuideExtensions.Wrapped))
+            {
+                Page("Wrapped", GuideWrapped(pluginId));
+            }
+            if (Has(answers, GuideExtensions.Music))
+            {
+                var parts = Found(GuideElement(pluginId, answers, Utils.ExtensionCatalog.UniPlaySongId, "SpectrumVisualizer", "Visualizer"),
+                    GuideElement(pluginId, answers, Utils.ExtensionCatalog.UniPlaySongId, "GameRecentTracks", "Recent tracks of the game"));
+                if (parts.Length > 0 || !onHome.Contains("MusicNowPlaying"))
+                {
+                    var song = GuideWidget(pluginId, "MusicNowPlaying", "Now playing");
+                    song.ViewProperties.NowPlayingSettings.Layout = NowPlayingLayout.Card; song.ViewProperties.NowPlayingSettings.CoverSize = 260;
+                    Page("Music", parts.Length == 0 ? Weight(song, 1) : Split(Orientation.Horizontal, 1, Weight(song, 1), Weight(parts.Length == 1 ? parts[0] : Split(Orientation.Vertical, 1, parts), 1)));
+                }
+            }
+            foreach (var provider in answers.Providers)
+            {
+                foreach (var page in provider.Pages()) Page(page.Name, GuideColumns(page.Views.Select(view => GuideWidget(view.PluginId, view.ViewId, view.Name)).ToList()));
+                if (!provider.IsPlayniteAchievements) continue;
+                var game = GuideGameAchievements(pluginId, answers, provider.Views[0].PluginId, true);
+                if (game != null) Page("Game achievements", BesideLibrary(pluginId, game));
+            }
+        }
+
+        private static GridNode GuideWrapped(Guid pluginId)
+        {
+            GridNode Period(WrappedPeriod period, string title) { var node = GuideWidget(pluginId, "PlayniteWrapped", title); node.ViewProperties.WrappedSettings.Period = period; return node; }
+            return Split(Orientation.Horizontal, 1, Weight(Period(WrappedPeriod.Year, "Your year"), 1.3), Weight(Period(WrappedPeriod.Month, "This month"), 1), Weight(Period(WrappedPeriod.Week, "This week"), 1));
+        }
+
+        // Null when the installed version does not offer the list.
+        private static GridNode GuideGameAchievements(Guid pluginId, GuideAnswers answers, Guid owner, bool chosen)
+        {
+            GridNode Part(string element, string title) { var node = GuideElement(pluginId, answers, owner, element, title); return chosen ? OfChosenGame(node) : node; }
+            var list = Part("AchievementDataGrid", "Achievements of the game"); var side = Found(Part("AchievementPieChart", "Rarity"), Part("AchievementBarChart", "Unlocked over time"));
+            return list == null || side.Length == 0 ? list : Split(Orientation.Horizontal, 1, Weight(list, 1.8), Weight(side.Length == 1 ? side[0] : Split(Orientation.Vertical, 1, side), 1));
+        }
+
+        // Not made from the answers: a ready-made dashboard of everything the installed extensions offer.
+        public const string ExtensionsKey = "extensions";
+        public static DashboardStarterTemplate CreateForExtensions(GuideAnswers installed, LandingPageSettings context, Guid pluginId)
+        {
+            if (installed.Extensions == GuideExtensions.None && installed.Providers.Count == 0) return null;
+            var template = BuildGuide(ExtensionsKey, "Your extensions", "Made from the extensions you have installed: a home page with their widgets, and a page for each of them.", installed, context, pluginId, GuideSinglePage);
+            template.Key = ExtensionsKey; template.Profile.Name = template.Name;
+            foreach (var page in template.Profile.Snapshot.Pages) page.StarterKey = ExtensionsKey;
+            return template;
         }
 
         // Everything about the game chosen in the list: StartPage's own details and what the extensions add.
         private static void GuideDetailsPage(LandingPageSettings settings, Guid pluginId, GuideAnswers answers, IReadOnlyList<(GuideExtensions Extension, string ViewId, string Title, bool PerGame)> items)
         {
             GridNode Detail(string id, string title) => GameWidget(pluginId, id, title, FeaturedGameSource.SelectedGame);
-            GridNode[] Row(params GuideExtensions[] wanted) => items.Where(item => wanted.Contains(item.Extension)).Select(item => Weight(GuideWidget(pluginId, item.ViewId, item.Title), 1)).ToArray();
+            GridNode[] Row(params GuideExtensions[] wanted) => items.Where(item => wanted.Contains(item.Extension)).Select(item => Weight(OfChosenGame(GuideWidget(pluginId, item.ViewId, item.Title)), 1)).ToArray();
             void Add(List<GridNode> column, GridNode[] row, double weight)
             {
                 if (row.Length > 0) column.Add(Weight(row.Length == 1 ? row[0] : Split(Orientation.Horizontal, 1, row), weight));
@@ -275,8 +394,11 @@ namespace LandingPage.Models
             if (answers.Wants(GuideInterests.Achievements)) side.Add(Weight(GuideWidget(pluginId, "RecentAchivements", "Recent unlocks"), 1.6));
             if (side.Count > 0) columns.Add(Weight(Stack(Orientation.Vertical, side.ToArray()), 1));
             AddPage(settings, "Home", Stack(Orientation.Vertical, GuideHeader(pluginId, answers), Split(Orientation.Horizontal, 1, columns.ToArray())));
-            GuideExtensionPage(settings, pluginId, answers, "More", extras.Skip(GuideRowWidgets).ToList());
-            GuideProviderPages(settings, pluginId, answers);
+            var perGame = extras.Where(item => item.PerGame).ToList();
+            if (perGame.Count > 0) GuideDetailsPage(settings, pluginId, answers, perGame);
+            // The home page has room for the totals only.
+            if (answers.Wants(GuideInterests.Statistics)) AddPage(settings, "Statistics", Stack(Orientation.Vertical, GuideHeader(pluginId, answers), StatisticsPage(pluginId, Has(answers, GuideExtensions.Activity))));
+            GuideExtensionPages(settings, pluginId, answers, new HashSet<string>(extras.Take(GuideRowWidgets).Select(item => item.ViewId)));
         }
 
         private static void GuidePages(LandingPageSettings settings, Guid pluginId, GuideAnswers answers)
@@ -328,7 +450,6 @@ namespace LandingPage.Models
                 => AddPage(settings, name, Stack(Orientation.Vertical, new[] { GuideHeader(pluginId, answers) }.Concat(content).ToArray()));
 
             var extras = Picked(answers);
-            var periods = extras.Where(item => !item.PerGame && item.Extension != GuideExtensions.Music).ToList();
             // Browsing and reading about one game are two pages: covers with filters, and everything about the chosen game.
             if (answers.Wants(GuideInterests.Library))
                 Page("Library", GameFilters(pluginId), Weight(GuideShelf(settings, pluginId, answers, "All games", SortingField.Name, LauncherLibraryGameLimit,
@@ -350,13 +471,10 @@ namespace LandingPage.Models
                                 Weight(GuideWidget(pluginId, "AchievementFinishNext", "Finish next"), 1)), 1)));
                         break;
                     case GuideInterests.Statistics:
-                        var statistics = Split(Orientation.Horizontal, 1, Weight(Statistics(pluginId, true), 1), Weight(GuideChart(pluginId), 1.4));
-                        if (periods.Count == 0) Page("Statistics", statistics);
-                        else Page("Statistics", statistics, GuideColumns(periods.Select(item => GuideWidget(pluginId, item.ViewId, item.Title)).ToList()));
+                        Page("Statistics", StatisticsPage(pluginId, Has(answers, GuideExtensions.Activity)));
                         break;
                 }
-            if (!answers.Wants(GuideInterests.Statistics)) GuideExtensionPage(settings, pluginId, answers, "Activity", periods);
-            GuideProviderPages(settings, pluginId, answers);
+            GuideExtensionPages(settings, pluginId, answers, new HashSet<string> { "MusicNowPlaying" });
         }
     }
 }

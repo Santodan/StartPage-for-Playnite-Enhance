@@ -30,6 +30,10 @@ namespace LandingPage.Views
             guide.PreviewRequested += question => PlayPreview(guide, question);
             if (reset) guide.ShowReset(); else guide.ShowWelcome();
             DataContext = guide;
+            var folder = System.IO.Path.GetDirectoryName(typeof(WelcomeGuideView).Assembly.Location);
+            HeaderIcon.Source = Utils.BoundedImage.LoadFile(System.IO.Path.Combine(folder, "icon.png"), 96);
+            LogoImage.Source = Utils.BoundedImage.LoadFile(System.IO.Path.Combine(folder, "Resources", "logo.png"), 465);
+            if (LogoImage.Source == null) LogoBanner.Visibility = Visibility.Collapsed;
         }
 
         private void Guide_PropertyChanged(object sender, PropertyChangedEventArgs args)
@@ -65,11 +69,21 @@ namespace LandingPage.Views
             if ((sender as FrameworkElement)?.DataContext is DashboardStarterTemplate template) template.PreviewIndex += step;
         }
         private void ShowReset_Click(object sender, RoutedEventArgs e) => Guide?.ShowReset();
-        private void Next_Click(object sender, RoutedEventArgs e) => Guide?.Next();
+        private async void Next_Click(object sender, RoutedEventArgs e)
+        {
+            if (Guide?.IsChoosing != true) { Guide?.Next(); return; }
+            await ApplyAsync(Guide.ChosenLayout(), Guide.Appends);
+        }
         private void Back_Click(object sender, RoutedEventArgs e) => Guide?.Back();
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
-        private async void Use_Click(object sender, RoutedEventArgs e) => await ApplyAsync((sender as FrameworkElement)?.DataContext as DashboardStarterTemplate, false);
-        private async void Add_Click(object sender, RoutedEventArgs e) => await ApplyAsync((sender as FrameworkElement)?.DataContext as DashboardStarterTemplate, true);
+        private async void Use_Click(object sender, RoutedEventArgs e) => await PickAsync((sender as FrameworkElement)?.DataContext as DashboardStarterTemplate, false);
+        private async void Add_Click(object sender, RoutedEventArgs e) => await PickAsync((sender as FrameworkElement)?.DataContext as DashboardStarterTemplate, true);
+        // A dashboard with several pages asks first which of them to use.
+        internal async Task PickAsync(DashboardStarterTemplate template, bool append)
+        {
+            if (Guide == null || Guide.IsBusy || template == null) return;
+            if (template.HasPageChoices) Guide.ChoosePages(template, append); else await ApplyAsync(template, append);
+        }
         private async void Reset_Click(object sender, RoutedEventArgs e) => await ResetAsync();
 
         private void Close()
@@ -97,7 +111,7 @@ namespace LandingPage.Views
             {
                 var replaced = guide.HasDashboard;
                 if (!await DashboardReadyAsync()) guide.Status = "The dashboard is still loading. Please try again in a moment.";
-                else if (!await dashboard.ApplyGuideTemplateAsync(template.SelectedLayout, append, guide.GivenAnswers)) guide.Status = "This layout could not be used. " + dashboard.ProfileStatus;
+                else if (!await dashboard.ApplyGuideTemplateAsync(template, append, guide.GivenAnswers)) guide.Status = "This layout could not be used. " + dashboard.ProfileStatus;
                 else
                 {
                     finished = append ? "The new pages were added to your dashboard."

@@ -60,14 +60,28 @@ namespace LandingPage.Models
 
         internal DashboardStarterTemplate ForPage(DashboardPage source, Guid? targetPageId = null)
         {
-            var page = DashboardProfiles.Clone(source);
+            var snapshot = SnapshotOf(new[] { source }); var page = snapshot.Pages[0];
             page.StarterPageName = source.Name;
-            var ids = new HashSet<Guid>(page.Layout.Enumerate().Where(n => n.ViewProperties != null).Select(n => n.ViewProperties.InstanceId));
+            return new DashboardStarterTemplate
+            {
+                Key = Key, Name = Name + " - " + page.Name, Description = Description, Notes = Notes,
+                IsSingleSelection = true, TargetPageId = targetPageId, Profile = new DashboardProfile { Name = page.Name, Snapshot = snapshot }
+            };
+        }
+
+        // The pages picked in the welcome guide, in their order.
+        internal DashboardStarterTemplate ForPages(IReadOnlyList<DashboardPage> pages)
+            => new DashboardStarterTemplate { Key = Key, Name = Name, Description = Description, Notes = Notes, Profile = new DashboardProfile { Name = Profile.Name, Snapshot = SnapshotOf(pages) } };
+
+        private DashboardSnapshot SnapshotOf(IReadOnlyList<DashboardPage> sources)
+        {
+            var pages = sources.Select(source => DashboardProfiles.Clone(source)).ToList();
+            var ids = new HashSet<Guid>(pages.SelectMany(page => page.Layout.Enumerate()).Where(n => n.ViewProperties != null).Select(n => n.ViewProperties.InstanceId));
             var original = Profile.Snapshot;
             var snapshot = new DashboardSnapshot
             {
-                Pages = new ObservableCollection<DashboardPage> { page },
-                ActivePageId = page.Id,
+                Pages = new ObservableCollection<DashboardPage>(pages),
+                ActivePageId = pages[0].Id,
                 SharedSettings = DashboardProfiles.Clone(original.SharedSettings),
                 Shelves = DashboardProfiles.Clone(original.Shelves.Where(pair => ids.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value))
             };
@@ -77,11 +91,7 @@ namespace LandingPage.Models
                 snapshot.SharedSettings[nameof(LandingPageSettings.UseSharedToolbar)] = false;
                 snapshot.SharedSettings[nameof(LandingPageSettings.SharedToolbarId)] = Newtonsoft.Json.Linq.JToken.FromObject(Guid.Empty);
             }
-            return new DashboardStarterTemplate
-            {
-                Key = Key, Name = Name + " - " + page.Name, Description = Description, Notes = Notes,
-                IsSingleSelection = true, TargetPageId = targetPageId, Profile = new DashboardProfile { Name = page.Name, Snapshot = snapshot }
-            };
+            return snapshot;
         }
 
         // Page names an earlier version of this starter had; "Update my pages" removes them.
@@ -241,7 +251,6 @@ namespace LandingPage.Models
                 result.Name = "Achievements";
                 result.Description = "Recent unlocks beside game cards with achievement progress and trophy badges.";
                 result.Notes = "Uses your selected achievement provider. Progress and recent unlocks can be empty until achievement data is available. No provider settings or caches are changed.";
-                settings.MaxNumberRecentAchievements = 10; settings.MaxNumberRecentAchievementsPerGame = 3;
                 var recent = widget("RecentAchivements"); Decorate(recent, "Recent unlocks");
                 var games = Rule("Continue your progress", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverGrid);
                 games.ShowAchievementProgress = true; games.ShowAchievementTrophy = true; games.ShowPlaytime = true;
@@ -313,16 +322,9 @@ namespace LandingPage.Models
             else if (key == "insights")
             {
                 result.Name = "Library insights";
-                result.Description = "Library totals and recorded playtime alongside three charts: games by source, playtime by source and installation status.";
-                result.Notes = "Source groups are detected from your library. Period playtime counters need GameActivity session history; source playtime charts use Playnite lifetime totals. Charts start with animations disabled.";
-                var counters = Statistics(pluginId, true);
-                var chart = widget("LibraryChart"); Decorate(chart, "Library charts");
-                chart.ViewProperties.LibraryStatisticsSettings = Chart(StatisticsBreakdown.Sources, StatisticsMetric.GameCount, StatisticsChartStyle.Doughnut);
-                var charts = chart.ViewProperties.LibraryStatisticsSettings;
-                charts.ExtraCharts.Add(Chart(StatisticsBreakdown.Sources, StatisticsMetric.Playtime, StatisticsChartStyle.Bars));
-                charts.ExtraCharts.Add(Chart(StatisticsBreakdown.Installation, StatisticsMetric.GameCount, StatisticsChartStyle.VerticalBars));
-                AddPage(settings, "Library insights", Stack(Orientation.Vertical, Toolbar(pluginId),
-                    Split(Orientation.Horizontal, 1, Weight(counters, 1.2), Weight(chart, 2))));
+                result.Description = "Library totals over six charts: activity per month, most played games, playtime by source, genres, completion status and how long you played your games.";
+                result.Notes = "Groups are detected from your library. With GameActivity the page shows recorded playtime per month; without it, the games you added per month. Other playtime uses Playnite lifetime totals. Charts start with animations disabled.";
+                AddPage(settings, "Library insights", Stack(Orientation.Vertical, Toolbar(pluginId), StatisticsPage(pluginId, ExtensionCatalog.IsInstalled(GuideParts.GameActivityId))));
             }
             foreach (var page in settings.DashboardPages) page.StarterKey = key;
             settings.ActiveDashboardPageId = settings.DashboardPages[0].Id;

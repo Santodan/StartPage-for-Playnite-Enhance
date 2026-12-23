@@ -90,8 +90,8 @@ if ($details.Count -ne 5 -or @($details | Where-Object { $_.ViewProperties.GameD
 $description = @($details | Where-Object { $_.ViewProperties.ViewId -eq 'GameDetailDescription' })[0]
 if ($description.ViewProperties.GameDetailSettings.DescriptionLength -ne 0 -or !$description.ViewProperties.GameDetailSettings.ShowDescriptionImages) { throw 'Inspector is missing full HTML description/images' }
 $insights = $templates | Where-Object Key -eq 'insights'
-$chart = @($insights.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'LibraryChart' })[0].ViewProperties.LibraryStatisticsSettings
-if ($chart.ExtraCharts.Count -ne 2 -or $chart.ChartStyle -ne [LandingPage.Settings.StatisticsChartStyle]::Doughnut -or $chart.ExtraCharts[0].Metric -ne [LandingPage.Settings.StatisticsMetric]::Playtime -or $chart.ExtraCharts[1].ChartStyle -ne [LandingPage.Settings.StatisticsChartStyle]::VerticalBars) { throw 'Insights requires three independent chart recipes' }
+$charts = @($insights.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'LibraryChart' } | ForEach-Object { $_.ViewProperties.LibraryStatisticsSettings })
+if ($charts.Count -ne 6 -or @($charts | ForEach-Object { "$($_.Breakdown) $($_.Metric)" } | Select-Object -Unique).Count -ne 6) { throw 'Insights requires six different charts' }
 $beginner = $templates | Where-Object Key -eq 'beginner'
 $beginnerViews = @($beginner.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object ViewProperties | ForEach-Object ViewProperties)
 if ($beginner.Profile.Snapshot.Pages.Count -ne 1 -or $beginnerViews.ViewId -notcontains 'GameLibraryList' -or ($beginnerViews | Where-Object ViewId -eq 'FeaturedGame').FeaturedGameSettings.Source -ne 'SelectedGame') { throw 'Beginner needs a single page with search and selected game details' }

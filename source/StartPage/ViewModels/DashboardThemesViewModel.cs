@@ -99,7 +99,7 @@ namespace LandingPage.ViewModels
         public ICommand UseDashboardLayoutCommand { get; private set; }
 
         private static bool IsCompleteDashboard(DashboardStarterTemplate template)
-            => template.Key == "beginner" || template.Key == "expert" || template.Key == "library";
+            => template.Key == "beginner" || template.Key == "expert" || template.Key == "library" || template.Key == DashboardStarterTemplates.ExtensionsKey;
 
         public IEnumerable<DashboardStarterTemplate> CompleteDashboards => StarterProfiles.Where(IsCompleteDashboard);
         public IEnumerable<DashboardStarterTemplate> IndividualLayouts => StarterProfiles.Where(template => !IsCompleteDashboard(template));

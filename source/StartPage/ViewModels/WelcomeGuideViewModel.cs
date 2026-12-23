@@ -7,14 +7,17 @@ using LandingPage.Settings;
 
 namespace LandingPage.ViewModels
 {
-    public enum GuideStep { Welcome, Topics, Extensions, Layout, Look, Motion, Settings, Sidebar, Results, Finished, Reset }
+    public enum GuideStep { Welcome, Topics, Extensions, Widgets, Layout, Pages, Look, Motion, Settings, Sidebar, Results, Choose, Finished, Reset }
 
     public sealed class GuideOption : ObservableObject
     {
         private readonly GuideQuestion question;
         private bool isSelected;
         internal GuideOption(GuideQuestion question, string title, string text, object value) { this.question = question; Title = title; Text = text; Value = value; }
-        public string Title { get; }
+        private string title;
+        public string Title { get => title; internal set => SetValue(ref title, value); }
+        private bool isShown = true;
+        public bool IsShown { get => isShown; internal set => SetValue(ref isShown, value); }
         private string text;
         public string Text { get => text; internal set => SetValue(ref text, value); }
         public object Value { get; }
@@ -25,17 +28,28 @@ namespace LandingPage.ViewModels
         {
             get => isSelected;
             // A single choice stays selected when it is clicked again; the binding is refreshed so the card does not look off.
-            set { if (!value && !question.Multiple && isSelected) { OnPropertyChanged(); question.Reselected?.Invoke(this); return; } SetValue(ref isSelected, value); if (value) question.Selected(this); }
+            set { if (!value && !question.Multiple && isSelected) { OnPropertyChanged(); question.Reselected?.Invoke(this); return; } SetValue(ref isSelected, value); if (value) question.Selected(this); else if (question.Multiple) question.Unselected(); }
         }
-        internal void Clear() { if (!isSelected) return; isSelected = false; OnPropertyChanged(nameof(IsSelected)); }
+        internal void Clear() => Set(false);
+        // Without telling the question.
+        internal void Set(bool value) { if (isSelected == value) return; isSelected = value; OnPropertyChanged(nameof(IsSelected)); }
     }
 
     public sealed class GuideQuestion : ObservableObject
     {
         private bool isShown = true;
         public bool IsShown { get => isShown; internal set => SetValue(ref isShown, value); }
-        public string Title { get; internal set; }
-        public string Hint { get; internal set; }
+        private string title, hint, name;
+        public string Title { get => title; internal set => SetValue(ref title, value); }
+        public string Hint { get => hint; internal set => SetValue(ref hint, value); }
+        // The pages the user fills have a name that can be typed over; null follows what is on the page.
+        public bool HasName { get; internal set; }
+        internal string AutomaticName { get; set; }
+        internal bool HasOwnName => !string.IsNullOrWhiteSpace(name);
+        public string Name { get => name ?? AutomaticName; set { if (value == Name) return; name = value; OnPropertyChanged(); Renamed?.Invoke(); Answered?.Invoke(this); } }
+        internal string PageName => HasOwnName ? name.Trim() : AutomaticName;
+        internal void NameChanged() => OnPropertyChanged(nameof(Name));
+        internal Action Renamed { get; set; }
         public bool Multiple { get; internal set; }
         public List<GuideOption> Options { get; } = new List<GuideOption>();
         internal GuideOption Add(string title, string text, object value, bool selected = false)
@@ -47,7 +61,10 @@ namespace LandingPage.ViewModels
         internal Action Changed { get; set; }
         // The chosen card of a single choice was pressed again.
         internal Action<GuideOption> Reselected { get; set; }
-        internal void Selected(GuideOption chosen) { if (!Multiple) foreach (var option in Options) if (!ReferenceEquals(option, chosen)) option.Clear(); Changed?.Invoke(); }
+        internal void Selected(GuideOption chosen) { if (!Multiple) foreach (var option in Options) if (!ReferenceEquals(option, chosen)) option.Clear(); Changed?.Invoke(); Answered?.Invoke(this); }
+        internal void Unselected() { Changed?.Invoke(); Answered?.Invoke(this); }
+        // After every answer, for the still previews.
+        internal event Action<GuideQuestion> Answered;
         internal IEnumerable<GuideOption> Chosen => Options.Where(option => option.IsSelected);
         // The answer can be shown in the preview above the questions (GuideMotionPreview).
         public bool CanPreview { get; internal set; }
@@ -59,7 +76,12 @@ namespace LandingPage.ViewModels
     public sealed class WelcomeGuideViewModel : ObservableObject
     {
         private readonly StartPageViewModel dashboard;
-        private readonly GuideQuestion topics, style, arrangement, theme, background, extensions, place, sidebarLook, sidebarDisplay, sidebarExtras, picture, intro, starting, pageChange, clip, follow, toggles;
+        private readonly GuideQuestion topics, style, arrangement, theme, background, extensions, newsLook, newsOpens, screenshotsLook, trailerSound, timesLook, wrappedPeriod, musicLook, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList, picture, intro, starting, pageChange, clip, follow, toggles;
+        // One question for each page the user can fill, and what those pages can show.
+        private const int MaxPages = 16;
+        private readonly List<GuideQuestion> pageContents = new List<GuideQuestion>();
+        private int pageCount;
+        private bool pagesEdited;
         private readonly OwnFile pictureFile, introFile, clipFile;
         // What "keep it" means as an answer.
         private static readonly object keepSidebar = new object();
@@ -73,7 +95,7 @@ namespace LandingPage.ViewModels
             topics.Add("Browse my library", "A searchable list of your games with their details", GuideInterests.Library);
             topics.Add("Find something to play", "Games you have not played yet and a random pick", GuideInterests.Discover);
             topics.Add("Achievements", AchievementsText(), GuideInterests.Achievements);
-            topics.Add("Statistics", "Library totals and playtime charts", GuideInterests.Statistics);
+            topics.Add("Statistics", "Totals, playtime, genres, completion and more charts", GuideInterests.Statistics);
 
             style = new GuideQuestion { Title = "How do you use Playnite?" };
             style.Add("At my desk", "Mouse and keyboard, a balanced page", GuideStyle.Desktop, true);
@@ -82,6 +104,7 @@ namespace LandingPage.ViewModels
             arrangement = new GuideQuestion { Title = "One page or several?" };
             arrangement.Add("Everything on one page", "See it all at a glance", GuideArrangement.SinglePage, true);
             arrangement.Add("A page for each topic", "Calmer pages you switch between", GuideArrangement.PagePerTopic);
+            arrangement.Add("I choose the pages", "You pick what goes on each page next", GuideArrangement.Own);
 
             theme = new GuideQuestion { Title = "And which look do you like?", Hint = "Every color can be changed later." };
             theme.Add("My Playnite theme", "Keeps your theme's colors", null, true);
@@ -150,14 +173,13 @@ namespace LandingPage.ViewModels
             clipFile = new OwnFile(this, clip, clip.Add("My own GIF or video", "Choose a file...", ownClip));
 
             follow = new GuideQuestion { Title = "Which game should the widgets show?" };
-            follow.Add("The one I point at", "Otherwise the selected game", GameFollowMode.HoveredOrSelected, current.GameFollow.Mode == GameFollowMode.HoveredOrSelected);
+            follow.Add("The one I point at", "It stays until I point at or select another one", GameFollowMode.HoveredOrSelected, current.GameFollow.Mode == GameFollowMode.HoveredOrSelected);
             follow.Add("The one I select", "Nothing changes until I click a game", GameFollowMode.Selected, current.GameFollow.Mode == GameFollowMode.Selected);
             // Only for whoever chose it before; it is empty while the mouse is elsewhere.
             if (current.GameFollow.Mode == GameFollowMode.Hovered) follow.Add("Only the one I point at", "As it is now", GameFollowMode.Hovered, true);
-            toggles = new GuideQuestion { Title = "Anything else?", Hint = "What is on now is checked. The first two take effect the next time Playnite starts.", Multiple = true };
+            toggles = new GuideQuestion { Title = "Anything else?", Hint = "What is on now is checked. Starting with StartPage takes effect the next time Playnite starts.", Multiple = true };
             void Toggle(GuideToggles value, string name, string text) => toggles.Add(name, text, value, (GuideSettings.CurrentToggles(current) & value) != 0);
             Toggle(GuideToggles.OpenAtStartup, "Start with StartPage", "Playnite opens on this dashboard");
-            Toggle(GuideToggles.ButtonFirst, "StartPage button first", "At the top of Playnite's sidebar");
             Toggle(GuideToggles.Notifications, "Notifications", "Playnite's messages on the dashboard");
             Toggle(GuideToggles.BackgroundEverywhere, "Background everywhere", "Also behind the library and other views");
             // Only where it matters: Windows has its animation effects off, or StartPage already ignores that.
@@ -168,17 +190,55 @@ namespace LandingPage.ViewModels
             {
                 if (dashboard.IsGuideExtensionInstalled(value)) extensions.Add(title, text, value, true); else missing.Add(needs);
             }
-            Extension(GuideExtensions.Trailers, "Trailers", "The game's trailer, from Extra Metadata Loader", "Extra Metadata Loader (trailers)");
-            Extension(GuideExtensions.Screenshots, "Screenshots", "A slideshow of the game, from your screenshots extension", "Screenshot Utilities (screenshots)");
-            Extension(GuideExtensions.HowLongToBeat, "How long to beat", "The game's times against your playtime, from HowLongToBeat", "HowLongToBeat (game length)");
-            Extension(GuideExtensions.News, "Steam news", "The latest news of your Steam games", "Steam News and Players Viewer (news)");
-            Extension(GuideExtensions.Activity, "Weekly activity", "What you played this week, from GameActivity", "GameActivity (weekly activity)");
-            Extension(GuideExtensions.Wrapped, "Playnite Wrapped", "Your year in games", "Playnite Wrapped (your year in games)");
-            Extension(GuideExtensions.Music, "Music", "The song UniPlaySong is playing", "UniPlaySong (music)");
-            // Extensions with their own widgets fill a page each, so they are not chosen beforehand.
+            Extension(GuideExtensions.Trailers, "Trailers", "Small on the home page and large on their own page, from Extra Metadata Loader", "Extra Metadata Loader (trailers)");
+            Extension(GuideExtensions.Screenshots, "Screenshots", "A slideshow and a page of the game's pictures, from your screenshots extension", "Screenshot Utilities (screenshots)");
+            Extension(GuideExtensions.HowLongToBeat, "How long to beat", "The game's times against your playtime, and HowLongToBeat's own widget", "HowLongToBeat (game length)");
+            Extension(GuideExtensions.News, "Steam news", "The news of your Steam games and how many people are playing", "Steam News and Players Viewer (news)");
+            Extension(GuideExtensions.Activity, "Activity", "Your week, playtime per day, streaks and charts of each game, from GameActivity", "GameActivity (weekly activity)");
+            Extension(GuideExtensions.Wrapped, "Playnite Wrapped", "Your year, month and week in games", "Playnite Wrapped (your year in games)");
+            Extension(GuideExtensions.Music, "Music", "The song that is playing, a visualizer and recent tracks, from UniPlaySong", "UniPlaySong (music)");
+            // Extensions with their own widgets fill pages of their own, so they are not chosen beforehand.
             foreach (var provider in dashboard.GuideProviders())
-                extensions.Add(provider.Name, "A page with its own widgets: " + string.Join(", ", provider.Views.Select(view => view.Name)), provider);
+                extensions.Add(provider.Name, (provider.Pages().Count == 1 ? "A page" : provider.Pages().Count + " pages") + " with " + (provider.Views.Count == 1 ? "its own widget: " : provider.Views.Count + " of its own widgets: ")
+                    + string.Join(", ", provider.Views.Take(5).Select(view => view.Name)) + (provider.Views.Count > 5 ? "..." : ""), provider);
             extensions.Hint = "These were found in your Playnite. Pick any, or none." + (missing.Count > 0 ? " StartPage also works with extensions you do not have: " + string.Join(", ", missing) + "." : "");
+
+            // Step 25.18 (owner request): how their widgets look. Each is asked only for an extension that is picked.
+            newsLook = new GuideQuestion { Title = "How should Steam news look?" };
+            newsLook.Add("Picture and text", "One item at a time, with its picture beside it", (SteamNewsLayout.Hub, false), true);
+            newsLook.Add("Card", "One item at a time, with its picture on top", (SteamNewsLayout.Card, false));
+            newsLook.Add("Headlines", "A list of the latest titles", (SteamNewsLayout.List, false));
+            newsLook.Add("Whole article", "Read it on the dashboard, with all its pictures", (SteamNewsLayout.Hub, true));
+            newsOpens = new GuideQuestion { Title = "Where should a news item open?" };
+            newsOpens.Add("In Playnite", "In a window of its own", SteamNewsOpen.PlayniteWindow, true);
+            newsOpens.Add("In my browser", "On Steam's website", SteamNewsOpen.Browser);
+            newsOpens.Add("In Steam", "In the Steam app", SteamNewsOpen.Steam);
+            screenshotsLook = new GuideQuestion { Title = "How should screenshots look?" };
+            screenshotsLook.Add("A mix", "A slideshow on the home page, all pictures on their own page", null, true);
+            screenshotsLook.Add("Slideshow", "One at a time, everywhere", ScreenshotLayout.Slideshow);
+            screenshotsLook.Add("Strip", "A large picture over a row of small ones", ScreenshotLayout.Strip);
+            screenshotsLook.Add("Grid", "All of them side by side", ScreenshotLayout.Grid);
+            trailerSound = new GuideQuestion { Title = "Should trailers have sound?" };
+            trailerSound.Add("Silent", "They play without sound", false, true);
+            trailerSound.Add("With sound", "At half volume", true);
+            timesLook = new GuideQuestion { Title = "How should How long to beat look?" };
+            timesLook.Add("Rows", "Each time with a bar of your playtime", HltbLayout.Rows, true);
+            timesLook.Add("Tiles", "Each time in a box of its own", HltbLayout.Tiles);
+            timesLook.Add("Compact", "Small, for little space", HltbLayout.Compact);
+            wrappedPeriod = new GuideQuestion { Title = "Which Playnite Wrapped goes on the home page?", Hint = "The Wrapped page always shows all three." };
+            wrappedPeriod.Add("My year", "Since January", WrappedPeriod.Year, true);
+            wrappedPeriod.Add("My month", "This month", WrappedPeriod.Month);
+            wrappedPeriod.Add("My week", "This week", WrappedPeriod.Week);
+            musicLook = new GuideQuestion { Title = "How should the song on the home page look?", Hint = "The Music page always shows a large card." };
+            musicLook.Add("Row", "A small cover beside the title", NowPlayingLayout.Row, true);
+            musicLook.Add("Card", "The cover on top, the title below", NowPlayingLayout.Card);
+            void ShowWidgetQuestions()
+            {
+                foreach (var item in new[] { (newsLook, GuideExtensions.News), (newsOpens, GuideExtensions.News), (screenshotsLook, GuideExtensions.Screenshots), (trailerSound, GuideExtensions.Trailers), (timesLook, GuideExtensions.HowLongToBeat), (wrappedPeriod, GuideExtensions.Wrapped), (musicLook, GuideExtensions.Music) })
+                    item.Item1.IsShown = (PickedExtensions & item.Item2) != 0;
+                OnPropertyChanged(nameof(Progress));
+            }
+            extensions.Changed = ShowWidgetQuestions; ShowWidgetQuestions();
 
             place = new GuideQuestion { Title = "Where do you want Playnite's sidebar?", Hint = "The bar with the Library and StartPage buttons. Your Playnite settings are not changed." };
             var customized = dashboard.HasCustomSidebar;
@@ -186,6 +246,18 @@ namespace LandingPage.ViewModels
             place.Add("The default place", "Where your Playnite settings put it", SidebarPlacement.Playnite, !customized);
             place.Add("Left", "", SidebarPlacement.Left); place.Add("Right", "", SidebarPlacement.Right);
             place.Add("Top", "The buttons in a row", SidebarPlacement.Top); place.Add("Bottom", "The buttons in a row, like a dock", SidebarPlacement.Bottom);
+            sidebarButtons = new GuideQuestion { Title = "Where should its buttons be?", Hint = "All of them together, along the sidebar." };
+            sidebarButtons.Add("As my theme places them", "Usually at the start", ButtonsAlignment.Theme, true);
+            sidebarButtons.Add("At the start", "At the top, or on the left of a row", ButtonsAlignment.Start);
+            sidebarButtons.Add("In the middle", "Centered", ButtonsAlignment.Center);
+            sidebarButtons.Add("At the end", "At the bottom, or on the right of a row", ButtonsAlignment.End);
+            menuButton = new GuideQuestion { Title = "Where should Playnite's menu button be?", Hint = "The Playnite logo in the sidebar, which opens the main menu." };
+            menuButton.Add("Where it is now", "Do not move it", null, true);
+            menuButton.Add("At the start edge", "At the top, or on the left of a row", LogoPlacement.Start);
+            menuButton.Add("Just before the buttons", "Together with them", LogoPlacement.BeforeButtons);
+            menuButton.Add("In the middle of the buttons", "Like a home button", LogoPlacement.Center);
+            menuButton.Add("Just after the buttons", "Together with them", LogoPlacement.AfterButtons);
+            menuButton.Add("At the end edge", "At the bottom, or on the right of a row", LogoPlacement.End);
             sidebarLook = new GuideQuestion { Title = "How should it look?", Hint = "The dock and the fade use the colors of the look you picked." };
             sidebarLook.Add("My Playnite theme", "As your theme draws it", GuideSidebarStyle.Theme, true);
             sidebarLook.Add("Glass dock", "A floating, rounded, see-through bar", GuideSidebarStyle.GlassDock);
@@ -197,14 +269,165 @@ namespace LandingPage.ViewModels
             if (!string.IsNullOrEmpty(dashboard.SidebarShortcut)) sidebarDisplay.Add("Only when I ask", "Shows and hides with " + dashboard.SidebarShortcut, SidebarDisplayMode.Hidden);
             sidebarExtras = new GuideQuestion { Title = "Any extras?", Hint = "Pick as many as you like, or none. There is more in the extension settings under Sidebar and top bar.", Multiple = true };
             sidebarExtras.Add("Animated buttons", "They grow under the mouse", GuideSidebarExtras.Animate);
-            sidebarExtras.Add("Centered buttons", "In the middle of the bar", GuideSidebarExtras.Center);
             sidebarExtras.Add("Glowing buttons", "A soft glow under the mouse", GuideSidebarExtras.Glow);
             sidebarExtras.Add("Larger buttons", "Easier to hit from a distance", GuideSidebarExtras.Larger);
             sidebarExtras.Add("Everywhere in Playnite", "Also in the library; otherwise only while StartPage is open", GuideSidebarExtras.Everywhere);
-            void ShowSidebarQuestions() => sidebarLook.IsShown = sidebarDisplay.IsShown = sidebarExtras.IsShown = place.Value != keepSidebar;
+            void ShowSidebarQuestions() => sidebarButtons.IsShown = sidebarLook.IsShown = sidebarDisplay.IsShown = sidebarExtras.IsShown = place.Value != keepSidebar;
             place.Changed = ShowSidebarQuestions; ShowSidebarQuestions();
+            // Step 25.18 (owner request): what goes on each page.
+            var contents = GuideContent.All(extensions.Options.Select(option => option.Value).OfType<GuideProvider>(), dashboard.HowLongToBeatViews(), GuideParts.Installed());
+            pageList = new GuideQuestion { Title = "Your pages" };
+            for (var index = 0; index < MaxPages; ++index)
+            {
+                pageList.Add("", "", index, index == 0);
+                var page = new GuideQuestion { Multiple = true, HasName = true, Hint = "Pick as many as you like; about six fit well. A page with nothing on it is left out.", IsShown = index == 0 };
+                foreach (var item in contents) page.Add(item.Title, item.Text, item);
+                page.Changed = () =>
+                {
+                    pagesEdited = true; Status = null;
+                    foreach (var once in page.Chosen.Where(option => ((GuideContent)option.Value).Once))
+                        foreach (var other in pageContents.Where(other => other != page)) other.Options.First(option => option.Value == once.Value).Clear();
+                    DescribePages();
+                };
+                page.Renamed = () => { pagesEdited = true; DescribePages(); };
+                pageContents.Add(page);
+            }
+            var addPage = pageList.Add("+ Add a page", "An empty page to fill", -1);
+            pageList.Changed = () =>
+            {
+                if (addPage.IsSelected) { pagesEdited = true; pageList.Options[pageCount++].IsSelected = true; return; }
+                DescribePages();
+            };
+            arrangement.Changed = () => { RefreshPages(); OnPropertyChanged(nameof(Progress)); };
+            style.Changed = RefreshPages;
+            extensions.Changed = () => { ShowWidgetQuestions(); RefreshPages(); };
             // An answer clears the message about a missing one.
-            topics.Changed = () => Status = null;
+            topics.Changed = () => { Status = null; RefreshPages(); };
+            RefreshPages();
+            foreach (var question in new[] { topics, extensions, style, arrangement, background, picture, theme, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList }.Concat(WidgetQuestions).Concat(pageContents)) question.Answered += UpdatePreview;
+        }
+
+        // ---- the pages the user fills ----
+        private static IEnumerable<GuideContent> OnPage(GuideQuestion page) => page.Chosen.Where(option => option.IsShown).Select(option => (GuideContent)option.Value);
+        private int CurrentPage => (int)pageList.Value;
+
+        // Only what belongs to the picked topics and extensions is offered. Until the user changes a page, the pages follow those answers.
+        private void RefreshPages()
+        {
+            var picked = PickedExtensions; var providers = extensions.Chosen.Select(option => option.Value).OfType<GuideProvider>().ToList(); var interests = PickedInterests;
+            bool Offered(GuideContent item) => item.Provider != null ? providers.Contains(item.Provider) : item.Extension != GuideExtensions.None ? (picked & item.Extension) != 0 : (interests & item.Interest) == item.Interest;
+            foreach (var option in pageContents.SelectMany(page => page.Options)) option.IsShown = Offered((GuideContent)option.Value);
+            if (!pagesEdited)
+            {
+                var pages = GuideContent.Suggest(pageContents[0].Options.Where(option => option.IsShown).Select(option => (GuideContent)option.Value).ToList(), new GuideAnswers { Interests = interests, Style = (GuideStyle)style.Value }).Take(MaxPages).ToList();
+                pageCount = pages.Count;
+                for (var index = 0; index < MaxPages; ++index) foreach (var option in pageContents[index].Options) option.Set(index < pages.Count && pages[index].Contains(((GuideContent)option.Value).Key));
+                foreach (var option in pageList.Options) option.Set(Equals(option.Value, 0));
+            }
+            DescribePages();
+        }
+
+        private void DescribePages()
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var current = CurrentPage;
+            for (var index = 0; index < MaxPages; ++index)
+            {
+                var page = pageContents[index]; var card = pageList.Options[index]; var items = OnPage(page).ToList();
+                card.IsShown = index < pageCount; page.IsShown = index == current;
+                if (!card.IsShown) continue;
+                var name = items.Count == 0 && index > 0 ? "Page " + (index + 1) : GuideContent.PageName(index, items);
+                if (names.Contains(name)) name = "Page " + (index + 1);
+                page.AutomaticName = name; names.Add(page.PageName); page.NameChanged();
+                card.Title = page.PageName; card.Text = items.Count == 0 ? "Empty, so it is left out" : string.Join(", ", items.Select(item => item.Title));
+                page.Title = "What should be on \"" + page.PageName + "\"?";
+            }
+            pageList.Options[MaxPages].IsShown = pageCount < MaxPages;
+            // What was picked before but is on no page. The basics are always offered, so they are not missed.
+            var used = new HashSet<object>(pageContents.Take(pageCount).SelectMany(OnPage));
+            var left = pageContents[0].Options.Where(option => option.IsShown && !used.Contains(option.Value)).Select(option => (GuideContent)option.Value)
+                .Where(item => item.Interest != GuideInterests.None || item.Extension != GuideExtensions.None || item.Provider != null).Select(item => item.Title).ToList();
+            pageList.Hint = "Choose a page to fill it." + (left.Count > 0 ? " Not on any page: " + string.Join(", ", left) + "." : "");
+        }
+
+        private IReadOnlyList<GuidePagePlan> OwnPages => pageContents.Take(pageCount).Select(page => new GuidePagePlan { Name = page.PageName, Keys = OnPage(page).Select(item => item.Key).ToList() }).Where(plan => plan.Keys.Count > 0).ToList();
+        private bool ChoosesPages => Equals(arrangement.Value, GuideArrangement.Own);
+
+        // ---- the still previews: the dashboard made so far, a page in the chosen look, a widget, or the sidebar ----
+        private DashboardStarterTemplate previewTemplate, lastPreview;
+        public DashboardStarterTemplate PreviewTemplate { get => previewTemplate; private set { SetValue(ref previewTemplate, value); OnPropertyChanged(nameof(HasPreviewTemplate)); } }
+        public bool HasPreviewTemplate => PreviewTemplate != null;
+        private GuideSample sample;
+        public GuideSample Sample { get => sample; private set { SetValue(ref sample, value); OnPropertyChanged(nameof(HasSample)); } }
+        public bool HasSample => Sample != null;
+        private string sampleText;
+        public string SampleText { get => sampleText; private set => SetValue(ref sampleText, value); }
+
+        private void UpdatePreview(GuideQuestion answered)
+        {
+            GuideSample next = null; string words = null; DashboardStarterTemplate made = null;
+            try
+            {
+                if (Step == GuideStep.Topics || Step == GuideStep.Extensions || Step == GuideStep.Layout || Step == GuideStep.Pages) made = PreviewDashboard(answered);
+                else if (Step == GuideStep.Choose) made = choosing;
+                else if (Step == GuideStep.Look) next = PreviewLook(out words);
+                else if (Step == GuideStep.Widgets) next = PreviewWidget(answered, out words);
+                else if (Step == GuideStep.Sidebar) next = PreviewSidebar(out words);
+            }
+            // The guide works without its pictures.
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "The welcome guide could not draw a preview."); }
+            SampleText = words; Sample = next; PreviewTemplate = made;
+        }
+
+        // The first suggestion. It stays on the page that is shown, or goes to a page the answer added.
+        private DashboardStarterTemplate PreviewDashboard(GuideQuestion answered)
+        {
+            var made = topics.Chosen.Any() ? dashboard.GuideSuggestions(Answers).FirstOrDefault() : null; var before = lastPreview;
+            if (made == null) return null;
+            // The page that is being filled; an empty one is not on the dashboard, so the page before it is shown.
+            if (Step == GuideStep.Pages) made.PreviewIndex = Math.Max(0, pageContents.Take(CurrentPage + 1).Count(page => OnPage(page).Any()) - 1);
+            else if (before != null)
+            {
+                var names = made.Profile.Snapshot.Pages.Select(page => page.Name).ToList(); var known = before.Profile.Snapshot.Pages.Select(page => page.Name).ToList();
+                var added = answered == topics || answered == extensions ? names.FindIndex(name => !known.Contains(name)) : -1;
+                made.PreviewIndex = added >= 0 ? added : Math.Max(0, names.IndexOf(before.PreviewPage?.Name));
+            }
+            return lastPreview = made;
+        }
+
+        private bool HasOwnPicture => picture.IsShown && Equals(picture.Value, GuidePicture.File);
+        // A tiny version drawn large looks blurred. A video has no picture here.
+        private System.Windows.Media.ImageSource OwnPicture => HasOwnPicture ? Utils.BoundedImage.LoadFile(pictureFile.Path, Equals(background.Value, GuideBackground.SoftArtwork) ? 20 : 480) : null;
+
+        private GuideSample PreviewLook(out string words)
+        {
+            var look = theme.Chosen.First(); var behind = (GuideBackground)background.Value;
+            words = "A sample page. " + (look.Theme == null ? "Your Playnite theme's own colors replace these." : "The " + look.Title + " look.")
+                + (behind == GuideBackground.Keep ? " Your background stays as it is now." : behind == GuideBackground.Plain ? " No picture behind the widgets." : HasOwnPicture ? " Your own picture is behind it." : " A game's artwork takes the place of the background.");
+            return new GuideSample { Kind = GuideSampleKind.Page, Theme = look.Theme, Background = behind, Picture = OwnPicture };
+        }
+
+        private GuideQuestion lastWidget;
+        private GuideSample PreviewWidget(GuideQuestion answered, out string words)
+        {
+            if (answered != null) lastWidget = answered;
+            if (lastWidget?.IsShown != true) lastWidget = WidgetQuestions.First(question => question.IsShown);
+            var kind = lastWidget == screenshotsLook ? GuideSampleKind.Screenshots : lastWidget == trailerSound ? GuideSampleKind.Trailer : lastWidget == timesLook ? GuideSampleKind.Times
+                : lastWidget == wrappedPeriod ? GuideSampleKind.Wrapped : lastWidget == musicLook ? GuideSampleKind.Music : GuideSampleKind.News;
+            words = lastWidget.Title + " " + lastWidget.Chosen.First().Title + ". This is a drawn example; choose any card to see its widget here.";
+            return new GuideSample { Kind = kind, Background = GuideBackground.Plain, Looks = Answers.Looks };
+        }
+
+        private GuideSample PreviewSidebar(out string words)
+        {
+            var answers = Answers; var settings = dashboard.Settings.Settings; var chrome = dashboard.GuideChrome(answers) ?? settings.PlayniteChrome;
+            words = "A sample of Playnite's window. The highlighted button is Playnite's menu button."
+                + (chrome.SidebarMode == SidebarDisplayMode.AutoHide ? " The sidebar slides in over the page when the mouse touches the edge." : chrome.SidebarMode == SidebarDisplayMode.Hidden ? " The faint sidebar is hidden until you press its shortcut." : "")
+                + (chrome.SidebarStyle == SidebarStyleKind.Theme && !chrome.SidebarFade ? " Your theme draws its own colors and icons." : "");
+            return new GuideSample
+            {
+                Kind = GuideSampleKind.Sidebar, Theme = answers.Theme, Background = answers.Background, Picture = OwnPicture, Chrome = chrome,
+                Dock = chrome.SidebarPosition == SidebarPlacement.Playnite ? Utils.PlayniteChrome.ThemeDock : (System.Windows.Controls.Dock)Enum.Parse(typeof(System.Windows.Controls.Dock), chrome.SidebarPosition.ToString())
+            };
         }
 
         private static bool IsUsable(DashboardTransitionPreset preset)
@@ -265,16 +488,25 @@ namespace LandingPage.ViewModels
             private set
             {
                 SetValue(ref step, value); Status = null;
-                foreach (var name in new[] { nameof(Questions), nameof(IsWelcome), nameof(IsQuestion), nameof(IsMotion), nameof(IsResults), nameof(IsFinished), nameof(IsReset), nameof(CanGoBack), nameof(Progress), nameof(Heading), nameof(HasDashboard), nameof(ChangesSettings), nameof(CanUndoSettings) }) OnPropertyChanged(name);
+                foreach (var name in new[] { nameof(Questions), nameof(IsWelcome), nameof(IsQuestion), nameof(IsMotion), nameof(IsResults), nameof(IsChoosing), nameof(HasQuestions), nameof(NextCaption), nameof(PreviewTitle), nameof(PreviewHint), nameof(IsFinished), nameof(IsReset), nameof(CanGoBack), nameof(Progress), nameof(Heading), nameof(HasDashboard), nameof(ChangesSettings), nameof(CanUndoSettings) }) OnPropertyChanged(name);
+                UpdatePreview(null);
             }
         }
         // The question pages, without the extensions when none was found.
-        private IReadOnlyList<GuideStep> Steps => new[] { GuideStep.Topics, GuideStep.Extensions, GuideStep.Layout, GuideStep.Look, GuideStep.Motion, GuideStep.Settings, GuideStep.Sidebar }
-            .Where(item => item != GuideStep.Extensions || extensions.Options.Count > 0).ToList();
+        private IReadOnlyList<GuideStep> Steps => new[] { GuideStep.Topics, GuideStep.Extensions, GuideStep.Widgets, GuideStep.Layout, GuideStep.Pages, GuideStep.Look, GuideStep.Motion, GuideStep.Settings, GuideStep.Sidebar }
+            .Where(item => item == GuideStep.Extensions ? extensions.Options.Count > 0 : item == GuideStep.Pages ? ChoosesPages : item != GuideStep.Widgets || WidgetQuestions.Any(question => question.IsShown)).ToList();
+        private GuideQuestion[] WidgetQuestions => new[] { newsLook, newsOpens, screenshotsLook, trailerSound, timesLook, wrappedPeriod, musicLook };
+        private GuideExtensions PickedExtensions => extensions.Chosen.Where(option => option.Value is GuideExtensions).Aggregate(GuideExtensions.None, (all, option) => all | (GuideExtensions)option.Value);
+        private GuideInterests PickedInterests => topics.Chosen.Aggregate(GuideInterests.None, (all, option) => all | (GuideInterests)option.Value);
         private int StepIndex => Steps.TakeWhile(item => item != Step).Count();
         public bool IsWelcome => Step == GuideStep.Welcome;
         public bool IsQuestion => Steps.Contains(Step);
         public bool IsResults => Step == GuideStep.Results;
+        public bool IsChoosing => Step == GuideStep.Choose;
+        public bool HasQuestions => IsQuestion || IsChoosing;
+        public string NextCaption => !IsChoosing ? "Next" : choosingAppend ? "Add as extra pages" : "Use this";
+        public string PreviewTitle => IsChoosing ? "The pages of this dashboard" : "Your dashboard so far";
+        public string PreviewHint => IsChoosing ? "The arrows show every page, also the ones you leave out." : "It changes with your answers. The end of the guide offers more variants.";
         public bool IsFinished => Step == GuideStep.Finished;
         public bool IsReset => Step == GuideStep.Reset;
         public bool CanGoBack => Step != GuideStep.Welcome && Step != GuideStep.Finished;
@@ -290,6 +522,7 @@ namespace LandingPage.ViewModels
                 {
                     case GuideStep.Welcome: return "Welcome to StartPage";
                     case GuideStep.Results: return fromAnswers ? "Your dashboards" : "Ready-made layouts";
+                    case GuideStep.Choose: return choosing.Name;
                     case GuideStep.Finished: return "All set";
                     case GuideStep.Reset: return "Reset StartPage";
                     default: return "Set up my dashboard";
@@ -298,7 +531,25 @@ namespace LandingPage.ViewModels
         }
 
         public IReadOnlyList<GuideQuestion> Questions
-            => Step == GuideStep.Topics ? new[] { topics } : Step == GuideStep.Extensions ? new[] { extensions } : Step == GuideStep.Sidebar ? new[] { place, sidebarLook, sidebarDisplay, sidebarExtras } : Step == GuideStep.Layout ? new[] { style, arrangement } : Step == GuideStep.Look ? new[] { background, picture, theme } : Step == GuideStep.Motion ? new[] { intro, starting, pageChange, clip } : Step == GuideStep.Settings ? new[] { follow, toggles } : new GuideQuestion[0];
+        {
+            get
+            {
+                switch (Step)
+                {
+                    case GuideStep.Topics: return new[] { topics };
+                    case GuideStep.Extensions: return new[] { extensions };
+                    case GuideStep.Widgets: return WidgetQuestions;
+                    case GuideStep.Layout: return new[] { style, arrangement };
+                    case GuideStep.Pages: return new[] { pageList }.Concat(pageContents).ToList();
+                    case GuideStep.Look: return new[] { background, picture, theme };
+                    case GuideStep.Motion: return new[] { intro, starting, pageChange, clip };
+                    case GuideStep.Settings: return new[] { follow, toggles };
+                    case GuideStep.Sidebar: return new[] { place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras };
+                    case GuideStep.Choose: return new[] { howMany, whichPages };
+                    default: return new GuideQuestion[0];
+                }
+            }
+        }
 
         private bool fromAnswers;
         private IReadOnlyList<DashboardStarterTemplate> suggestions = new DashboardStarterTemplate[0];
@@ -319,8 +570,8 @@ namespace LandingPage.ViewModels
 
         public GuideAnswers Answers => new GuideAnswers
         {
-            Interests = topics.Options.Where(option => option.IsSelected).Aggregate(GuideInterests.None, (all, option) => all | (GuideInterests)option.Value),
-            Style = (GuideStyle)style.Value, Arrangement = (GuideArrangement)arrangement.Value,
+            Interests = PickedInterests,
+            Style = (GuideStyle)style.Value, Arrangement = (GuideArrangement)arrangement.Value, Pages = ChoosesPages ? OwnPages : new GuidePagePlan[0],
             Theme = (DashboardTheme)theme.Value, Background = (GuideBackground)background.Value,
             Picture = (GuidePicture)picture.Value, PictureFile = pictureFile.Path, CurrentBackground = dashboard.CurrentBackground(),
             Settings = new GuideSettings
@@ -330,11 +581,18 @@ namespace LandingPage.ViewModels
                 Toggles = toggles.Chosen.Aggregate(GuideToggles.None, (all, option) => all | (GuideToggles)option.Value)
             },
             AchievementsProvider = dashboard.InstalledAchievementsProvider(),
-            Extensions = extensions.Chosen.Where(option => option.Value is GuideExtensions).Aggregate(GuideExtensions.None, (all, option) => all | (GuideExtensions)option.Value),
+            Extensions = PickedExtensions,
+            Looks = new GuideWidgetLooks
+            {
+                News = (((SteamNewsLayout, bool))newsLook.Value).Item1, FullArticle = (((SteamNewsLayout, bool))newsLook.Value).Item2, NewsOpens = (SteamNewsOpen)newsOpens.Value,
+                Screenshots = (ScreenshotLayout?)screenshotsLook.Value, TrailerSound = (bool)trailerSound.Value, Times = (HltbLayout)timesLook.Value, Wrapped = (WrappedPeriod)wrappedPeriod.Value, Music = (NowPlayingLayout)musicLook.Value
+            },
+            HowLongToBeatViews = dashboard.HowLongToBeatViews(), Elements = GuideParts.Installed(),
             Providers = extensions.Chosen.Select(option => option.Value).OfType<GuideProvider>().ToList(),
+            MenuButton = (LogoPlacement?)menuButton.Value,
             Sidebar = place.Value == keepSidebar ? null : new GuideSidebar
             {
-                Placement = (SidebarPlacement)place.Value, Style = (GuideSidebarStyle)sidebarLook.Value, Display = (SidebarDisplayMode)sidebarDisplay.Value,
+                Placement = (SidebarPlacement)place.Value, Alignment = (ButtonsAlignment)sidebarButtons.Value, Style = (GuideSidebarStyle)sidebarLook.Value, Display = (SidebarDisplayMode)sidebarDisplay.Value,
                 Extras = sidebarExtras.Chosen.Aggregate(GuideSidebarExtras.None, (all, option) => all | (GuideSidebarExtras)option.Value)
             }
         };
@@ -374,16 +632,55 @@ namespace LandingPage.ViewModels
             Step = GuideStep.Results;
         }
 
+        // ---- all pages of the picked dashboard, or only some (owner request) ----
+        private DashboardStarterTemplate choosing;
+        private bool choosingAppend;
+        private GuideQuestion howMany, whichPages;
+        internal bool Appends => choosingAppend;
+        public void ChoosePages(DashboardStarterTemplate template, bool append)
+        {
+            choosing = template; choosingAppend = append;
+            var pages = template.Profile.Snapshot.Pages.ToList();
+            howMany = new GuideQuestion { Title = append ? "Which pages do you want to add?" : "Which pages do you want to start with?", Hint = "You can add the others later: open this guide again and choose Add as extra pages." };
+            howMany.Add("All " + pages.Count + " pages", string.Join(", ", pages.Select(page => page.Name)), false, true);
+            howMany.Add("Let me pick", "Only the pages I choose", true);
+            whichPages = new GuideQuestion { Title = "Your pages", Hint = "Pick as many as you like. The preview shows the page you pick.", Multiple = true, IsShown = false };
+            foreach (var page in pages)
+            {
+                var widgets = page.Layout.Enumerate().Where(node => node.ViewProperties != null && !string.IsNullOrWhiteSpace(node.ViewProperties.Appearance?.Title)).Select(node => node.ViewProperties.Appearance.Title).Distinct().ToList();
+                whichPages.Add(page.Name, string.Join(", ", widgets.Take(4)) + (widgets.Count > 4 ? "..." : ""), page, page == pages[0]);
+            }
+            howMany.Changed = () => { whichPages.IsShown = (bool)howMany.Value; Status = null; };
+            var before = whichPages.Chosen.ToList();
+            whichPages.Changed = () =>
+            {
+                var added = whichPages.Chosen.Except(before).FirstOrDefault(); before = whichPages.Chosen.ToList(); Status = null;
+                if (added != null) template.PreviewIndex = whichPages.Options.IndexOf(added);
+            };
+            template.PreviewIndex = 0;
+            Step = GuideStep.Choose;
+        }
+        // Null while no page is picked.
+        internal DashboardStarterTemplate ChosenLayout()
+        {
+            if (!(bool)howMany.Value) return choosing;
+            var pages = whichPages.Chosen.Select(option => (DashboardPage)option.Value).ToList();
+            if (pages.Count == 0) { Status = "Pick at least one page to continue."; return null; }
+            return pages.Count == whichPages.Options.Count ? choosing : choosing.ForPages(pages);
+        }
+
         public void Next()
         {
             if (Step == GuideStep.Topics && !topics.Options.Any(option => option.IsSelected)) { Status = "Pick at least one topic to continue."; return; }
+            if (Step == GuideStep.Pages && OwnPages.Count == 0) { Status = "Put something on at least one page to continue."; return; }
             if (!IsQuestion) return;
             if (StepIndex == Steps.Count - 1) ShowResults(true); else Step = Steps[StepIndex + 1];
         }
         public void Back()
         {
             if (!CanGoBack) return;
-            if (Step == GuideStep.Results) Step = fromAnswers ? GuideStep.Sidebar : GuideStep.Welcome;
+            if (Step == GuideStep.Choose) Step = GuideStep.Results;
+            else if (Step == GuideStep.Results) Step = fromAnswers ? GuideStep.Sidebar : GuideStep.Welcome;
             else if (Step == GuideStep.Reset) Step = GuideStep.Welcome;
             else Step = StepIndex == 0 ? GuideStep.Welcome : Steps[StepIndex - 1];
         }

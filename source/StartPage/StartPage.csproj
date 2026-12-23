@@ -114,8 +114,11 @@
     <Compile Include="Views\Settings\RandomGameSettingsView.xaml.cs"><DependentUpon>RandomGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="LandingPageExtension.WelcomeGuide.cs" />
     <Compile Include="Models\DashboardStarterTemplates.Guide.cs" />
+    <Compile Include="Models\DashboardStarterTemplates.GuidePages.cs" />
+    <Compile Include="Models\DashboardStarterTemplates.Statistics.cs" />
     <Compile Include="Models\GuideChoices.cs" />
     <Compile Include="Controls\GuideMotionPreview.cs" />
+    <Compile Include="Controls\GuideSamplePreview.cs" />
     <Compile Include="Controls\PlayniteWindowPreview.cs" />
     <Compile Include="Settings\ExampleMedia.cs" />
     <Compile Include="Models\GuideSettings.cs" />

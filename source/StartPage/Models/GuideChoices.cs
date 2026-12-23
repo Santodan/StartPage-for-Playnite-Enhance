@@ -14,19 +14,83 @@ namespace LandingPage.Models
     // An extension that brings its own StartPage widgets.
     public sealed class GuideProvider
     {
-        public const int MaxViews = 4;
-        // Known good combinations; any other extension shows its first widgets.
-        private static readonly string[] preferred = { "PlayniteAchievements_GameSummariesGrid", "PlayniteAchievements_RecentUnlocksGrid", "PlayniteAchievements_Showcase_Statistics", "PlayniteAchievements_Showcase_ActivityCalendar" };
+        private const int PageViews = 6, MaxPages = 2;
+        // Known good pages of PlayniteAchievements; any other extension shows its widgets in its own order. Its picture and
+        // text widgets are empty until they are set up, so they are left out.
+        private static readonly (string Name, string[] Views)[] achievementPages =
+        {
+            (null, new[] { "PlayniteAchievements_GameSummariesGrid", "PlayniteAchievements_RecentUnlocksGrid", "PlayniteAchievements_Showcase_Statistics", "PlayniteAchievements_Showcase_ActivityCalendar" }),
+            ("Achievement showcase", new[] { "PlayniteAchievements_Showcase_Profile", "PlayniteAchievements_Showcase_DualScores", "PlayniteAchievements_CompletedGamesPie", "PlayniteAchievements_Showcase_Timeline",
+                "PlayniteAchievements_Showcase_IconMosaic", "PlayniteAchievements_Showcase_NativePoints", "PlayniteAchievements_Showcase_ScreenshotSlideshow" }),
+            ("Achievement friends", new[] { "PlayniteAchievements_Showcase_FriendUnlocks", "PlayniteAchievements_Showcase_FriendLeaderboard", "PlayniteAchievements_Showcase_FriendGames" })
+        };
+        private static readonly string[] achievementViews = achievementPages.SelectMany(page => page.Views).ToArray();
 
         public string Name { get; set; }
         public IReadOnlyList<StartPageViewArgs> Views { get; set; } = new StartPageViewArgs[0];
-        public bool IsPlayniteAchievements => Views.Any(view => preferred.Contains(view.ViewId));
+        public bool IsPlayniteAchievements => Views.Any(view => achievementViews.Contains(view.ViewId));
 
         public static IReadOnlyList<StartPageViewArgs> Choose(IEnumerable<StartPageViewArgs> views)
         {
             var all = views.Where(view => !string.IsNullOrEmpty(view?.ViewId)).ToList();
-            var known = preferred.Select(id => all.FirstOrDefault(view => view.ViewId == id)).Where(view => view != null).ToList();
-            return known.Count > 0 ? known : all.Take(MaxViews).ToList();
+            var known = achievementViews.Select(id => all.FirstOrDefault(view => view.ViewId == id)).Where(view => view != null).ToList();
+            return known.Count > 0 ? known : all.Take(PageViews * MaxPages).ToList();
+        }
+
+        public IReadOnlyList<(string Name, IReadOnlyList<StartPageViewArgs> Views)> Pages()
+        {
+            var pages = IsPlayniteAchievements
+                ? achievementPages.Select(page => (page.Name ?? Name, (IReadOnlyList<StartPageViewArgs>)Views.Where(view => page.Views.Contains(view.ViewId)).ToList()))
+                : Enumerable.Range(0, MaxPages).Select(index => (index == 0 ? Name : Name + " " + (index + 1), (IReadOnlyList<StartPageViewArgs>)Views.Skip(index * PageViews).Take(PageViews).ToList()));
+            return pages.Where(page => page.Item2.Count > 0).ToList();
+        }
+    }
+
+    // Step 25.18 (owner request): how the widgets of the picked extensions look. Null keeps what the page suggests.
+    public sealed class GuideWidgetLooks
+    {
+        public SteamNewsLayout News { get; set; } = SteamNewsLayout.Hub;
+        public bool FullArticle { get; set; }
+        public SteamNewsOpen NewsOpens { get; set; } = SteamNewsOpen.PlayniteWindow;
+        public ScreenshotLayout? Screenshots { get; set; }
+        public bool TrailerSound { get; set; }
+        public HltbLayout Times { get; set; } = HltbLayout.Rows;
+        public WrappedPeriod Wrapped { get; set; } = WrappedPeriod.Year;
+        public NowPlayingLayout Music { get; set; } = NowPlayingLayout.Row;
+
+        public void Apply(DashboardPage page)
+        {
+            var views = page.Layout.Enumerate().Select(node => node.ViewProperties).Where(view => view != null).ToList();
+            var periods = views.Count(view => view.ViewId == "PlayniteWrapped") > 1;
+            foreach (var view in views)
+                switch (view.ViewId)
+                {
+                    case "SteamNews":
+                        view.SteamNewsSettings.Layout = News; view.SteamNewsSettings.ShowFullArticle = FullArticle; view.SteamNewsSettings.OpenWith = NewsOpens;
+                        if (News == SteamNewsLayout.List) view.SteamNewsSettings.ShowSummary = false;
+                        break;
+                    case "GameScreenshots": if (Screenshots.HasValue) view.ScreenshotsSettings.Layout = Screenshots.Value; break;
+                    case "GameTrailer": view.TrailerSettings.Muted = !TrailerSound; break;
+                    case "HowLongToBeatTimes": view.HowLongToBeatSettings.Layout = Times; break;
+                    // Their own pages show every period, and the song as a large card.
+                    case "PlayniteWrapped": if (!periods) view.WrappedSettings.Period = Wrapped; break;
+                    case "MusicNowPlaying": if (view.NowPlayingSettings.CoverSize != 260) view.NowPlayingSettings.Layout = Music; break;
+                }
+        }
+    }
+
+    // Parts of other extensions (their theme elements) the generated pages place.
+    public static class GuideParts
+    {
+        public static readonly Guid GameActivityId = Guid.Parse("afbb1a0d-04a1-4d0c-9afa-c6e42ca855b4");
+        public static string Key(Guid extension, string element) => extension + "/" + element;
+
+        public static ISet<string> Installed()
+        {
+            // Without Playnite's own list, the known parts of the installed extensions.
+            var registered = Utils.ExtensionCatalog.RegisteredElements?.Invoke();
+            return new HashSet<string>(registered != null ? registered.SelectMany(item => item.Value.Select(name => Key(item.Key, name)))
+                : Utils.ExtensionCatalog.Known.Where(item => Utils.ExtensionCatalog.IsInstalled(item.Id)).SelectMany(item => item.Elements.Select(element => Key(item.Id, element.Name))));
         }
     }
 
@@ -34,10 +98,11 @@ namespace LandingPage.Models
     // settings > Sidebar and top bar.
     public enum GuideSidebarStyle { Theme, GlassDock, Fade }
     [Flags]
-    public enum GuideSidebarExtras { None = 0, Animate = 1, Center = 2, Glow = 4, Larger = 8, Everywhere = 16 }
+    public enum GuideSidebarExtras { None = 0, Animate = 1, Glow = 4, Larger = 8, Everywhere = 16 }
 
     public sealed class GuideSidebar
     {
+        public ButtonsAlignment Alignment { get; set; } = ButtonsAlignment.Theme;
         public SidebarPlacement Placement { get; set; } = SidebarPlacement.Playnite;
         public GuideSidebarStyle Style { get; set; }
         public SidebarDisplayMode Display { get; set; } = SidebarDisplayMode.Visible;
@@ -63,8 +128,8 @@ namespace LandingPage.Models
             if (Style == GuideSidebarStyle.GlassDock)
             {
                 result.SidebarStyle = SidebarStyleKind.GlassDock;
-                // Without a dashboard theme: neutral glass instead of the dock's red default.
-                if (theme != null) { result.UseSidebarColor = true; result.SidebarColor = theme.Surface; result.SidebarColorOpacity = PlayniteChromeSettings.GlassOpacity; }
+                // Step 25.18 (owner request): black see-through glass with every look (the Glass look's white surface gave a milky bar).
+                result.UseSidebarColor = true; result.SidebarColor = "#000000"; result.SidebarColorOpacity = .4;
                 result.DockBorderColor = result.DockHighlightColor = theme?.Accent ?? "#FFFFFF";
                 if (theme == null) { result.DockBorderOpacity = .2; result.DockHighlightOpacity = .18; }
             }
@@ -77,10 +142,12 @@ namespace LandingPage.Models
             if (theme != null && Style != GuideSidebarStyle.Theme)
             {
                 result.UseSidebarIconColors = true;
-                result.SidebarIconColor = result.SidebarIconHoverColor = theme.Text; result.SidebarIconSelectedColor = theme.Accent;
+                // The glass dock is dark with every look, so a light look's dark text color cannot be used on it.
+                var darkBar = Style == GuideSidebarStyle.GlassDock && theme.Light;
+                result.SidebarIconColor = result.SidebarIconHoverColor = darkBar ? "#FFFFFF" : theme.Text; result.SidebarIconSelectedColor = darkBar ? "#FFFFFF" : theme.Accent;
             }
             if (Has(GuideSidebarExtras.Animate)) result.SidebarHoverEffect = ShelfHoverEffect.Dock;
-            if (Has(GuideSidebarExtras.Center)) result.SidebarButtonsAlignment = ButtonsAlignment.Center;
+            result.SidebarButtonsAlignment = Alignment;
             if (Has(GuideSidebarExtras.Glow)) { result.SidebarIconGlow = IconGlowMode.OnHover; if (theme != null) result.SidebarGlowColor = theme.Accent; }
             if (Has(GuideSidebarExtras.Larger)) { if (Style == GuideSidebarStyle.GlassDock) result.DockButtonSize = 56; else result.SidebarButtonScale = 1.25; }
             result.ApplyEverywhere = Has(GuideSidebarExtras.Everywhere);

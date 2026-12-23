@@ -8,7 +8,7 @@ namespace LandingPage.Models
     // change, the game the widgets follow, startup, notifications). They fill in the same options as the settings window.
     public enum GuideIntro { Keep, None, Logo, File }
     [Flags]
-    public enum GuideToggles { None = 0, OpenAtStartup = 1, ButtonFirst = 2, Notifications = 4, BackgroundEverywhere = 8, AlwaysAnimate = 16 }
+    public enum GuideToggles { None = 0, OpenAtStartup = 1, Notifications = 4, BackgroundEverywhere = 8, AlwaysAnimate = 16 }
 
     // The effect pages change with: a built-in one or a preset (saved by the user or the example below).
     public sealed class GuideTransition
@@ -73,7 +73,6 @@ namespace LandingPage.Models
 
         public static GuideToggles CurrentToggles(LandingPageSettings settings)
             => (settings.EnableStartupOverride && settings.StartPage == Utils.PlayniteChrome.OwnTitle ? GuideToggles.OpenAtStartup : 0)
-             | (settings.MoveToTopOfList ? GuideToggles.ButtonFirst : 0)
              | (settings.EnableNotifications ? GuideToggles.Notifications : 0)
              | (settings.EnableGlobalBackground && settings.ShowBackgroundOutsideStartPage ? GuideToggles.BackgroundEverywhere : 0)
              | (settings.DashboardRespectWindowsAnimations ? 0 : GuideToggles.AlwaysAnimate);
@@ -116,13 +115,12 @@ namespace LandingPage.Models
         {
             var intro = settings.StartupIntro; var transition = settings.GlobalTransition.Copy(); var effect = settings.StartupAnimation.Effect;
             var follow = settings.GameFollow.Mode; var startPage = settings.StartPage; var atStartup = settings.EnableStartupOverride;
-            var first = settings.MoveToTopOfList; var notifications = settings.EnableNotifications; var outside = settings.ShowBackgroundOutsideStartPage; var respect = settings.DashboardRespectWindowsAnimations;
+            var notifications = settings.EnableNotifications; var outside = settings.ShowBackgroundOutsideStartPage; var respect = settings.DashboardRespectWindowsAnimations;
 
             var changed = Toggles ^ CurrentToggles(settings);
             bool Turned(GuideToggles toggle) => (changed & toggle) != 0;
             bool On(GuideToggles toggle) => (Toggles & toggle) != 0;
             if (Turned(GuideToggles.OpenAtStartup)) { settings.EnableStartupOverride = On(GuideToggles.OpenAtStartup); if (On(GuideToggles.OpenAtStartup)) settings.StartPage = Utils.PlayniteChrome.OwnTitle; }
-            if (Turned(GuideToggles.ButtonFirst)) settings.MoveToTopOfList = On(GuideToggles.ButtonFirst);
             if (Turned(GuideToggles.Notifications)) settings.EnableNotifications = On(GuideToggles.Notifications);
             if (Turned(GuideToggles.BackgroundEverywhere)) settings.ShowBackgroundOutsideStartPage = On(GuideToggles.BackgroundEverywhere);
             if (Turned(GuideToggles.AlwaysAnimate)) settings.DashboardRespectWindowsAnimations = !On(GuideToggles.AlwaysAnimate);
@@ -134,7 +132,7 @@ namespace LandingPage.Models
             {
                 settings.StartupIntro = intro; settings.GlobalTransition.CopyFrom(transition); settings.StartupAnimation.Effect = effect;
                 settings.GameFollow.Mode = follow; settings.StartPage = startPage; settings.EnableStartupOverride = atStartup;
-                settings.MoveToTopOfList = first; settings.EnableNotifications = notifications; settings.ShowBackgroundOutsideStartPage = outside; settings.DashboardRespectWindowsAnimations = respect;
+                settings.EnableNotifications = notifications; settings.ShowBackgroundOutsideStartPage = outside; settings.DashboardRespectWindowsAnimations = respect;
             };
         }
     }

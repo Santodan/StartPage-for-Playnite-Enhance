@@ -29,8 +29,6 @@ namespace LandingPage.ViewModels
             return !Installed(chosen) && Installed(other) ? other : chosen;
         }
 
-        private static readonly Guid gameActivityId = Guid.Parse("afbb1a0d-04a1-4d0c-9afa-c6e42ca855b4");
-
         // Installed extensions whose data StartPage's own widgets show.
         internal bool IsGuideExtensionInstalled(GuideExtensions extension)
         {
@@ -43,7 +41,7 @@ namespace LandingPage.ViewModels
                 case GuideExtensions.Music: return ExtensionCatalog.IsInstalled(ExtensionCatalog.UniPlaySongId);
                 case GuideExtensions.Wrapped: return ExtensionCatalog.IsInstalled(ExtensionCatalog.PlayniteWrappedId);
                 // StartPage only registers this widget when GameActivity has data.
-                case GuideExtensions.Activity: return ExtensionCatalog.IsInstalled(gameActivityId) && plugin.AllAvailableViews.Values.SelectMany(views => views).Any(view => view.PluginId == plugin.Id && view.ViewId == "WeeklyActivity");
+                case GuideExtensions.Activity: return ExtensionCatalog.IsInstalled(GuideParts.GameActivityId) && plugin.AllAvailableViews.Values.SelectMany(views => views).Any(view => view.PluginId == plugin.Id && view.ViewId == "WeeklyActivity");
                 default: return false;
             }
         }
@@ -60,14 +58,33 @@ namespace LandingPage.ViewModels
                 .Where(provider => provider.Views.Count > 0).ToList();
         }
 
+        internal IReadOnlyList<Models.Layout.StartPageViewArgs> HowLongToBeatViews()
+            => plugin.AllAvailableViews.Values.SelectMany(views => views).Where(view => view.PluginId == ExtensionCatalog.HowLongToBeatId).ToList();
+
+        // Everything installed, for the ready-made "Your extensions" dashboard.
+        internal DashboardStarterTemplate ExtensionsDashboard()
+            => DashboardStarterTemplates.CreateForExtensions(new GuideAnswers
+            {
+                Interests = GuideInterests.Continue, AchievementsProvider = InstalledAchievementsProvider(), Providers = GuideProviders(),
+                Extensions = Enum.GetValues(typeof(GuideExtensions)).Cast<GuideExtensions>().Where(IsGuideExtensionInstalled).Aggregate(GuideExtensions.None, (all, item) => all | item),
+                HowLongToBeatViews = HowLongToBeatViews(), Elements = GuideParts.Installed()
+            }, Settings.Settings, plugin.Id);
+
         internal bool IsAchievementsExtensionInstalled(AchievementsProvider provider)
             => playniteAPI?.Addons?.Plugins?.Any(item => item?.GetType().FullName.IndexOf(provider.ToString(), StringComparison.OrdinalIgnoreCase) >= 0) == true;
 
         // ---- Playnite's sidebar ----
         internal bool HasCustomSidebar => GuideSidebar.IsCustomized(Settings.Settings.PlayniteChrome);
         internal string SidebarShortcut => Settings.Settings.EnablePageKeyboardShortcuts ? Settings.Settings.Shortcuts?.ToggleSidebar : null;
-        internal bool ChangesSidebar(GuideAnswers answers)
-            => answers?.Sidebar != null && !GuideSidebar.Same(Settings.Settings.PlayniteChrome, answers.Sidebar.Create(Settings.Settings.PlayniteChrome, answers.Theme));
+        // The sidebar's settings after the answers, or null when they stay the same.
+        internal PlayniteChromeSettings GuideChrome(GuideAnswers answers)
+        {
+            var before = Settings.Settings.PlayniteChrome;
+            if (answers == null || answers.Sidebar == null && answers.MenuButton == null) return null;
+            var after = answers.Sidebar?.Create(before, answers.Theme) ?? DashboardProfiles.Clone(before);
+            after.SidebarLogoPosition = answers.MenuButton ?? before.SidebarLogoPosition;
+            return GuideSidebar.Same(before, after) ? null : after;
+        }
 
 
         // ---- the extension settings ----
@@ -78,7 +95,7 @@ namespace LandingPage.ViewModels
             return (DashboardPages.UsesGlobalBackground(Settings.Settings, SelectedPage) ? Settings.Settings.GlobalDashboardBackground : SelectedPage.Background).Copy();
         }
         internal bool ChangesSettings(GuideAnswers answers)
-            => answers != null && (ChangesSidebar(answers) || answers.Settings?.Changes(Settings.Settings) == true || answers.Background != GuideBackground.Keep);
+            => answers != null && (GuideChrome(answers) != null || answers.Settings?.Changes(Settings.Settings) == true || answers.Background != GuideBackground.Keep);
 
         // Writes the answers that are settings. With a new dashboard its background is already in place. Returns what puts the
         // old settings back, or null when nothing changed.
@@ -86,10 +103,11 @@ namespace LandingPage.ViewModels
         {
             if (answers == null) return null;
             var settings = Settings.Settings; Action undo = null;
-            if (ChangesSidebar(answers))
+            var chrome = GuideChrome(answers);
+            if (chrome != null)
             {
                 var before = settings.PlayniteChrome;
-                settings.PlayniteChrome = answers.Sidebar.Create(before, answers.Theme);
+                settings.PlayniteChrome = chrome;
                 undo += () => settings.PlayniteChrome = before;
             }
             if (answers.Settings?.Changes(settings) == true)
@@ -195,11 +213,13 @@ namespace LandingPage.ViewModels
             nameof(LandingPageSettings.GridNodePresets), nameof(LandingPageSettings.CustomWindowSizes)
         };
         // The dashboard itself is replaced through the profile path below; the tags belong to the Playnite library.
+        // Step 25.18 (owner request): the global game filter always stays, so games left out on purpose do not show up after a reset.
         private static readonly string[] resetElsewhere =
         {
             nameof(LandingPageSettings.DashboardProfiles), nameof(LandingPageSettings.DashboardPages), nameof(LandingPageSettings.ActiveDashboardPageId),
             nameof(LandingPageSettings.GridLayout), nameof(LandingPageSettings.ShelveInstanceSettings),
-            nameof(LandingPageSettings.IgnoreTagId), nameof(LandingPageSettings.IgnoreMostPlayedTagId)
+            nameof(LandingPageSettings.IgnoreTagId), nameof(LandingPageSettings.IgnoreMostPlayedTagId),
+            nameof(LandingPageSettings.GlobalGameFilter)
         };
 
         // Puts every StartPage setting back to its default and leaves one empty page. The settings files are copied first;

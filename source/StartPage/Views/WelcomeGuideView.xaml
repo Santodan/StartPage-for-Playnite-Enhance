@@ -51,7 +51,7 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="OptionTemplate">
-            <ToggleButton Style="{StaticResource OptionCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}">
+            <ToggleButton Style="{StaticResource OptionCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Visibility="{Binding IsShown, Converter={StaticResource Shown}}" AutomationProperties.Name="{Binding Title}">
                 <StackPanel>
                     <Border Height="38" CornerRadius="6" Margin="0,0,0,8" Background="{Binding Theme.PreviewPage}" Visibility="{Binding HasTheme, Converter={StaticResource Shown}}">
                         <Border Margin="10,8,46,8" CornerRadius="4" Background="{Binding Theme.PreviewSurface}" BorderBrush="{Binding Theme.PreviewBorder}" BorderThickness="1">
@@ -80,9 +80,7 @@
                         </DockPanel>
                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,2" Style="{StaticResource GuideText}"/>
                         <TextBlock Text="{Binding Description}" Opacity=".8" Style="{StaticResource GuideText}"/>
-                        <ComboBox ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding PageChoice, Mode=TwoWay}" AutomationProperties.Name="Pages to use"
-                                  Visibility="{Binding HasPageChoices, Converter={StaticResource Shown}}" Margin="0,6,0,0"/>
-                        <ItemsControl ItemsSource="{Binding SelectedLayout.Profile.Snapshot.Pages}" Margin="0,6,0,0" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Profile.Snapshot.Pages}" Margin="0,6,0,0" Focusable="False">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -105,11 +103,14 @@
             <DockPanel IsEnabled="{Binding IsReady}">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}" Opacity=".7" VerticalAlignment="Center" Style="{StaticResource GuideText}"/>
+                    <Image x:Name="HeaderIcon" DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,12,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.Style><Style TargetType="Image"><Style.Triggers><DataTrigger Binding="{Binding IsWelcome}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Image.Style>
+                    </Image>
                     <TextBlock Text="{Binding Heading}" FontSize="28" FontWeight="SemiBold" Style="{StaticResource GuideText}"/>
                 </DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,-8">
                     <Button x:Name="BackButton" DockPanel.Dock="Left" Content="Back" Click="Back_Click" Style="{StaticResource GuideButton}" Visibility="{Binding CanGoBack, Converter={StaticResource Shown}}"/>
-                    <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" Click="Next_Click" Margin="8,0,0,8" Style="{StaticResource GuideButton}" Visibility="{Binding IsQuestion, Converter={StaticResource Shown}}"/>
+                    <Button x:Name="NextButton" DockPanel.Dock="Right" Content="{Binding NextCaption}" Click="Next_Click" Margin="8,0,0,8" Style="{StaticResource GuideButton}" Visibility="{Binding HasQuestions, Converter={StaticResource Shown}}"/>
                     <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Click="Close_Click" Margin="8,0,0,8" Style="{StaticResource GuideButton}" HorizontalAlignment="Right"/>
                 </DockPanel>
                 <TextBlock x:Name="StatusLine" DockPanel.Dock="Bottom" Text="{Binding Status}" Style="{StaticResource StatusText}"/>
@@ -117,9 +118,32 @@
                     <Border DockPanel.Dock="Left" CornerRadius="6" BorderThickness="1" BorderBrush="#40808080" Padding="1"><controls:GuideMotionPreview x:Name="MotionPreview" Width="284" Height="160"/></Border>
                     <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource GuideText}" Text="{Binding Message, ElementName=MotionPreview}"/>
                 </DockPanel>
+                <DockPanel x:Name="SamplePanel" DockPanel.Dock="Top" Margin="0,0,0,14" Visibility="{Binding HasSample, Converter={StaticResource Shown}}">
+                    <Border DockPanel.Dock="Left" CornerRadius="6" BorderThickness="1" BorderBrush="#40808080" Padding="1"><controls:GuideSamplePreview x:Name="SamplePreview" Sample="{Binding Sample}"/></Border>
+                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource GuideText}" Text="{Binding SampleText}"/>
+                </DockPanel>
+                <DockPanel x:Name="PagesPanel" DockPanel.Dock="Top" Margin="0,0,0,14" DataContext="{Binding PreviewTemplate}" Visibility="{Binding DataContext.HasPreviewTemplate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Shown}}">
+                    <Border DockPanel.Dock="Left" CornerRadius="8" BorderThickness="1" BorderBrush="#40808080" Padding="1"><controls:DashboardTemplatePreview x:Name="PagesPreview" Width="300" Layout="{Binding PreviewPage.Layout}" Shelves="{Binding Profile.Snapshot.Shelves}"/></Border>
+                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DataContext.PreviewTitle, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="16" FontWeight="SemiBold" Style="{StaticResource GuideText}"/>
+                        <TextBlock Text="{Binding PreviewText}" Margin="0,3,0,8" Style="{StaticResource GuideText}"/>
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasPageChoices, Converter={StaticResource Shown}}">
+                            <Button Content="&#x25C0;" Click="PreviousPage_Click" Padding="12,4" Margin="0,0,8,0" ToolTip="Previous page" AutomationProperties.Name="Previous page of the preview"/>
+                            <Button Content="&#x25B6;" Click="NextPage_Click" Padding="12,4" ToolTip="Next page" AutomationProperties.Name="Next page of the preview"/>
+                        </StackPanel>
+                        <TextBlock Margin="0,8,0,0" Opacity=".75" Style="{StaticResource GuideText}" Text="{Binding DataContext.PreviewHint, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                    </StackPanel>
+                </DockPanel>
                 <ScrollViewer x:Name="GuideScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <Grid x:Name="GuideContent">
                         <StackPanel x:Name="WelcomePage" Visibility="{Binding IsWelcome, Converter={StaticResource Shown}}">
+                            <!-- Dark in every theme, like the intro: the logo's text is white. -->
+                            <Border x:Name="LogoBanner" CornerRadius="12" Padding="16" Margin="0,0,0,18">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#062A3D" Offset="0"/><GradientStop Color="#050B1C" Offset=".5"/><GradientStop Color="#1E1650" Offset="1"/></LinearGradientBrush>
+                                </Border.Background>
+                                <Image x:Name="LogoImage" Height="150" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="StartPage Enhanced"/>
+                            </Border>
                             <TextBlock FontSize="15" Style="{StaticResource GuideText}" Text="Answer a few questions and StartPage suggests dashboards made for you. You can also pick one of the ready-made dashboards, or close this guide and build your own page."/>
                             <WrapPanel Margin="0,20,0,8">
                                 <Button x:Name="StartButton" Content="Set up my dashboard" FontSize="15" Click="Start_Click" Style="{StaticResource GuideButton}"/>
@@ -132,7 +156,7 @@
                                 <Button x:Name="ShowResetButton" Content="Reset StartPage..." HorizontalAlignment="Left" Click="ShowReset_Click" Style="{StaticResource GuideButton}"/>
                             </StackPanel>
                         </StackPanel>
-                        <ItemsControl x:Name="QuestionList" ItemsSource="{Binding Questions}" Focusable="False" Visibility="{Binding IsQuestion, Converter={StaticResource Shown}}">
+                        <ItemsControl x:Name="QuestionList" ItemsSource="{Binding Questions}" Focusable="False" Visibility="{Binding HasQuestions, Converter={StaticResource Shown}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,0,14" Visibility="{Binding IsShown, Converter={StaticResource Shown}}">
@@ -141,6 +165,10 @@
                                             <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource GuideText}"/>
                                         </DockPanel>
                                         <TextBlock Text="{Binding Hint}" Opacity=".75" Style="{StaticResource GuideText}"/>
+                                        <DockPanel Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="{Binding HasName, Converter={StaticResource Shown}}">
+                                            <TextBlock Text="Page name" VerticalAlignment="Center" Margin="0,0,10,0" Style="{StaticResource GuideText}"/>
+                                            <TextBox Width="260" MaxLength="40" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Page name"/>
+                                        </DockPanel>
                                         <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{StaticResource OptionTemplate}" Focusable="False" Margin="0,8,0,0">
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         </ItemsControl>
@@ -183,7 +211,7 @@
                             <Button x:Name="TryAnotherButton" Content="Try another layout" HorizontalAlignment="Left" Margin="0,20,0,8" Click="Start_Click" Style="{StaticResource GuideButton}"/>
                         </StackPanel>
                         <StackPanel x:Name="ResetPage" Visibility="{Binding IsReset, Converter={StaticResource Shown}}">
-                            <TextBlock FontSize="15" Style="{StaticResource GuideText}" Text="This removes every dashboard page and widget and puts all StartPage settings back to their defaults, including shortcuts, backgrounds, intros and the sidebar options. Your games and other extensions are not touched."/>
+                            <TextBlock FontSize="15" Style="{StaticResource GuideText}" Text="This removes every dashboard page and widget and puts all StartPage settings back to their defaults, including shortcuts, backgrounds, intros and the sidebar options. Your global game filter stays, and your games and other extensions are not touched."/>
                             <TextBlock Margin="0,12,0,0" Style="{StaticResource GuideText}" Text="A copy of your current settings files is kept in StartPage's data folder. Your saved profiles, themes and presets stay, and your dashboard is saved with them as the profile &quot;Before the reset&quot;, unless you check the box below. Afterwards this guide starts again."/>
                             <CheckBox x:Name="DeleteSavedToggle" Margin="0,16,0,0" IsChecked="{Binding DeleteSaved}" Foreground="{DynamicResource TextBrush}" Content="Also delete my saved profiles, themes and presets"/>
                             <Button x:Name="ResetButton" Content="Reset StartPage" HorizontalAlignment="Left" Margin="0,20,0,8" Click="Reset_Click" Style="{StaticResource GuideButton}"/>

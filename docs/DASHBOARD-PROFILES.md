@@ -58,7 +58,7 @@ Choose **Browse dashboard layouts** from Dashboard profiles, or open **Manage da
 | Game inspector | Separate artwork, title, full HTML description with images, activity and actions follow hover/selection. A top shelf expands downward. |
 | Achievement dashboard | StartPage progress cards and finish-next games, with independent ring/bar/card/text customization. |
 | PlayniteAchievements dashboard (when available) | Existing PlayniteAchievements game summaries, recent unlocks, statistics and activity calendar. See [setup and provider settings](ACHIEVEMENT-DASHBOARD.md). |
-| Library insights | Library and period playtime counters, plus source game-count doughnut, source playtime bars and installation vertical bars. |
+| Library insights | Twelve library counters above six charts: playtime (or, without GameActivity, added games) per month, most played games, playtime by source, genres, completion status and playtime ranges. |
 
 Each card shows a schematic preview for every page, including shelf styles. These diagrams represent layout structure rather than screenshots; your theme, artwork, library, window size, and achievement data determine the rendered dashboard.
 

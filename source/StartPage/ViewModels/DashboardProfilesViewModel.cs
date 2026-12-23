@@ -163,6 +163,8 @@ namespace LandingPage.ViewModels
         {
             StarterProfiles = DashboardStarterTemplates.Create(Settings.Settings, plugin.Id,
                 plugin.AllAvailableViews.Values.SelectMany(views => views));
+            try { if (ExtensionsDashboard() is DashboardStarterTemplate extensions) StarterProfiles = StarterProfiles.Concat(new[] { extensions }).ToList(); }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "The dashboard of the installed extensions could not be made."); }
             launcherDashboards = null;
             OnPropertyChanged(nameof(StarterProfiles));
             OnPropertyChanged(nameof(CompleteDashboards));
