@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('PerformanceStability','GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -47,12 +47,13 @@ $rules = @(
     @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
     @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
-    @('^(ViewModels/Layout/|Views/GridNodeView|Views/StartPageView\.Editing)', @($D,'LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
+    @('^Utils/(SettingsStore|GameUpdates|BoundedImage|PlayniteGameMenu)', @('PerformanceStability','ConfigStartup','SettingsSerialization','ShelfLook','ImageWidgetMedia','ExtensionWidgets','LibraryStatistics')),
+    @('^(ViewModels/Layout/|Views/GridNode(View|EditLayer)|Views/StartPageView\.Editing)', @($D,'PerformanceStability','LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
     @('^Views/StartPageView\.Startup|^Controls/(StartupAnimator|RevealControl)|^Settings/StartupAnimationSettings', @('StartupAnimation','StartupIntro')),
     @('^Settings/(ExtensionElementSettings|ExtensionIntegrationSettings)|^Utils/(ExtensionCatalog|UniPlaySongBridge|HtmlImageLoader)|^Views/ExtensionElementView|^Views/Settings/ExtensionElementSettingsView|^Controls/ExtensionInfoView', @('ExtensionIntegration','SettingsWindow','SettingsSerialization')),
     @('^Models/ExtensionData|^Settings/ExtensionWidgetSettings|^Utils/UniPlaySongPlayer|^Models/SteamNews|^Utils/WrappedBridge|^Views/(ExtensionGameWidgetView|HowLongToBeatWidgetView|ScreenshotsWidgetView|TrailerLogoWidgetViews|NowPlayingWidgetView|SteamNewsWidgetView|WrappedWidgetView)|^Views/Settings/(ExtensionGameSourceEditor|HowLongToBeatWidgetSettingsView|ScreenshotsWidgetSettingsView|TrailerWidgetSettingsView|LogoWidgetSettingsView|NowPlayingWidgetSettingsView|SteamNewsWidgetSettingsView|WrappedWidgetSettingsView|ExtensionWidgetEditors)', @('ExtensionWidgets','SettingsSerialization')),
-    @('^Utils/ThemeWindowBackground|^Views/GridNodeView\.xaml$', @('ThemeCompatibility','LayoutEditing','DashboardPages')),
-    @('^Utils/ProfileStore', @('ProfileStore','DashboardProfiles','StarterProfiles')),
+    @('^Utils/ThemeWindowBackground|^Views/GridNodeEditLayer\.xaml$', @('ThemeCompatibility','LayoutEditing','DashboardPages')),
+    @('^Utils/ProfileStore', @('ProfileStore','PerformanceStability','DashboardProfiles','StarterProfiles')),
     @('^Controls/NumberBoxRepair', @('SettingsCenter','SettingsLayout','SettingsWindow','ExtensionWidgets','UtilityWidgets','LibraryStatistics')),
     @('^Settings/MusicSettings|^Settings/WidgetTextStyle|^Controls/MarqueeHost|^Utils/(WindowsMediaSessions|WinampPlayer|OnlineMusic|MusicHub|PlaybackTimeline)|^Views/Settings/MusicSettingsView', @('MusicSources','ExtensionWidgets','SettingsWindow','SettingsSerialization')),
     @('^Settings/GameFollowSettings|^Models/GameFollowApply|^Utils/GameFollower', @('GameFollow','FeaturedGame','GameDetailWidgets','AchievementWidgets','ExtensionWidgets','SettingsWindow','SettingsSerialization')),

@@ -60,7 +60,8 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `GradientStopsEditor`, `SettingsSearch`, `AppearanceLink` | WidgetEditors, SettingsWindow, SettingsLayout | no |
 | `WidgetPalette` | PanelAppearance, SettingsLayout | yes |
 | Editor kit: `SettingsLayout`, `PopupColorPicker`, `ColorPicker`, `TextSettingsSelector` | SettingsLayout, ColorPickerLayout | yes |
-| `GridNodeView`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
+| `Utils/SettingsStore`, `GameUpdates`, `BoundedImage`, `PlayniteGameMenu` (settings file, update filter, picture sizes and cache, Playnite's game menu) | PerformanceStability, ConfigStartup, SettingsSerialization, ShelfLook, ImageWidgetMedia, ExtensionWidgets, LibraryStatistics | no |
+| `GridNodeView`, `GridNodeEditLayer`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
 | `Models/Layout/AdjacentPanelMerge` | AdjacentPanelMerge, LayoutEditing | no |
 | Pages/profiles models: `DashboardPage(s)`, `DashboardProfile(s)`, `GridNode` | DashboardProfiles, SettingsSerialization, ConfigStartup, StarterProfiles, LayoutEditing, OriginalSettingsImport | yes |
 | Starter templates, `DashboardTemplatePreview` | StarterProfiles, UtilityWidgets | yes |

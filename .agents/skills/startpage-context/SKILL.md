@@ -70,7 +70,7 @@ Key code areas (details in the map skills):
   with `BeginEdit/EndEdit/CancelEdit`), window `LandingPageSettingsView.xaml`.
 - Live dashboard: sidebar `ViewOpened` -> `Views/StartPageView.xaml(.cs)` + `ViewModels/StartPageViewModel.cs`
   (partial with `DashboardPagesViewModel.cs`, `DashboardProfilesViewModel.cs`), grid in
-  `ViewModels/Layout/GridNodeViewModel.cs` + `Views/GridNodeView.xaml`.
+  `ViewModels/Layout/GridNodeViewModel.cs` + `Views/GridNodeView.xaml` (Edit Mode parts: `Views/GridNodeEditLayer.xaml`).
 - Legacy: `Views/LandingPageView.xaml` / `LandingPageViewModel.cs` is the original fixed layout; the
   sidebar no longer opens it. Do not spend time there unless the task names it.
 
@@ -81,6 +81,18 @@ Key code areas (details in the map skills):
 - `startpage-recipes` - build, tests, probes, cheap reading of huge files, encoding checks.
 - `startpage-test-selection` - which tests a change needs (area checklist + `select-tests.ps1`); avoids the 5-12 min full suite.
 - `startpage-release` - version bump and release checklist.
+
+## Performance and stability rules (step 25.18, doc PERFORMANCE)
+
+- Save with `plugin.SavePluginSettings(settings)`: the plugin's own method (`Utils/SettingsStore`: compact, atomic, `.bak`, skips unchanged,
+  returns false instead of throwing). A new widget settings property on `ViewProperties` needs a `ShouldSerializeX() => ViewId == "..."`.
+  Never omit default values inside settings objects (missing already means something in old files).
+- Library handlers: ignore updates that change no list with `Utils/GameUpdates.ChangesLists(args)` and batch the rest with a timer.
+- Pictures: `Utils/BoundedImage` (never larger than needed, never enlarged) and `ImageCache.Covers`; no unbounded static caches.
+- Right-click on a game: `Utils/PlayniteGameMenu` (reflection on Playnite's `GameMenu`; `GameAt` finds the game; new one-game widgets go in `Shown`).
+- No `GC.Collect`. Repeating timers do nothing while minimized or `BackgroundMediaArtwork.GameRunning`, and only draw what changed.
+- `LayoutUpdated` handlers must not search the visual tree: keep the element while it `IsLoaded`.
+- Widgets are created one at a time (`StartPageViewModel.InitializeAndOpenViews`); hidden editor parts are built when first shown.
 
 ## Conventions and gotchas
 

@@ -81,8 +81,9 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   Never write `PlayniteSettings` (Playnite saves them). Test: PlayniteChrome. Doc: SIDEBAR-AND-TOP-BAR.
 - Welcome guide and reset (step 25.16): `Views/WelcomeGuideView` + `ViewModels/WelcomeGuideViewModel` (questions, suggestions), host
   `Views/StartPageView.WelcomeGuide.cs`, apply/undo/reset `ViewModels/StartPageViewModel.WelcomeGuide.cs`, entry points
-  `LandingPageExtension.WelcomeGuide.cs`, generated dashboards `Models/DashboardStarterTemplates.Guide.cs`, answers to settings
-  `Models/GuideChoices.cs` (sidebar) and `Models/GuideSettings.cs` (the rest), packed clips `Settings/ExampleMedia.cs` (linked in the
+  `LandingPageExtension.WelcomeGuide.cs`, generated dashboards `Models/DashboardStarterTemplates.Guide.cs` (pages the user fills: `.GuidePages.cs`), answers to settings
+  `Models/GuideChoices.cs` (sidebar; also `GuideProvider` pages and `GuideParts`, the installed extensions' theme elements;
+  their pages are made in `GuideExtensionPages`, also for the ready-made "Your extensions" dashboard) and `Models/GuideSettings.cs` (the rest), packed clips `Settings/ExampleMedia.cs` (linked in the
   csproj). `LandingPageSettings.WelcomeGuidePending` is on only for new installations and after a reset. Test: WelcomeGuide.
   Doc: WELCOME-GUIDE.
 - Search in the extension settings and the widget settings: `Controls/SettingsSearch.cs`. Editors use `controls:SettingsTabs`/`SettingsPage`, never folding `Expander`s (SettingsWindow test checks every XAML file).
@@ -140,7 +141,7 @@ background). Per-widget settings are edited on the dashboard (Edit Mode -> Appea
   dividers). New `GridNode` props: `Locked`, `MinSize`, `MaxSize`, `HideBelowWidth/Height`, `Name`, `PanelGap` (root only, -1 = 5 px);
   copy new props in `GridNode.Minimize` and `ReplaceLayout`. Call `RecordHistory()` before and `QueueHistoryCheckpoint()` after new
   layout mutations.
-- Views: `Views/GridNodeView.xaml(.cs)` (panel menu, overlay, drag handlers), `Views/StartPageView.Editing.cs` (window-level shortcuts,
+- Views: `Views/GridNodeView.xaml(.cs)` (panel) and `Views/GridNodeEditLayer.xaml(.cs)` (panel menu, overlay, drag handlers; built when Edit Mode first opens, its names are registered on the panel), `Views/StartPageView.Editing.cs` (window-level shortcuts,
   mouse buttons, page-order drag, outline). Do not use `{mu:LandingPageSettings}` for element properties or brush colors (it returns a
   raw Binding); expose a view-model property instead. Test: LayoutEditing. Doc: LAYOUT-EDITING.
 - Second 25.1 pass: undo also covers built-in widget settings (`LayoutHistory.Normalized` strips editor toggles
