@@ -58,6 +58,24 @@ $body = @'
         }
     }
     function Widgets($key) { @($launchers | Where-Object Key -eq $key)[0].Profile.Snapshot.Pages | ForEach-Object { $_.Layout.Enumerate() } | Where-Object { $_.ViewProperties } | ForEach-Object { $_.ViewProperties } }
+    foreach($launcher in $launchers | Where-Object Key -in 'launcher-steam','launcher-epic','launcher-big-picture') {
+        foreach($page in $launcher.Profile.Snapshot.Pages) {
+            $tabs = @($page.Layout.Enumerate() | Where-Object { $_.ViewProperties.ViewId -eq 'PageTabs' })
+            if($tabs.Count -ne 1 -or $tabs[0].ViewProperties.PageTabsSettings.Vertical -ne ($launcher.Key -eq 'launcher-epic')) { throw "Wrong page navigation on $($page.Name)" }
+        }
+    }
+    $news = @(Widgets 'launcher-steam' | Where-Object ViewId -eq 'SteamNews')
+    if($news.Count -ne 1 -or $news[0].SteamNewsSettings.Source -ne 'Selected' -or $news[0].SteamNewsSettings.Layout -ne 'List') { throw 'Steam news must follow the selected game' }
+    $quick = @(Widgets 'launcher-epic' | Where-Object ViewId -eq 'GameLibraryList' | ForEach-Object GameLibraryListSettings)
+    if($quick.Count -ne 2 -or @($quick | Where-Object { $_.Filter -ne 'Installed' -or $_.Sort -ne 'LastPlayed' -or $_.ClickAction -ne 'Play' }).Count) { throw 'Both Epic pages need Quick Launch' }
+    if(@(Widgets 'launcher-gog' | Where-Object { $_.ViewId -eq 'GameDetailScores' -and $_.GameDetailSettings.Source -eq 'SelectedGame' }).Count -ne 1) { throw 'Missing GOG ratings' }
+    if(@(Widgets 'launcher-xbox' | Where-Object { $_.ViewId -eq 'GameDetailSimilar' -and $_.GameDetailSettings.Source -eq 'HoveredOrSelectedGame' }).Count -ne 1) { throw 'Missing Xbox recommendations' }
+    if(@(Widgets 'launcher-playstation' | Where-Object { $_.ViewId -eq 'GameLogo' -and $_.LogoSettings.Source -eq 'Hovered' -and $_.LogoSettings.Fallback -eq 'GameName' }).Count -ne 1) { throw 'Missing PlayStation logo or title fallback' }
+    foreach($launcher in $launchers | Where-Object Key -in 'launcher-switch','launcher-big-picture','launcher-playstation') {
+        foreach($page in $launcher.Profile.Snapshot.Pages) {
+            if(!$page.ShowInputHints -or !$page.CenterFocusedGame -or !$page.EdgeToEdge) { throw "Missing controller layout on $($page.Name)" }
+        }
+    }
     $bigPicture = @($launchers | Where-Object Key -eq 'launcher-big-picture')[0]
     $bigPictureHero = @(Widgets 'launcher-big-picture' | Where-Object ViewId -eq 'FeaturedGame')[0].FeaturedGameSettings
     if($bigPicture.Profile.Snapshot.Pages.Count -ne 2 -or $bigPictureHero.TitleSize -lt 40 -or $bigPictureHero.ButtonFontSize -lt 20 -or !$bigPictureHero.ShowPlayButton -or @($bigPicture.Profile.Snapshot.Pages | Where-Object UseGlobalBackground).Count) { throw 'Big Picture needs its own background, library page and large featured game controls' }

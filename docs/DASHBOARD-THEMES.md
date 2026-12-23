@@ -23,13 +23,15 @@ to replace your pages. Both actions create a backup profile. Select **Done** to 
 
 | Launcher dashboard | Pages and placement |
 | --- | --- |
-| **Steam style library** | *Steam: Library*: the Game library list on the left; the selected game's header (logo, Play, last played, time played, achievements), Recent games and Favorites on the right. *Steam: Game*: the list, the game's artwork, Play, activity, About this game and details. |
-| **Epic Games style** | *Epic: Home*: a large featured game that changes every 15 seconds with a Discover list beside it, Recently played and New in your library below. *Epic: Library*: a cover grid of up to 200 games by default (a click plays). |
-| **GOG Galaxy style** | *GOG: Owned games*: the list grouped by library (Steam, GOG, Epic...), library totals and the owned games grid, and the selected game's summary on the right. |
-| **Xbox style** | *Xbox: Home*: My library (installed games, large icons) on the left, the hovered or selected game as a large tile, Jump back in (wide cards) and Recently added. |
-| **PlayStation style** | *PlayStation: Games*: the toolbar and the time, a row of square game tiles, the hovered game's artwork as the whole background, and its title, Play, progress and description below. |
+| **Steam style library** | *Steam: Library*: the Game library list on the left; the selected game's header (logo, Play, last played, time played, achievements), a What's New list with Steam news for that game, Recent games and Favorites on the right. *Steam: Game*: the list, the game's artwork, Play, activity, About this game and details. |
+| **Epic Games style** | Both pages have vertical tabs and a Quick Launch list. Click an installed game to play, with the most recently played games first. *Epic: Home*: a large featured game that changes every 15 seconds with a Discover list beside it, Recently played and New in your library below. *Epic: Library*: a cover grid of up to 200 games by default (a click plays). |
+| **GOG Galaxy style** | *GOG: Owned games*: the list grouped by library (Steam, GOG, Epic...), library totals and the owned games grid, and the selected game's summary and ratings on the right. |
+| **Xbox style** | *Xbox: Home*: My library (installed games, large icons) on the left, the hovered or selected game as a large tile beside More like this recommendations, Jump back in (wide cards) and Recently added. |
+| **PlayStation style** | *PlayStation: Games*: the toolbar and the time, a row of square game tiles, the hovered game's artwork as the whole background, and its logo (or name if unavailable), Play, progress and description below. |
 | **Nintendo Switch style** | *Switch: HOME*: a dark charcoal background with subdued hovered-game artwork, one uninterrupted row of large square tiles, the centered game name, clock and a centered row of rounded controls. |
 | **Big Picture style** | *Big Picture: Home* has a selected-game hero with a large Play button and a Continue playing row. *Big Picture: Library* has wide Installed and Favorites cards that launch games directly. |
+
+Steam and Big Picture have horizontal page tabs. PlayStation, Switch and Big Picture use edge-to-edge layouts with input hints and keep the focused game centered.
 
 **Individual layouts** also offers **Retro Arcade**, a themed page with a searchable platform list, featured game, favorites and a random game picker. Its appearance is available separately in **Theme > Themes**.
 

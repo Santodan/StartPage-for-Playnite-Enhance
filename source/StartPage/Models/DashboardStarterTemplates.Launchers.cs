@@ -155,6 +155,9 @@ namespace LandingPage.Models
         private static GridNode LauncherToolbar(Guid pluginId)
             => Height(Toolbar(pluginId), 72);
 
+        private static GridNode LauncherNavigation(Guid pluginId, GridNode toolbar)
+            => Height(Stack(Orientation.Horizontal, Weight(PageTabs(pluginId), 1), Weight(toolbar, 1)), 72);
+
         private static GridNode LauncherClock(Guid pluginId)
         {
             var node = Widget("DigitalClock", pluginId);
@@ -200,18 +203,23 @@ namespace LandingPage.Models
                 case "steam":
                 {
                     result.Name = "Steam style library";
-                    result.Description = "Two pages like the Steam library: the game list on the left with the selected game's header, recent games and favorites; and a game page with its artwork, Play, activity and details.";
+                    result.Description = "Two pages like the Steam library: the game list on the left with the selected game's header, Steam news, recent games and favorites; and a game page with its artwork, Play, activity and details.";
                     LauncherBackground(settings, BackgroundImageSource.LastSelected, 48, .72, "#1B2838");
                     var list = LibraryList(pluginId, "", options => { options.RecentCount = 0; options.RowHeight = 26; options.IconSize = 18; });
                     var hero = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.SelectedGame);
                     var heroOptions = hero.ViewProperties.FeaturedGameSettings;
                     heroOptions.ShowLogo = true; heroOptions.ShowPlayButton = true; heroOptions.ShowLastPlayed = true; heroOptions.ShowPlaytime = true; heroOptions.ShowAchievements = true;
                     heroOptions.ShowDescription = false; heroOptions.ArtworkSizing = FeaturedArtworkSizing.Fill;
+                    var news = Widget("SteamNews", pluginId);
+                    Decorate(news, "What's New");
+                    news.ViewProperties.SteamNewsSettings.Source = ExtensionGameSource.Selected;
+                    news.ViewProperties.SteamNewsSettings.Layout = SteamNewsLayout.List;
+                    news.ViewProperties.SteamNewsSettings.ShowSummary = false;
                     var recent = LauncherRule("Recent games", SortingField.LastActivity, 14, ShelfDisplayStyle.CoverRow); recent.ShowLastPlayed = true;
                     var favorites = LauncherRule("Favorites", SortingField.Name, 24, ShelfDisplayStyle.CoverRow); favorites.FavoritesOnly = true;
-                    AddPage(settings, "Steam: Library", Stack(Orientation.Vertical, LauncherToolbar(pluginId),
+                    AddPage(settings, "Steam: Library", Stack(Orientation.Vertical, LauncherNavigation(pluginId, LauncherToolbar(pluginId)),
                         Split(Orientation.Horizontal, 1, Width(list, 300),
-                            Weight(Stack(Orientation.Vertical, Weight(hero, 1.6),
+                            Weight(Stack(Orientation.Vertical, Split(Orientation.Horizontal, 1.6, Weight(hero, 2), Weight(news, 1)),
                                 Weight(LauncherShelves(settings, pluginId, "", recent), 1),
                                 Weight(LauncherShelves(settings, pluginId, "", favorites), 1)), 1))));
                     var pageList = LibraryList(pluginId, "", options => { options.RecentCount = 0; options.RowHeight = 26; options.IconSize = 18; });
@@ -221,7 +229,7 @@ namespace LandingPage.Models
                     var description = GameWidget(pluginId, "GameDetailDescription", "About this game", FeaturedGameSource.SelectedGame);
                     description.ViewProperties.GameDetailSettings.DescriptionLength = 0;
                     var details = GameWidget(pluginId, "GameDetailDetails", "Details", FeaturedGameSource.SelectedGame);
-                    AddPage(settings, "Steam: Game", Stack(Orientation.Vertical, LauncherToolbar(pluginId),
+                    AddPage(settings, "Steam: Game", Stack(Orientation.Vertical, LauncherNavigation(pluginId, LauncherToolbar(pluginId)),
                         Split(Orientation.Horizontal, 1, Width(pageList, 300),
                             Weight(Stack(Orientation.Vertical, Weight(artwork, 1.25), Height(actions, 112), Height(activity, 160),
                                 Split(Orientation.Horizontal, 1.5, Weight(description, 2), Weight(details, 1))), 1))));
@@ -230,27 +238,46 @@ namespace LandingPage.Models
                 case "epic":
                 {
                     result.Name = "Epic Games style";
-                    result.Description = "Like the Epic Games launcher: a large rotating featured game with a list beside it and shelves below, and a library page with a big cover grid.";
+                    result.Description = "Quick Launch beside a rotating Discover feature and recent games, with a separate cover grid for your library.";
                     LauncherBackground(settings, BackgroundImageSource.LastPlayed, 60, .88, "#121212");
+                    GridNode EpicPage(GridNode content)
+                    {
+                        var quick = LibraryList(pluginId, "Quick Launch", options =>
+                        {
+                            options.Filter = LibraryListFilter.Installed;
+                            options.Sort = LibraryListSort.LastPlayed;
+                            options.ShowFavorites = false;
+                            options.RecentCount = 0;
+                            options.RowHeight = 48;
+                            options.IconSize = 36;
+                            options.ClickAction = GameClickAction.Play;
+                        });
+                        var tabs = PageTabs(pluginId);
+                        tabs.ViewProperties.PageTabsSettings.Vertical = true;
+                        return Stack(Orientation.Vertical, LauncherToolbar(pluginId),
+                            Split(Orientation.Horizontal, 1,
+                                Width(Stack(Orientation.Vertical, Height(tabs, 160), Weight(quick, 1)), 250),
+                                Weight(content, 1)));
+                    }
                     var featured = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.Random);
                     var featuredOptions = featured.ViewProperties.FeaturedGameSettings;
                     featuredOptions.RotateMinutes = .25; featuredOptions.ShowLogo = true; featuredOptions.ShowPlayButton = true; featuredOptions.DescriptionLength = 220; featuredOptions.ArtworkSizing = FeaturedArtworkSizing.Fill;
                     var side = LauncherRule("Discover", SortingField.DateAdded, 6, ShelfDisplayStyle.CompactList); side.ShowSourceIcon = true;
                     var recent = LauncherRule("Recently played", SortingField.LastActivity, 12, ShelfDisplayStyle.CoverRow);
                     var added = LauncherRule("New in your library", SortingField.DateAdded, 12, ShelfDisplayStyle.CoverRow);
-                    AddPage(settings, "Epic: Home", Stack(Orientation.Vertical, LauncherToolbar(pluginId),
+                    AddPage(settings, "Epic: Home", EpicPage(Stack(Orientation.Vertical,
                         Split(Orientation.Horizontal, 1.8, Weight(featured, 3), Width(LauncherShelves(settings, pluginId, "", side), 320)),
                         Weight(LauncherShelves(settings, pluginId, "", recent), 1),
-                        Weight(LauncherShelves(settings, pluginId, "", added), 1)));
+                        Weight(LauncherShelves(settings, pluginId, "", added), 1))));
                     var grid = LauncherRule("Library", SortingField.Name, LauncherLibraryGameLimit, ShelfDisplayStyle.CoverGrid);
                     grid.UseCustomCoverWidth = true; grid.CoverWidth = 170; grid.ShowInstallationStatus = true; grid.ClickAction = GameClickAction.Play;
-                    AddPage(settings, "Epic: Library", Stack(Orientation.Vertical, LauncherToolbar(pluginId), Weight(LauncherShelves(settings, pluginId, "", grid), 1)));
+                    AddPage(settings, "Epic: Library", EpicPage(LauncherShelves(settings, pluginId, "", grid)));
                     break;
                 }
                 case "gog":
                 {
                     result.Name = "GOG Galaxy style";
-                    result.Description = "Like GOG Galaxy: your libraries (sources) on the left, library totals and the owned games grid in the middle, and the selected game's summary on the right.";
+                    result.Description = "Like GOG Galaxy: your libraries (sources) on the left, library totals and the owned games grid in the middle, and the selected game's summary and ratings on the right.";
                     LauncherBackground(settings, BackgroundImageSource.LastSelected, 60, .85, "#1A1A1F");
                     var list = LibraryList(pluginId, "", options => { options.Grouping = LibraryListGrouping.Source; options.RecentCount = 0; options.ShowFavorites = true; });
                     var stats = Statistics(pluginId, false);
@@ -262,13 +289,14 @@ namespace LandingPage.Models
                     AddPage(settings, "GOG: Owned games", Stack(Orientation.Vertical, LauncherToolbar(pluginId),
                         Split(Orientation.Horizontal, 1, Width(list, 260),
                             Weight(Stack(Orientation.Vertical, Height(stats, 200), Weight(LauncherShelves(settings, pluginId, "", grid), 1)), 2.4),
-                            Weight(summary, 1))));
+                            Split(Orientation.Vertical, 1, Weight(summary, 1),
+                                Height(GameWidget(pluginId, "GameDetailScores", "Ratings", FeaturedGameSource.SelectedGame), 180)))));
                     break;
                 }
                 case "xbox":
                 {
                     result.Name = "Xbox style";
-                    result.Description = "Like the Xbox app: My library (installed games) on the left, the game you played last as a large tile, then Jump back in and Recently added.";
+                    result.Description = "Like the Xbox app: My library (installed games) on the left, a preview with similar games, then Jump back in and Recently added.";
                     LauncherBackground(settings, BackgroundImageSource.LastPlayed, 36, .8, "#0E0E0E");
                     var list = LibraryList(pluginId, "My library", options => { options.Filter = LibraryListFilter.Installed; options.ShowFavorites = false; options.RecentCount = 0; options.RowHeight = 40; options.IconSize = 28; });
                     var hero = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.HoveredOrSelectedGame);
@@ -277,7 +305,8 @@ namespace LandingPage.Models
                     var jump = LauncherRule("Jump back in", SortingField.LastActivity, 10, ShelfDisplayStyle.WideCards); jump.CardWidth = 210; jump.ShowLastPlayed = true;
                     var added = LauncherRule("Recently added", SortingField.DateAdded, 12, ShelfDisplayStyle.CoverRow);
                     AddPage(settings, "Xbox: Home", Stack(Orientation.Vertical, LauncherToolbar(pluginId),
-                        Split(Orientation.Horizontal, 1, Width(list, 260), Weight(Stack(Orientation.Vertical, Weight(hero, 1.6),
+                        Split(Orientation.Horizontal, 1, Width(list, 260), Weight(Stack(Orientation.Vertical, Split(Orientation.Horizontal, 1.6, Weight(hero, 2),
+                                Weight(GameWidget(pluginId, "GameDetailSimilar", "More like this", FeaturedGameSource.HoveredOrSelectedGame), 1)),
                             Weight(LauncherShelves(settings, pluginId, "", jump), 1.2),
                             Weight(LauncherShelves(settings, pluginId, "", added), 1)), 1))));
                     break;
@@ -285,20 +314,24 @@ namespace LandingPage.Models
                 case "playstation":
                 {
                     result.Name = "PlayStation style";
-                    result.Description = "Like the PlayStation home screen: a row of game tiles across the top with the time, the hovered game's artwork filling the background, and its title, Play button, activity and description below.";
+                    result.Description = "Like the PlayStation home screen: a row of game tiles across the top with the time, the hovered game's artwork filling the background, and its logo, Play button, activity and description below.";
                     LauncherBackground(settings, BackgroundImageSource.LastHovered, 0, .45, "#00163A");
                     var clock = LauncherClock(pluginId);
                     var tiles = LauncherRule("Games", SortingField.LastActivity, 14, ShelfDisplayStyle.CoverRow);
                     tiles.UseCustomAspectRatio = true; tiles.CoverAspectRatio = 1; tiles.UseCustomCoverWidth = true; tiles.CoverWidth = 130; tiles.ShowShelfName = false; tiles.TitleDisplay = ShelfTitleDisplay.Hide;
-                    var title = GameWidget(pluginId, "GameDetailTitle", "", FeaturedGameSource.HoveredGame);
+                    var logo = Widget("GameLogo", pluginId);
+                    logo.ViewProperties.ShowLabel = false;
+                    logo.ViewProperties.LogoSettings.Source = ExtensionGameSource.Hovered;
+                    logo.ViewProperties.LogoSettings.Horizontal = System.Windows.HorizontalAlignment.Left;
+                    logo.ViewProperties.LogoSettings.TextSize = 32;
                     var actions = GameWidget(pluginId, "GameDetailActions", "", FeaturedGameSource.HoveredGame);
                     var activity = GameWidget(pluginId, "GameDetailActivity", "Your progress", FeaturedGameSource.HoveredGame);
                     var description = GameWidget(pluginId, "GameDetailDescription", "", FeaturedGameSource.HoveredGame);
                     AddPage(settings, "PlayStation: Games", Stack(Orientation.Vertical,
                         Height(Stack(Orientation.Horizontal, Weight(Toolbar(pluginId), 1), clock), 72),
                         Weight(LauncherShelves(settings, pluginId, "", tiles), 1),
-                        Height(title, 112), Height(actions, 112),
-                        Split(Orientation.Horizontal, 1.6, Weight(activity, 1), Weight(description, 1.4))));
+                        Height(logo, 150), Height(actions, 112),
+                        Split(Orientation.Horizontal, 1.3, Weight(activity, 1), Weight(description, 1.4))));
                     var gamesPage = settings.DashboardPages.Last();
                     gamesPage.UseGlobalBackground = false;
                     gamesPage.CenterFocusedGame = gamesPage.ShowInputHints = true;
@@ -322,7 +355,7 @@ namespace LandingPage.Models
                         toolbarOptions.FontSize = 16;
                         toolbarOptions.IconSize = 22;
                         toolbarOptions.ButtonHeight = 42;
-                        return toolbar;
+                        return LauncherNavigation(pluginId, toolbar);
                     }
 
                     var hero = GameWidget(pluginId, "FeaturedGame", "", FeaturedGameSource.SelectedGame);
@@ -354,7 +387,11 @@ namespace LandingPage.Models
                     AddPage(settings, "Big Picture: Library", Stack(Orientation.Vertical, WideToolbar(),
                         Weight(LauncherShelves(settings, pluginId, "", installed), 1),
                         Weight(LauncherShelves(settings, pluginId, "", favorites), 1)));
-                    foreach (var page in settings.DashboardPages) page.UseGlobalBackground = false;
+                    foreach (var page in settings.DashboardPages)
+                    {
+                        page.UseGlobalBackground = false;
+                        page.CenterFocusedGame = page.ShowInputHints = page.EdgeToEdge = true;
+                    }
                     break;
                 }
                 case "switch":
@@ -395,7 +432,9 @@ namespace LandingPage.Models
                     AddPage(settings, "Switch: HOME", Stack(Orientation.Vertical,
                         Height(Stack(Orientation.Horizontal, Weight(header, 1), clock), 72),
                         Weight(LauncherShelves(settings, pluginId, "", tiles), 1), Height(title, 112), Height(buttons, 144)));
-                    settings.DashboardPages.Last().UseGlobalBackground = false;
+                    var home = settings.DashboardPages.Last();
+                    home.UseGlobalBackground = false;
+                    home.CenterFocusedGame = home.ShowInputHints = home.EdgeToEdge = true;
                     break;
                 }
             }
@@ -435,7 +474,7 @@ namespace LandingPage.Models
                         theme.ApplyToToolbar(properties.ToolbarSettings);
                         properties.ToolbarSettings.ButtonHover = ToolbarButtonHover.None;
                     }
-                    if (theme.Key == "switch")
+                    if (theme.Key == "switch" || theme.Key == "playstation")
                     {
                         if (properties.Appearance?.Enabled == true)
                         {
