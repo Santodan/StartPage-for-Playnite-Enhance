@@ -137,6 +137,10 @@ namespace LandingPage
         // Step 25.10: the game that game widgets follow by default (General > Game widgets).
         private Settings.GameFollowSettings gameFollow;
         public Settings.GameFollowSettings GameFollow { get => gameFollow ?? (gameFollow = new Settings.GameFollowSettings()); set { SetValue(ref gameFollow, value ?? new Settings.GameFollowSettings()); Settings.GameFollowDefaults.Raise(); } }
+        // Step 25.17 (owner request): the games every widget leaves out (General > Global game filter). Not part of a profile: its
+        // tags and genres belong to this library, and a loaded profile must not bring excluded games back.
+        private Settings.GameListFilter globalGameFilter;
+        public Settings.GameListFilter GlobalGameFilter { get => globalGameFilter ?? (globalGameFilter = new Settings.GameListFilter()); set => SetValue(ref globalGameFilter, value ?? new Settings.GameListFilter()); }
         // Step 25.10: music players and online accounts (Extensions > Music).
         private Settings.MusicSettings music;
         public Settings.MusicSettings Music { get => music ?? (music = new Settings.MusicSettings()); set => SetValue(ref music, value ?? new Settings.MusicSettings()); }

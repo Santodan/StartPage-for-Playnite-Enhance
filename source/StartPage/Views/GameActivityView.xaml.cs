@@ -29,7 +29,7 @@ namespace LandingPage.Views
 
         private void Refresh()
         {
-            if (DataContext is ViewModels.GameActivity.GameActivityViewModel activity) _ = activity.UpdatePlaytimeLastWeekAsync();
+            if (DataContext is ViewModels.GameActivity.GameActivityViewModel activity) { activity.IgnoreGlobalGameFilter = DashboardGameFilter.Ignores(this); _ = activity.UpdatePlaytimeLastWeekAsync(); }
         }
     }
 }

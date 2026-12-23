@@ -1970,14 +1970,14 @@ try {
     $collectionArgs = [Playnite.SDK.ItemCollectionChangedEventArgs[Playnite.SDK.Models.Game]]::new($addedStats,$removedStats)
     $statsSource.GetType().GetMethod('CollectionChanged',$flags).Invoke($statsSource,@($null,$collectionArgs))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
-    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null))
+    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null,$false))
     if(!(@([ToolbarTestVisuals]::Text($statsWidget) | ForEach-Object Text) -contains $sourceTotals.Total.ToString('N0'))) { throw 'Library addition did not update rendered statistics' }
     $extraStatsGame.Playtime = 7200
     $updates = [Collections.Generic.List[Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]]::new()
     $updates.Add([Playnite.SDK.ItemUpdateEvent[Playnite.SDK.Models.Game]]::new($extraStatsGame,$extraStatsGame))
     $statsSource.GetType().GetMethod('Updated',$flags).Invoke($statsSource,@($null,[Playnite.SDK.ItemUpdatedEventArgs[Playnite.SDK.Models.Game]]::new($updates)))
     $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout()
-    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null))
+    $sourceTotals = $statsSource.GetType().GetMethod('Calculate',$flags).Invoke($statsSource,@($statsWidget.Settings,$false,$null,$false))
     if(!(@([ToolbarTestVisuals]::Text($statsWidget) | ForEach-Object Text) -contains $sourceTotals.Playtime)) { throw 'Library update did not refresh rendered playtime' }
     $otherStatsId = [guid]::NewGuid(); $otherStatsWidget = $plugin.GetStartPageView('LibraryStatistics',$otherStatsId)
     Wait-Task ($otherStatsWidget.OnViewShownAsync())

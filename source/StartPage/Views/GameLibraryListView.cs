@@ -193,7 +193,7 @@ namespace LandingPage.Views
             IEnumerable<Game> games;
             try { games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(game => game != null).ToList(); }
             catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Game library list: could not read the library."); games = new List<Game>(); }
-            games = games.Where(game => DashboardGameFilter.Matches(game) && (options.IncludeHidden || !game.Hidden));
+            games = games.Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this)) && (options.IncludeHidden || !game.Hidden));
             switch (options.Filter)
             {
                 case LibraryListFilter.Installed: games = games.Where(game => game.IsInstalled); break;

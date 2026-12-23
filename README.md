@@ -126,6 +126,7 @@ Priorities may change based on experimental-release feedback. There are no relea
 - [Startup intros and dashboard reveal](docs/STARTUP-ANIMATIONS.md)
 - [Game launch and Splash Plus](docs/GAME-LAUNCH.md)
 - [Other extensions and the Extension element widget](docs/EXTENSIONS.md)
+- [Global game filter: leave games out everywhere](docs/GLOBAL-GAME-FILTER.md)
 - [Playnite sidebar and top bar](docs/SIDEBAR-AND-TOP-BAR.md)
 - [Fullscreen-style launcher, game filters and layered areas](docs/FULLSCREEN-COMPARISON.md)
 - [Utility widgets: text, clock, image, divider, shortcuts, notes](docs/UTILITY-WIDGETS.md)

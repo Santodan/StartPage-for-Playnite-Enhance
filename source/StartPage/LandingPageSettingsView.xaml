@@ -169,6 +169,12 @@
                             ToolTip="Switches every widget on every dashboard page that follows the hovered or selected game to Dashboard default. Pinned, last played, random and other sources stay. Cancel undoes it."/>
                     <TextBlock x:Name="GameFollowStatus" TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0"/>
                     </controls:SettingsPage>
+                    <!-- Step 25.17 (owner request): games no widget shows, for example everything tagged NSFW. -->
+                    <controls:SettingsPage Header="Global game filter">
+                    <controls:SettingsHint Text="Games left out here do not appear in any widget or game background, on any dashboard. For example, exclude the tag NSFW. A widget can still show them: turn on &quot;Ignore the global game filter&quot; in its settings. Used when you save the settings."/>
+                    <settingsViews:GameListFilterEditor x:Name="GlobalGameFilterEditor" DataContext="{Binding Settings.GlobalGameFilter}" Category="Tags" HorizontalAlignment="Left" MinWidth="320" MaxWidth="640"/>
+                    <TextBlock x:Name="GlobalGameFilterCount" TextWrapping="Wrap" Opacity=".8" Margin="0,8,0,0"/>
+                    </controls:SettingsPage>
                     <controls:SettingsPage Header="Library and achievements">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
                     <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">

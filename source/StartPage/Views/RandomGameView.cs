@@ -90,7 +90,7 @@ namespace LandingPage.Views
         private void Start()
         {
             var options = Settings; if (options == null) return;
-            var last = options.RollOnLoad ? null : options.Candidates(GamesSource().Where(DashboardGameFilter.Matches)).FirstOrDefault(game => game.Id == options.LastGameId);
+            var last = options.RollOnLoad ? null : options.Candidates(GamesSource().Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this)))).FirstOrDefault(game => game.Id == options.LastGameId);
             if (last != null) ShowGame(last); else Roll(options.RollSeconds > 0);
         }
 
@@ -98,7 +98,7 @@ namespace LandingPage.Views
         public void Roll(bool animate)
         {
             var options = Settings; if (options == null) return;
-            var games = GamesSource().Where(DashboardGameFilter.Matches).ToList();
+            var games = GamesSource().Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))).ToList();
             target = options.Pick(games, random);
             if (target == null) { rollTimer.Stop(); ShowGame(null); return; }
             rollCandidates = options.Candidates(games).ToList();

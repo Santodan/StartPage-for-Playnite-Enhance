@@ -262,7 +262,7 @@ namespace LandingPage.Views
                     var games = shelf.CollectionViewSource?.View?.Cast<object>().OfType<GameModel>() ?? shelf.Games;
                     foreach (var model in games)
                     {
-                        if (model.Game == ViewModels.ShelveViewModel.DummyGame || !DashboardGameFilter.Matches(model.Game)) continue;
+                        if (model.Game == ViewModels.ShelveViewModel.DummyGame || !DashboardGameFilter.Matches(model.Game, DashboardGameFilter.Ignores(this))) continue;
                         if (model.Game.Id == requested?.Id) return model.Game;
                         if (first == null) first = model.Game;
                     }
@@ -337,7 +337,7 @@ namespace LandingPage.Views
             ScrollViewer.SetHorizontalScrollBarVisibility(Games, left || grid ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden);
             ScrollViewer.SetVerticalScrollBarVisibility(Games, left || grid ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled);
             var query = options.ShowFilters ? Search.Text.Trim() : "";
-            var games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(g => DashboardGameFilter.Matches(g) && !g.Hidden &&
+            var games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(g => DashboardGameFilter.Matches(g, DashboardGameFilter.Ignores(this)) && !g.Hidden &&
                 (query.Length == 0 || g.Name?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0));
             switch (options.Filter)
             {
@@ -372,7 +372,7 @@ namespace LandingPage.Views
                 }
             }
             Show((Games.SelectedItem as LauncherTile)?.Game);
-            if (IsVisible && (!DashboardGameFilter.Matches(plugin?.FeaturedSelectedGame) || Search.Text.Length > 0 || hadFocus || railOnly)) Publish();
+            if (IsVisible && (!DashboardGameFilter.Matches(plugin?.FeaturedSelectedGame, DashboardGameFilter.Ignores(this)) || Search.Text.Length > 0 || hadFocus || railOnly)) Publish();
         }
 
         private string Resolve(string path)
@@ -436,7 +436,7 @@ namespace LandingPage.Views
 
         private void Show(Game game)
         {
-            if (!DashboardGameFilter.Matches(game)) game = null;
+            if (!DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))) game = null;
             current = game;
             StopPreview();
             Empty.Visibility = Visible(game == null);

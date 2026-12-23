@@ -5,7 +5,7 @@ using Playnite.SDK.Models;
 
 namespace LandingPage.Settings
 {
-    // Step 25.3 follow-up: include/exclude lists like a shelf's Filters page, for the Similar games list.
+    // Step 25.3 follow-up: include/exclude lists like a shelf's Filters page, for the Similar games list and the global game filter.
     // A game must match every list that has entries (any entry within a list); exclusions always win.
     // Guid.Empty stands for "no value" (for example games without a source).
     public sealed class GameListFilter : ObservableObjectExt
@@ -33,6 +33,7 @@ namespace LandingPage.Settings
             if (!lists.TryGetValue(list, out var set)) return;
             if (on ? set.Add(id) : set.Remove(id)) Changed();
         }
+        public GameListFilter Copy() => new GameListFilter { Include = include, Exclude = exclude, FavoritesOnly = favoritesOnly };
         public void Clear() { include = NewLists(); exclude = NewLists(); favoritesOnly = false; Changed(); }
         [Newtonsoft.Json.JsonIgnore]
         public bool IsEmpty => !favoritesOnly && include.Values.All(set => set.Count == 0) && exclude.Values.All(set => set.Count == 0);
@@ -63,6 +64,7 @@ namespace LandingPage.Settings
             if (favoritesOnly && !game.Favorite) return false;
             foreach (var list in Lists)
             {
+                if (exclude[list].Count == 0 && include[list].Count == 0) continue;
                 var values = Values(game, list).ToList();
                 if (exclude[list].Count > 0 && values.Any(exclude[list].Contains)) return false;
                 if (include[list].Count > 0 && !values.Any(include[list].Contains)) return false;

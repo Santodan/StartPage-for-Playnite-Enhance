@@ -30,6 +30,7 @@ namespace LandingPage.Models.Layout
         // it (text, notes, shortcuts, the chosen picture, element or page labels) stays. False for widgets without options here.
         public bool ResetWidgetSettings()
         {
+            IgnoreGlobalGameFilter = false;
             switch (ViewId)
             {
                 case "TextWidget": TextSettings = new Settings.TextWidgetSettings { Text = TextSettings.Text, Link = TextSettings.Link, UsePlaceholders = TextSettings.UsePlaceholders }; return true;
@@ -63,6 +64,18 @@ namespace LandingPage.Models.Layout
             if (Settings.AchievementWidgetSettings.IsWidget(ViewId)) { AchievementSettings = Settings.AchievementWidgetSettings.Create(ViewId); return true; }
             return false;
         }
+
+        // Step 25.17: this widget also shows the games the global game filter leaves out.
+        private bool ignoreGlobalGameFilter;
+        public bool IgnoreGlobalGameFilter { get => ignoreGlobalGameFilter; set => SetValue(ref ignoreGlobalGameFilter, value); }
+        private static readonly HashSet<string> gameWidgets = new HashSet<string>
+        {
+            "GameShelves", "MostPlayed", "WeeklyActivity", "RandomGame", "FeaturedGame", "GameLibraryList", "LauncherBrowser", "LauncherRail", "LauncherSpotlight",
+            "LibraryStatistics", "LibraryChart", "ShortcutWidget", "ImageWidget", "ExtensionElement", "HowLongToBeatTimes", "GameScreenshots", "GameTrailer", "GameLogo",
+            "SteamNews", "PlayniteWrapped"
+        };
+        [Newtonsoft.Json.JsonIgnore, DontSerialize]
+        public bool ShowsGames => ViewId != null && (gameWidgets.Contains(ViewId) || GameDetailWidgets.Find(ViewId) != null || Settings.AchievementWidgetSettings.IsWidget(ViewId));
 
         private void MoveFont(string font, Action clear)
         {

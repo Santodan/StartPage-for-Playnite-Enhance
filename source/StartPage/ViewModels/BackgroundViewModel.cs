@@ -185,6 +185,8 @@ namespace LandingPage.ViewModels
         {
             Game gameSource = null;
             var follows = false;
+            // Step 25.17: the picture of a game the global game filter leaves out is replaced, not kept.
+            var shownIsExcluded = !DashboardGameFilter.GlobalMatches(BackgroundSourceGame?.Game);
             Uri path = ScheduledOrPlaylistPath(updateRandomBackground);
             if (path == null && Settings.Settings.BackgroundImageUri is Uri)
             {
@@ -211,7 +213,7 @@ namespace LandingPage.ViewModels
                         {
                             var mostRecent = playniteAPI.Database.Games
                                 .OrderByDescending(g => g.LastActivity)
-                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage));
+                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g));
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -228,7 +230,7 @@ namespace LandingPage.ViewModels
                         {
                             var mostRecent = playniteAPI.Database.Games
                                 .OrderByDescending(g => g.Added)
-                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage));
+                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g));
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -244,7 +246,7 @@ namespace LandingPage.ViewModels
                     case BackgroundImageSource.MostPlayed:
                         {
                             var mostPlayed = playniteAPI.Database.Games
-                                .Where(g => !string.IsNullOrEmpty(g.BackgroundImage))
+                                .Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g))
                                 .MaxElement(game => game.Playtime);
                             if (mostPlayed.Value is Game)
                             {
@@ -264,7 +266,7 @@ namespace LandingPage.ViewModels
                     case BackgroundImageSource.Random:
                         {
                             if (Settings.Settings.LastRandomBackgroundId is Guid id && !updateRandomBackground
-                                && playniteAPI.Database.Games.Get(id) is Game lastGame)
+                                && playniteAPI.Database.Games.Get(id) is Game lastGame && DashboardGameFilter.GlobalMatches(lastGame))
                             {
                                 var databasePath = lastGame.BackgroundImage;
                                 if (!string.IsNullOrEmpty(databasePath))
@@ -278,10 +280,10 @@ namespace LandingPage.ViewModels
                                     }
                                 }
                             }
-                            else if (updateRandomBackground || BackgroundImagePath == null)
+                            else if (updateRandomBackground || BackgroundImagePath == null || shownIsExcluded)
                             {
                                 var candidates = playniteAPI.Database.Games
-                                    .Where(game => !game.Hidden)
+                                    .Where(game => !game.Hidden && DashboardGameFilter.GlobalMatches(game))
                                     .Where(game => !string.IsNullOrEmpty(game.BackgroundImage));
                                 var randomGame = candidates.ElementAtOrDefault(rng.Next(candidates.Count()));
                                 if (randomGame is Game)
@@ -308,7 +310,7 @@ namespace LandingPage.ViewModels
                     case BackgroundImageSource.LastSelected:
                         {
                             follows = LastSelectedGame != null;
-                            if (LastSelectedGame != null && LastSelectedGame.BackgroundImage != null)
+                            if (LastSelectedGame != null && LastSelectedGame.BackgroundImage != null && DashboardGameFilter.GlobalMatches(LastSelectedGame))
                             {
                                 var databasePath = LastSelectedGame.BackgroundImage;
                                 if (!string.IsNullOrEmpty(databasePath))
@@ -328,7 +330,7 @@ namespace LandingPage.ViewModels
                         {
                             var followed = FollowedGame;
                             follows = followed != null;
-                            if (followed?.BackgroundImage != null)
+                            if (followed?.BackgroundImage != null && DashboardGameFilter.GlobalMatches(followed))
                             {
                                 var databasePath = followed.BackgroundImage;
                                 if (!string.IsNullOrEmpty(databasePath))
@@ -346,10 +348,10 @@ namespace LandingPage.ViewModels
                 }
             }
             // A game without a background picture keeps the one that is shown.
-            if (path == null && follows && BackgroundImagePath != null) { ++artworkRequest; return; }
+            if (path == null && follows && BackgroundImagePath != null && !shownIsExcluded) { ++artworkRequest; return; }
             if (path == null)
             {
-                gameSource = playniteAPI.Database.Games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage))
+                gameSource = playniteAPI.Database.Games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g))
                     .OrderByDescending(g => g.LastActivity).FirstOrDefault();
                 var databasePath = gameSource?.BackgroundImage;
                 if (!string.IsNullOrEmpty(databasePath))
@@ -373,7 +375,17 @@ namespace LandingPage.ViewModels
                     loading.ContinueWith(done => dispatcher.BeginInvoke(new Action(() => { if (request == artworkRequest) Publish(path, gameSource); })), TaskScheduler.Default);
                 });
             }
-            else ++artworkRequest;
+            else
+            {
+                ++artworkRequest;
+                if (path == null && shownIsExcluded) Application.Current.Dispatcher.Invoke(() => Publish(null, null));
+            }
+        }
+
+        internal void RefreshAfterGlobalFilter()
+        {
+            if (DashboardGameFilter.GlobalMatches(BackgroundSourceGame?.Game) || plugin.RunningGames.Count > 0) return;
+            UpdateBackgroundImagePath(false);
         }
 
         private void Publish(Uri path, Game gameSource)

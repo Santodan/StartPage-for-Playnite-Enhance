@@ -848,9 +848,9 @@ namespace LandingPage.ViewModels
         {
             var now = DateTime.Now;
             var ignoreTag = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.IgnoreTagId ?? Guid.Empty;
-            var filter = DashboardGameFilter.Current;
+            var filter = DashboardGameFilter.Current; var global = DashboardGameFilter.Global(ParentViewModel?.IgnoreGlobalGameFilter == true);
             var games = (librarySnapshot ?? playniteAPI.Database.Games.ToList()).AsParallel()
-                .Where(g => filter == null || filter.Contains(g.Id))
+                .Where(g => (filter == null || filter.Contains(g.Id)) && (global == null || global.Matches(g)))
                 .Where(g => (!g.TagIds?.Contains(ignoreTag)) ?? true)
                 .Where(g => ShelfFilterRules.Matches(g, shelveProperties, now))
                 .Where(g => previousIds == null || !previousIds.Contains(g.Id))

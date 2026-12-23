@@ -219,7 +219,7 @@ $body = @'
     }
     $featuredHost.Width = 520; $featuredEditor.ShowPage('TextPage'); Flush-Layout
     $featuredEditor.ShowPage('ContentPage'); $featuredEditor.FindName('ContentTabs').ShowPage('Similar games'); Flush-Layout
-    $filterCategory = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.Name -eq 'SimilarFilterCategory' -and $_.IsVisible })[0]
+    $filterCategory = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.Name -eq 'FilterCategory' -and $_.IsVisible })[0]
     if (!$filterCategory) { throw 'Similar games is missing its filter category picker' }
     $filterCategory.SelectedValue = 'Genres'; Flush-Layout
     $visibleFilters = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.IsVisible -and $_.Tag -match '\|(Include|Exclude)$' })

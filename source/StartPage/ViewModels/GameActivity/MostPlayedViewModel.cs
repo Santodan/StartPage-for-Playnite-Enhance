@@ -18,7 +18,7 @@ using StartPage.SDK.Async;
 
 namespace LandingPage.ViewModels.GameActivity
 {
-    public class MostPlayedViewModel : ObservableObject, IStartPageViewModel, IAsyncStartPageControl
+    public class MostPlayedViewModel : ObservableObject, IStartPageViewModel, IAsyncStartPageControl, IGlobalFilterOwner
     {
         private static readonly EnumDescriptionTypeConverter converter = new EnumDescriptionTypeConverter(typeof(Timeframe));
 
@@ -305,7 +305,7 @@ namespace LandingPage.ViewModels.GameActivity
                     finally { GameActivityViewModel.ActivityLock.ExitReadLock(); }
                 }
 
-                var picked = ranked.Where(pair => DashboardGameFilter.Matches(pair.Key)).Skip(Math.Max(0, options.SkippedGames))
+                var picked = ranked.Where(pair => DashboardGameFilter.Matches(pair.Key, ignoreGlobalGameFilter)).Skip(Math.Max(0, options.SkippedGames))
                     .Where(pair => !skipShown || !shown.Contains(pair.Key.Id))
                     .Take(DashboardGameFilter.CountOr(Math.Max(1, options.GameCount)))
                     .ToList();
@@ -381,6 +381,8 @@ namespace LandingPage.ViewModels.GameActivity
             GameActivityViewModel.PropertyChanged -= GameActivityViewModel_PropertyChangedAsync;
         }
 
+        private bool ignoreGlobalGameFilter;
+        bool IGlobalFilterOwner.IgnoreGlobalGameFilter { get => ignoreGlobalGameFilter; set { if (ignoreGlobalGameFilter == value) return; ignoreGlobalGameFilter = value; FilterChanged(); } }
         private void FilterChanged() { ++settingsRevision; _ = RefreshSafelyAsync(); }
 
         public Task OnViewShownAsync()

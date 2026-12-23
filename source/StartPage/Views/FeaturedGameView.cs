@@ -213,7 +213,7 @@ namespace LandingPage.Views
                 // Step 25.10: the dashboard default can keep the last hovered game also for "hovered, else selected".
                 if (hoverGame == null && options.EffectiveKeepLastHoveredGame && (options.EffectiveSource == FeaturedGameSource.HoveredGame || (options.FollowsDashboard && options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame))) hoverGame = LandingPageExtension.Instance.LastFeaturedHoveredGame;
                 var hoveredId = hoverGame?.Id;
-                Game next;
+                Game next; var ignoreGlobal = DashboardGameFilter.Ignores(this);
                 if (options.Source == FeaturedGameSource.Pinned) next = Api.Database.Games.Get(options.PinnedGameId);
                 else if (options.EffectiveSource == FeaturedGameSource.SelectedGame || options.EffectiveSource == FeaturedGameSource.HoveredGame || options.EffectiveSource == FeaturedGameSource.HoveredOrSelectedGame)
                 {
@@ -222,17 +222,17 @@ namespace LandingPage.Views
                     var candidates = new List<Game>();
                     if (selectedId.HasValue && Api.Database.Games.Get(selectedId.Value) is Game selected) candidates.Add(selected);
                     if (hoveredId.HasValue && hoveredId != selectedId && Api.Database.Games.Get(hoveredId.Value) is Game hovered) candidates.Add(hovered);
-                    next = FeaturedGameSelection.Select(candidates.Where(DashboardGameFilter.Matches),options,game?.Id,false,selectedId,hoveredId);
+                    next = FeaturedGameSelection.Select(candidates.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobal)),options,game?.Id,false,selectedId,hoveredId);
                 }
                 else
                 {
                     var snapshot = DashboardProfiles.Clone(options);
                     var currentId = game?.Id; var doShuffle = shuffle; shuffle = false;
-                    next = await Task.Run(() => FeaturedGameSelection.Select(Api.Database.Games.Where(DashboardGameFilter.Matches).ToList(),snapshot,currentId,doShuffle,selectedId));
+                    next = await Task.Run(() => FeaturedGameSelection.Select(Api.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobal)).ToList(),snapshot,currentId,doShuffle,selectedId));
                 }
-                if (!DashboardGameFilter.Matches(next)) next = null;
+                if (!DashboardGameFilter.Matches(next, ignoreGlobal)) next = null;
                 usingFallback = next == null && options.Source != FeaturedGameSource.Pinned;
-                if(usingFallback && options.EmptyBehavior == FeaturedEmptyBehavior.Fallback) next = LandingPageExtension.Instance.GetPreviewFallback(options);
+                if(usingFallback && options.EmptyBehavior == FeaturedEmptyBehavior.Fallback) next = LandingPageExtension.Instance.GetPreviewFallback(options, ignoreGlobal);
                 if (closed) return;
                 if (dirty) { forceRender |= mustRender; continue; }
                 var lookupMs = watch?.Elapsed.TotalMilliseconds ?? 0;
@@ -286,7 +286,7 @@ namespace LandingPage.Views
             if (game == null)
             {
                 ClearArtwork(); currentSection = null; detailsViewport.Content = details;
-                if(Settings.Source == FeaturedGameSource.Pinned) AddText("Choose a pinned game in this widget's Appearance settings.");
+                if(Settings.Source == FeaturedGameSource.Pinned) AddText(Api?.Database?.Games?.Get(Settings.PinnedGameId) != null ? "The pinned game is left out by a game filter." : "Choose a pinned game in this widget's Appearance settings.");
                 else if(Settings.EmptyBehavior == FeaturedEmptyBehavior.Message && !string.IsNullOrWhiteSpace(Settings.EmptyMessage)) AddText(Settings.EmptyMessage);
                 renderedGameId = null; UpdateLookTimers(); return;
             }

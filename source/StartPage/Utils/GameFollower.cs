@@ -20,12 +20,13 @@ namespace LandingPage.Utils
         // Test hooks.
         public Func<Game> SelectedGame { get; set; } = () => { var context = LandingPageExtension.Instance; return context?.FeaturedSelectedGame ?? context?.PlayniteApi?.MainView?.SelectedGames?.FirstOrDefault(); };
         public Func<bool,Game> HoveredGame { get; set; } = keepLast => keepLast ? LandingPageExtension.Instance?.FeaturedHoveredGame ?? LandingPageExtension.Instance?.LastFeaturedHoveredGame : LandingPageExtension.Instance?.FeaturedHoveredGame;
-        public Func<Game> LastPlayedGame { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.Where(game => DashboardGameFilter.Matches(game) && game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).FirstOrDefault();
+        public Func<Game> LastPlayedGame { get; set; }
 
         public Game Game { get; private set; }
 
         public GameFollower(FrameworkElement owner,Func<ExtensionGameSource> source,Action<Game> changed)
         {
+            LastPlayedGame = () => DashboardGameFilter.LastPlayed(owner);
             DashboardGameFilter.Watch(owner, () => Update(false));
             this.owner = owner; this.source = source; this.changed = changed;
             hoverTimer.Tick += (s,e) => { hoverTimer.Stop(); Update(false); };
@@ -81,7 +82,7 @@ namespace LandingPage.Utils
                 }
             }
             catch (Exception) { next = null; }
-            if (!DashboardGameFilter.Matches(next)) next = null;
+            if (!DashboardGameFilter.Matches(next, DashboardGameFilter.Ignores(owner))) next = null;
             if (!force && ReferenceEquals(next,Game)) return Game;
             Game = next;
             changed?.Invoke(next);

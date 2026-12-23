@@ -19,7 +19,7 @@ using System.Diagnostics;
 
 namespace LandingPage.ViewModels
 {
-    public class ShelvesViewModel : BusyObservableObject, IAsyncStartPageControl, IStartPageViewModel
+    public class ShelvesViewModel : BusyObservableObject, IAsyncStartPageControl, IStartPageViewModel, IGlobalFilterOwner
     {
         internal ObservableCollection<ShelveViewModel> shelveViewModels = new ObservableCollection<ShelveViewModel>();
         public ObservableCollection<ShelveViewModel> ShelveViewModels { get => shelveViewModels; set => SetValue(ref shelveViewModels, value); }
@@ -265,6 +265,13 @@ namespace LandingPage.ViewModels
         private LandingPageSettings observedGlobalSettings;
         private bool isVisible;
         private object appliedFilter;
+        // Step 25.17: this widget also shows the games the global game filter leaves out.
+        private bool ignoreGlobalGameFilter;
+        public bool IgnoreGlobalGameFilter
+        {
+            get => ignoreGlobalGameFilter;
+            set { if (ignoreGlobalGameFilter == value) return; ignoreGlobalGameFilter = value; appliedFilter = new object(); if (isVisible) FilterChanged(); }
+        }
         private async void FilterChanged()
         {
             try { await UpdateShelvesAsync(); }

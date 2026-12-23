@@ -437,6 +437,13 @@
                                                     </Style>
                                                 </ContentControl.Style>
                                             </ContentControl>
+                                            <!-- Step 25.17: the same option for every widget that shows games. -->
+                                            <StackPanel x:Name="GlobalFilterSection" Margin="0,0,0,12">
+                                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers><DataTrigger Binding="{Binding GridNode.ViewProperties.ShowsGames}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                                <CheckBox x:Name="IgnoreGlobalFilterToggle" Content="Ignore the global game filter" IsChecked="{Binding GridNode.ViewProperties.IgnoreGlobalGameFilter}"
+                                                          ToolTip="Also shows the games that the global game filter leaves out (Extension settings &gt; General &gt; Global game filter)."/>
+                                            </StackPanel>
                                             <Button x:Name="ResetWidgetButton" Content="Reset widget settings" Click="ResetWidget_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,0,0,12"
                                                     ToolTip="Puts every option of this widget back to its default. Its content (text, notes, shortcuts, the chosen picture) and its appearance stay."/>
                                             <StackPanel x:Name="PanelLayoutSection" Visibility="Collapsed" Margin="0,0,0,12">

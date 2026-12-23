@@ -586,6 +586,7 @@ namespace LandingPage.ViewModels.Layout
                                         {
                                             view.Name = viewProperties.ViewId;
                                             viewProperties.view = view;
+                                            DashboardGameFilter.Attach(view, viewProperties);
                                             View.Children.Add(view);
                                             hasView = true;
                                         }
@@ -885,6 +886,7 @@ namespace LandingPage.ViewModels.Layout
                         {
                             view.Name = viewProperties.ViewId;
                             viewProperties.view = view;
+                            DashboardGameFilter.Attach(view, viewProperties);
                             View.Children.Add(view);
                             hasView = true;
                         }

@@ -111,6 +111,7 @@ namespace LandingPage.Views
         internal LibraryStatisticsView(bool chartOnly,bool allowExtraCharts = true)
         {
             this.chartOnly = chartOnly; this.allowExtraCharts = allowExtraCharts;
+            DashboardGameFilter.OnIgnoreChanged(this,FilterChanged);
             periodTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMinutes(1) };
             periodTimer.Tick += (s,e) => { periodsDirty = true; Queue(); };
             WindowChrome.SetIsHitTestVisibleInChrome(viewport,true);
@@ -325,7 +326,7 @@ namespace LandingPage.Views
                 if(closed || !visible || generation != historyGeneration) return;
                 // Initial parsing may replace the collection. That snapshot is included below.
                 periodsDirty = false;
-                var allowed = source.IncludedGameIds(Settings); var weekStarts = Settings.WeekStartsOn;
+                var allowed = source.IncludedGameIds(Settings,DashboardGameFilter.Ignores(this)); var weekStarts = Settings.WeekStartsOn;
                 List<PeriodSession> sessions;
                 history.ActivityLock.EnterReadLock();
                 try { sessions = history.Activities.Where(activity => allowed.Contains(activity.Id)).SelectMany(activity => (activity.Items ?? new List<Session>()).Where(session => session != null).Select(session => new PeriodSession { GameId = activity.Id,DateSession = session.DateSession,ElapsedSeconds = session.ElapsedSeconds })).ToList(); }
@@ -346,7 +347,7 @@ namespace LandingPage.Views
             ++renderCount; labelPlacements.Clear();
             var savedOffset = viewport.VerticalOffset;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var totals = source.Calculate(Settings,true); currentTotals = totals;
+            var totals = source.Calculate(Settings,true,null,DashboardGameFilter.Ignores(this)); currentTotals = totals;
                         Panel panel;
             if(!chartOnly && Settings.UseCounterGrid)
             {
@@ -427,7 +428,7 @@ namespace LandingPage.Views
             else if(periodName != null)
             {
                 if(achievementChart) { if(achievementUnlocks != null) range = RangeTotals.Calculate(null,achievementUnlocks,rangeStart,rangeEnd,DateTime.Now); else waiting = "Loading achievement unlock dates..."; }
-                else if(historySessions != null) { range = RangeTotals.Calculate(historySessions,null,rangeStart,rangeEnd,DateTime.Now); playedInScope = source.IncludedGameIds(Settings).Count; totals = source.Calculate(Settings,true,range.GameSeconds); }
+                else if(historySessions != null) { range = RangeTotals.Calculate(historySessions,null,rangeStart,rangeEnd,DateTime.Now); playedInScope = source.IncludedGameIds(Settings,DashboardGameFilter.Ignores(this)).Count; totals = source.Calculate(Settings,true,range.GameSeconds,DashboardGameFilter.Ignores(this)); }
                 else waiting = historyMissing ? "Charts for a period need GameActivity session history." : "Loading recorded session history...";
             }
             if(waiting != null)

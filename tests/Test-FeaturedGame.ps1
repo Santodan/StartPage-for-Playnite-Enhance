@@ -333,7 +333,7 @@ $withSource = New-FilterGame 'From Steam' $null $steamSource $false
 $manualGame = New-FilterGame 'Added manually' $null $null $false
 $found = @([LandingPage.Models.SimilarGames]::Find($base2,[Playnite.SDK.Models.Game[]]@($base2,$withSource,$manualGame),$noSourceFilter))
 if ($found.Count -ne 1 -or $found[0].Name -ne 'From Steam') { throw ('Excluding games without a source failed: ' + (($found | ForEach-Object Name) -join ', ')) }
-if ([LandingPage.Views.Settings.GameWidgetOptionsView]::NoSourceName -notlike 'Playnite*') { throw 'The no-source filter entry is not named like the Playnite group' }
+if ([LandingPage.Views.Settings.GameListFilterEditor]::NoSourceName -notlike 'Playnite*') { throw 'The no-source filter entry is not named like the Playnite group' }
 'PASS: games without a source (added manually) are excluded through the Sources filter.'
 
 # Owner report: the artwork type went back to the background after every update. Playnite's settings serializer only keeps public

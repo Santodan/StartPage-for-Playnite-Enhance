@@ -72,7 +72,7 @@ namespace LandingPage.Views
             if(options.Layout != ShortcutLayout.Grid) panel.HorizontalAlignment = options.Alignment;
             int remaining = DashboardGameFilter.CountOr(int.MaxValue);
             foreach(var entry in options.Items) {
-                if(entry == null || (entry.Kind == ShortcutKind.Game && (!DashboardGameFilter.Includes(entry.GameId) || remaining-- <= 0))) continue;
+                if(entry == null || (entry.Kind == ShortcutKind.Game && (!DashboardGameFilter.Includes(entry.GameId, DashboardGameFilter.Ignores(this)) || remaining-- <= 0))) continue;
                 var game = entry.Kind == ShortcutKind.Game ? LandingPageExtension.Instance?.PlayniteApi.Database.Games.Get(entry.GameId) : null;
                 var title = string.IsNullOrWhiteSpace(entry.Label) ? game?.Name ?? entry.DisplayName : entry.Label;
                 var button = new Button { Margin = new Thickness(options.Spacing/2),Padding = new Thickness(options.Padding),HorizontalContentAlignment = HorizontalAlignment.Center,VerticalContentAlignment = VerticalAlignment.Center,ToolTip = title,Tag = entry };

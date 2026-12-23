@@ -91,6 +91,27 @@ namespace LandingPage
             GameFollowStatus.Text = count == 0 ? "Every game widget already uses the dashboard default (or a source that does not follow a game)." : count + " game widget(s) now use the dashboard default. Save to keep it; Cancel undoes it.";
         }
 
+        // Step 25.17: how many games the global game filter leaves out, counted while the user picks.
+        private Settings.GameListFilter countedFilter;
+        private void WatchGlobalFilter()
+        {
+            var filter = IsLoaded ? (DataContext as LandingPageSettingsViewModel)?.Settings?.GlobalGameFilter : null;
+            if (!ReferenceEquals(filter, countedFilter))
+            {
+                if (countedFilter != null) countedFilter.PropertyChanged -= CountGlobalFilter;
+                countedFilter = filter;
+                if (countedFilter != null) countedFilter.PropertyChanged += CountGlobalFilter;
+            }
+            CountGlobalFilter(null, null);
+        }
+        private void CountGlobalFilter(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            var games = LandingPageExtension.Instance?.PlayniteApi?.Database?.Games;
+            if (countedFilter == null || games == null) { GlobalGameFilterCount.Text = string.Empty; return; }
+            var left = countedFilter.IsEmpty ? 0 : games.Count(game => !countedFilter.Matches(game));
+            GlobalGameFilterCount.Text = countedFilter.IsEmpty ? "No filter: every game can appear." : left + " of " + games.Count() + " games are left out.";
+        }
+
         // Step 25.11: Sidebar and top bar page.
         private Settings.PlayniteChromeSettings Chrome => (DataContext as LandingPageSettingsViewModel)?.Settings?.PlayniteChrome;
         private void SyncSidebarButtons() { Chrome?.SyncButtons(Utils.PlayniteChrome.CurrentButtonTitles()); Chrome?.SyncParts(Utils.PlayniteChrome.CurrentParts().Select(part => Tuple.Create(part.Name, part.Label)).ToList()); }
@@ -173,11 +194,13 @@ namespace LandingPage
         {
             InitializeComponent();
             SizeChanged += (sender, args) => UpdateNavigationLayout();
-            Unloaded += (sender, args) => { SaveWindowSize(); ReleaseWindowWidth(); };
+            Unloaded += (sender, args) => { SaveWindowSize(); ReleaseWindowWidth(); WatchGlobalFilter(); };
+            DataContextChanged += (sender, args) => WatchGlobalFilter();
             Loaded += (sender, args) =>
             {
                 Dispatcher.BeginInvoke(new Action(KeepWindowWideEnough), System.Windows.Threading.DispatcherPriority.Loaded);
                 UpdateNavigationLayout();
+                WatchGlobalFilter();
                 if (lastPage != null && SettingsTabs.Items.OfType<TabItem>().FirstOrDefault(item => item.Name == lastPage) is TabItem page) SettingsTabs.SelectedItem = page;
             };
         }

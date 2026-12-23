@@ -540,11 +540,11 @@ namespace LandingPage.Views
         // Runs on the dispatcher; the library comparison and the store request run on workers.
         private async Task LoadSimilarAsync(Panel host, Game target, string key, int generation, FeaturedGameSettings options)
         {
-            var limit = DashboardGameFilter.Limit;
+            var limit = DashboardGameFilter.Limit; var ignoreGlobal = DashboardGameFilter.Ignores(this);
             var result = new SimilarResult(); var keep = true;
             try
             {
-                var library = await Task.Run(() => Api.Database.Games.Where(DashboardGameFilter.Matches).ToList());
+                var library = await Task.Run(() => Api.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobal)).ToList());
                 if (options.SimilarSource != SimilarGamesSource.Stores)
                     result.Items.AddRange((await Task.Run(() => SimilarGames.Find(target,library,options,options.SimilarLimitPerGroup ? 500 : limit > 0 ? limit : (int?)null))).Select(item => new SimilarItem { Game = item }));
                 if (options.SimilarSource != SimilarGamesSource.Library)

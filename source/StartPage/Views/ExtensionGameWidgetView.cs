@@ -33,7 +33,7 @@ namespace LandingPage.Views
         // Test hooks: where the games come from.
         public Func<Game> SelectedGame { get; set; } = () => { var context = LandingPageExtension.Instance; return context?.FeaturedSelectedGame ?? context?.PlayniteApi?.MainView?.SelectedGames?.FirstOrDefault(); };
         public Func<bool,Game> HoveredGame { get; set; } = keepLast => keepLast ? LandingPageExtension.Instance?.FeaturedHoveredGame ?? LandingPageExtension.Instance?.LastFeaturedHoveredGame : LandingPageExtension.Instance?.FeaturedHoveredGame;
-        public Func<Game> LastPlayedGame { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.Where(game => DashboardGameFilter.Matches(game) && game.LastActivity.HasValue).OrderByDescending(game => game.LastActivity).FirstOrDefault();
+        public Func<Game> LastPlayedGame { get; set; }
         public Func<string,string> ResolvePath { get; set; } = path => { try { return string.IsNullOrEmpty(path) ? null : LandingPageExtension.Instance?.PlayniteApi?.Database?.GetFullFilePath(path) ?? path; } catch (Exception) { return null; } };
 
         public Game Game { get; private set; }
@@ -47,6 +47,7 @@ namespace LandingPage.Views
 
         protected ExtensionGameWidgetView(string settingsPath)
         {
+            LastPlayedGame = () => DashboardGameFilter.LastPlayed(this);
             DashboardGameFilter.Watch(this, UpdateGame);
             // Covers, screenshots, logos, trailers and news pictures keep their colors under the widget color modes.
             Controls.WidgetPalette.SetKeepImageColors(this,true);
@@ -122,7 +123,7 @@ namespace LandingPage.Views
                 }
             }
             catch (Exception) { next = null; }
-            if (!DashboardGameFilter.Matches(next)) next = null;
+            if (!DashboardGameFilter.Matches(next, DashboardGameFilter.Ignores(this))) next = null;
             if (!force && ReferenceEquals(next,Game)) return;
             Game = next;
             ApplyText();

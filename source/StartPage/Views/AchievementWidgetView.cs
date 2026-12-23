@@ -141,7 +141,7 @@ namespace LandingPage.Views
                 if (IsList) { await RefreshList(); return; }
                 var data = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                 if (!visible || closed) return;
-                var library = plugin.PlayniteApi.Database.Games.Where(DashboardGameFilter.Matches).ToList();
+                var library = plugin.PlayniteApi.Database.Games.Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))).ToList();
                 var key = Fingerprint(AchievementSources.Resolve(Settings.DataSource),library,data);
                 progress = data; games = library;
                 if (fingerprint != key) { fingerprint = key; Render(); }
@@ -183,7 +183,7 @@ namespace LandingPage.Views
                     var plugin = LandingPageExtension.Instance;
                     var selected = ResolveContextGame(plugin);
                     if (!selected.HasValue && plugin != null) selected = plugin.GetPreviewFallback(new FeaturedGameSettings {
-                        IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly })?.Id;
+                        IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly }, DashboardGameFilter.Ignores(this))?.Id;
                     candidates = candidates.Where(game => game.Id == selected);
                 }
             }
@@ -319,10 +319,10 @@ namespace LandingPage.Views
                 var ids = !IsRecent && o.GameSource == AchievementGoalSource.PinnedGames ? o.Goals.Select(goal => goal.GameId).Distinct().ToList() : new List<Guid>();
                 if (!IsRecent && o.GameSource != AchievementGoalSource.PinnedGames) {
                     var id = ResolveContextGame(plugin)
-                        ?? plugin.GetPreviewFallback(new FeaturedGameSettings { IncludeHidden = o.IncludeHidden, InstalledOnly = o.InstalledOnly })?.Id;
+                        ?? plugin.GetPreviewFallback(new FeaturedGameSettings { IncludeHidden = o.IncludeHidden, InstalledOnly = o.InstalledOnly }, DashboardGameFilter.Ignores(this))?.Id;
                     if (id.HasValue) ids.Add(id.Value);
                 }
-                var selected = (IsRecent ? plugin.PlayniteApi.Database.Games : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id))).Where(game => DashboardGameFilter.Matches(game)
+                var selected = (IsRecent ? plugin.PlayniteApi.Database.Games : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id))).Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))
                     && (o.IncludeHidden || !game.Hidden) && (!o.InstalledOnly || game.IsInstalled) && (!o.FavoritesOnly || game.Favorite)
                     && (!IsRecent || (MatchesText(game.Name,o.GameNameFilter) && MatchesText(game.Source?.Name ?? "Playnite",o.SourceNameFilter)
                         && MatchesText(string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>()),o.PlatformNameFilter)))).ToList();

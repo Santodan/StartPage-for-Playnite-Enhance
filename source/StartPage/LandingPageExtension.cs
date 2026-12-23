@@ -128,6 +128,8 @@ namespace LandingPage
             Instance = this;
             Controls.NumberBoxRepair.Register();
             SettingsViewModel = new LandingPageSettingsViewModel(this);
+            DashboardGameFilter.SetGlobal(Settings?.GlobalGameFilter);
+            DashboardGameFilter.GlobalChanged += () => BackgroundViewModel?.RefreshAfterGlobalFilter();
             Properties = new GenericPluginProperties
             {
                 HasSettings = true
@@ -327,9 +329,9 @@ namespace LandingPage
         private Dictionary<string,Guid> previewFallbackGames;
         internal event EventHandler FeaturedFallbackChanged;
         internal void NotifyPreviewFallbackChanged() => FeaturedFallbackChanged?.Invoke(this,EventArgs.Empty);
-        internal Game GetPreviewFallback(Settings.FeaturedGameSettings options)
+        internal Game GetPreviewFallback(Settings.FeaturedGameSettings options, bool ignoreGlobalFilter = false)
         {
-            Func<Game,bool> matches = candidate => DashboardGameFilter.Matches(candidate) && (options.IncludeHidden || !candidate.Hidden) && (!options.InstalledOnly || candidate.IsInstalled)
+            Func<Game,bool> matches = candidate => DashboardGameFilter.Matches(candidate, ignoreGlobalFilter) && (options.IncludeHidden || !candidate.Hidden) && (!options.InstalledOnly || candidate.IsInstalled)
                 && ((options.Source != LandingPage.Settings.FeaturedGameSource.RandomFavorite && !options.FavoritesOnly) || candidate.Favorite);
             var layout = Settings.GridLayout;
             if(layout != null && shelvesViewModels != null)
@@ -351,10 +353,10 @@ namespace LandingPage
                 }
             }
             if(previewFallbackGames == null) previewFallbackGames = new Dictionary<string,Guid>();
-            var key = Settings.ActiveDashboardPageId+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly);
+            var key = Settings.ActiveDashboardPageId+":"+ignoreGlobalFilter+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly);
             if(previewFallbackGames.TryGetValue(key,out var id) && matches(PlayniteApi.Database.Games.Get(id))) return PlayniteApi.Database.Games.Get(id);
             var randomOptions = new Settings.FeaturedGameSettings { Source = options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly ? LandingPage.Settings.FeaturedGameSource.RandomFavorite : LandingPage.Settings.FeaturedGameSource.Random, IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly };
-            var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games.Where(DashboardGameFilter.Matches),randomOptions,null,false);
+            var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobalFilter)),randomOptions,null,false);
             if(random != null) previewFallbackGames[key] = random.Id;
             return random;
         }
@@ -635,6 +637,7 @@ namespace LandingPage
             // Step 25.9: recognise splash screen windows (Splash Plus) and cancelled game starts.
             Utils.GameLaunchCoordinator.Hook();
             PlayniteApi.Database.Games.ItemUpdated += GamesUpdatedForLaunch;
+            PlayniteApi.Database.Games.ItemUpdated += (s, e) => { if (DashboardGameFilter.ChangesGlobal(e.UpdatedItems)) Application.Current?.Dispatcher.BeginInvoke(new Action(DashboardGameFilter.RaiseGlobal)); };
             // set cover path
             var extensionPath = typeof(LandingPageExtension).Assembly.Location;
             extensionPath = Path.GetDirectoryName(extensionPath);
@@ -762,7 +765,7 @@ namespace LandingPage
             SetGlobalBackground();
 
             SettingsViewModel.SettingsChanged += SettingsViewModel_SettingsChanged;
-            SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { ApplyWindowBackdrop(); ApplyPlayniteChrome(); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
+            SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { DashboardGameFilter.SetGlobal(Settings?.GlobalGameFilter); ApplyWindowBackdrop(); ApplyPlayniteChrome(); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
             ApplyWindowBackdrop();
             Utils.PlayniteChrome.ToggleGesture = () => Settings?.EnablePageKeyboardShortcuts == true ? Settings.Shortcuts?.ToggleSidebar : null;
             QueuePlayniteChrome();
@@ -792,6 +795,7 @@ namespace LandingPage
         private void BackdropSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(LandingPageSettings.PlayniteChrome)) ApplyPlayniteChrome();
+            if (e.PropertyName == nameof(LandingPageSettings.GlobalGameFilter)) DashboardGameFilter.SetGlobal(Settings?.GlobalGameFilter);
             if (e.PropertyName == nameof(LandingPageSettings.WindowBackdrop) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropOpacity) || e.PropertyName == nameof(LandingPageSettings.WindowBackdropDark)) ApplyWindowBackdrop();
             // Step 25.7: widget colors (readable, Material You) repaint every widget.
             switch (e.PropertyName)
@@ -830,6 +834,7 @@ namespace LandingPage
         private void SettingsViewModel_SettingsChanged(object sender, LandingPageSettings e)
         {
             ExtensionDiagnostics.Record(this, "Settings saved.");
+            DashboardGameFilter.SetGlobal(e?.GlobalGameFilter);
             SetGlobalBackground();
         }
 
