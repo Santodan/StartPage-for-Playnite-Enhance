@@ -8,7 +8,7 @@ using LandingPage.Settings;
 using Playnite.SDK;
 namespace LandingPage.Views.Settings
 {
-    public partial class GameDetailSettingsView : UserControl
+    public partial class GameDetailSettingsView : UserControl, Controls.ISearchableSettingsPages
     {
         public static readonly DependencyProperty WidgetIdProperty = DependencyProperty.Register(nameof(WidgetId),typeof(string),typeof(GameDetailSettingsView),new PropertyMetadata(null,Changed));
         public string WidgetId { get => (string)GetValue(WidgetIdProperty); set => SetValue(WidgetIdProperty,value); }
@@ -45,6 +45,7 @@ namespace LandingPage.Views.Settings
         }
         internal static string LastPage = "GamePage";
         public string CurrentPage { get; private set; }
+        System.Collections.Generic.IEnumerable<FrameworkElement> Controls.ISearchableSettingsPages.SearchPages => Pages.Children.OfType<FrameworkElement>();
         public void ShowPage(string page)
         {
             CurrentPage = page; LastPage = page;

@@ -6,7 +6,7 @@ using LandingPage.Models;
 
 namespace LandingPage.Views.Settings
 {
-    public partial class ProgressLookEditor : UserControl
+    public partial class ProgressLookEditor : UserControl, Controls.ISearchableSettingsPages
     {
         /// <summary>Text presets as "label|template" pairs; the buttons fill the Text box.</summary>
         public static readonly DependencyProperty PresetsProperty = DependencyProperty.Register(nameof(Presets), typeof(string[]), typeof(ProgressLookEditor), new PropertyMetadata(null, (d, e) => ((ProgressLookEditor)d).BuildPresets()));
@@ -117,6 +117,7 @@ namespace LandingPage.Views.Settings
         // Step 25.5: sub-tabs; the editor reopens on the sub-tab used last.
         internal static string LastPage = "GraphicPage";
         public string CurrentPage { get; private set; }
+        System.Collections.Generic.IEnumerable<FrameworkElement> Controls.ISearchableSettingsPages.SearchPages => Pages.Children.OfType<FrameworkElement>();
         public void ShowPage(string page)
         {
             if (Pages == null) return;

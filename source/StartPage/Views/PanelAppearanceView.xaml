@@ -299,6 +299,19 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Margin="16,0,16,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}">
             <DockPanel>
+            <!-- Step 25.17: search in both tabs, like the extension settings. -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="SearchStatus" VerticalAlignment="Center" Margin="8,0" Opacity=".8"/>
+                <Grid Width="150">
+                    <TextBox x:Name="SettingsSearchBox" TextChanged="SettingsSearch_TextChanged" PreviewKeyDown="SettingsSearch_PreviewKeyDown" AutomationProperties.Name="Search this widget's settings"
+                             ToolTip="Opens the first page with these words and dims the tabs without them. Esc clears the search."/>
+                    <TextBlock Text="Search settings" IsHitTestVisible="False" Margin="8,0,0,0" VerticalAlignment="Center" Opacity=".5">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=SettingsSearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="WidgetTabButton" Content="Widget" Style="{StaticResource EditorTab}" GroupName="PanelEditorTabs" Checked="EditorTab_Checked"
                              ToolTip="This widget's own settings"/>

@@ -25,7 +25,7 @@ namespace LandingPage.Views.Settings
         public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => !(value is bool flag && flag);
         public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => !(value is bool flag && flag);
     }
-    public partial class LibraryStatisticsSettingsView : UserControl
+    public partial class LibraryStatisticsSettingsView : UserControl, Controls.ISearchableSettingsPages
     {
         public static readonly DependencyProperty ChartOnlyProperty = DependencyProperty.Register(nameof(ChartOnly),typeof(bool),typeof(LibraryStatisticsSettingsView),new PropertyMetadata(false,(sender,args) => ((LibraryStatisticsSettingsView)sender).UpdateMode()));
         public bool ChartOnly { get => (bool)GetValue(ChartOnlyProperty); set => SetValue(ChartOnlyProperty,value); }
@@ -42,6 +42,7 @@ namespace LandingPage.Views.Settings
         private static readonly string[] ChartPages = { "ChartPage","DataPage","LabelsPage","TextPage","ColorsPage" };
         private static readonly string[] LookPages = { "LayoutPage","TextPage","ColorsPage" };
         public string CurrentPage { get; private set; }
+        System.Collections.Generic.IEnumerable<FrameworkElement> Controls.ISearchableSettingsPages.SearchPages => Pages.Children.OfType<FrameworkElement>().Where(page => ((page.Tag as string) ?? string.Empty).Split(' ').Intersect(ModePages).Any());
         private string[] ModePages => ChartOnly ? ChartPages : StatisticsPages;
         public void ShowPage(string page)
         {

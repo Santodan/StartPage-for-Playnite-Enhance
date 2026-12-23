@@ -55,6 +55,7 @@
     <Compile Include="Controls\PopupColorPicker.cs" />
     <Compile Include="Controls\SettingsLayout.cs" />
     <Compile Include="Controls\SettingsTabs.cs" />
+    <Compile Include="Controls\SettingsSearch.cs" />
     <Compile Include="Controls\GradientStopsEditor.cs" />
     <Compile Include="Controls\AppearanceLink.cs" />
     <Compile Include="Utils\MediaFolder.cs" />

@@ -14,7 +14,7 @@ namespace LandingPage.Views.Settings
     // cards (Progress cards, Finish next, Goals): Games, Content, Progress, Goals (Goals only), Look; Game achievements list: Game,
     // Achievements, Content, Progress, Pinned games, Look; Recent achievements: Achievements, Content, Progress, Look. Look holds the
     // Layout, Text and Colors sub-tabs. The editor reopens on the page used last for that kind of widget.
-    public sealed class AchievementWidgetSettingsView : UserControl
+    public sealed class AchievementWidgetSettingsView : UserControl, Controls.ISearchableSettingsPages
     {
         public static readonly DependencyProperty WidgetIdProperty = DependencyProperty.Register(nameof(WidgetId),typeof(string),typeof(AchievementWidgetSettingsView),
             new PropertyMetadata(null,(sender,e) => ((AchievementWidgetSettingsView)sender).UpdateSourceVisibility()));
@@ -22,6 +22,7 @@ namespace LandingPage.Views.Settings
         internal static readonly Dictionary<string,string> LastPages = new Dictionary<string,string>(), LastLookPages = new Dictionary<string,string>();
         private static readonly string[] LookPages = { "LayoutPage","TextPage","ColorsPage","LevelsPage" };
         public string CurrentPage { get; private set; }
+        System.Collections.Generic.IEnumerable<FrameworkElement> Controls.ISearchableSettingsPages.SearchPages => pages.Children.OfType<FrameworkElement>().Where(page => KindPages().Contains((string)page.Tag));
         private readonly StackPanel body = new StackPanel();
         private readonly WrapPanel tabs = new WrapPanel(), lookTabs = new WrapPanel();
         private readonly Border lookTabsBorder;

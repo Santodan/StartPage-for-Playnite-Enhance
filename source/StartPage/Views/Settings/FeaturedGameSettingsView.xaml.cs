@@ -8,7 +8,7 @@ using Playnite.SDK;
 
 namespace LandingPage.Views.Settings
 {
-    public partial class FeaturedGameSettingsView : UserControl
+    public partial class FeaturedGameSettingsView : UserControl, Controls.ISearchableSettingsPages
     {
         // Step 25.3: the editor reopens on the last page used.
         internal static string LastPage = "GamePage";
@@ -38,6 +38,7 @@ namespace LandingPage.Views.Settings
             IndividualSectionStyle.Visibility = shared ? Visibility.Collapsed : Visibility.Visible;
         }
         public string CurrentPage { get; private set; }
+        System.Collections.Generic.IEnumerable<FrameworkElement> Controls.ISearchableSettingsPages.SearchPages => Pages.Children.OfType<FrameworkElement>();
         public void ShowPage(string page)
         {
             if (Pages.Children.OfType<FrameworkElement>().All(item => (item.Tag as string) != page)) page = "GamePage";

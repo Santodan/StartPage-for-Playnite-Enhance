@@ -26,7 +26,7 @@ namespace LandingPage.Views
         {
             InitializeComponent();
             Loaded += (sender,args) => { LoadProviderSettings(); UpdateSpacingOptions(); SetDefaultExpansion(); };
-            DataContextChanged += (sender,args) => { providerModel = null; ProviderSettingsHost.Content = null; LoadProviderSettings(); UpdateSpacingOptions(); SetDefaultExpansion(); };
+            DataContextChanged += (sender,args) => { providerModel = null; ProviderSettingsHost.Content = null; SettingsSearchBox.Clear(); LoadProviderSettings(); UpdateSpacingOptions(); SetDefaultExpansion(); };
         }
 
         private GridNodeViewModel providerModel;
@@ -109,6 +109,28 @@ namespace LandingPage.Views
         {
             GeneralAppearanceSection.IsExpanded = true; SyncTabs();
             LookEditor.AppearanceTabs.ShowPage(page);
+        }
+
+        // ---- Step 25.17: search ----
+        private void SettingsSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplySearch(SettingsSearchBox.Text);
+        private void SettingsSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && SettingsSearchBox.Text.Length > 0) { SettingsSearchBox.Clear(); e.Handled = true; }
+        }
+
+        internal void ApplySearch(string query)
+        {
+            var words = Controls.SettingsSearch.Words(query);
+            bool widget = words.Length > 0 && HasWidgetSettings && Controls.SettingsSearch.Matches(WidgetPage, null, words), look = words.Length > 0 && Controls.SettingsSearch.Matches(AppearancePage, null, words);
+            WidgetTabButton.Opacity = words.Length == 0 || widget ? 1 : .4; AppearanceTabButton.Opacity = words.Length == 0 || look ? 1 : .4;
+            SearchStatus.Text = words.Length > 0 && !widget && !look ? "No match" : string.Empty;
+            if (words.Length > 0)
+            {
+                // Stay on the tab shown when it has the words.
+                var appearance = GeneralAppearanceSection.IsExpanded ? look || !widget : look && !widget;
+                if ((widget || look) && GeneralAppearanceSection.IsExpanded != appearance) { GeneralAppearanceSection.IsExpanded = appearance; SyncTabs(); }
+            }
+            Controls.SettingsSearch.OpenMatch(WidgetPage, words); Controls.SettingsSearch.OpenMatch(AppearancePage, words);
         }
 
         // The space around the text of Text and Notes widgets is the widget's own value, shown with the other spacing options.
