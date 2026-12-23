@@ -25,7 +25,7 @@ $body = @'
     # ---- the launcher layouts ----
     $launchers = @([LandingPage.Models.DashboardStarterTemplates]::CreateLaunchers($settings,$plugin.Id))
     if((@($launchers | ForEach-Object Key) -join ',') -ne 'launcher-steam,launcher-epic,launcher-gog,launcher-xbox,launcher-playstation,launcher-switch,launcher-big-picture,launcher-console-home,launcher-cinema,launcher-vertical,launcher-gallery') { throw 'Launcher dashboards are missing' }
-    if(@([LandingPage.Models.DashboardStarterTemplates]::Create($settings,$plugin.Id)).Count -ne 11) { throw 'Launcher dashboards must not change the starter gallery' }
+    if(@([LandingPage.Models.DashboardStarterTemplates]::Create($settings,$plugin.Id)).Count -ne 12) { throw 'Launcher dashboards must stay separate from the eleven starters and test dashboard' }
     foreach($launcher in $launchers) {
         $presetThemes = @{'launcher-console-home'='playstation';'launcher-cinema'='big-picture';'launcher-vertical'='gog';'launcher-gallery'='steam'}
         $theme = @([LandingPage.Models.DashboardThemes]::Launchers | Where-Object { 'launcher-' + $_.Key -eq $launcher.Key -or $_.Key -eq $presetThemes[$launcher.Key] })[0]

@@ -65,6 +65,7 @@
     <Compile Include="Settings\GameLibraryListSettings.cs" />
     <Compile Include="Models\DashboardStarterTemplates.Launchers.cs" />
     <Compile Include="Models\DashboardStarterTemplates.Layers.cs" />
+    <Compile Include="Models\DashboardStarterTemplates.Test.cs" />
     <Compile Include="Settings\RandomGameSettings.cs" />
     <Compile Include="Settings\ExtensionElementSettings.cs" />
     <Compile Include="Settings\ExtensionIntegrationSettings.cs" />

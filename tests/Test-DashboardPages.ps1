@@ -822,7 +822,7 @@ try {
     $window.UpdateLayout()
     $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
     $navigationStarter = @($templates | Where-Object Key -eq 'test-step')
-    if ($navigationStarter.Count) { throw 'Obsolete launcher test dashboard is still available' }
+    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages[0].Name -notlike 'Step 25.17*') { throw 'There must be one test dashboard, for the current step' }
     $pagePicker = $view.FindName('IndividualPagePicker')
     if (!$pagePicker.IsVisible -or $pagePicker.ActualHeight -lt 20 -or $pagePicker.SelectedIndex -ne 0) { throw 'Individual layouts must open with a visible page picker' }
     foreach ($choice in 'Home - Console','Home - Cinema','Home - Vertical library','Home - Cover gallery','Steam: Game','Backlog') {
