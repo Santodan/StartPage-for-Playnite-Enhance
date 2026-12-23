@@ -1,10 +1,13 @@
 using System;
+using System.ComponentModel;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Gu.Wpf.NumericInput;
 
@@ -17,6 +20,11 @@ namespace LandingPage.Controls
         private static bool registered;
         private static readonly PropertyInfo textBindingProperty = typeof(BaseBox).GetProperty(
             "TextBindingExpression", BindingFlags.Instance | BindingFlags.NonPublic);
+        // WPF keeps the red frame it drew around an element in this private property.
+        private static readonly DependencyProperty frameProperty = typeof(Validation).GetField(
+            "ValidationAdornerProperty", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as DependencyProperty;
+        private static readonly DependencyPropertyDescriptor hasError = DependencyPropertyDescriptor.FromProperty(Validation.HasErrorProperty, typeof(BaseBox));
+        private static readonly DependencyProperty QueuedProperty = DependencyProperty.RegisterAttached("Queued", typeof(bool), typeof(NumberBoxRepair));
 
         public static void Register()
         {
@@ -36,6 +44,8 @@ namespace LandingPage.Controls
             box.IsEnabledChanged -= DisplayChanged;
             box.IsVisibleChanged += DisplayChanged;
             box.IsEnabledChanged += DisplayChanged;
+            hasError?.RemoveValueChanged(box, HasErrorChanged);
+            hasError?.AddValueChanged(box, HasErrorChanged);
             QueueRepair(box);
         }
 
@@ -44,7 +54,10 @@ namespace LandingPage.Controls
             if (!(sender is BaseBox box) || !ReferenceEquals(e.Source, box)) return;
             box.IsVisibleChanged -= DisplayChanged;
             box.IsEnabledChanged -= DisplayChanged;
+            hasError?.RemoveValueChanged(box, HasErrorChanged);
         }
+
+        private static void HasErrorChanged(object sender, EventArgs e) => QueueRepair((BaseBox)sender);
 
         private static void DisplayChanged(object sender, DependencyPropertyChangedEventArgs e) => QueueRepair((BaseBox)sender);
 
@@ -60,9 +73,11 @@ namespace LandingPage.Controls
 
         private static void QueueRepair(BaseBox box)
         {
-            if (!Validation.GetHasError(box)) return;
+            if ((bool)box.GetValue(QueuedProperty)) return;
+            box.SetValue(QueuedProperty, true);
             box.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
+                box.ClearValue(QueuedProperty);
                 if (box.IsLoaded) Repair(box);
             }));
         }
@@ -85,7 +100,8 @@ namespace LandingPage.Controls
 
         public static bool Repair(BaseBox box)
         {
-            if (box == null || !Validation.GetHasError(box)) return true;
+            if (box == null) return true;
+            if (!Validation.GetHasError(box)) { RemoveLeftoverFrame(box); return true; }
 
             var textBinding = TextBinding(box);
             var valueProperty = ValueProperty(box);
@@ -101,7 +117,18 @@ namespace LandingPage.Controls
             // Clear only the library's text error. UpdateValidation would parse the display and could
             // write a rounded value back to settings. The configured minimum and maximum stay intact.
             Validation.ClearInvalid(textBinding);
-            return !Validation.GetHasError(box);
+            if (Validation.GetHasError(box)) return false;
+            RemoveLeftoverFrame(box);
+            return true;
+        }
+
+        // Step 25.17 (owner report: valid numbers framed red until a letter was typed). WPF draws the frame a moment later when
+        // the box has no adorner layer yet, even if the error is gone by then, and nothing takes that frame away again.
+        private static void RemoveLeftoverFrame(BaseBox box)
+        {
+            if (frameProperty == null || !(box.ReadLocalValue(frameProperty) is Adorner frame)) return;
+            ((VisualTreeHelper.GetParent(frame) as AdornerLayer) ?? AdornerLayer.GetAdornerLayer(box))?.Remove(frame);
+            box.ClearValue(frameProperty);
         }
 
         private static BindingExpression TextBinding(BaseBox box) => textBindingProperty?.GetValue(box) as BindingExpression;

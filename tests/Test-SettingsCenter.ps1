@@ -19,6 +19,7 @@ $body = @'
     function Call-Private($name, [object[]]$arguments = @()) { $method = [LandingPage.Views.StartPageView].GetMethods($flags) | Where-Object { $_.Name -eq $name -and $_.GetParameters().Count -eq $arguments.Count } | Select-Object -First 1; $method.Invoke($view,$arguments) }
     function Visible($name) { $view.FindName($name).Visibility -eq [Windows.Visibility]::Visible }
     $settings = $settingsModel.Settings
+    [LandingPage.Controls.NumberBoxRepair]::Register() # as Playnite does when the extension loads
 
     # ---- the setting ----
     if((Get-Setting ([LandingPage.LandingPageSettings]::new()) 'DashboardSettingsWindow') -ne 'Panels') { throw 'The dashboard settings must open as separate panels by default' }
@@ -94,6 +95,14 @@ $body = @'
     Wait-Task ($view.OpenSettingsCenterEntryAsync($clockEntry)); Pump-Until { Visible 'AppearanceOverlay' }
     if($vm.SelectedPage.Id -ne $centerPage.Id -or !$vm.IsEditMode -or !$vm.RootNodeViewModel.EditModeEnabled) { throw 'Picking a widget of another page in Edit Mode leaves Edit Mode' }
     if(![object]::ReferenceEquals($vm.LayoutHistory.Root,$vm.RootNodeViewModel)) { throw 'Undo does not follow Edit Mode to the page of the picked widget' }
+    # Owner report: valid numbers framed red. The boxes are built while hidden, so WPF drew the frame after its error was gone.
+    function Tree($node) { for($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); $i++) { $child = [Windows.Media.VisualTreeHelper]::GetChild($node,$i); $child; Tree $child } }
+    function Leftover-Frames { @(Tree $window | Where-Object { $_.GetType().Name -eq 'TemplatedAdorner' -and ![Windows.Controls.Validation]::GetHasError($_.AdornedElement) }) }
+    foreach($picked in @($clock,$notes,$clock)) {
+        Wait-Task ($view.OpenSettingsCenterEntryAsync(@($view.SettingsCenterEntries | Where-Object InstanceId -eq $picked.InstanceId)[0])); Pump-Until { $false } 400
+        $frames = @(Leftover-Frames); if($frames.Count) { throw "$($frames.Count) valid number box(es) of the $($picked.ViewId) settings keep a red frame" }
+    }
+    if(@(Tree $view.FindName('AppearanceEditor') | Where-Object { $_ -is [Gu.Wpf.NumericInput.BaseBox] }).Count -eq 0) { throw 'Test setup: no number boxes were shown' }
     Wait-Task ($view.CloseSettingsCenterAsync()); if(!$vm.IsEditMode) { throw 'Closing the settings window ends Edit Mode' }
     $vm.ExitEditModeCommand.Execute($null); $vm.EnterEditModeCommand.Execute($null)
     Wait-Task ($vm.SwitchPageAsync($startPage)); if($vm.IsEditMode) { throw 'An ordinary page switch must still end Edit Mode' }
