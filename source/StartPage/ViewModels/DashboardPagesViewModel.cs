@@ -477,12 +477,15 @@ namespace LandingPage.ViewModels
                 foreach (Func<Task> finish in PageTransitionFinishing.GetInvocationList()) await finish();
         }
 
-        public async Task SwitchPageAsync(DashboardPage page, bool? forward = null)
+        // Edit Mode ends with an ordinary page switch. It stays on when the switch comes from an editor: the page manager,
+        // or the settings window opening a widget of another page (keepEditMode).
+        public async Task SwitchPageAsync(DashboardPage page, bool? forward = null, bool keepEditMode = false)
         {
             ResetRotation();
             if (page == null || page == SelectedPage || !Pages.Contains(page) || !CanChangePages)
             { OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage)); return; }
             navigationSaveTimer?.Stop();
+            var editing = IsEditMode && (keepEditMode || pageEditSnapshot != null);
             IsSwitchingPage = true;
             IsLoading = true;
             var previous = SelectedPage;
@@ -517,6 +520,7 @@ namespace LandingPage.ViewModels
                 // before building the new page, which holds the dispatcher.
                 await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Input);
                 await OpenDestinationAsync(page, root, switchWatch);
+                if (editing) root.EditModeEnabled = true;
                 if (PageLayoutReady != null)
                     foreach (Func<Task> arrange in PageLayoutReady.GetInvocationList()) await arrange();
                 // Let the destination render before serializing profiles/settings;
@@ -534,6 +538,7 @@ namespace LandingPage.ViewModels
                 OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
                 ApplyPageBackground(previous, true);
                 if (isPageVisible) await OpenPageAsync();
+                if (editing) previousRoot.EditModeEnabled = true;
                 if(playniteAPI.Dialogs != null) playniteAPI.Dialogs.ShowErrorMessage("Unable to switch dashboard page. Your previous page has been restored.", "Dashboard pages");
                 else throw;
             }

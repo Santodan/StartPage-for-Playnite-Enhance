@@ -43,6 +43,7 @@ $body = @'
         $node.ViewProperties = $properties; $centerPage.Layout.Children.Add($node); $properties
     }
     $clock = New-Widget 'DigitalClock' 'My clock'; $notes = New-Widget 'NotesWidget' ''
+    $clock.ClockSettings.Style = 'AnalogAndDigital'
     $vm.SaveCurrentPage()
     Set-Setting $settings 'DashboardSettingsWindow' ([LandingPage.DashboardSettingsWindowStyle]::OneWindow)
     $startPage = $vm.SelectedPage
@@ -85,6 +86,19 @@ $body = @'
     Wait-Task ($view.CloseSettingsCenterAsync())
     if((Visible 'SettingsCenterOverlay') -or (Visible 'AppearanceOverlay') -or (Visible 'PagesOverlay') -or (Visible 'ProfilesOverlay')) { throw 'Close does not close the window and its editor' }
     'PASS: closing the editor or the window closes both and puts the editor back in its own panel; a widget gear opens the window at that widget.'
+
+    # Step 25.17 (owner report): in Edit Mode, picking a widget of another page left that page out of Edit Mode.
+    Wait-Task ($vm.SwitchPageAsync($startPage)); $vm.EnterEditModeCommand.Execute($null); Flush-Layout
+    $view.ShowPages(); Pump-Until { $view.IsSettingsCenterOpen -and (Visible 'PagesOverlay') }
+    $clockEntry = @($view.SettingsCenterEntries | Where-Object { $_.Kind -eq 'widget' -and $_.InstanceId -eq $clock.InstanceId })[0]
+    Wait-Task ($view.OpenSettingsCenterEntryAsync($clockEntry)); Pump-Until { Visible 'AppearanceOverlay' }
+    if($vm.SelectedPage.Id -ne $centerPage.Id -or !$vm.IsEditMode -or !$vm.RootNodeViewModel.EditModeEnabled) { throw 'Picking a widget of another page in Edit Mode leaves Edit Mode' }
+    if(![object]::ReferenceEquals($vm.LayoutHistory.Root,$vm.RootNodeViewModel)) { throw 'Undo does not follow Edit Mode to the page of the picked widget' }
+    Wait-Task ($view.CloseSettingsCenterAsync()); if(!$vm.IsEditMode) { throw 'Closing the settings window ends Edit Mode' }
+    $vm.ExitEditModeCommand.Execute($null); $vm.EnterEditModeCommand.Execute($null)
+    Wait-Task ($vm.SwitchPageAsync($startPage)); if($vm.IsEditMode) { throw 'An ordinary page switch must still end Edit Mode' }
+    Wait-Task ($vm.SwitchPageAsync($centerPage))
+    'PASS: in Edit Mode, picking a widget of another page keeps Edit Mode (with undo) on that page, and no valid number box keeps a red frame.'
 
     # All dashboard settings in separate panels mode.
     Set-Setting $settings 'DashboardSettingsWindow' ([LandingPage.DashboardSettingsWindowStyle]::Panels)

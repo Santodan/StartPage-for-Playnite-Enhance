@@ -94,7 +94,7 @@ namespace LandingPage.Views
                         if (entry.Page != null && !ReferenceEquals(entry.Page, model.SelectedPage) && model.Pages.Contains(entry.Page))
                         {
                             while (model.IsSwitchingPage) await Task.Delay(16);
-                            await model.SwitchPageAsync(entry.Page);
+                            await model.SwitchPageAsync(entry.Page, null, true);
                         }
                         var node = model.RootNodeViewModel?.AllNodes.FirstOrDefault(item => item.GridNode?.ViewProperties?.InstanceId == entry.InstanceId);
                         if (node != null) { ShowAppearanceCore(node); EmbedEditor(AppearanceOverlay, AppearancePanel, AppearanceEditorHost); }
