@@ -147,14 +147,14 @@ namespace LandingPage.Controls
             base.OnItemsChanged(sender, args);
             switch (args.Action)
             {
-                case NotifyCollectionChangedAction.Remove: case NotifyCollectionChangedAction.Replace: Drop(args.Position, args.ItemUICount); break;
-                case NotifyCollectionChangedAction.Move: Drop(args.OldPosition, args.ItemUICount); break;
+                case NotifyCollectionChangedAction.Remove: case NotifyCollectionChangedAction.Replace: DropRange(args.Position, args.ItemUICount); break;
+                case NotifyCollectionChangedAction.Move: DropRange(args.OldPosition, args.ItemUICount); break;
                 case NotifyCollectionChangedAction.Reset: fullCard = null; break;
             }
             heights.Clear(); InvalidateMeasure();
         }
 
-        private void Drop(GeneratorPosition position, int count)
+        private void DropRange(GeneratorPosition position, int count)
         {
             var index = position.Offset > 0 ? position.Index + 1 : position.Index;
             if (count > 0 && index >= 0 && index < InternalChildren.Count) RemoveInternalChildRange(index, Math.Min(count, InternalChildren.Count - index));
