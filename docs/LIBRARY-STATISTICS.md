@@ -42,7 +42,7 @@ History updates refresh these counters, and visible counters also refresh each m
 
 ## Label text
 
-Under **Layout and text**, choose label font, size, bold, italic, underline and alignment. **Use theme label font** restores the theme font. Under the collapsed **Colors** section, enable a custom label color and use its color picker. This applies to chart labels/legends (including inside-slice labels) and statistic captions. Value size remains independent. A custom label color takes priority over automatic inside-slice contrast and general panel text coloring.
+Under **Layout and text**, choose label font, size, bold, italic, underline and alignment. An empty font box uses the widget's font (Appearance tab) or the theme's. Under the collapsed **Colors** section, enable a custom label color and use its color picker. This applies to chart labels/legends (including inside-slice labels) and statistic captions. Value size remains independent. A custom label color takes priority over automatic inside-slice contrast and general panel text coloring.
 
 ## Multiple charts within one widget
 
@@ -127,7 +127,7 @@ Open **Appearance > Library statistics settings > Layout and text**:
 
 **Colors** remains a collapsed section. Value colors can follow the theme/panel, match labels, or use their own color picker. Label colors keep their existing independent color picker. Explicit custom colors take priority over the general panel text color. Matching labels follows custom label colors when enabled and otherwise follows the theme/panel.
 
-Theme-size presets reference Playnite's dynamic `FontSizeSmall`, `FontSize`, `FontSizeLarge`, `FontSizeLarger` and `FontSizeLargest` resources. Custom size fields are disabled while a theme preset is selected. Theme-font buttons clear only the corresponding font-family override. Rendering overrides are disabled while inheriting Playnite's rendering preferences.
+Theme-size presets reference Playnite's dynamic `FontSizeSmall`, `FontSize`, `FontSizeLarge`, `FontSizeLarger` and `FontSizeLargest` resources. Custom size fields are disabled while a theme preset is selected. An empty font box clears only the corresponding font-family override. Rendering overrides are disabled while inheriting Playnite's rendering preferences.
 
 Existing profiles keep their current numeric sizes, colors and wrapping behavior; new text controls default to theme inheritance where applicable. Changes apply to all enabled counters, including calendar-period playtime. These additional counter controls are hidden from Library Charts. All choices persist independently per statistics widget and in dashboard profiles.
 

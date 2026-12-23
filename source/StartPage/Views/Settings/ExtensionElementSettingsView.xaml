@@ -37,7 +37,6 @@
     <CheckBox x:Name="StretchToggle" Content="Fill the panel (off: centered at its own size)" IsChecked="{Binding Stretch}"/>
     <CheckBox x:Name="GameNameToggle" Content="Show the game's name above it" IsChecked="{Binding ShowGameName}"/>
     <CheckBox x:Name="MessagesToggle" Content="Show messages (no game, extension not installed)" IsChecked="{Binding ShowMessages}"/>
-    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" ToolTip="Restore every option except the extension and element"/>
    </controls:SettingsPage>
   </controls:SettingsTabs>
  </StackPanel>

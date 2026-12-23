@@ -3,7 +3,7 @@
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings"
  xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.10: Trailer widget (Extra Metadata Loader). -->
  <StackPanel Margin="0,4">
@@ -33,11 +33,10 @@
    <controls:SettingsPage Header="Look" Tip="Size, opacity and corners">
     <CheckBox Content="Fill the panel (off: whole video)" IsChecked="{Binding Fill}"/>
     <controls:SettingsSlider Label="Opacity" Value="{Binding Opacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-    <controls:SettingsSlider Label="Corners" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
    </controls:SettingsPage>
    <controls:SettingsPage Header="Game" Tip="Which game it shows">
     <settingsViews:ExtensionGameSourceEditor/>
-    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
    </controls:SettingsPage>
   </controls:SettingsTabs>
  </StackPanel>

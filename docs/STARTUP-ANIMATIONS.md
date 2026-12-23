@@ -58,9 +58,9 @@ For the global intro set to **Whole Playnite window** and **When Playnite starts
 - **Fade the sound out during the exit** (on by default): a video's sound gets quieter with the exit instead of stopping at once. Cut, or an exit duration of 0, still stops it at once.
 - **Skip on click or key press**, with an optional "Click or press any key to skip" hint.
 
-A missing or unplayable file never blocks Playnite: in *until the media ends* mode nothing is shown; otherwise the background color is shown for the configured time. With Windows animations disabled and **Follow Windows animation preference** checked (Motion > Page transition), intros still play but without fades or exit motion.
+A missing or unplayable file never blocks Playnite: in *until the media ends* mode nothing is shown; otherwise the background color is shown for the configured time. With Windows animations disabled and **Follow the Windows animation setting** checked (Motion > Page transition), intros still play but without fades or exit motion.
 
-Use **Preview intro** in either editor to play it inside the preview box, including from the settings window. **Reset options** restores everything except the chosen file, folder or list (and media choice) and whether the intro is on.
+Use **Preview intro** in either editor to play it inside the preview box, including from the settings window. **Reset intro options** restores everything except the chosen file, folder or list (and media choice) and whether the intro is on.
 
 ## Dashboard reveal
 
@@ -78,6 +78,6 @@ Open **Manage dashboard pages** and expand **Dashboard reveal (when StartPage op
 
 Options (only those used by the selected effect are shown): play the first time each session or every time StartPage opens; duration (100-3000 ms); start delay; delay between panels; easing (Smooth, Gentle, Snappy, Overshoot, Bounce, Elastic); panel order (reading, top/bottom, left/right, center outward, edges inward, random); direction; origin; movement distance; start scale; fade in the background; skip on click or key press. **Preview startup animation** plays it on the open page.
 
-The dashboard content stays hidden until the page's widgets finished loading (at most six seconds, longer while an intro covers it). Page switches, leaving StartPage, input or a failure finish it immediately, and every opacity, transform and clip it touches is restored exactly; bound values such as the global background opacity keep their bindings. It follows **Follow Windows animation preference**.
+The dashboard content stays hidden until the page's widgets finished loading (at most six seconds, longer while an intro covers it). Page switches, leaving StartPage, input or a failure finish it immediately, and every opacity, transform and clip it touches is restored exactly; bound values such as the global background opacity keep their bindings. It follows **Follow the Windows animation setting**.
 
 Intro and reveal settings other than page intros are global and are not part of dashboard profiles, like page transitions. Enable Debug logging to record `Startup intro:` and `Startup animation:` diagnostics lines.

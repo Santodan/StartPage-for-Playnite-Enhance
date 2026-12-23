@@ -3,7 +3,7 @@
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings"
  xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.10: Logo widget (Extra Metadata Loader, ImageRotater). -->
  <StackPanel Margin="0,4">
@@ -45,7 +45,6 @@
    </controls:SettingsPage>
    <controls:SettingsPage Header="Game" Tip="Which game it shows">
     <settingsViews:ExtensionGameSourceEditor/>
-    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
    </controls:SettingsPage>
   </controls:SettingsTabs>
  </StackPanel>

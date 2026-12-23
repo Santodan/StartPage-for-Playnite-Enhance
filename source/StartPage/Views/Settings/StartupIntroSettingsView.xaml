@@ -172,7 +172,7 @@
    <WrapPanel Margin="0,6,0,0">
     <Button x:Name="PreviewButton" Content="Preview intro" Click="Preview_Click" Padding="10,4" Margin="0,0,6,6"/>
     <Button Content="Stop" Click="StopPreview_Click" Padding="10,4" Margin="0,0,6,6"/>
-    <Button Content="Reset options" ToolTip="Restore every option except the chosen file, folder or list and whether the intro is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6"/>
+    <Button Content="Reset intro options" ToolTip="Restore every option except the chosen file, folder or list and whether the intro is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6"/>
    </WrapPanel>
    <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
   </StackPanel>

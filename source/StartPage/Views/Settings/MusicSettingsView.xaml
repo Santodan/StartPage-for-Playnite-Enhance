@@ -12,7 +12,7 @@
    <controls:SettingsPage Header="On this PC" Tip="UniPlaySong, apps in Windows media controls and Winamp">
     <CheckBox x:Name="WindowsMediaToggle" Content="Apps in Windows media controls: foobar2000 2.x, MusicBee, Spotify, Apple Music, Tidal, Deezer, VLC, Media Player and browsers (YouTube, YouTube Music, SoundCloud...)" IsChecked="{Binding UseWindowsMedia}"/>
     <CheckBox x:Name="WinampToggle" Content="Winamp (and WACUP), read from its window" IsChecked="{Binding UseWinamp}"/>
-    <TextBlock Text="foobar2000 song time" FontWeight="SemiBold" Margin="0,12,0,0"/>
+    <controls:SettingsHeading Text="foobar2000 song time"/>
     <controls:SettingsHint Text="foobar2000 2.x tells Windows the song but not its time or length, so there is no progress bar on its own. With Remote Mirror 1.1.0 or later (foo_remote_mirror) installed, StartPage reads the exact time and length from it without anything else to set up (it does not need sharing to be started). Otherwise install the beefweb component (foo_beefweb) and StartPage reads the time from it. Without it, StartPage counts the time since the song began (no length, no bar)."/>
     <CheckBox Content="Read the time from Remote Mirror (foo_remote_mirror)" IsChecked="{Binding UseRemoteMirror}"/>
     <controls:SettingsColumns>

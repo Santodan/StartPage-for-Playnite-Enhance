@@ -69,7 +69,7 @@
      <controls:SettingsHeading Text="Content taller than the popup" Margin="0,8,0,0"/>
      <controls:SettingsColumns>
       <controls:SettingsField Label="Then"><ComboBox x:Name="OverflowBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lps:ShelfPopupOverflow}}}" SelectedItem="{Binding Overflow}"/></controls:SettingsField>
-      <controls:SettingsSlider Label="Scroll speed" Value="{Binding AutoScrollSpeed}" Minimum="5" Maximum="120" Step="1" Precision="0"/>
+      <controls:SettingsSlider Label="Scroll speed (px per second)" Value="{Binding AutoScrollSpeed}" Minimum="5" Maximum="120" Step="1" Precision="0"/>
      </controls:SettingsColumns>
      <controls:SettingsHint Text="Scroll: move the pointer onto the popup and use the mouse wheel or the scroll bar; the popup stays open while the pointer is over it (raise Close after on the Timing tab when it opens a distance away)."/>
     </StackPanel>
@@ -83,7 +83,7 @@
       <controls:SettingsSlider x:Name="TrailerDelaySlider" Label="Start the trailer after (ms)" Value="{Binding TrailerDelayMs}" Minimum="0" Maximum="5000" Step="50" Precision="0"/>
      </controls:SettingsColumns>
      <CheckBox Content="Fade the details when moving to the next game" IsChecked="{Binding FadeBetweenGames}"/>
-     <CheckBox Content="Follow the Windows animation preference (no animation when Windows animations are off)" IsChecked="{Binding FollowWindowsAnimations}"/>
+     <CheckBox Content="Follow the Windows animation setting (no animation when Windows animations are off)" IsChecked="{Binding FollowWindowsAnimations}"/>
      <controls:SettingsHint Text="The popup stays open while the pointer moves from game to game; the close delay is how long it waits after the pointer leaves the games. The trailer only starts once the pointer rests on a game."/>
     </StackPanel>
    </controls:SettingsPage>
@@ -223,6 +223,6 @@
     </StackPanel>
    </controls:SettingsPage>
   </controls:SettingsTabs>
-  <Button x:Name="ResetButton" Content="Reset the popup to its defaults" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0" Click="Reset_Click"/>
+  <Button x:Name="ResetButton" Content="Reset details popup" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0" Click="Reset_Click"/>
  </StackPanel>
 </UserControl>

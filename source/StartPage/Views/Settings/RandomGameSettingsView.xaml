@@ -5,7 +5,7 @@
  xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.6: new Random game picker widget, tabbed like the other widget editors (Games, Look, Buttons). -->
  <controls:SettingsTabs x:Name="Tabs" Key="RandomGame" Margin="0,8">

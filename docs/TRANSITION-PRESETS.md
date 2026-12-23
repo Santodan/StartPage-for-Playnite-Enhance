@@ -12,11 +12,11 @@ To give a page its own transition, select the page and turn on **Use its own tra
 - **Copy to global** makes the page's transition the global one, so every page without its own uses it too.
 - **Use on all dashboards** makes the transition shown in the editor the global one and turns off every page's own transition, so all dashboards use it. Pages keep their own settings, so turning their option back on restores them.
 
-A page's own transition, including its GIF or video, is saved with the page, so dashboard profiles carry it. The global transition, the saved presets and **Follow Windows animation preference** are global and are not part of profiles. Existing configurations keep their transition as the global one, and every page uses it until you give one its own.
+A page's own transition, including its GIF or video, is saved with the page, so dashboard profiles carry it. The global transition, the saved presets and **Follow the Windows animation setting** are global and are not part of profiles. Existing configurations keep their transition as the global one, and every page uses it until you give one its own.
 
 ## Built-in transitions
 
-Choose None, Fade, Slide, Slide and fade, Zoom in, Zoom out, Wipe or **Random (a different effect each switch)**: Random picks one of Fade, Slide, Slide and fade, Zoom in, Zoom out and Wipe on every page switch, never the same one twice in a row (it can be the global transition or a page's own). Built-ins use the duration above the editor (50-1000 ms). Slide, Slide and fade, and Wipe use the direction selector; Automatic follows page order. All transitions honor **Follow Windows animation preference** unless you uncheck it.
+Choose None, Fade, Slide, Slide and fade, Zoom in, Zoom out, Wipe or **Random (a different effect each switch)**: Random picks one of Fade, Slide, Slide and fade, Zoom in, Zoom out and Wipe on every page switch, never the same one twice in a row (it can be the global transition or a page's own). Built-ins use the duration above the editor (50-1000 ms). Slide, Slide and fade, and Wipe use the direction selector; Automatic follows page order. All transitions honor **Follow the Windows animation setting** unless you uncheck it.
 
 The outgoing dashboard stays opaque while the destination prepares. Animation starts after loading. Transitions do not reduce initial widget loading time.
 
@@ -43,7 +43,7 @@ With the transition set to **None**, the media plays as in **Instead of the effe
 - **Framing and playback** adds zoom, position, opacity, speed, loop, mute, volume and flips. Videos are muted by default.
 - The media loads, paused, while the next page builds, and starts playing when the transition starts.
 - When the page you switch to has its own intro due (**Manage dashboard pages > Page intro**), that intro plays instead of the transition media.
-- **Follow Windows animation preference** applies to the media as well. **Preview transition** plays it on the current page in Manage dashboard pages, and in a preview box with two sample pages in the extension settings.
+- **Follow the Windows animation setting** applies to the media as well. **Preview transition** plays it on the current page in Manage dashboard pages, and in a preview box with two sample pages in the extension settings.
 
 The media is part of the transition: the global transition's media plays for pages without their own, and a page with its own transition has its own media settings.
 

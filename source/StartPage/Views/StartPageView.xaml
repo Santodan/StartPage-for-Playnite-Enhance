@@ -646,11 +646,7 @@
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="PageLayoutSection" Header="Spacing" Tip="Space between the panels of this page">
                                 <StackPanel Margin="8,6,0,8">
-                                    <TextBlock Text="Space between panels on this page (px)" Foreground="{DynamicResource TextBrush}"/>
-                                    <DockPanel Margin="0,4,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" Text="{Binding PageGap, UpdateSourceTrigger=LostFocus}"/>
-                                        <Slider x:Name="PageGapSlider" Minimum="0" Maximum="40" Value="{Binding PageGap}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
-                                    </DockPanel>
+                                    <controls:SettingsSlider x:Name="PageGapSlider" Label="Space between panels on this page (px)" Value="{Binding PageGap}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
                                     <TextBlock Text="Dividers stay at least 5 px wide in Edit Mode so they can still be dragged." TextWrapping="Wrap" Opacity=".8" Margin="0,4,0,0" Foreground="{DynamicResource TextBrush}"/>
                                 </StackPanel>
                             </controls:SettingsPage>
@@ -663,10 +659,8 @@
                                     <CheckBox Content="Show keyboard and controller hints at the bottom" IsChecked="{Binding SelectedPage.ShowInputHints}" Foreground="{DynamicResource TextBrush}"/>
                                     <CheckBox Content="Center focused games in horizontal shelves" IsChecked="{Binding SelectedPage.CenterFocusedGame}" Foreground="{DynamicResource TextBrush}"/>
                                     <CheckBox Content="Place navigation on the left" IsChecked="{Binding SelectedPage.VerticalTabs}" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Tab and hint text size" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
-                                    <Slider Minimum="12" Maximum="32" Value="{Binding SelectedPage.LauncherTextSize}" IsSnapToTickEnabled="True"/>
-                                    <TextBlock Text="Bar background opacity" Margin="0,6,0,0" Foreground="{DynamicResource TextBrush}"/>
-                                    <Slider Minimum="0" Maximum="1" Value="{Binding SelectedPage.LauncherBarOpacity}" TickFrequency=".05"/>
+                                    <controls:SettingsSlider Label="Tab and hint text size" Value="{Binding SelectedPage.LauncherTextSize}" Minimum="12" Maximum="32" Step="1" Precision="0"/>
+                                    <controls:SettingsSlider Label="Bar background opacity" Value="{Binding SelectedPage.LauncherBarOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
                                 </StackPanel>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="PageBackgroundSection" Header="Background" Tip="This page's background, or the shared one">
@@ -756,21 +750,7 @@
                                 </ItemsControl>
                                 <Button Content="Add time rule" Command="{Binding AddStartupRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
                                 <CheckBox Content="Also switch to a rule's page when its time starts while Playnite runs" IsChecked="{Binding Settings.Settings.SwitchByScheduleWhileRunning}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                                <CheckBox Content="Wrap around (after the last page comes the first)" IsChecked="{Binding Settings.Settings.PageNavigationWrapAround}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                <CheckBox Content="Keyboard shortcuts" IsChecked="{Binding Settings.Settings.EnablePageKeyboardShortcuts}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2"
-                                          ToolTip="Ctrl+PageUp/PageDown: previous/next page. Ctrl+Home/End: first/last page. Ctrl+1 to Ctrl+9: page by position. Ctrl+E: Edit Mode. In Edit Mode: Ctrl+Z/Ctrl+Y undo/redo."/>
-                                <TextBlock Text="Ctrl+PageUp/PageDown previous/next, Ctrl+Home/End first/last, Ctrl+1 to 9 page by position, Ctrl+E Edit Mode. Change them in the extension settings (General)." TextWrapping="Wrap" Opacity=".8" Margin="22,0,0,4" Foreground="{DynamicResource TextBrush}"/>
-                                <CheckBox Content="Mouse back/forward buttons and the wheel over the page selector" IsChecked="{Binding Settings.Settings.EnableMouseButtonPageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                <CheckBox Content="Swipe and touchpad sideways scrolling" IsChecked="{Binding Settings.Settings.EnableSwipePageNavigation}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                                <CheckBox x:Name="AutoRotateToggle" Content="Switch pages automatically" IsChecked="{Binding Settings.Settings.AutoRotatePages}" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
-                                <StackPanel Margin="22,0,0,0" IsEnabled="{Binding Settings.Settings.AutoRotatePages}">
-                                    <DockPanel Margin="0,2,0,2">
-                                        <TextBlock Text="Every (seconds)" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0"/>
-                                        <TextBox Text="{Binding Settings.Settings.AutoRotateSeconds, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left"/>
-                                    </DockPanel>
-                                    <CheckBox Content="Pause while the mouse is over the dashboard" IsChecked="{Binding Settings.Settings.AutoRotatePauseOnHover}" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Hidden pages are skipped. Rotation pauses in Edit Mode and while this manager is open." TextWrapping="Wrap" Opacity=".8" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
-                                </StackPanel>
+                                <controls:SettingsHint Text="Wrap around, automatic page switching, mouse and swipe navigation are in the extension settings (Pages and navigation); keyboard shortcuts are under Keymaps."/>
                             </StackPanel>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="MotionTab" Header="Motion" Tip="Page transitions, page intros and the dashboard reveal">
@@ -786,8 +766,7 @@
                                         <Button x:Name="UseTransitionOnAllButton" Content="Use on all dashboards" ToolTip="Make the transition shown below the global transition and turn off every page's own transition" Click="UseTransitionOnAll_Click" Margin="0,0,0,4"/>
                                     </WrapPanel>
                                     <settingsViews:TransitionSettingsView x:Name="PageTransitionEditor" PreviewRequested="PageTransitionEditor_PreviewRequested" PresetsChanged="PageTransitionEditor_PresetsChanged"/>
-                                    <CheckBox Content="Follow Windows animation preference" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding Settings.Settings.DashboardRespectWindowsAnimations}" Margin="0,4,0,6"/>
-                                    <TextBlock Foreground="{DynamicResource TextBrush}" Text="Uncheck to animate even when Windows animations are disabled. None switches without an animation. Applies to every transition." TextWrapping="Wrap"/>
+                                    <controls:SettingsHint Text="To animate while Windows animations are off, use the extension settings (Transitions)."/>
                                 </StackPanel>
                             </controls:SettingsPage>
                             <controls:SettingsPage x:Name="PageIntroSection" Header="Page intro" Tip="An image, GIF or video when this page opens">
@@ -833,10 +812,10 @@
                                         </controls:SettingsColumns>
                                         <WrapPanel Margin="0,8,0,0">
                                             <Button Content="Preview startup animation" Click="PreviewStartupAnimation_Click" Padding="10,4" Margin="0,0,6,6"/>
-                                            <Button Content="Reset options" ToolTip="Restore every option except the chosen effect" Click="ResetStartupAnimation_Click" Padding="10,4" Margin="0,0,6,6"/>
+                                            <Button Content="Reset startup animation" ToolTip="Restore every option except the chosen effect" Click="ResetStartupAnimation_Click" Padding="10,4" Margin="0,0,6,6"/>
                                         </WrapPanel>
                                         <TextBlock x:Name="StartupAnimationStatus" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
-                                        <controls:SettingsHint Text="Uses the Follow Windows animation preference setting from Page transition. Startup animations are not part of dashboard profiles."/>
+                                        <controls:SettingsHint Text="Uses the Follow the Windows animation setting setting from Page transition. Startup animations are not part of dashboard profiles."/>
                                     </StackPanel>
                                 </StackPanel>
                             </controls:SettingsPage>
@@ -1335,7 +1314,7 @@
                                 <controls:PopupColorPicker Grid.Column="1" Label="Color" Margin="8,0,0,0" ShowCustomColorOption="False" SelectedColor="{Binding GridNode.LayerLook.ShadeColor, Mode=TwoWay}"/>
                             </Grid>
                             <controls:SettingsSlider x:Name="LayerBlurSlider" Label="Blur" Value="{Binding GridNode.LayerLook.Blur, Mode=TwoWay}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
-                            <controls:SettingsSlider x:Name="LayerCornerSlider" Label="Rounded corners" Value="{Binding GridNode.LayerLook.CornerRadius, Mode=TwoWay}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+                            <controls:SettingsSlider x:Name="LayerCornerSlider" Label="Corner radius" Value="{Binding GridNode.LayerLook.CornerRadius, Mode=TwoWay}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
                             <TextBlock Text="Blur is off while you edit the background, and costs more when the background is a video." Opacity=".8"/>
                             <TextBlock Text="Widgets on top" Style="{StaticResource SectionTitle}"/>
                             <controls:SettingsSlider x:Name="LayerMarginSlider" Label="Space around the edges" Value="{Binding GridNode.LayerLook.TopMargin, Mode=TwoWay}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
@@ -1381,10 +1360,7 @@
                         </StackPanel>
                         <StackPanel IsEnabled="{Binding IsLeaf}">
                             <TextBlock Text="Padding and alignment" Style="{StaticResource SectionTitle}"/>
-                            <DockPanel>
-                                <numeric:DoubleBox DockPanel.Dock="Right" Width="56" Margin="8,0,0,0" Value="{Binding GridNode.Padding, UpdateSourceTrigger=PropertyChanged}" MinValue="0" ValidationTrigger="PropertyChanged" Style="{StaticResource {x:Type TextBox}}"/>
-                                <Slider x:Name="PanelPaddingSlider" Minimum="0" Maximum="100" Value="{Binding GridNode.Padding}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
-                            </DockPanel>
+                            <controls:SettingsSlider x:Name="PanelPaddingSlider" Label="Padding" Value="{Binding GridNode.Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
                             <Grid Margin="0,6,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ComboBox x:Name="PanelHorizontalPicker" SelectedValuePath="Tag" SelectedValue="{Binding GridNode.HorizontalAlignment}" ToolTip="Horizontal alignment of the widget">

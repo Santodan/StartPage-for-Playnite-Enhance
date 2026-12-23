@@ -8,7 +8,7 @@
  <UserControl.Resources>
   <BooleanToVisibilityConverter x:Key="ToolbarDetailsVisibility"/>
   <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
   <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
   <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="Padding" Value="8,2"/></Style>
   <DataTemplate x:Key="ToolbarOptionTemplate">
@@ -115,7 +115,7 @@
               <ComboBoxItem Content="Fixed size" Tag="{x:Static settings:ToolbarGroupSizing.Fixed}"/>
              </ComboBox>
             </controls:SettingsField>
-            <controls:SettingsField Label="Fixed width (pixels)"><numeric:DoubleBox Value="{Binding Width}" MinValue="24" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+            <controls:SettingsField Label="Fixed width (px)"><numeric:DoubleBox Value="{Binding Width}" MinValue="24" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
             <controls:SettingsField Label="Height sizing">
              <ComboBox SelectedValue="{Binding HeightSizing}" SelectedValuePath="Tag">
               <ComboBoxItem Content="Fill available space" Tag="{x:Static settings:ToolbarGroupSizing.Fill}"/>
@@ -123,8 +123,8 @@
               <ComboBoxItem Content="Fixed size" Tag="{x:Static settings:ToolbarGroupSizing.Fixed}"/>
              </ComboBox>
             </controls:SettingsField>
-            <controls:SettingsField Label="Fixed height (pixels)"><numeric:DoubleBox Value="{Binding Height}" MinValue="24" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-            <controls:SettingsField Label="Share of remaining space (Fill groups)"><numeric:DoubleBox Value="{Binding Weight}" MinValue="0.1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+            <controls:SettingsField Label="Fixed height (px)"><numeric:DoubleBox Value="{Binding Height}" MinValue="24" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+            <controls:SettingsSlider Label="Share of remaining space (Fill groups)" Value="{Binding Weight}" Minimum="0.1" Maximum="100" Step="1" Precision="0"/>
            </controls:SettingsColumns>
           </StackPanel>
 
@@ -133,10 +133,10 @@
            <CheckBox Content="Show background" IsChecked="{Binding ShowBackground}" Margin="0"/>
            <controls:SettingsSlider Label="Background opacity" Value="{Binding BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
            <controls:SettingsColumns>
-            <controls:SettingsField Label="Border width"><numeric:DoubleBox Value="{Binding BorderWidth}" MinValue="0" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-            <controls:SettingsField Label="Corner radius"><numeric:DoubleBox Value="{Binding CornerRadius}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-            <controls:SettingsField Label="Internal padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-            <controls:SettingsField Label="Outer spacing"><numeric:DoubleBox Value="{Binding Margin}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+            <controls:SettingsSlider Label="Border width" Value="{Binding BorderWidth}" Minimum="0" Maximum="20" Step="0.5" Precision="1"/>
+            <controls:SettingsSlider Label="Corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+            <controls:SettingsSlider Label="Internal padding" Value="{Binding Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+            <controls:SettingsSlider Label="Outer spacing" Value="{Binding Margin}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
            </controls:SettingsColumns>
            <controls:SettingsHeading Text="Colors"/><UniformGrid Columns="3" Margin="8,6,0,8">
             <controls:PopupColorPicker Label="Background color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding Background, Mode=TwoWay, ValidatesOnExceptions=True}"/>
@@ -169,8 +169,8 @@
      <CheckBox Content="Show labels" IsChecked="{Binding ShowLabels}"/>
     </controls:SettingsColumns>
     <controls:SettingsColumns>
-     <controls:SettingsField Label="Text size"><numeric:DoubleBox Value="{Binding FontSize}" MinValue="8" MaxValue="48" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-     <controls:SettingsField Label="Item spacing"><numeric:DoubleBox Value="{Binding Spacing}" MinValue="0" MaxValue="40" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+     <controls:SettingsSlider Label="Text size" Value="{Binding FontSize}" Minimum="8" Maximum="48" Step="1" Precision="0"/>
+     <controls:SettingsSlider Label="Item spacing" Value="{Binding Spacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
     </controls:SettingsColumns>
    </controls:SettingsPage>
   <controls:SettingsPage x:Name="ButtonsSection" Header="Buttons">

@@ -168,7 +168,7 @@
    <controls:SettingsHeading Text="Parallax"/>
    <CheckBox x:Name="ParallaxBox" Content="Move the background slightly against the mouse" IsChecked="{Binding Parallax}" Margin="0,0,0,0"/>
    <controls:SettingsSlider Label="Parallax strength" Value="{Binding ParallaxStrength}" Minimum="0.005" Maximum="0.1" Step="0.005" Precision="3" IsEnabled="{Binding Parallax}"/>
-   <controls:SettingsHint Text="Only the image moves; tint, fade, vignette and the border lines stay still. The image is enlarged a little so its edges never show. Stops while the background is hidden, Playnite is minimized, or Windows animations are off (with Follow Windows animation preference on)."/>
+   <controls:SettingsHint Text="Only the image moves; tint, fade, vignette and the border lines stay still. The image is enlarged a little so its edges never show. Stops while the background is hidden, Playnite is minimized, or Windows animations are off (with Follow the Windows animation setting on)."/>
   </controls:SettingsPage>
 
   <controls:SettingsPage x:Name="PlaybackPage" Header="Playback" Tip="GIF and video playback" DataContext="{Binding BackgroundAppearance}">

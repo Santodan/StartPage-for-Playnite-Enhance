@@ -3,7 +3,7 @@
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings"
  xmlns:settingsViews="clr-namespace:LandingPage.Views.Settings" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.10: Steam news widget. -->
  <StackPanel Margin="0,4">
@@ -46,12 +46,11 @@
     <controls:SettingsSlider Label="Picture width (Steam News Hub)" Value="{Binding CoverWidth}" Minimum="0.2" Maximum="0.8" Step="0.05" Precision="2"/>
   <controls:SettingsSlider Label="Picture height (Card, share of the panel)" Value="{Binding CardCoverHeight}" Minimum="0.1" Maximum="0.9" Step="0.05" Precision="2"/>
   <CheckBox Content="The picture fills its frame (cropped) instead of fitting whole" IsChecked="{Binding CoverFill}"/>
-    <controls:SettingsSlider Label="Corners" Value="{Binding CornerRadius}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
     <controls:SettingsSlider Label="Title size" Value="{Binding TitleSize}" Minimum="10" Maximum="48" Step="1" Precision="0"/>
    </controls:SettingsPage>
    <controls:SettingsPage Header="Game" Tip="Which game it shows">
     <settingsViews:ExtensionGameSourceEditor/>
-    <Button Content="Reset options" Click="Reset_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
    </controls:SettingsPage>
   </controls:SettingsTabs>
  </StackPanel>

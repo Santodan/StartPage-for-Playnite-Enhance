@@ -100,6 +100,5 @@ namespace LandingPage.Views.Settings
             if (!string.IsNullOrEmpty(typed)) Options.ElementName = typed;
         }
 
-        private void Reset_Click(object sender,RoutedEventArgs e) => Options?.ResetOptions();
     }
 }

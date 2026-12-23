@@ -97,7 +97,7 @@
 
         <!-- Look -->
         <StackPanel x:Name="LookPage" Visibility="Collapsed">
-            <TextBlock Text="Headings" FontWeight="SemiBold"/>
+            <controls:SettingsHeading Text="Headings" Margin="0,0,0,4"/>
             <controls:SettingsColumns>
                 <CheckBox x:Name="ShowHeadingsBox" Content="Show the timeframe headings" IsChecked="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
                 <CheckBox Content="Line under the headings" IsChecked="{Binding Settings.MostPlayedLook.ShowHeadingLine}" IsEnabled="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
@@ -109,7 +109,7 @@
                 <CheckBox x:Name="CustomizeHeadingBox" Content="Customize the heading text" IsChecked="{Binding Settings.MostPlayedLook.CustomizeHeading}" IsEnabled="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
             </controls:SettingsColumns>
             <controls:SettingsField Label="Heading text" Margin="0,6,0,0" IsEnabled="{Binding Settings.MostPlayedLook.CustomizeHeading}"><controls:TextFormatBar TextSize="{Binding Settings.MostPlayedLook.HeadingSize}" MinSize="8" MaxSize="72" Bold="{Binding Settings.MostPlayedLook.HeadingBold}" Italic="{Binding Settings.MostPlayedLook.HeadingItalic}" Color="{Binding Settings.MostPlayedLook.HeadingColor}" ColorLabel="Color"/></controls:SettingsField>
-            <TextBlock Text="On the covers" FontWeight="SemiBold" Margin="0,10,0,0"/>
+            <controls:SettingsHeading Text="On the covers"/>
             <controls:SettingsColumns>
                 <CheckBox x:Name="ShowStatsBox" Content="Playtime or sessions in the timeframe" IsChecked="{Binding Settings.MostPlayedLook.ShowStats}"/>
                 <CheckBox x:Name="ShowRankBox" Content="Rank (#1, #2, ...)" IsChecked="{Binding Settings.MostPlayedLook.ShowRank}"/>
@@ -128,7 +128,7 @@
                 </controls:SettingsColumns>
                 <controls:SettingsHint Text="Cover shape (aspect ratio) and the maximum cover width are in the extension settings under Covers and shelves."/>
             </StackPanel>
-            <TextBlock Text="Clicks" FontWeight="SemiBold" Margin="0,10,0,0"/>
+            <controls:SettingsHeading Text="Clicks"/>
             <controls:SettingsColumns>
                 <controls:SettingsField Label="Click on a game"><ComboBox x:Name="MostPlayedClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.ClickAction}"/></controls:SettingsField>
                 <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.DoubleClickAction}"/></controls:SettingsField>

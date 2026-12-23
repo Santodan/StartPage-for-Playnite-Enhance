@@ -26,8 +26,7 @@
       <ComboBoxItem Content="Custom preset" Tag="{x:Static lp:DashboardTransition.Custom}"/>
       <ComboBoxItem Content="Random (a different effect each switch)" Tag="{x:Static lp:DashboardTransition.Random}" ToolTip="Each page switch picks one of Fade, Slide, Slide and fade, Zoom in, Zoom out and Wipe, never the same one twice in a row"/>
   </ComboBox>
-  <TextBlock Foreground="{DynamicResource TextBrush}" Text="Built-in duration in milliseconds (50-1000)"/>
-  <numeric:IntBox Value="{Binding DurationMs}" MinValue="50" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}" Margin="0,4,0,8"/>
+  <controls:SettingsSlider Label="Built-in duration (ms)" Value="{Binding DurationMs}" Minimum="50" Maximum="1000" Step="10" Precision="0" Margin="0,4,0,8"/>
   <TextBlock Foreground="{DynamicResource TextBrush}" Text="Slide / wipe direction"/>
   <ComboBox SelectedValue="{Binding Direction}" SelectedValuePath="Tag" Margin="0,4,0,8">
       <ComboBoxItem Content="Automatic (page order)" Tag="{x:Static lp:DashboardSlideDirection.Automatic}"/>
@@ -47,8 +46,7 @@
           <TextBox Text="{Binding Custom.Name, UpdateSourceTrigger=PropertyChanged}"/>
           <controls:SettingsTabs Key="Transition.Custom" Pills="True" Margin="0,8,0,0">
           <controls:SettingsPage Header="Timing">
-          <TextBlock Text="Custom duration (ms)" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,2"/>
-          <numeric:IntBox Value="{Binding Custom.DurationMs}" MinValue="50" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/>
+          <controls:SettingsSlider Label="Custom duration (ms)" Value="{Binding Custom.DurationMs}" Minimum="50" Maximum="1000" Step="1" Precision="0"/>
           <TextBlock Text="Easing" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,2"/>
           <ComboBox SelectedValue="{Binding Custom.Easing}" SelectedValuePath="Tag">
               <ComboBoxItem Content="Linear" Tag="{x:Static models:TransitionEasing.Linear}"/>
@@ -59,80 +57,26 @@
           <CheckBox Content="Reverse movement for previous page" Foreground="{DynamicResource TextBrush}" IsChecked="{Binding Custom.ReverseOnPrevious}" Margin="0,6,0,4"/>
           </controls:SettingsPage>
           <controls:SettingsPage Header="Incoming page"><StackPanel Margin="0,0,0,8">
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start opacity" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.StartOpacity}" MinValue="0" MaxValue="1" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End opacity" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.EndOpacity}" MinValue="0" MaxValue="1" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start scale" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.StartScale}" MinValue="0.5" MaxValue="1.5" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End scale" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.EndScale}" MinValue="0.5" MaxValue="1.5" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start horizontal (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.StartX}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End horizontal (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.EndX}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start vertical (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.StartY}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End vertical (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Incoming.EndY}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Delay (ms)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:IntBox Grid.Column="1" Value="{Binding Custom.Incoming.DelayMs}" MinValue="0" MaxValue="500" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
+              <controls:SettingsSlider Label="Start opacity" Value="{Binding Custom.Incoming.StartOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="End opacity" Value="{Binding Custom.Incoming.EndOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="Start scale" Value="{Binding Custom.Incoming.StartScale}" Minimum="0.5" Maximum="1.5" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="End scale" Value="{Binding Custom.Incoming.EndScale}" Minimum="0.5" Maximum="1.5" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="Start horizontal (%)" Value="{Binding Custom.Incoming.StartX}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="End horizontal (%)" Value="{Binding Custom.Incoming.EndX}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="Start vertical (%)" Value="{Binding Custom.Incoming.StartY}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="End vertical (%)" Value="{Binding Custom.Incoming.EndY}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="Delay (ms)" Value="{Binding Custom.Incoming.DelayMs}" Minimum="0" Maximum="500" Step="1" Precision="0"/>
           </StackPanel></controls:SettingsPage>
           <controls:SettingsPage Header="Outgoing page"><StackPanel Margin="0,0,0,8">
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start opacity" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.StartOpacity}" MinValue="0" MaxValue="1" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End opacity" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.EndOpacity}" MinValue="0" MaxValue="1" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start scale" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.StartScale}" MinValue="0.5" MaxValue="1.5" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End scale" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.EndScale}" MinValue="0.5" MaxValue="1.5" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start horizontal (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.StartX}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End horizontal (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.EndX}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Start vertical (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.StartY}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="End vertical (%)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:DoubleBox Grid.Column="1" Value="{Binding Custom.Outgoing.EndY}" MinValue="-100" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
-              <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Delay (ms)" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                  <numeric:IntBox Grid.Column="1" Value="{Binding Custom.Outgoing.DelayMs}" MinValue="0" MaxValue="500" Style="{StaticResource {x:Type TextBox}}"/>
-              </Grid>
+              <controls:SettingsSlider Label="Start opacity" Value="{Binding Custom.Outgoing.StartOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="End opacity" Value="{Binding Custom.Outgoing.EndOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="Start scale" Value="{Binding Custom.Outgoing.StartScale}" Minimum="0.5" Maximum="1.5" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="End scale" Value="{Binding Custom.Outgoing.EndScale}" Minimum="0.5" Maximum="1.5" Step="0.01" Precision="2"/>
+              <controls:SettingsSlider Label="Start horizontal (%)" Value="{Binding Custom.Outgoing.StartX}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="End horizontal (%)" Value="{Binding Custom.Outgoing.EndX}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="Start vertical (%)" Value="{Binding Custom.Outgoing.StartY}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="End vertical (%)" Value="{Binding Custom.Outgoing.EndY}" Minimum="-100" Maximum="100" Step="1" Precision="0"/>
+              <controls:SettingsSlider Label="Delay (ms)" Value="{Binding Custom.Outgoing.DelayMs}" Minimum="0" Maximum="500" Step="1" Precision="0"/>
           </StackPanel></controls:SettingsPage>
           <controls:SettingsPage Header="Presets" Tip="Save, load, import and export custom effects">
           <WrapPanel Margin="0,0,0,6">

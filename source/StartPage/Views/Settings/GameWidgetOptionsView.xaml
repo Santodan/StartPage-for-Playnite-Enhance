@@ -38,7 +38,7 @@
 
   <!-- Synchronize the game widgets of this page -->
   <StackPanel Tag="Sync" Margin="0,10,0,0">
-   <TextBlock Text="Game widgets on this page" FontWeight="SemiBold"/>
+   <controls:SettingsHeading Text="Game widgets on this page" Margin="0,0,0,4"/>
    <controls:SettingsHint Text="Copy this widget's settings to the Featured game and Game: widgets on the same dashboard page, so they show the same game and look alike." Margin="0,2,0,4"/>
    <WrapPanel>
     <WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,4"/><Setter Property="Padding" Value="8,3"/></Style></WrapPanel.Resources>
@@ -54,7 +54,7 @@
     <controls:SettingsField Label="Title alignment"><ComboBox x:Name="TitleAlignmentBox" SelectedValue="{Binding TitleAlignment}" SelectedValuePath="Tag">
      <ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/>
     </ComboBox></controls:SettingsField>
-    <controls:SettingsField Label="Most lines (0 = no limit)"><numeric:IntBox Value="{Binding TitleMaxLines}" MinValue="0" MaxValue="10" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Most lines (0 = no limit)" Value="{Binding TitleMaxLines}" Minimum="0" Maximum="10" Step="0.5" Precision="1"/>
    </controls:SettingsColumns>
    <CheckBox x:Name="ShowLogoBox" Content="Show the game's logo instead of the title when it has one (Extra Metadata Loader)" IsChecked="{Binding ShowLogo}"/>
    <controls:SettingsColumns IsEnabled="{Binding ShowLogo}">
@@ -121,7 +121,7 @@
   <StackPanel Tag="Links">
    <controls:SettingsColumns>
     <controls:SettingsField Label="Show links as"><ComboBox x:Name="LinkStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedLinkStyle}}}" SelectedItem="{Binding LinkStyle}"/></controls:SettingsField>
-    <controls:SettingsField Label="Most links (0 = all)"><numeric:IntBox Value="{Binding MaxLinks}" MinValue="0" MaxValue="50" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Most links (0 = all)" Value="{Binding MaxLinks}" Minimum="0" Maximum="50" Step="1" Precision="0"/>
    </controls:SettingsColumns>
    <CheckBox Content="Show each website's icon" IsChecked="{Binding ShowLinkIcons}"/>
    <controls:SettingsField Label="Only links named (comma-separated, in this order; empty = all)"><TextBox x:Name="LinkFilterBox" Text="{Binding LinkFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="For example: Steam, Wikipedia, Official website. A part of the name is enough."/></controls:SettingsField>
@@ -176,7 +176,7 @@
    <Border x:Name="StoreSourceInfo" CornerRadius="4" Padding="8,6" Margin="0,6,0,0" BorderThickness="1" BorderBrush="{DynamicResource NormalBorderBrush}">
     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding SimilarSource}" Value="{x:Static settings:SimilarGamesSource.Library}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
     <StackPanel>
-     <TextBlock Text="Where store suggestions come from" FontWeight="SemiBold"/>
+     <controls:SettingsHeading Text="Where store suggestions come from" Margin="0,0,0,4"/>
      <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="&#x2022; Steam: Steam has no public API for similar games, so StartPage reads the &quot;More like this&quot; page of the Steam store. It can stop working if Steam changes that page, and some titles lose punctuation."/>
      <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; GOG: GOG's public recommendations API."/>
      <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="&#x2022; Epic, Amazon, EA, Ubisoft and other stores: no public list of similar games, so their games only get suggestions from your library."/>
@@ -278,7 +278,7 @@
      <Button x:Name="ClearSimilarFiltersButton" Content="Clear filters" Click="ClearSimilarFilters_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,8,0,0"/>
     </StackPanel>
 
-   <TextBlock Text="Match by" Margin="0,6,0,0" FontWeight="SemiBold"/>
+   <controls:SettingsHeading Text="Match by"/>
    <controls:SettingsColumns><CheckBox Content="Series" IsChecked="{Binding SimilarBySeries}"/><CheckBox Content="Developers" IsChecked="{Binding SimilarByDevelopers}"/>
     <CheckBox Content="Genres" IsChecked="{Binding SimilarByGenres}"/><CheckBox Content="Publishers" IsChecked="{Binding SimilarByPublishers}"/>
     <CheckBox Content="Tags" IsChecked="{Binding SimilarByTags}"/><CheckBox Content="Categories" IsChecked="{Binding SimilarByCategories}"/>
@@ -294,7 +294,7 @@
 
   <!-- Field layout and formats (activity, details, library information, scores) -->
   <StackPanel Tag="Fields">
-   <TextBlock Text="Fields (activity, details, library information, scores)" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"/>
+   <controls:SettingsHeading Text="Fields (activity, details, library information, scores)"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Show the fields"><ComboBox x:Name="FieldLayoutBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoLayout}}}" SelectedItem="{Binding FieldLayout}"/></controls:SettingsField>
     <controls:SettingsField Label="Separator (row)" IsEnabled="{Binding FieldLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Row}}"><TextBox Text="{Binding FieldSeparator, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
@@ -311,13 +311,9 @@
 
   <!-- Headings -->
   <StackPanel Tag="Headings">
-   <TextBlock Text="Section headings" FontWeight="SemiBold" Margin="0,8,0,0"/>
-   <controls:SettingsColumns>
-    <controls:SettingsSlider Label="Heading size (0 = field text size)" Value="{Binding HeadingSize}" Minimum="0" Maximum="64" Step="1" Precision="0"/>
-    <controls:PopupColorPicker Label="Heading color" ShowCustomColorOption="True" UseCustomColor="{Binding UseCustomHeadingColor, Mode=TwoWay}" Margin="0,4,8,4" SelectedColor="{Binding HeadingColor, Mode=TwoWay}"/>
-   </controls:SettingsColumns>
-   <controls:SettingsColumns><CheckBox Content="Bold" IsChecked="{Binding HeadingBold}"/><CheckBox Content="Italic" IsChecked="{Binding HeadingItalic}"/>
-    <CheckBox Content="Capital letters" IsChecked="{Binding HeadingUppercase}"/><CheckBox Content="Line under each heading" IsChecked="{Binding HeadingLine}"/></controls:SettingsColumns>
+   <controls:SettingsHeading Text="Section headings"/>
+   <controls:SettingsField Label="Heading size (0 = field text size), style and color"><controls:TextFormatBar TextSize="{Binding HeadingSize}" MinSize="0" MaxSize="64" Bold="{Binding HeadingBold}" Italic="{Binding HeadingItalic}" Color="{Binding HeadingColor}" UseCustomColor="{Binding UseCustomHeadingColor}"/></controls:SettingsField>
+   <controls:SettingsColumns><CheckBox Content="Capital letters" IsChecked="{Binding HeadingUppercase}"/><CheckBox Content="Line under each heading" IsChecked="{Binding HeadingLine}"/></controls:SettingsColumns>
   </StackPanel>
 
   <!-- Text alignment and shadow -->
@@ -383,7 +379,7 @@
    </controls:SettingsColumns>
    <controls:SettingsColumns><CheckBox Content="Black and white" IsChecked="{Binding ArtworkGrayscale}"/><CheckBox Content="Mirror" IsChecked="{Binding ArtworkFlip}"/></controls:SettingsColumns>
    <controls:SettingsField Label="Overlay"><ComboBox x:Name="OverlayStyleBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedOverlayStyle}}}" SelectedItem="{Binding OverlayStyle}"/></controls:SettingsField>
-   <TextBlock Text="Movement and changes" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsHeading Text="Movement and changes"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Artwork movement"><ComboBox x:Name="ArtworkMotionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedArtworkMotion}}}" SelectedItem="{Binding ArtworkMotion}"/></controls:SettingsField>
     <controls:SettingsField Label="When the game changes"><ComboBox x:Name="GameTransitionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedGameTransition}}}" SelectedItem="{Binding GameTransition}"/></controls:SettingsField>
@@ -391,12 +387,12 @@
    <controls:SettingsColumns>
     <controls:SettingsSlider Label="Movement cycle (seconds)" Value="{Binding ArtworkMotionSeconds}" Minimum="4" Maximum="300" Step="1" Precision="0"/>
     <controls:SettingsSlider Label="Movement amount" Value="{Binding ArtworkMotionAmount}" Minimum="0.02" Maximum="0.5" Step="0.01" Precision="2"/>
-    <controls:SettingsSlider Label="Change length (milliseconds)" Value="{Binding TransitionMilliseconds}" Minimum="50" Maximum="3000" Step="10" Precision="0"/>
+    <controls:SettingsSlider Label="Change length (ms)" Value="{Binding TransitionMilliseconds}" Minimum="50" Maximum="3000" Step="10" Precision="0"/>
    </controls:SettingsColumns>
    <CheckBox x:Name="PlayAnimationsBox" Content="Play movement and changes even when Windows animations are off" IsChecked="{Binding PlayAnimationsAnyway}"/>
    <TextBlock x:Name="AnimationsOffNotice" Visibility="Collapsed" TextWrapping="Wrap" Opacity=".85" Margin="0,4,0,0"
               Text="Windows animations are turned off on this PC, so movement, changes and slideshow fades are skipped unless the option above is on."/>
-   <TextBlock Text="Clicks on the artwork" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsHeading Text="Clicks on the artwork"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Click"><ComboBox x:Name="ArtworkClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ArtworkClickAction}"/></controls:SettingsField>
     <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ArtworkDoubleClickAction}"/></controls:SettingsField>

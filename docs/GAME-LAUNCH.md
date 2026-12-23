@@ -56,7 +56,7 @@ game, achievement cards (click action Start the game) and game shortcuts.
 - A click on the effect after its first second closes it. If Playnite does not start the game (it is already running,
   an error), the effect goes away after a few seconds.
 - **Preview launch effect** plays it on a sample dashboard with a random game from your library.
-- With *Follow Windows animation preference* on and Windows animations off, the effect appears and leaves without motion.
+- With *Follow the Windows animation setting* on and Windows animations off, the effect appears and leaves without motion.
 
 ## After the game
 

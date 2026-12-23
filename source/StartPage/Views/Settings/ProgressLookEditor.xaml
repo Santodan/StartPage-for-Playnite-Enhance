@@ -49,7 +49,7 @@
    </controls:SettingsColumns>
    <controls:SettingsHint x:Name="UsesHint" Margin="0,2,0,0"/>
    <!-- Step 25.5: gaps, for every progress look. -->
-   <TextBlock Text="Spacing" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsHeading Text="Spacing"/>
    <controls:SettingsColumns>
     <controls:SettingsSlider x:Name="GapSlider" Label="Gap to the content (px, added)" Value="{Binding AchievementGap}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
     <controls:SettingsSlider x:Name="BarGapSlider" Label="Gap between the bar and the text (px, added)" Value="{Binding AchievementBarGap}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
@@ -57,7 +57,7 @@
    <controls:SettingsHint Text="Gap to the content separates the progress from the game info or text around it (on a card side, from the game info)."/>
    <!-- Step 25.5: the side area of an achievement card (Bar position Left side / Right side). -->
    <StackPanel x:Name="SideOptions" Visibility="Collapsed">
-    <TextBlock Text="Side area (Left side / Right side)" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsHeading Text="Side area (Left side / Right side)"/>
     <controls:SettingsColumns>
      <controls:SettingsSlider x:Name="SideWidthSlider" Label="Side area width (px, 0 = automatic)" Value="{Binding SideWidth}" Minimum="0" Maximum="800" Step="5" Precision="0"/>
      <controls:SettingsField Label="Arrange the parts"><ComboBox x:Name="SideArrangementBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ProgressSideArrangement}}}" SelectedItem="{Binding SideArrangement}"/></controls:SettingsField>
@@ -81,7 +81,7 @@
   </StackPanel>
   <!-- BarSection / RingSection keep their names (tests and copy buttons). -->
   <StackPanel x:Name="BarPage" Tag="BarPage"><StackPanel x:Name="BarSection">
-   <TextBlock Text="Bar" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsHeading Text="Bar"/>
    <CheckBox x:Name="VerticalBarBox" Content="Vertical bar (fills from the bottom; Bar width is its length)" IsChecked="{Binding AchievementBarVertical}" FontWeight="SemiBold" Margin="0,6,0,2"/>
    <controls:SettingsColumns>
     <controls:SettingsSlider x:Name="BarHeightSlider" Label="Bar height (px)" Value="{Binding AchievementBarHeight}" Minimum="1" Maximum="24" Step="1" Precision="0"/>
@@ -108,7 +108,7 @@
            ToolTip="The ring, gauge and stars get the bar's colors, fill effect and animation (and use their own look from then on)."/>
   </StackPanel></StackPanel>
   <StackPanel x:Name="RingPage" Tag="RingPage"><StackPanel x:Name="RingSection">
-   <TextBlock Text="Ring, gauge and stars" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsHeading Text="Ring, gauge and stars"/>
    <controls:SettingsColumns>
     <controls:SettingsSlider x:Name="RingSizeSlider" Label="Ring, gauge and star size (px)" Value="{Binding AchievementRingSize}" Minimum="12" Maximum="96" Step="1" Precision="0"/>
     <controls:SettingsSlider Label="Ring thickness (px)" Value="{Binding AchievementRingThickness}" Minimum="1" Maximum="16" Step="0.5" Precision="1"/>
@@ -129,7 +129,7 @@
            ToolTip="The bar gets the ring's colors, fill effect and animation."/>
   </StackPanel></StackPanel>
   <StackPanel x:Name="MorePage" Tag="MorePage">
-   <TextBlock Text="Completed and animations" FontWeight="SemiBold" Margin="0,0,0,0"/>
+   <controls:SettingsHeading Text="Completed and animations" Margin="0,0,0,4"/>
    <StackPanel x:Name="CompleteOptions">
    <controls:SettingsColumns>
     <CheckBox Content="Another color when complete" IsChecked="{Binding AchievementHighlightComplete}"/>
@@ -137,11 +137,11 @@
    </controls:SettingsColumns>
    <controls:SettingsHint Text="The completed color is used for the bar, the ring, the text and the trophy."/>
    </StackPanel>
-   <CheckBox x:Name="WindowsAnimationsBox" Content="Follow the Windows animation preference" IsChecked="{Binding RespectWindowsAnimations}"/>
+   <CheckBox x:Name="WindowsAnimationsBox" Content="Follow the Windows animation setting" IsChecked="{Binding RespectWindowsAnimations}"/>
    <controls:SettingsHint x:Name="AnimationHint" Text="Pulse and shimmer keep redrawing while shown, which costs a little CPU."/>
 
    <StackPanel x:Name="TrophyOptions">
-   <TextBlock Text="Trophy and when to show" FontWeight="SemiBold" Margin="0,8,0,0"/>
+   <controls:SettingsHeading Text="Trophy and when to show"/>
    <controls:SettingsColumns>
     <CheckBox Content="Trophy beside the progress" IsChecked="{Binding ShowAchievementTrophy}"/>
     <CheckBox Content="Trophy only when complete" IsChecked="{Binding AchievementTrophyOnlyComplete}" IsEnabled="{Binding ShowAchievementTrophy}"/>

@@ -94,13 +94,13 @@
    </controls:SettingsColumns>
    <controls:SettingsField Label="{DynamicResource LOCMenuGroupByTitle}" Margin="0,6,0,0"><ComboBox x:Name="GroupByBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GroupingField}}}" SelectedItem="{Binding ShelveProperties.GroupBy}"/></controls:SettingsField>
    <controls:SettingsHint Text="Random shelves keep their games until you press Refresh (or the circular arrow beside the shelf name). Random and Custom cannot be used as the second sort. Developer, publisher, series, platform and genre use the first name in alphabetical order." />
-   <TextBlock Text="Clicks" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsHeading Text="Clicks"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Click on a game"><ComboBox x:Name="ClickActionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ShelveProperties.ClickAction}"/></controls:SettingsField>
     <controls:SettingsField Label="Double-click"><ComboBox x:Name="DoubleClickActionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding ShelveProperties.DoubleClickAction}"/></controls:SettingsField>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="The play and info buttons on a cover always play and select the game. They can be hidden under Look > Covers."/>
-   <TextBlock Text="When no game matches" FontWeight="SemiBold" Margin="0,10,0,0"/>
+   <controls:SettingsHeading Text="When no game matches"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Show"><ComboBox x:Name="EmptyShelfBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:EmptyShelfBehavior}}}" SelectedItem="{Binding ShelveProperties.EmptyShelfBehavior}"/></controls:SettingsField>
     <controls:SettingsField Label="Message" IsEnabled="{Binding ShelveProperties.EmptyShelfBehavior, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:EmptyShelfBehavior.Message}}"><TextBox x:Name="EmptyShelfMessageBox" Text="{Binding ShelveProperties.EmptyShelfMessage, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
@@ -270,7 +270,7 @@
     <controls:SettingsSlider Label="Icon size" Value="{Binding ShelveProperties.MetadataIconSize}" Minimum="8" Maximum="48" Step="1" Precision="0" Margin="0,4,0,0"/>
     </controls:SettingsPage>
     <controls:SettingsPage x:Name="InfoLayoutSection" Header="Info layout" Tip="Order of the lines, layout, formats and texts">
-    <TextBlock Text="Order" FontWeight="SemiBold"/>
+    <controls:SettingsHeading Text="Order" Margin="0,0,0,4"/>
     <Grid Margin="0,2,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <ListBox x:Name="InfoOrderList" Height="150" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
@@ -280,7 +280,7 @@
      </StackPanel>
     </Grid>
     <controls:SettingsHint Text="The order of the lines turned on under Info and badges (lines that are off are skipped). The game title always comes first."/>
-    <TextBlock Text="Layout" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsHeading Text="Layout"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Show the info"><ComboBox x:Name="InfoLayoutBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoLayout}}}" SelectedItem="{Binding ShelveProperties.InfoLayout}"/></controls:SettingsField>
      <controls:SettingsSlider x:Name="InfoLineSpacingSlider" Label="Space between lines (px)" Value="{Binding ShelveProperties.InfoLineSpacing}" Minimum="0" Maximum="24" Step="1" Precision="0"/>
@@ -289,14 +289,14 @@
      <controls:SettingsSlider Label="Chip corner radius" Value="{Binding ShelveProperties.InfoChipCornerRadius}" Minimum="0" Maximum="20" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.InfoLayout, Converter={x:Static controls:SettingsLayoutConverters.IsValue}, ConverterParameter={x:Static lpm:ShelfInfoLayout.Chips}}"/>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="In a row or as chips, the lines flow side by side and wrap when there is no room; the achievement progress stays below them."/>
-    <TextBlock Text="Formats" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsHeading Text="Formats"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Dates (last played, added)"><ComboBox x:Name="InfoDateFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInfoDateFormat}}}" SelectedItem="{Binding ShelveProperties.InfoDateFormat}"/></controls:SettingsField>
      <controls:SettingsField Label="Playtime"><ComboBox x:Name="PlaytimeFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfPlaytimeFormat}}}" SelectedItem="{Binding ShelveProperties.PlaytimeFormat}"/></controls:SettingsField>
      <controls:SettingsSlider x:Name="InfoListLimitSlider" Label="Most names per list (0 = all)" Value="{Binding ShelveProperties.InfoListLimit}" Minimum="0" Maximum="20" Step="1" Precision="0"/>
     </controls:SettingsColumns>
     <controls:SettingsHint Text="The name limit applies to genres, developers, publishers and platform names; the rest are counted, for example &quot;Action, RPG +3&quot;."/>
-    <TextBlock Text="Texts" FontWeight="SemiBold" Margin="0,8,0,0"/>
+    <controls:SettingsHeading Text="Texts"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Favorite"><TextBox x:Name="FavoriteTextBox" Text="{Binding ShelveProperties.FavoriteText, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
      <controls:SettingsField Label="Installation status"><ComboBox x:Name="InstallationDisplayBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfInstallationDisplay}}}" SelectedItem="{Binding ShelveProperties.InstallationDisplay}"/></controls:SettingsField>
@@ -320,7 +320,7 @@
       <CheckBox Content="Wrap text" IsChecked="{Binding ShelveProperties.MetadataWrap}" VerticalAlignment="Bottom"/>
      </controls:SettingsColumns>
     </StackPanel>
-     <TextBlock Text="Shadow" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsHeading Text="Shadow"/>
      <controls:SettingsColumns>
       <CheckBox x:Name="InfoShadowBox" Content="Shadow behind the info text" IsChecked="{Binding ShelveProperties.InfoTextShadow}"/>
       <controls:SettingsSlider Label="Shadow strength" Value="{Binding ShelveProperties.InfoShadowOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.InfoTextShadow}"/>
@@ -338,7 +338,7 @@
      <controls:SettingsSlider Label="Padding" Value="{Binding ShelveProperties.MetadataPadding}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
      <controls:SettingsSlider Label="Corner radius" Value="{Binding ShelveProperties.MetadataCornerRadius}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
     </controls:SettingsColumns>
-     <TextBlock Text="Fade" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsHeading Text="Fade"/>
      <controls:SettingsColumns>
       <CheckBox x:Name="InfoGradientBox" Content="Fade the background in (over the artwork)" IsChecked="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
       <controls:SettingsSlider x:Name="InfoFadeLengthSlider" Label="How much of it fades" Value="{Binding ShelveProperties.MetadataGradientLength}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.MetadataBackgroundGradient}"/>
@@ -379,7 +379,7 @@
     <StackPanel>
      <TextBlock TextWrapping="Wrap" Text="Windows animations are turned off on this PC, and this shelf follows that setting. Hover effects jump straight to their final size without motion, and Pulse, Float, Wiggle and Custom repeats do not play."/>
      <Button x:Name="PlayAnimationsAnywayButton" Content="Play hover animations anyway" Click="PlayAnimationsAnyway_Click" HorizontalAlignment="Left" Padding="8,3" Margin="0,6,0,0"
-             ToolTip="Turns off Follow Windows animation preference for this shelf."/>
+             ToolTip="Turns off Follow the Windows animation setting for this shelf."/>
     </StackPanel>
    </Border>
    <controls:SettingsField Label="Effect" Margin="0,6,0,0"><ComboBox x:Name="HoverEffectBox" SelectedValue="{Binding ShelveProperties.HoverEffect}" SelectedValuePath="Tag">
@@ -419,9 +419,9 @@
    </WrapPanel>
     <StackPanel x:Name="CustomHoverSection" Margin="0,8,0,0">
     <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShelveProperties.HoverEffect}" Value="{x:Static lpm:ShelfHoverEffect.Custom}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-     <TextBlock Text="Custom effect" FontWeight="SemiBold" FontSize="14"/>
+     <controls:SettingsHeading Text="Custom effect" FontSize="14"/>
     <StackPanel Margin="8,4,0,4">
-     <TextBlock Text="Hovered game" FontWeight="SemiBold"/>
+     <controls:SettingsHeading Text="Hovered game" Margin="0,0,0,4"/>
      <controls:SettingsColumns>
       <controls:SettingsSlider x:Name="CustomScaleSlider" Label="Size (1 = unchanged)" Value="{Binding ShelveProperties.HoverCustomScale}" Minimum="0.5" Maximum="2" Step="0.01" Precision="2"/>
       <controls:SettingsSlider Label="Transparency (1 = solid)" Value="{Binding ShelveProperties.HoverCustomOpacity}" Minimum="0.2" Maximum="1" Step="0.05" Precision="2"/>
@@ -430,20 +430,20 @@
       <controls:SettingsSlider Label="Rotate (degrees)" Value="{Binding ShelveProperties.HoverCustomRotate}" Minimum="-45" Maximum="45" Step="0.5" Precision="1"/>
       <controls:SettingsSlider Label="Slant (degrees)" Value="{Binding ShelveProperties.HoverCustomSkew}" Minimum="-30" Maximum="30" Step="0.5" Precision="1"/>
      </controls:SettingsColumns>
-     <TextBlock Text="Follow the pointer" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsHeading Text="Follow the pointer"/>
      <controls:SettingsColumns>
       <controls:SettingsSlider x:Name="CustomPointerTiltSlider" Label="Turn toward it (degrees)" Value="{Binding ShelveProperties.HoverCustomPointerTilt}" Minimum="0" Maximum="30" Step="0.5" Precision="1"/>
       <controls:SettingsSlider Label="Slant toward it (degrees)" Value="{Binding ShelveProperties.HoverCustomPointerSkew}" Minimum="0" Maximum="30" Step="0.5" Precision="1"/>
       <controls:SettingsSlider Label="Slide toward it (px)" Value="{Binding ShelveProperties.HoverCustomPointerShift}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
      </controls:SettingsColumns>
-     <TextBlock Text="Nearby games" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsHeading Text="Nearby games"/>
      <controls:SettingsColumns>
       <CheckBox x:Name="CustomNeighborsBox" Content="Nearby games follow the hovered game" IsChecked="{Binding ShelveProperties.HoverCustomNeighbors}"/>
       <controls:SettingsSlider Label="How strongly (0-1)" Value="{Binding ShelveProperties.HoverCustomNeighborStrength}" Minimum="0" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding ShelveProperties.HoverCustomNeighbors}"/>
       <controls:SettingsSlider x:Name="CustomPushSlider" Label="Push nearby games aside (px)" Value="{Binding ShelveProperties.HoverCustomPush}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
      </controls:SettingsColumns>
      <controls:SettingsHint Text="Nearby games use Reach and Falloff (Size and movement). They copy the hovered game's size, movement, rotation and slant, weaker the further away they are."/>
-     <TextBlock Text="Start and repeat" FontWeight="SemiBold" Margin="0,8,0,0"/>
+     <controls:SettingsHeading Text="Start and repeat"/>
      <controls:SettingsColumns>
       <controls:SettingsField Label="How it starts"><ComboBox x:Name="CustomEnterBox" SelectedValue="{Binding ShelveProperties.HoverCustomEnter}" SelectedValuePath="Tag">
        <ComboBoxItem Content="Smooth (uses Easing)" Tag="{x:Static lpm:ShelfHoverEnter.Smooth}"/>
@@ -530,7 +530,7 @@
     </controls:SettingsTabs>
    <controls:SettingsColumns Margin="0,8,0,0">
     <CheckBox Content="Allow enlarged artwork outside the widget" IsChecked="{Binding ShelveProperties.HoverReserveSpace}"/>
-    <CheckBox Content="Follow Windows animation preference" IsChecked="{Binding ShelveProperties.HoverRespectWindowsAnimations}"/>
+    <CheckBox Content="Follow the Windows animation setting" IsChecked="{Binding ShelveProperties.HoverRespectWindowsAnimations}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="With Windows animations off, hovered games still change but without motion, and pulse, float and wiggle do not play. Move over the games to try an effect."/>
    <Button Content="Reset hover animations" Click="ResetShelfHover_Click" Margin="0,8,0,0" Padding="8,3" HorizontalAlignment="Left"/>

@@ -23,7 +23,7 @@ Playlist and rules are saved with the background (each page's own, or the shared
 
 - **Look**: blur, dark overlay, noise, game name opacity; base color (behind transparent images), tint and its opacity; edge fade (direction, color, strength); vignette (strength, color). Colors sit next to the option they belong to.
 - **Framing**: Fill, Fit, Stretch or Original size, zoom, horizontal and vertical position, image opacity and flips. Original size uses native media dimensions, also when a GIF's decoded size is limited for performance.
-- **Motion** (step 25.7): **Slow zoom**, **Slow pan** or **Pan and zoom**, with seconds each way and strength; **Parallax** moves the background slightly against the mouse. Only the image moves (tint, fade, vignette and border lines stay still), and it is enlarged a little so its edges never show. Motion stops while the background is hidden or Playnite is minimized, and when Windows animations are off with **Follow Windows animation preference** on.
+- **Motion** (step 25.7): **Slow zoom**, **Slow pan** or **Pan and zoom**, with seconds each way and strength; **Parallax** moves the background slightly against the mouse. Only the image moves (tint, fade, vignette and border lines stay still), and it is enlarged a little so its edges never show. Motion stops while the background is hidden or Playnite is minimized, and when Windows animations are off with **Follow the Windows animation setting** on.
 
 ## Playback (GIFs and videos)
 

@@ -116,7 +116,7 @@
    </controls:SettingsPage>
    </controls:SettingsTabs>
    <WrapPanel Margin="0,8,0,0">
-    <Button Content="Reset options" ToolTip="Restore every option except the chosen file or folder and whether it is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,0"/>
+    <Button Content="Reset media options" ToolTip="Restore every option except the chosen file or folder and whether it is on" Click="Reset_Click" Padding="10,4" Margin="0,0,6,0"/>
    </WrapPanel>
    <controls:SettingsHint Text="Use Preview transition above to try it on the current page."/>
   </StackPanel>

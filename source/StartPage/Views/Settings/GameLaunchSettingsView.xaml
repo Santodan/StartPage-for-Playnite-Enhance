@@ -123,12 +123,12 @@
      <controls:SettingsHint Text="Splash Plus' window is SplashAddonPlusSplashScreen. Add the window title of another splash screen add-on to treat it the same way."/>
      <controls:SettingsSlider Label="Stop waiting for a game after (seconds)" Value="{Binding MaximumLaunchSeconds}" Minimum="10" Maximum="900" Step="5" Precision="0"/>
      <controls:SettingsHint Text="A start that never reports the game running (an error, a launcher that stays open) stops holding StartPage's media after this time."/>
-     <TextBlock Text="Last launches" FontWeight="SemiBold" Margin="0,10,0,2"/>
+     <controls:SettingsHeading Text="Last launches"/>
      <TextBlock x:Name="HistoryText" TextWrapping="Wrap" Opacity=".85" FontFamily="Consolas" FontSize="12"/>
     </controls:SettingsPage>
    </controls:SettingsTabs>
    <WrapPanel Margin="0,8,0,0">
-    <Button Content="Reset options" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6" ToolTip="Restore every game launch option"/>
+    <Button Content="Reset game launch options" Click="Reset_Click" Padding="10,4" Margin="0,0,6,6" ToolTip="Restore every game launch option"/>
    </WrapPanel>
   </StackPanel>
  </StackPanel>
