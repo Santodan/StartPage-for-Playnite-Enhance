@@ -55,7 +55,9 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | --- | --- | --- |
 | Model `ViewProperties` / `PanelAppearance` | PanelAppearance, SettingsSerialization, DashboardProfiles, ConfigStartup, LayoutEditing, FeaturedGame, GameDetailWidgets, AchievementWidgets | no |
 | `PanelAppearanceFrame`, `PanelAppearanceView` | PanelAppearance, SettingsLayout | yes |
-| `SectionAppearanceBorder`, `FeaturedSectionFrame`, `SectionAppearanceSettingsView` | FeaturedGame, GameDetailWidgets, PanelAppearance, SettingsLayout | yes |
+| `SectionAppearanceBorder`, `FeaturedSectionFrame`, `PanelLookEditor` | FeaturedGame, GameDetailWidgets, PanelAppearance, SettingsLayout | yes |
+| Any `Settings/*`, `Views/Settings/*`, `PanelAppearanceView`, `ViewProperties` (added to the rows below) | WidgetEditors (opens, searches and resets every widget's settings; checks labels, units, sliders and reset wording in the editor files) | - |
+| `GradientStopsEditor`, `SettingsSearch`, `AppearanceLink` | WidgetEditors, SettingsWindow, SettingsLayout | no |
 | `WidgetPalette` | PanelAppearance, SettingsLayout | yes |
 | Editor kit: `SettingsLayout`, `PopupColorPicker`, `ColorPicker`, `TextSettingsSelector` | SettingsLayout, ColorPickerLayout | yes |
 | `GridNodeView`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
@@ -71,6 +73,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | Extensions page and Extension element widget (`ExtensionCatalog`, `ExtensionInfoView`, `ExtensionElementView`/`Settings`/editor, `ExtensionIntegrationSettings`, `UniPlaySongBridge`) | ExtensionIntegration, SettingsWindow, SettingsSerialization | no |
 | Extension data widgets (`ExtensionData`, `ExtensionWidgetSettings`, `UniPlaySongPlayer`, HowLongToBeat/Screenshots/Trailer/Logo/Now playing views and editors) | ExtensionWidgets, SettingsSerialization | no |
 | Music sources (`MusicSettings`, `WindowsMediaSessions`, `WinampPlayer`, `OnlineMusic` (Last.fm, Spotify), `MusicHub`, `MusicSettingsView`) | MusicSources, ExtensionWidgets, SettingsWindow, SettingsSerialization | no |
+| Global game filter (`DashboardGameFilter`, `GameListFilter`, `GameListFilterEditor`) | GlobalGameFilter, LauncherDashboards, FeaturedGame, SettingsLayout, SettingsWindow, StarterProfiles, SettingsSerialization | no |
 | Dashboard default for game widgets (`GameFollowSettings`, `GameFollowApply`) | GameFollow, FeaturedGame, GameDetailWidgets, AchievementWidgets, ExtensionWidgets, SettingsWindow, SettingsSerialization | no |
 | Game launch / Splash Plus (`GameLaunchSettings`, `GameLaunchCoordinator`, `LaunchEffectOverlay`, `GameLaunchSettingsView`) | GameLaunch, SettingsWindow, SettingsSerialization | no |
 | Startup intros (`IntroHost`, `LaunchIntro`, `IntroPresenter`, `StartPageView.Intro`, settings/editor) | StartupIntro, LaunchIntroOrder, MediaEndRepeat, SettingsLayout | no |

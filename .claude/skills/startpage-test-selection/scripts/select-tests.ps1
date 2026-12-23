@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -23,6 +23,7 @@ $rules = @(
     @('^(\.claude|\.agents|docs|AddonManifest|InstallerManifest)/', 'NONE'),
     @('^(extension\.yaml|Properties/AssemblyInfo\.cs)$', 'NONE'),
     @('^(Views/LauncherView\.|Views/PageTabsView|Views/GameFilterView|DashboardGameFilter|Settings/(LauncherSettings|GameFilterSettings))', @('LauncherDashboards','StarterProfiles','SettingsSerialization')),
+    @('^(DashboardGameFilter|Settings/GameListFilter|Views/Settings/GameListFilterEditor)', @('GlobalGameFilter','LauncherDashboards','FeaturedGame','SettingsLayout','SettingsWindow')),
     @('^(Models/Layout/LayerLook|ViewModels/Layout/GridNodeViewModel\.Layers)', @('LauncherDashboards','LayoutEditing','SettingsSerialization')),
     # --- tests themselves
     @('^tests/Test-DashboardPages\.ps1$', (@($D) + $fixtureUsers)),
@@ -52,7 +53,7 @@ $rules = @(
     @('^Models/ExtensionData|^Settings/ExtensionWidgetSettings|^Utils/UniPlaySongPlayer|^Models/SteamNews|^Utils/WrappedBridge|^Views/(ExtensionGameWidgetView|HowLongToBeatWidgetView|ScreenshotsWidgetView|TrailerLogoWidgetViews|NowPlayingWidgetView|SteamNewsWidgetView|WrappedWidgetView)|^Views/Settings/(ExtensionGameSourceEditor|HowLongToBeatWidgetSettingsView|ScreenshotsWidgetSettingsView|TrailerWidgetSettingsView|LogoWidgetSettingsView|NowPlayingWidgetSettingsView|SteamNewsWidgetSettingsView|WrappedWidgetSettingsView|ExtensionWidgetEditors)', @('ExtensionWidgets','SettingsSerialization')),
     @('^Utils/ThemeWindowBackground|^Views/GridNodeView\.xaml$', @('ThemeCompatibility','LayoutEditing','DashboardPages')),
     @('^Utils/ProfileStore', @('ProfileStore','DashboardProfiles','StarterProfiles')),
-    @('^Controls/NumberBoxRepair', @('SettingsLayout','SettingsWindow','ExtensionWidgets','UtilityWidgets','LibraryStatistics')),
+    @('^Controls/NumberBoxRepair', @('SettingsCenter','SettingsLayout','SettingsWindow','ExtensionWidgets','UtilityWidgets','LibraryStatistics')),
     @('^Settings/MusicSettings|^Settings/WidgetTextStyle|^Controls/MarqueeHost|^Utils/(WindowsMediaSessions|WinampPlayer|OnlineMusic|MusicHub|PlaybackTimeline)|^Views/Settings/MusicSettingsView', @('MusicSources','ExtensionWidgets','SettingsWindow','SettingsSerialization')),
     @('^Settings/GameFollowSettings|^Models/GameFollowApply|^Utils/GameFollower', @('GameFollow','FeaturedGame','GameDetailWidgets','AchievementWidgets','ExtensionWidgets','SettingsWindow','SettingsSerialization')),
     @('^Settings/GameLaunchSettings|^Utils/GameLaunchCoordinator|^Controls/LaunchEffectOverlay|^Views/Settings/GameLaunchSettingsView', @('GameLaunch','SettingsWindow','SettingsSerialization')),
@@ -73,7 +74,8 @@ $rules = @(
     @('^(Controls/BackgroundMediaArtwork|Utils/BackgroundGifDecoder|Utils/BackgroundMediaFiles)', @('BackgroundMedia','BackgroundPlaylist','ImageWidgetMedia','MediaEndRepeat','TransitionMediaFit')),
     # --- shared panel look and editor kit
     @('^(Controls/PanelAppearanceFrame|Views/PanelAppearanceView)', @('PanelAppearance','SettingsLayout',$D)),
-    @('^(Controls/SectionAppearanceBorder|Controls/FeaturedSectionFrame|Views/Settings/SectionAppearanceSettingsView)', @('FeaturedGame','GameDetailWidgets','PanelAppearance','SettingsLayout',$D)),
+    @('^(Controls/SectionAppearanceBorder|Controls/FeaturedSectionFrame|Views/Settings/PanelLookEditor|Views/Settings/SectionAppearanceSettingsView)', @('FeaturedGame','GameDetailWidgets','PanelAppearance','SettingsLayout',$D)),
+    @('^Controls/(GradientStopsEditor|SettingsSearch|AppearanceLink)', @('WidgetEditors','SettingsWindow','SettingsLayout')),
     @('^Controls/WidgetPalette', @('PanelAppearance','WidgetColors','SettingsLayout',$D)),
     @('^Controls/(AdaptiveColors|ToolbarButtonLook)', @('WidgetColors','PanelAppearance',$D)),
     @('^Controls/(SettingsLayout|PopupColorPicker|ColorPicker|TextSettingsSelector)', @('SettingsLayout','ColorPickerLayout',$D)),
@@ -136,6 +138,8 @@ foreach ($file in $changed) {
     if ($tests -eq 'BUILD') { $build = $true; continue }
     if ($file -match '\.(cs|xaml)$') { $build = $true }
     foreach ($t in @($tests)) { [void]$selected.Add($t) }
+    # Step 25.17: every editor and settings model is also covered by the test that opens and resets every widget's settings.
+    if ($path -match '^(Settings/|Views/Settings/|Views/PanelAppearanceView|Controls/(Settings|PanelAppearanceFrame|WidgetPalette|PopupColorPicker)|Models/Layout/ViewProperties|LandingPageSettingsView)') { [void]$selected.Add('WidgetEditors') }
 }
 $existing = @(Get-ChildItem (Join-Path $repo 'tests\Test-*.ps1') | ForEach-Object { $_.BaseName -replace '^Test-','' })
 if ($all) { $list = $existing; $build = $true } else { $list = @($selected | Where-Object { $existing -contains $_ } | Sort-Object) }

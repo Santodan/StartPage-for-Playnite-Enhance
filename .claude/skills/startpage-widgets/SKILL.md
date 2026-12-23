@@ -20,7 +20,7 @@ All built-in widgets share PluginId `a6a3dcf6-9bfe-426c-afb0-9f49409ae0c5`.
 4. **Appearance editor**: `Views/PanelAppearanceView.xaml` shows one editor per ViewId via
    `DataTrigger Binding="{Binding GridNode.ViewProperties.ViewId}" Value="..."`. Common panel styling
    (background/border/title) is in the same view (model `PanelAppearance`, drawn by `Controls/PanelAppearanceFrame.cs` on
-   `PanelFrame` in `GridNodeView.xaml`: gradients, shadow/glow, hover, looping animations, presets; Test-PanelAppearance, doc PANEL-APPEARANCE); `Views/Settings/SectionAppearanceSettingsView` is reused
+   `PanelFrame` in `GridNodeView.xaml`: gradients, shadow/glow, hover, looping animations, presets; Test-PanelAppearance, doc PANEL-APPEARANCE); `Views/Settings/PanelLookEditor` (step 25.17: the one look editor, pages Colors/Frame/Title/Effects; `Section="True"`) is reused
    by featured/detail sections. Legacy gear-settings come from `GetStartPageViewSettings` (only
    MostPlayed, GameShelves, RecentAchivements).
 
@@ -70,6 +70,17 @@ targeted edits that keep their named sections); the rest are listed in `CUSTOMIZ
 `SettingsLayout.Bind` (proxy + `SetCurrentValue`); never bind inner controls TwoWay straight to the owner's DP, or
 template-applied bindings (DataTemplate rows) get replaced on the first write-back.
 
+Rules for every editor (step 25.17, checked by Test-WidgetEditors):
+- Text size + bold/italic (+ color) = one `TextFormatBar`, never Bold/Italic check boxes. A local `CheckBox` style sets the wrapping `ContentTemplate` (`<TextBlock Text="{Binding}" TextWrapping="Wrap"/>`), or long labels are cut off.
+- The panel look, the widget's font and its text, icon, chart, highlight and accent colors exist only in the Appearance tab
+  (`PanelAppearance`). A widget editor links there with `controls:AppearanceLink` and keeps only what is specific to one part (a line's
+  style, a button color, statistics value/label fonts). Old per-widget values are load-only and moved by `ViewProperties.MoveTextLook`.
+- One reset per widget: **Reset widget settings** (`ViewProperties.ResetWidgetSettings`, a case per ViewId; keep what the user typed or
+  chose). Other reset buttons name what they reset; never "Reset options".
+- `SettingsHeading` for headings, `SettingsSlider` for bounded sizes, a number box in a `SettingsField` for counts, days, goals and
+  coordinates, `FontList.Lazy` font boxes, units `(ms)`, `(px)`, `(seconds)`, `(%)`, "Corner radius", "Follow the Windows animation setting".
+- Editors with their own tab strip implement `ISearchableSettingsPages`, so the search of the widget window finds their pages.
+
 ## Shelves are special
 
 Shelf settings are **not** on `ViewProperties`: they live in
@@ -111,6 +122,15 @@ a `tests/Test-<Widget>.ps1` + README feature table / doc + `CUSTOMIZATION-ROADMA
   `Controls/SectionAppearanceBorder.cs` with the same appearance model. A new widget needs nothing extra to follow them.
 - Dashboard-wide colors: `LandingPageSettings.WidgetColorMode` + `Material*`; per panel `PanelAppearance.ColorMode`; presets incl.
   "Glass" and "Material You"; one-click looks in `ViewModels/DashboardLooksViewModel.cs`; step 25.13 dashboard themes (Manage dashboard pages > Theme: catalog and what each theme sets in `Models/DashboardThemes.cs`, apply/reset in `ViewModels/DashboardThemesViewModel.cs`, menu in `Views/StartPageView.xaml` `PageLookSection`). Test: WidgetColors, BackgroundPlaylist, DashboardThemes; doc `docs/DASHBOARD-THEMES.md`.
+
+## Global game filter (step 25.17)
+
+`LandingPageSettings.GlobalGameFilter` (a `GameListFilter`; General > Global game filter; never in profiles) hides games in every widget.
+`DashboardGameFilter` keeps a read-only copy (`SetGlobal`, applied on load, save and reset); each widget can ignore it with
+`ViewProperties.IgnoreGlobalGameFilter`, shown once in `PanelAppearanceView` for widgets in `ViewProperties.ShowsGames`.
+A new widget that shows games must: be added to `ShowsGames`, call `DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))`
+(read `Ignores` before starting a worker), and use `Watch` (or `OnIgnoreChanged`) to refresh. View models implement `IGlobalFilterOwner`.
+Editor for any `GameListFilter`: `Views/Settings/GameListFilterEditor`. Test: GlobalGameFilter.
 
 ## Layered areas ("Fullscreen layers", add-menu group General)
 

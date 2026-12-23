@@ -102,6 +102,8 @@ The [full customization roadmap](CUSTOMIZATION-ROADMAP.md) tracks implemented fe
 
 Implemented areas include widget appearance, shelf customization, dashboard pages and profiles, transitions, featured/selected-game widgets, library statistics and charts.
 
+Step 25.17, settings and editors, is complete: one Appearance tab for every widget's look, search and one reset button in widget settings, and a [global game filter](docs/GLOBAL-GAME-FILTER.md).
+
 Planned areas include:
 
 - Achievement dashboards with completion tracking and goals.
