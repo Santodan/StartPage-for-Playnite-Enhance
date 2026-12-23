@@ -5,7 +5,7 @@
  xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
   <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,4"/><Setter Property="Padding" Value="10,4"/></Style>
  </UserControl.Resources>
  <!-- Step 25.6: new Notes / checklist widget, tabbed like the other widget editors (Items, Behaviour, Look). -->
@@ -62,15 +62,12 @@
    </controls:SettingsColumns>
    <controls:SettingsSlider Label="Done item opacity" Value="{Binding DoneOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2"/>
   </controls:SettingsPage>
-  <controls:SettingsPage Header="Look" Tip="Font, size, color and spacing">
-   <controls:SettingsField Label="Font (blank = theme font)">
-    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
+  <controls:SettingsPage Header="Look" Tip="Size, style and space between items">
+   <controls:SettingsField Label="Font size and formatting">
+    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="72" Bold="{Binding Bold}" Italic="{Binding Italic}" ShowColor="False"/>
    </controls:SettingsField>
-   <controls:SettingsField Label="Size, style and color">
-    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="72" Bold="{Binding Bold}" Italic="{Binding Italic}" Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>
-   </controls:SettingsField>
+   <controls:AppearanceLink Content="Font, color and spacing..."/>
    <controls:SettingsSlider Label="Space between items" Value="{Binding ItemSpacing}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
-   <controls:SettingsSlider Label="Padding" Value="{Binding Padding}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
   </controls:SettingsPage>
  </controls:SettingsTabs>
 </UserControl>

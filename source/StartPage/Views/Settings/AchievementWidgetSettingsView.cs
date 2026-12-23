@@ -258,18 +258,13 @@ namespace LandingPage.Views.Settings
             NumberField(layoutChoices,"Columns per row (0 = automatic)","ColumnsPerRow");
             Hint(layout,"0: cards wrap by Card width and rows stack. A number puts that many cards or rows side by side; they stretch to fill the width (Card width is then not used).");
             var dimensions = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Name = "AppearanceDimensions" }; layout.Children.Add(dimensions);
-            foreach (var pair in new[] { new[] { "Card width","CardWidth" },new[] { "Artwork size","ArtworkSize" }, new[] { "Space between cards","Spacing" },
-                new[] { "Card padding","Padding" },new[] { "Corner radius","CornerRadius" },new[] { "Border width","BorderWidth" } }) {
-                var field = new StackPanel { Margin = new Thickness(0,0,8,4) }; Number(field,pair[0],pair[1]); dimensions.Children.Add(field);
+            foreach (var item in new[] { Tuple.Create("Card width","CardWidth",140d,1000d),Tuple.Create("Artwork size","ArtworkSize",20d,200d),Tuple.Create("Space between cards","Spacing",0d,100d),
+                Tuple.Create("Card padding","Padding",0d,100d),Tuple.Create("Corner radius","CornerRadius",0d,100d),Tuple.Create("Border width","BorderWidth",0d,20d) }) {
+                var field = new SettingsSlider { Label = item.Item1, Minimum = item.Item3, Maximum = item.Item4, Step = 1, Precision = 0, Margin = new Thickness(0,0,8,4) };
+                field.SetBinding(SettingsSlider.ValueProperty,new Binding(item.Item2)); dimensions.Children.Add(field);
             }
-            var opacityField = new StackPanel { Name = "CardOpacityField", Margin = new Thickness(0,0,8,4) };
-            Label(opacityField,"Card background opacity");
-            var opacity = new Grid(); opacity.ColumnDefinitions.Add(new ColumnDefinition()); opacity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
-            var slider = new Slider { Name = "CardOpacitySlider", Minimum = 0, Maximum = 1, TickFrequency = .01, SmallChange = .01, LargeChange = .1,
-                IsSnapToTickEnabled = true, AutoToolTipPlacement = System.Windows.Controls.Primitives.AutoToolTipPlacement.TopLeft, AutoToolTipPrecision = 2, Margin = new Thickness(0,0,6,0) };
-            slider.SetBinding(Slider.ValueProperty,Bind("BackgroundOpacity")); opacity.Children.Add(slider);
-            var number = new TextBox { TextAlignment = TextAlignment.Center }; Grid.SetColumn(number,1);
-            var binding = Bind("BackgroundOpacity"); binding.StringFormat = "0.00"; number.SetBinding(TextBox.TextProperty,binding); opacity.Children.Add(number); opacityField.Children.Add(opacity);
+            var opacityField = new SettingsSlider { Name = "CardOpacityField", Label = "Card background opacity", Minimum = 0, Maximum = 1, Step = .01, Precision = 2, Margin = new Thickness(0,0,8,4) };
+            opacityField.SetBinding(SettingsSlider.ValueProperty,new Binding("BackgroundOpacity"));
             layout.Children.Add(opacityField);
 
             // Look > Text.
@@ -299,17 +294,7 @@ namespace LandingPage.Views.Settings
             Palette(cardColors,new[] { "Card background","CardColor" },new[] { "Card border","BorderColor" });
             BuildLevelsPage();
 
-            var reset = new Button { Content = "Reset achievement widget settings", Margin = new Thickness(0,12,0,0), HorizontalAlignment = HorizontalAlignment.Left };
-            reset.Click += (s,e) => {
-                DependencyObject parent = this;
-                while (parent != null) {
-                    if ((parent as FrameworkElement)?.DataContext is ViewModels.Layout.GridNodeViewModel model) {
-                        model.GridNode.ViewProperties.AchievementSettings = AchievementWidgetSettings.Create(model.GridNode.ViewProperties.ViewId); return;
-                    }
-                    parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
-                }
-            };
-            body.Children.Add(reset); UpdateSourceVisibility();
+            UpdateSourceVisibility();
         }
         // Step 25.5: Look > Levels. Color by (trophy type or rarity), badges, rarity thresholds, and one level at a time: its name,
         // color, badge shape and fill (with a preview) and whether its achievements are shown.

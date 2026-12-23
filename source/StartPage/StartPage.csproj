@@ -55,6 +55,8 @@
     <Compile Include="Controls\PopupColorPicker.cs" />
     <Compile Include="Controls\SettingsLayout.cs" />
     <Compile Include="Controls\SettingsTabs.cs" />
+    <Compile Include="Controls\GradientStopsEditor.cs" />
+    <Compile Include="Controls\AppearanceLink.cs" />
     <Compile Include="Utils\MediaFolder.cs" />
     <Compile Include="Utils\PlayniteWindowArea.cs" />
     <Compile Include="Controls\VideoControls.cs" />
@@ -190,7 +192,7 @@
     <Compile Include="Views\FeaturedGameView.Look.cs" />
     <Compile Include="Views\Settings\FeaturedGameSettingsView.xaml.cs"><DependentUpon>FeaturedGameSettingsView.xaml</DependentUpon></Compile>
     <Compile Include="Views\Settings\GameWidgetOptionsView.xaml.cs"><DependentUpon>GameWidgetOptionsView.xaml</DependentUpon></Compile>
-    <Compile Include="Views\Settings\SectionAppearanceSettingsView.xaml.cs"><DependentUpon>SectionAppearanceSettingsView.xaml</DependentUpon></Compile>
+    <Compile Include="Views\Settings\PanelLookEditor.xaml.cs"><DependentUpon>PanelLookEditor.xaml</DependentUpon></Compile>
     <Page Include="Views\Settings\BackgroundEditorView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\DividerWidgetSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\StartupIntroSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
@@ -199,7 +201,7 @@
     <Page Include="Views\Settings\TransitionSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\WindowSizeDialog.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\ShortcutWidgetSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
-    <Page Include="Views\Settings\SectionAppearanceSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\Settings\PanelLookEditor.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Compile Include="Views\Settings\GameDetailSettingsView.xaml.cs"><DependentUpon>GameDetailSettingsView.xaml</DependentUpon></Compile>
     <Page Include="Views\Settings\GameDetailSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\Settings\FeaturedGameSettingsView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>

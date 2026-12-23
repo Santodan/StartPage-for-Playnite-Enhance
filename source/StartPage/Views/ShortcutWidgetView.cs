@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -69,7 +70,6 @@ namespace LandingPage.Views
             Panel panel = options.Layout == ShortcutLayout.Wrap ? new WrapPanel() : options.Layout == ShortcutLayout.Grid ? new System.Windows.Controls.Primitives.UniformGrid { Columns = options.Columns,VerticalAlignment = VerticalAlignment.Top } : (Panel)new StackPanel { Orientation = options.Layout == ShortcutLayout.Horizontal ? Orientation.Horizontal : Orientation.Vertical };
             if(options.Layout == ShortcutLayout.Grid) panel.HorizontalAlignment = HorizontalAlignment.Stretch;
             if(options.Layout != ShortcutLayout.Grid) panel.HorizontalAlignment = options.Alignment;
-            var labelFont = LandingPage.Models.TextPlaceholders.Font(options.LabelFont);
             int remaining = DashboardGameFilter.CountOr(int.MaxValue);
             foreach(var entry in options.Items) {
                 if(entry == null || (entry.Kind == ShortcutKind.Game && (!DashboardGameFilter.Includes(entry.GameId) || remaining-- <= 0))) continue;
@@ -101,13 +101,11 @@ namespace LandingPage.Views
                     if(options.IconCornerRadius > 0) Controls.RoundedClip.SetRadius(picture,options.IconCornerRadius);
                     picture.Margin = new Thickness(0,0,options.ShowLabels && !options.IconAbove ? 8 : 0,options.ShowLabels && options.IconAbove ? 6 : 0); row.Children.Add(picture);
                 }
-                var textBrush = options.CustomTextColor ? Brush(options.TextColor) : null;
                 if(options.ShowLabels || !options.ShowIcons) {
                     var text = new TextBlock { Text = title,FontSize = options.FontSize,FontWeight = options.Bold ? FontWeights.Bold : FontWeights.Normal,FontStyle = options.Italic ? FontStyles.Italic : FontStyles.Normal,TextWrapping = options.SingleLineLabels ? TextWrapping.NoWrap : TextWrapping.Wrap,TextTrimming = options.SingleLineLabels ? TextTrimming.CharacterEllipsis : TextTrimming.None,TextAlignment = TextAlignment.Center,VerticalAlignment = VerticalAlignment.Center };
-                    if(labelFont != null) text.FontFamily = labelFont;
                     row.Children.Add(text);
                 }
-                foreach(var child in row.Children) if(child is TextBlock text) { if(textBrush != null) text.Foreground = textBrush; else text.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush"); }
+                foreach(var text in row.Children.OfType<TextBlock>()) text.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
                 button.Content = row;
                 var ownColor = !string.IsNullOrWhiteSpace(entry.BackgroundColor);
                 if(options.CustomBackground || options.CustomBorder || ownColor) {

@@ -22,22 +22,16 @@ namespace LandingPage.Settings
         public string Color { get => color; set { try { SetValue(ref color,((Color)ColorConverter.ConvertFromString(value)).ToString()); } catch (Exception) { } } }
 
         // Applies the style (when on) over what the widget set; a color only when asked, else the theme's text color.
-        public void ApplyTo(TextBlock text,double size,FontWeight weight,FontFamily family)
+        public void ApplyTo(TextBlock text,double size,FontWeight weight)
         {
             if (text == null) return;
-            if (family != null) text.FontFamily = family; else text.ClearValue(TextBlock.FontFamilyProperty);
+            // A color chosen for this line wins over the panel's text color and the adaptive widget colors.
+            Controls.WidgetPalette.SetPreserveTextColor(text,Custom && UseColor);
             text.FontSize = Custom ? Size : size;
             text.FontWeight = Custom ? (Bold ? FontWeights.Bold : FontWeights.Normal) : weight;
             text.FontStyle = Custom && Italic ? FontStyles.Italic : FontStyles.Normal;
             if (Custom && UseColor) { try { text.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Color)); return; } catch (Exception) { } }
             text.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
-        }
-
-        // A font family name, or null for the theme's (empty or unknown names).
-        public static FontFamily Family(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            try { return new FontFamily(name.Trim()); } catch (Exception) { return null; }
         }
     }
 }

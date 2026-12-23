@@ -74,7 +74,7 @@ try {
     if ($own.FontFamily.Source -ne 'Consolas') { throw 'Text with its own font must keep it' }
     $panel.FontFamily = ''; Pump
     if ($themed.FontFamily.Source -ne 'Arial' -or $plain.FontFamily.Source -eq 'Georgia') { throw 'Clearing the panel font does not give the theme font back' }
-    $panel.FontFamily = 'Georgia'; $panel.Enabled = $false; Pump; if ($themed.FontFamily.Source -ne 'Arial') { throw 'A panel without custom appearance keeps the font' }
+    $panel.FontFamily = 'Georgia'; $panel.Enabled = $false; Pump; if ($themed.FontFamily.Source -ne 'Georgia' -or $border.ReadLocalValue([Windows.Controls.Border]::BackgroundProperty) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'The font needs the custom panel, or the panel is drawn without it' }
     $panel.Enabled = $true; $panel.FontFamily = ''; $border.Child = [Windows.Controls.TextBlock]::new(); Pump
     'PASS: the panel font reaches themed and plain text, keeps text with its own font, and returns to the theme font.'
 

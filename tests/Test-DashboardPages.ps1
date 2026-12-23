@@ -2190,7 +2190,7 @@ try {
     if(!$editAppearance.FindName('GeneralAppearanceSection').IsExpanded) { throw 'Appearance-only editor should remain expanded' }
     [void]$layout.Children.Remove($editAppearance)
     $selectedChartEditor = $chartEditor.FindName('ExtraChartEditor').Content
-    if($selectedChartEditor.FindName('RotationSlider') -isnot [Windows.Controls.Slider]) { throw 'Rotation is not exposed as a slider' }
+    if($selectedChartEditor.FindName('RotationSlider') -isnot [LandingPage.Controls.SettingsSlider]) { throw 'Rotation is not exposed as a slider' }
     'PASS: conditional Appearance expansion, rotation slider, edit-mode resizing, draggable labels, overlay input and cleanup outside Edit Mode.'
     $chartWidgets[0].Settings.ChartStyle = [LandingPage.Settings.StatisticsChartStyle]::Pie
     $chartWidgets[0].Settings.LabelPosition = [LandingPage.Settings.StatisticsLabelPosition]::Legend

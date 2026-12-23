@@ -17,37 +17,31 @@ namespace LandingPage.Views.Settings
             editor.PlainProgress = true; editor.AllowComplete = allowComplete;
             editor.Defaults = () => WidgetProgress.Bar("#FF4FA3E0","#33FFFFFF",null,6,3);
         }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as HowLongToBeatWidgetSettings)?.ResetOptions();
     }
 
     public partial class ScreenshotsWidgetSettingsView : UserControl
     {
         public ScreenshotsWidgetSettingsView() { InitializeComponent(); }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as ScreenshotsWidgetSettings)?.ResetOptions();
     }
 
     public partial class TrailerWidgetSettingsView : UserControl
     {
         public TrailerWidgetSettingsView() { InitializeComponent(); }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as TrailerWidgetSettings)?.ResetOptions();
     }
 
     public partial class LogoWidgetSettingsView : UserControl
     {
         public LogoWidgetSettingsView() { InitializeComponent(); }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as LogoWidgetSettings)?.ResetOptions();
     }
 
     public partial class SteamNewsWidgetSettingsView : UserControl
     {
         public SteamNewsWidgetSettingsView() { InitializeComponent(); }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as SteamNewsWidgetSettings)?.ResetOptions();
     }
 
     public partial class WrappedWidgetSettingsView : UserControl
     {
         public WrappedWidgetSettingsView() { InitializeComponent(); HowLongToBeatWidgetSettingsView.BarPresets(LookEditor,false); }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as WrappedWidgetSettings)?.ResetOptions();
     }
 
     public partial class NowPlayingWidgetSettingsView : UserControl
@@ -95,6 +89,5 @@ namespace LandingPage.Views.Settings
             }
             catch (System.Exception) { }
         }
-        private void Reset_Click(object sender,RoutedEventArgs e) => (DataContext as NowPlayingWidgetSettings)?.ResetOptions();
     }
 }

@@ -280,7 +280,7 @@ namespace LandingPage.Views
         /// <summary>Step 25.4: another progress look (the Featured game and Game: widgets keep theirs on their own settings).</summary>
         public IProgressLook ProgressLookOverride { get; set; }
 
-        // Optional animations follow the shelf's "Follow Windows animation preference" (off on PCs with Windows animations turned off).
+        // Optional animations follow the shelf's "Follow the Windows animation setting" (off on PCs with Windows animations turned off).
         internal static Func<bool> AnimationsEnabled = () => SystemParameters.ClientAreaAnimation;
         internal static Geometry RingGeometry(double size, double thickness, double percentage) => ProgressGraphic.RingGeometry(size, thickness, percentage);
         internal static Geometry GaugeGeometry(double size, double thickness, double percentage) => ProgressGraphic.GaugeGeometry(size, thickness, percentage);

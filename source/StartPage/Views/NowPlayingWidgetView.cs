@@ -136,7 +136,7 @@ namespace LandingPage.Views
             var state = State;
             var silent = !state.HasSong;
             SilentText.Text = silent ? SilentMessage(state,options) : string.Empty;
-            SilentText.FontSize = options.TextSize; var silentFamily = WidgetTextStyle.Family(options.FontFamily); if (silentFamily != null) SilentText.FontFamily = silentFamily; else SilentText.ClearValue(TextBlock.FontFamilyProperty);
+            SilentText.FontSize = options.TextSize;
             SilentText.Visibility = silent && !options.HideWhenSilent && !string.IsNullOrEmpty(SilentText.Text) ? Visibility.Visible : Visibility.Collapsed;
             content.Visibility = silent ? Visibility.Collapsed : Visibility.Visible;
             if (silent) return;
@@ -238,16 +238,15 @@ namespace LandingPage.Views
             }
         }
 
-        // The widget's font and each line's style (sizes follow Text size unless a line has its own).
+        // Each line's style (sizes follow Text size unless a line has its own).
         private void ApplyText(NowPlayingWidgetSettings options)
         {
-            var family = WidgetTextStyle.Family(options.FontFamily);
-            options.TitleStyle.ApplyTo(TitleText,options.TextSize + 2,FontWeights.SemiBold,family);
-            options.ArtistStyle.ApplyTo(ArtistText,options.TextSize,FontWeights.Normal,family);
-            options.ArtistStyle.ApplyTo(AlbumText,options.TextSize,FontWeights.Normal,family);
-            options.GameStyle.ApplyTo(GameText,options.TextSize,FontWeights.Normal,family);
-            options.SourceStyle.ApplyTo(SourceText,Math.Max(8,options.TextSize - 3),FontWeights.Normal,family);
-            options.TimeStyle.ApplyTo(TimeText,Math.Max(8,options.TextSize - 3),FontWeights.Normal,family);
+            options.TitleStyle.ApplyTo(TitleText,options.TextSize + 2,FontWeights.SemiBold);
+            options.ArtistStyle.ApplyTo(ArtistText,options.TextSize,FontWeights.Normal);
+            options.ArtistStyle.ApplyTo(AlbumText,options.TextSize,FontWeights.Normal);
+            options.GameStyle.ApplyTo(GameText,options.TextSize,FontWeights.Normal);
+            options.SourceStyle.ApplyTo(SourceText,Math.Max(8,options.TextSize - 3),FontWeights.Normal);
+            options.TimeStyle.ApplyTo(TimeText,Math.Max(8,options.TextSize - 3),FontWeights.Normal);
         }
 
         // The times sit on the progress line (beside) or are a line of their own (placed by the line order).
@@ -292,11 +291,10 @@ namespace LandingPage.Views
             var drawn = look;
             if (song == progressSong && look.AchievementAnimation != Models.ShelfAchievementAnimation.None) { drawn = look.Clone(); drawn.AchievementAnimation = Models.ShelfAchievementAnimation.None; drawn.AchievementRingAnimation = Models.ShelfAchievementAnimation.None; }
             progressSong = song;
-            var family = WidgetTextStyle.Family(options.FontFamily);
             Progress.Content = Controls.ProgressGraphic.BuildPanel(new Controls.ProgressGraphic.Request
             {
                 Look = drawn, Value = Math.Min(position.TotalSeconds,duration.TotalSeconds), Total = duration.TotalSeconds, Text = time, Tooltip = time, Resources = this, IconSize = 14,
-                MakeLabel = text => { var block = new TextBlock { Text = text, TextWrapping = TextWrapping.NoWrap }; options.TimeStyle.ApplyTo(block,Math.Max(8,options.TextSize - 3),FontWeights.Normal,family); return block; },
+                MakeLabel = text => { var block = new TextBlock { Text = text, TextWrapping = TextWrapping.NoWrap }; options.TimeStyle.ApplyTo(block,Math.Max(8,options.TextSize - 3),FontWeights.Normal); return block; },
             });
         }
 

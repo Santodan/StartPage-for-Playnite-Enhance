@@ -21,6 +21,9 @@ namespace LandingPage.Settings
         public TextAlignment Alignment { get => alignment; set => SetValue(ref alignment, value); }
         private VerticalAlignment verticalAlignment = VerticalAlignment.Top;
         public VerticalAlignment VerticalAlignment { get => verticalAlignment; set => SetValue(ref verticalAlignment, value); }
+        // Step 25.17: only read from older layouts; the text color is in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeUseCustomColor() => UseCustomColor;
+        public bool ShouldSerializeColor() => UseCustomColor;
         private bool useCustomColor;
         public bool UseCustomColor { get => useCustomColor; set => SetValue(ref useCustomColor, value); }
         private string color = "#FFFFFF";
@@ -36,6 +39,8 @@ namespace LandingPage.Settings
         }
         // Step 25.6: font, case, spacing, fit, shadow, live placeholders and an optional link. Old layouts load with
         // the earlier look (theme font, as typed, no shadow, placeholders off so braces in old notes are kept).
+        // Step 25.17: only read from older layouts; the font is in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeFontFamily() => FontFamily.Length > 0;
         private string fontFamily = string.Empty;
         public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily, (value ?? string.Empty).Trim()); }
         private LandingPage.Models.TextCase textCase;

@@ -204,8 +204,6 @@ namespace LandingPage.Views.Settings
             if(sender is LandingPage.Controls.PopupColorPicker picker) settings.CustomLabelColor = picker.UseCustomColor;
             if(!ChartOnly) settings.ValueColorMode = settings.CustomLabelColor ? StatisticsValueColor.MatchLabels : StatisticsValueColor.Theme;
         }
-        private void ThemeValueFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.ValueFontFamily = string.Empty; }
-        private void ThemeFont_Click(object sender,RoutedEventArgs args) { if(DataContext is LibraryStatisticsSettings settings) settings.LabelFontFamily = string.Empty; }
         // ---- Step 25.4: custom periods (shared list) and counters for them ----
         private void UpdateCustomLists()
         {

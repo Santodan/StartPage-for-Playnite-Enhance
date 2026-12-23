@@ -179,12 +179,11 @@
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
                         <Setter Property="FontWeight" Value="Medium"/>
-                        <Setter Property="Text" Value="{Binding GridNode.ViewProperties.StartPageViewArgs.Name}"/>
+                        <Setter Property="Text" Value="{Binding GridNode.ViewProperties.Appearance.Title}"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding GridNode.ViewProperties.Appearance.Enabled}" Value="True">
-                                <Setter Property="Text" Value="{Binding GridNode.ViewProperties.Appearance.Title}"/>
                                 <Setter Property="FontSize" Value="{Binding GridNode.ViewProperties.Appearance.TitleSize}"/>
-                                <Setter Property="Foreground" Value="{Binding GridNode.ViewProperties.Appearance.TitleColor}"/>
+                                <Setter Property="Foreground" Value="{Binding GridNode.ViewProperties.Appearance.TitleBrush}"/>
                                 <Setter Property="TextAlignment" Value="{Binding GridNode.ViewProperties.Appearance.TitleAlignment}"/>
                             </DataTrigger>
                             <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding GridNode.ViewProperties.Appearance.Enabled}" Value="True"/><Condition Binding="{Binding GridNode.ViewProperties.Appearance.TitleBold}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="FontWeight" Value="Bold"/></MultiDataTrigger>
@@ -197,8 +196,7 @@
                 </TextBlock.Style>
             </TextBlock>
             <!-- Optional title divider (Appearance > Title > Line under title). -->
-            <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Margin="5,0,5,1" Opacity="0.35" IsHitTestVisible="False">
-                <Border.Background><SolidColorBrush Color="{Binding GridNode.ViewProperties.Appearance.TitleColor, FallbackValue=White}"/></Border.Background>
+            <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Margin="5,0,5,1" Opacity="0.35" IsHitTestVisible="False" Background="{Binding GridNode.ViewProperties.Appearance.TitleBrush, FallbackValue=White}">
                 <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding GridNode.ViewProperties.ShowLabel}" Value="True"/><Condition Binding="{Binding GridNode.ViewProperties.Appearance.Enabled}" Value="True"/><Condition Binding="{Binding GridNode.ViewProperties.Appearance.TitleDivider}" Value="True"/>
                 </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></Border.Style>

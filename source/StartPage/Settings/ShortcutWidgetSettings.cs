@@ -61,6 +61,10 @@ namespace LandingPage.Settings
         public double ButtonWidth { get => buttonWidth; set => SetValue(ref buttonWidth,Limit(value,0,0,1000)); }
         public double CornerRadius { get => cornerRadius; set => SetValue(ref cornerRadius,Limit(value,6,0,100)); }
         public double BorderWidth { get => borderWidth; set => SetValue(ref borderWidth,Limit(value,1,0,20)); }
+        // Step 25.17: only read from older layouts; the label font and color are in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeCustomTextColor() => CustomTextColor;
+        public bool ShouldSerializeTextColor() => CustomTextColor;
+        public bool ShouldSerializeLabelFont() => LabelFont.Length > 0;
         private bool customTextColor, customBackground, customBorder;
         public bool CustomTextColor { get => customTextColor; set => SetValue(ref customTextColor,value); }
         public bool CustomBackground { get => customBackground; set => SetValue(ref customBackground,value); }

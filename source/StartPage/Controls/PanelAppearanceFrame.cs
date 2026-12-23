@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -60,18 +61,44 @@ namespace LandingPage.Controls
             var first = ParseColor(a.Background, Colors.Black);
             if (a.BackgroundFill == PanelFill.Solid) return new SolidColorBrush(first) { Opacity = a.BackgroundOpacity };
             var second = WithAlpha(ParseColor(a.BackgroundColor2, Colors.Black), a.GradientEndOpacity);
-            if (a.BackgroundFill == PanelFill.RadialGradient)
-                return new RadialGradientBrush(first, second) { RadiusX = .75, RadiusY = .75, Opacity = a.BackgroundOpacity };
-            var linear = new LinearGradientBrush(first, second, 0) { Opacity = a.BackgroundOpacity };
-            SetGradientDirection(linear, a.GradientAngle); return linear;
+            return CreateGradient(a.BackgroundFill, first, second, a.BackgroundStops, a.GradientAngle, a.BackgroundOpacity);
         }
+
+        // Step 25.17: the first (0) and end (1) color come first in the list, extra colors follow (WPF orders them by position).
+        private static GradientBrush CreateGradient(PanelFill fill, Color first, Color end, string stops, double angle, double opacity)
+        {
+            GradientBrush brush;
+            if (fill == PanelFill.RadialGradient) brush = new RadialGradientBrush(first, end) { RadiusX = .75, RadiusY = .75, Opacity = opacity };
+            else { var linear = new LinearGradientBrush(first, end, 0) { Opacity = opacity }; SetGradientDirection(linear, angle); brush = linear; }
+            foreach (var stop in PanelGradientStops.Parse(stops)) brush.GradientStops.Add(new GradientStop(stop.Key, stop.Value));
+            return brush;
+        }
+
+        public static Brush CreateTitleBrush(PanelAppearance a)
+        {
+            var first = ParseColor(a.TitleColor, Colors.White);
+            Brush brush = a.TitleFill == PanelFill.Solid ? (Brush)new SolidColorBrush(first)
+                : CreateGradient(a.TitleFill, first, ParseColor(a.TitleColor2, Colors.White), a.TitleStops, a.TitleGradientAngle, 1);
+            brush.Freeze(); return brush;
+        }
+
+        // Step 25.17: the accent color of theme-styled parts inside a panel or section.
+        internal static void ApplyAccent(FrameworkElement host, PanelAppearance a)
+        {
+            if (a?.CustomizeAccent != true) { host.Resources.Remove("GlyphBrush"); return; }
+            var brush = new SolidColorBrush(ParseColor(a.AccentColor, Colors.DodgerBlue)); brush.Freeze(); host.Resources["GlyphBrush"] = brush;
+        }
+
+        // The font chosen for the panel (null = the theme's), for widgets that draw their own text.
+        internal static readonly DependencyProperty PanelFontProperty = DependencyProperty.RegisterAttached(
+            "PanelFont", typeof(FontFamily), typeof(PanelAppearanceFrame), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+        internal static FontFamily GetPanelFont(DependencyObject target) => (FontFamily)target.GetValue(PanelFontProperty);
 
         public static Brush CreateBorderBrush(PanelAppearance a)
         {
             var first = ParseColor(a.BorderColor, Colors.Gray);
             if (!a.BorderGradient) return new SolidColorBrush(first) { Opacity = a.BorderOpacity };
-            var linear = new LinearGradientBrush(first, ParseColor(a.BorderColor2, Colors.Gray), 0) { Opacity = a.BorderOpacity };
-            SetGradientDirection(linear, a.GradientAngle); return linear;
+            return CreateGradient(a.BorderFill, first, ParseColor(a.BorderColor2, Colors.Gray), a.BorderStops, a.BorderGradientAngle, a.BorderOpacity);
         }
 
         // Glow pulse turns the shadow into a centered glow; otherwise the configured drop shadow.
@@ -105,6 +132,8 @@ namespace LandingPage.Controls
             private PanelAppearance appearance;
             private bool subscribed;
             private Brush background, borderBrush;
+            // Their colors at rest, by gradient stop: hover and idle animations return to them.
+            private Color[] backgroundRest = new Color[0], borderRest = new Color[0];
             private DropShadowEffect effect;
             private readonly ScaleTransform hoverScale = new ScaleTransform(1, 1), idleScale = new ScaleTransform(1, 1);
             private readonly TranslateTransform hoverMove = new TranslateTransform(), idleMove = new TranslateTransform();
@@ -155,9 +184,11 @@ namespace LandingPage.Controls
                 MaterialSurface = false;
                 usesPalette = appearance != null && (PlainMaterialSurface || (appearance.Enabled && appearance.ColorMode == PanelColorMode.MaterialYou));
                 if (usesPalette) AdaptiveColors.Watch(border); else AdaptiveColors.Unwatch(border);
+                // Step 25.17: the font and accent color have their own switches and work without the custom panel too.
+                ApplyFont(appearance); ApplyAccent(border, appearance);
                 if (!Active)
                 {
-                    Frost.Stop(); RemovePlate(); ApplyFont(null);
+                    Frost.Stop(); RemovePlate();
                     foreach (var property in new DependencyProperty[] { Border.BackgroundProperty, Border.BorderBrushProperty, Border.BorderThicknessProperty, Border.CornerRadiusProperty,
                         Border.PaddingProperty, FrameworkElement.MarginProperty, UIElement.EffectProperty, UIElement.RenderTransformProperty, UIElement.RenderTransformOriginProperty })
                         border.ClearValue(property);
@@ -170,7 +201,7 @@ namespace LandingPage.Controls
                     }
                     return;
                 }
-                var a = appearance; ApplyFont(a.FontFamily);
+                var a = appearance;
                 background = CreateBackground(a);
                 if (a.ColorMode == PanelColorMode.MaterialYou && border.IsLoaded)
                 {
@@ -189,6 +220,7 @@ namespace LandingPage.Controls
                 Frost.Target = plate;
                 Frost.Apply(a, background);
                 border.BorderBrush = borderBrush = CreateBorderBrush(a);
+                backgroundRest = ColorsOf(background); borderRest = ColorsOf(borderBrush);
                 border.BorderThickness = new Thickness(a.BorderWidth);
                 border.CornerRadius = new CornerRadius(a.CornerRadius);
                 border.Padding = new Thickness(a.Padding);
@@ -251,13 +283,32 @@ namespace LandingPage.Controls
             }
 
             // Step 25.7 (review: only six widgets could choose a font): themes style text through the "FontFamily" resource,
-            // so overriding it for this panel changes its text; the inherited font covers text without a style. Widgets that
-            // set their own font keep it.
-            private void ApplyFont(string name)
+            // so overriding it for this panel changes its text; the inherited font covers text without a style. Text with a font of
+            // its own (statistics values and labels) keeps it.
+            private void ApplyFont(PanelAppearance a)
             {
-                var font = Models.TextPlaceholders.Font(name);
-                if (font == null) { border.Resources.Remove("FontFamily"); border.ClearValue(System.Windows.Documents.TextElement.FontFamilyProperty); return; }
-                border.Resources["FontFamily"] = font; border.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, font);
+                var font = Models.TextPlaceholders.Font(a?.FontFamily);
+                var title = (border.Child as Panel)?.Children.OfType<TextBlock>().FirstOrDefault(WidgetPalette.GetIsTitle);
+                if (font == null)
+                {
+                    border.Resources.Remove("FontFamily"); border.ClearValue(System.Windows.Documents.TextElement.FontFamilyProperty); border.ClearValue(PanelFontProperty);
+                    title?.ClearValue(TextBlock.FontFamilyProperty); return;
+                }
+                border.Resources["FontFamily"] = font; border.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, font); border.SetValue(PanelFontProperty, font);
+                if (title == null) return;
+                // The title keeps the theme's font when asked to.
+                if (a.TitleUsesFont || !(border.Parent is FrameworkElement outside)) title.ClearValue(TextBlock.FontFamilyProperty);
+                else title.FontFamily = outside.TryFindResource("FontFamily") as FontFamily ?? System.Windows.Documents.TextElement.GetFontFamily(outside);
+            }
+
+            private static Color[] ColorsOf(Brush brush) => brush is SolidColorBrush solid ? new[] { solid.Color }
+                : brush is GradientBrush gradient ? gradient.GradientStops.Select(stop => stop.Color).ToArray() : new Color[0];
+            // Animates every color of a brush to one color, or back to its colors at rest.
+            private static void AnimateColors(Brush brush, Color[] rest, Color? target, Func<Color, ColorAnimation> to)
+            {
+                if (brush is SolidColorBrush solid && rest.Length == 1) solid.BeginAnimation(SolidColorBrush.ColorProperty, to(target ?? rest[0]));
+                else if (brush is GradientBrush gradient)
+                    for (var i = 0; i < gradient.GradientStops.Count && i < rest.Length; i++) gradient.GradientStops[i].BeginAnimation(GradientStop.ColorProperty, to(target ?? rest[i]));
             }
 
             private static void StopAll(Transform transform)
@@ -295,15 +346,12 @@ namespace LandingPage.Controls
                     background.BeginAnimation(Brush.OpacityProperty, To(on ? Math.Min(1, a.BackgroundOpacity + a.HoverBrighten) : a.BackgroundOpacity));
                 if (a.HoverHighlightBorder && borderBrush != null)
                 {
-                    var hover = ParseColor(a.HoverBorderColor, Colors.White);
-                    if (borderBrush is SolidColorBrush solid) solid.BeginAnimation(SolidColorBrush.ColorProperty, ToColor(on ? hover : ParseColor(a.BorderColor, Colors.Gray)));
-                    else if (borderBrush is GradientBrush gradient)
-                        for (var i = 0; i < gradient.GradientStops.Count; i++)
-                            gradient.GradientStops[i].BeginAnimation(GradientStop.ColorProperty, ToColor(on ? hover : ParseColor(i == 0 ? a.BorderColor : a.BorderColor2, Colors.Gray)));
+                    AnimateColors(borderBrush, borderRest, on ? ParseColor(a.HoverBorderColor, Colors.White) : (Color?)null, ToColor);
                     borderBrush.BeginAnimation(Brush.OpacityProperty, To(on ? 1 : a.BorderOpacity));
                 }
+                if (a.HoverFill) AnimateColors(background, backgroundRest, on ? ParseColor(a.HoverFillColor, Colors.DodgerBlue) : (Color?)null, ToColor);
                 // Hover took over properties the idle animation drives: resume it once the hover-out has finished.
-                var interrupted = (a.IdleAnimation == PanelIdleAnimation.GlowPulse && a.HoverGlow) || (a.IdleAnimation == PanelIdleAnimation.ColorShift && a.HoverHighlightBorder);
+                var interrupted = (a.IdleAnimation == PanelIdleAnimation.GlowPulse && a.HoverGlow) || (a.IdleAnimation == PanelIdleAnimation.ColorShift && (a.HoverHighlightBorder || a.HoverFill));
                 if (!on && interrupted)
                 {
                     idleResume?.Stop();
@@ -356,6 +404,9 @@ namespace LandingPage.Controls
                 {
                     gradient.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, shift(first, second));
                     gradient.GradientStops[1].BeginAnimation(GradientStop.ColorProperty, shift(second, first));
+                    // Extra colors move to the color of the next one (the last to the first color).
+                    var colors = ColorsOf(gradient);
+                    for (var i = 2; i < colors.Length; i++) gradient.GradientStops[i].BeginAnimation(GradientStop.ColorProperty, shift(colors[i], i + 1 < colors.Length ? colors[i + 1] : first));
                 }
             }
 

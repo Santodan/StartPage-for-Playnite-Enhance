@@ -5,7 +5,7 @@
  xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.6: tabbed like the other widget editors (Clock, Text, Layout, Effects). -->
  <controls:SettingsTabs x:Name="Tabs" Key="DigitalClock" Margin="0,8">
@@ -59,10 +59,8 @@
     </UniformGrid>
    </StackPanel>
   </controls:SettingsPage>
-  <controls:SettingsPage Header="Text" Tip="Font, sizes, colors and formats of the time, date and greeting">
-   <controls:SettingsField Label="Font (blank = theme font)">
-    <ComboBox x:Name="FontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
-   </controls:SettingsField>
+  <controls:SettingsPage Header="Text" Tip="Sizes, colors and formats of the time, date and greeting">
+   <controls:AppearanceLink Content="Font..."/>
     <controls:TextSettingsSelector x:Name="TextEditor">
      <controls:TextSettingsEntry Header="Time">
       <StackPanel>

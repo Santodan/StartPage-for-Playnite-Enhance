@@ -8,16 +8,6 @@ namespace LandingPage.Views
 {
     public partial class PanelAppearanceView : UserControl
     {
-        private void ResetTabButtons(object sender, RoutedEventArgs args)
-        {
-            if (!((sender as FrameworkElement)?.DataContext is LandingPage.Settings.PageTabsSettings tabs)) return;
-            tabs.ResetButtons();
-            tabs.UseStateTextColors = false;
-            tabs.ButtonWidth = 0;
-            tabs.Bold = tabs.Italic = false;
-            tabs.FocusColor = "#FF439BE8";
-        }
-
         private void TabPagesChanged(object sender, DependencyPropertyChangedEventArgs args)
         {
             if (((ComboBox)sender).IsLoaded) LoadTabPages(sender, null);
@@ -35,13 +25,8 @@ namespace LandingPage.Views
         public PanelAppearanceView()
         {
             InitializeComponent();
-            foreach (var preset in Models.Layout.PanelAppearance.PresetNames)
-            {
-                var button = new Button { Content = preset, Tag = preset, Padding = new Thickness(10,3,10,3), Margin = new Thickness(0,0,6,6) };
-                button.Click += Preset_Click; AppearancePresets.Children.Add(button);
-            }
-            Loaded += (sender,args) => { LoadProviderSettings(); SetDefaultExpansion(); };
-            DataContextChanged += (sender,args) => { providerModel = null; ProviderSettingsHost.Content = null; LoadProviderSettings(); SetDefaultExpansion(); };
+            Loaded += (sender,args) => { LoadProviderSettings(); UpdateSpacingOptions(); SetDefaultExpansion(); };
+            DataContextChanged += (sender,args) => { providerModel = null; ProviderSettingsHost.Content = null; LoadProviderSettings(); UpdateSpacingOptions(); SetDefaultExpansion(); };
         }
 
         private GridNodeViewModel providerModel;
@@ -85,12 +70,13 @@ namespace LandingPage.Views
         private void ChooseDefaultTab()
         {
             var hasWidgetSettings = HasWidgetSettings;
+            ResetWidgetButton.Visibility = BuiltInWidgetSettings.Visibility;
             WidgetTabButton.Visibility = hasWidgetSettings ? Visibility.Visible : Visibility.Collapsed;
             GeneralAppearanceSection.IsExpanded = !hasWidgetSettings;
             SyncTabs();
         }
 
-        internal bool HasWidgetSettings => WidgetPage.Children.OfType<FrameworkElement>().Any(section => section.Visibility == Visibility.Visible);
+        internal bool HasWidgetSettings => WidgetPage.Children.OfType<FrameworkElement>().Any(section => section != ResetWidgetButton && section.Visibility == Visibility.Visible);
 
         // Shows the page for the checked tab; the Appearance tab is the expanded state of GeneralAppearanceSection.
         private void SyncTabs()
@@ -116,70 +102,24 @@ namespace LandingPage.Views
 
         private void Done_Click(object sender, RoutedEventArgs e) => Done?.Invoke(this, e);
 
-        private void ResetLibraryStatistics_Click(object sender, RoutedEventArgs e)
+        private void ResetWidget_Click(object sender, RoutedEventArgs e) => (DataContext as GridNodeViewModel)?.GridNode.ViewProperties?.ResetWidgetSettings();
+
+        // Opens the Appearance tab on one page (Colors, Frame, Title or Effects), for the links in the widget editors.
+        internal void ShowAppearance(string page)
         {
-            if(DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null) model.GridNode.ViewProperties.LibraryStatisticsSettings = model.GridNode.ViewProperties.ViewId == "LibraryChart" ? LandingPage.Settings.LibraryStatisticsSettings.CreateChartSettings() : new LandingPage.Settings.LibraryStatisticsSettings();
+            GeneralAppearanceSection.IsExpanded = true; SyncTabs();
+            LookEditor.AppearanceTabs.ShowPage(page);
         }
 
-        private void ResetGameDetail_Click(object sender, RoutedEventArgs e)
+        // The space around the text of Text and Notes widgets is the widget's own value, shown with the other spacing options.
+        private void UpdateSpacingOptions()
         {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.GameDetailSettings = Models.GameDetailWidgets.CreateSettings(model.GridNode.ViewProperties.ViewId);
-        }
-        private void ResetFeaturedGame_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.FeaturedGameSettings = new LandingPage.Settings.FeaturedGameSettings();
-        }
-
-        private void ResetToolbar_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.ToolbarSettings = new LandingPage.Settings.ToolbarWidgetSettings();
-        }
-
-        private void ResetDivider_Click(object sender,RoutedEventArgs e)
-        {
-            if(DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.DividerSettings = new LandingPage.Settings.DividerWidgetSettings();
-        }
-
-        private void ResetShortcuts_Click(object sender,RoutedEventArgs e)
-        {
-            if(DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.ShortcutSettings = new LandingPage.Settings.ShortcutWidgetSettings();
-        }
-
-        private void ResetImage_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.ImageSettings = new LandingPage.Settings.ImageWidgetSettings();
-        }
-
-        private void ResetText_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.TextSettings = new LandingPage.Settings.TextWidgetSettings();
-        }
-
-        private void ResetClock_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-                model.GridNode.ViewProperties.ClockSettings = new LandingPage.Settings.ClockSettings();
-        }
-
-        private void Preset_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null && (sender as Button)?.Tag is string name)
-                model.GridNode.ViewProperties.Appearance.ApplyPreset(name);
-        }
-
-        private void ResetAppearance_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is GridNodeViewModel model && model.GridNode.ViewProperties != null)
-            {
-                model.GridNode.ViewProperties.Appearance = new Models.Layout.PanelAppearance();
-            }
+            var properties = (DataContext as GridNodeViewModel)?.GridNode.ViewProperties;
+            var path = properties?.ViewId == "TextWidget" ? "GridNode.ViewProperties.TextSettings.Padding" : properties?.ViewId == "NotesWidget" ? "GridNode.ViewProperties.NotesSettings.Padding" : null;
+            if (path == null) { LookEditor.SpacingOptions = null; return; }
+            var slider = new Controls.SettingsSlider { Label = "Space around the text", Minimum = 0, Maximum = properties.ViewId == "TextWidget" ? 200 : 60, Step = 1, Precision = 0 };
+            slider.SetBinding(Controls.SettingsSlider.ValueProperty, new System.Windows.Data.Binding(path) { Source = DataContext });
+            LookEditor.SpacingOptions = slider;
         }
     }
 }

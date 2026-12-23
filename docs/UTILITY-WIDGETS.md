@@ -5,7 +5,7 @@ Text, Clock, Image, Divider / spacer, Shortcuts and Notes / checklist. Add them 
 ## Text
 
 - **Text**: the note itself; **Replace live values in braces** turns on live values (below); an optional website link opens on click (not in Edit Mode).
-- **Look**: font (blank = theme font), size, bold, italic, color, letter case (as typed, UPPERCASE, lowercase, Title Case), underline, alignment, wrapping, **Shrink long text to fit the panel** (lowers the size down to 8 until the text fits), line height and padding.
+- **Look**: size, bold, italic (font and color are in the [Appearance tab](PANEL-APPEARANCE.md)), letter case (as typed, UPPERCASE, lowercase, Title Case), underline, alignment, wrapping, **Shrink long text to fit the panel** (lowers the size down to 8 until the text fits), and line height. The space around the text is in Appearance > Frame.
 - **Effects**: text opacity and a shadow or glow (color, softness, distance; distance 0 = glow).
 
 ### Live values
@@ -26,7 +26,7 @@ Example: `{greeting}, {user}! {installed} of {games} games installed.`
 ## Clock
 
 - **Clock**: show the time, the date and a greeting (turn the time off for a date-only widget); **Digital**, **Analog** or **Analog and digital**; a time zone and a label under the time (add several clocks for a world clock); the analog face size, hand thickness, tick marks (hours and minutes, hours, none), numbers, second hand and custom face/rim/hand/second-hand colors.
-- **Text**: font, then the time, date and greeting (size, bold, italic, color), time format, seconds, AM/PM, leading zero (09:05), date format and capitalization, greeting text with live values.
+- **Text**: the time, date and greeting (size, bold, italic, color), time format, seconds, AM/PM, leading zero (09:05), date format and capitalization, greeting text with live values.
 - **Layout**: alignment, with **Analog and digital** the digital time below/above/left/right of the analog clock (step 25.7), date below/above/left/right of the time, greeting above/below/left/right of the clock, space between the parts, the 13:37 animation.
 - **Language of dates and times** (extension settings > General > Dates and times, step 25.7): month and weekday names and the date/time order for clocks, the Text widget's live values, shelf dates and statistics. **Windows regional format** (default, as before), **Windows display language**, **Playnite's language** or a specific language. Windows formats dates with its regional format, which can differ from the display language.
 - **Effects**: shadow or glow behind the whole clock.
@@ -47,14 +47,14 @@ Step 25.7: the media on the line (Image tab) also has **Play backwards at the en
 - **Placement**: length, inset, position and alignment of the line; where the image and label sit on the line (start, center, end), the gap around them and whether the line is cut there.
 - **Image**: an image, GIF or video **on the line** (beside the label), **behind the divider / filling a spacer** (with fit), or **repeated along the line** (still images; GIFs show their first frame). Size, opacity, space between repeats, playback, speed, sound.
 - **Movement** (Image tab, for an image on the line): **Runs across and starts again** or **Runs back and forth** (turning around at the ends), seconds to cross, an optional hop (height and speed), the image facing left, standing on the line or centered. A GIF of something walking or galloping then runs along the divider; the label stays in place. It runs even when Windows animation effects are off, unless **Stop when Windows animations are off** is on.
-- **Label**: text on the line (a section title), font, size, style, color and letter case.
+- **Label**: text on the line (a section title), size, style, color and letter case.
 - **Connections**: unchanged; the gap around an image or label is kept when the line is drawn by a connection.
 
 ## Shortcuts
 
 - **Shortcuts**: games, applications, folders, websites, **files** (open with their app) and **links or commands** (`steam://open/games`, `ms-settings:display`, `discord://`). Each shortcut can have its own tooltip and button color.
 - **Layout**: wrap, one row, one column, or a **launcher grid** with a fixed number of columns; icons, labels, labels on one line, tooltips, icon size, button width and height, spacing and padding.
-- **Look**: label font, size, style and color; games show their icon, cover or background; icon corner radius; hover effect (theme only, grow, lift, glow); button corners, border and colors.
+- **Look**: label size and style (font and color are in the [Appearance tab](PANEL-APPEARANCE.md)); games show their icon, cover or background; icon corner radius; hover effect (theme only, grow, lift, glow); button corners, border and colors.
 
 ## Random game picker
 
@@ -70,7 +70,7 @@ A checklist or free notes edited right on the dashboard (outside Edit Mode): tic
 
 - **Items**: checklist or free notes; the list as text (one item per line, `[x] ` at the start = done), **Uncheck all**, **Remove done items**, **Remove all**.
 - **Behaviour**: edit on the dashboard or read-only, add box and its hint, remove buttons, add new items at the top, done items kept in place / moved to the bottom / hidden, strike-through, the "2 of 5 done" counter, done item opacity.
-- **Look**: font, size, style, color, space between items and padding.
+- **Look**: size, style and space between items (font and color are in the [Appearance tab](PANEL-APPEARANCE.md), with the space around the text).
 
 ## Trailer video controls (Artwork and Featured game)
 

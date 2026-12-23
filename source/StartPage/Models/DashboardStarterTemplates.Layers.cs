@@ -149,7 +149,7 @@ namespace LandingPage.Models
             var node = Widget("TextWidget", pluginId);
             var options = node.ViewProperties.TextSettings;
             options.Text = text; options.FontSize = size; options.UsePlaceholders = true; options.ShadowEnabled = true;
-            options.UseCustomColor = true; options.Color = "#FFFFFF";
+            node.ViewProperties.Appearance.TextColor = "#FFFFFF"; node.ViewProperties.Appearance.CustomizeText = true;
             return node;
         }
     }

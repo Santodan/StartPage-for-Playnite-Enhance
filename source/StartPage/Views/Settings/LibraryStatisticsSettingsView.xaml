@@ -22,9 +22,9 @@
    <Style x:Key="StatisticColorEditor" TargetType="ContentControl"><Setter Property="ContentTemplate" Value="{StaticResource StatisticColorTemplate}"/><Setter Property="Content"><Setter.Value><MultiBinding Converter="{StaticResource StatisticColorLookup}"><Binding Path="Tag" RelativeSource="{RelativeSource Self}"/><Binding Path="DataContext.CounterPlacements" RelativeSource="{RelativeSource AncestorType={x:Type local:LibraryStatisticsSettingsView}}"/></MultiBinding></Setter.Value></Setter></Style>
 
    <DataTemplate x:Key="StatisticPositionFields"><StackPanel x:Name="StatisticPositionFields" Margin="8,4"><controls:SettingsColumns><controls:SettingsField Label="Row"><numeric:IntBox x:Name="StatisticPositionRow" Value="{Binding Row,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Column"><numeric:IntBox Value="{Binding Column,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Row span"><numeric:IntBox Value="{Binding RowSpan,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Column span"><numeric:IntBox Value="{Binding ColumnSpan,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
+    <controls:SettingsSlider Label="Column" Value="{Binding Column}" Minimum="1" Maximum="100" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Row span" Value="{Binding RowSpan}" Minimum="1" Maximum="100" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Column span" Value="{Binding ColumnSpan}" Minimum="1" Maximum="100" Step="1" Precision="0"/></controls:SettingsColumns>
 </StackPanel></DataTemplate>
    <DataTemplate x:Key="StatisticPositionTemplate">
     <StackPanel x:Name="StatisticPositionSection">
@@ -99,7 +99,6 @@
    <Style x:Key="CustomLabelSizeStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="IsEnabled" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding LabelSizePreset}" Value="{x:Static settings:StatisticsTextSize.Custom}"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers></Style>
    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0"/></DataTemplate></Setter.Value></Setter></Style>
    <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,3"/></Style>
-   <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,10,0,4"/></Style>
    <Style x:Key="EditorTab" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     <Setter Property="Cursor" Value="Hand"/>
@@ -209,7 +208,7 @@
   <!-- Library scope and number format: Counters page for statistics, Data page for charts -->
   <StackPanel x:Name="ScopeSection" Tag="CountersPage DataPage">
    <StackPanel x:Name="ScopeOptions">
-    <TextBlock Text="Library scope" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Library scope"/>
     <controls:SettingsColumns><CheckBox Content="Include hidden games" IsChecked="{Binding IncludeHidden}"/><CheckBox Content="Installed games only" IsChecked="{Binding InstalledOnly}"/></controls:SettingsColumns>
     <controls:SettingsField Label="Playtime format"><ComboBox x:Name="PlaytimeFormatBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:ShelfPlaytimeFormat}}}" SelectedItem="{Binding PlaytimeFormat}"/></controls:SettingsField>
    </StackPanel>
@@ -218,7 +217,7 @@
   <!-- Periods -->
   <StackPanel x:Name="PeriodsSection" Tag="PeriodsPage">
    <StackPanel x:Name="PeriodOptions">
-    <TextBlock Text="Playtime by period" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading Text="Playtime by period" Margin="0,0,0,4"/>
     <controls:SettingsField Label="Counter">
      <ComboBox x:Name="PeriodCounterPicker" SelectedIndex="0" DisplayMemberPath="Label" IsSynchronizedWithCurrentItem="False"/>
     </controls:SettingsField>
@@ -227,7 +226,7 @@
     <controls:SettingsHint Text="Uses recorded GameActivity sessions in local time. Sessions crossing midnight or a period boundary are split; time still running is counted up to now. The last 7 and 30 days end now. A play streak counts days in a row with any recorded play and still counts today until it ends. Hidden/installed filters also apply. Missing history is not estimated from lifetime playtime."/>
    </StackPanel>
    <StackPanel x:Name="CustomPeriodOptions">
-    <TextBlock Text="Custom periods" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Custom periods"/>
     <ContentControl Content="{Binding Source={x:Static lpm:StatisticsPeriod.Shared}}" ContentTemplate="{StaticResource PeriodManagerTemplate}"/>
     <controls:SettingsField Label="Custom counter">
      <ComboBox x:Name="CustomPlaytimeCounterList" DisplayMemberPath="Title" SelectedIndex="0"/>
@@ -239,7 +238,7 @@
     <controls:SettingsHint Text="Playtime, games played, sessions, days played or the average per day in one of your periods, from GameActivity sessions. The comparison compares with the same length right before the period."/>
    </StackPanel>
    <StackPanel x:Name="ComparisonOptions">
-    <TextBlock Text="Compare with the previous period" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Compare with the previous period"/>
     <controls:SettingsColumns>
      <controls:SettingsField Label="Comparison"><ComboBox x:Name="ComparisonBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:StatisticsComparison}}}" SelectedItem="{Binding Comparison}"/></controls:SettingsField>
      <controls:SettingsField Label="Show the change as"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:StatisticsComparisonFormat}}}" SelectedItem="{Binding ComparisonFormat}"/></controls:SettingsField>
@@ -249,7 +248,7 @@
      <CheckBox Content="Name the previous period (vs last week)" IsChecked="{Binding ShowComparisonPeriod}"/>
      <CheckBox Content="Color rises and falls" IsChecked="{Binding ColorComparison}"/>
     </controls:SettingsColumns>
-    <controls:SettingsField Label="Change text size (0 = a little smaller than labels)"><numeric:DoubleBox Value="{Binding ComparisonSize,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Change text size (0 = a little smaller than labels)" Value="{Binding ComparisonSize}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
     </StackPanel>
     <controls:SettingsHint Text="Shown under today, this week, this month, this year and the last 7 and 30 days. 'Same point in the previous period' compares, for example, Monday to Wednesday with last Monday to Wednesday, so a week in progress is not compared with a whole week. 'Whole previous period' compares with all of last week. The rolling 7 and 30 days are always compared with the 7 or 30 days before them."/>
    </StackPanel>
@@ -258,14 +257,14 @@
   <!-- Achievements (step 25.4): from the achievement provider chosen in StartPage settings. -->
   <StackPanel x:Name="AchievementsSection" Tag="AchievementsPage">
    <StackPanel x:Name="AchievementCounterOptions">
-    <TextBlock Text="Achievements" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading Text="Achievements" Margin="0,0,0,4"/>
     <!-- Step 25.5: the extension the achievement counters read. -->
     <controls:SettingsField Label="Achievement data from"><ComboBox SelectedValue="{Binding AchievementDataSource}" SelectedValuePath="Tag" ToolTip="Where the achievements are read: the provider chosen in the StartPage settings, or a specific extension"><ComboBoxItem Content="StartPage setting (default)" Tag="{x:Static settings:AchievementDataSource.StartPageSetting}"/><ComboBoxItem Content="SuccessStory" Tag="{x:Static settings:AchievementDataSource.SuccessStory}"/><ComboBoxItem Content="Playnite Achievements" Tag="{x:Static settings:AchievementDataSource.PlayniteAchievements}"/></ComboBox></controls:SettingsField>
     <controls:SettingsField Label="Counter">
      <ComboBox x:Name="AchievementCounterPicker" ItemsSource="{Binding AchievementCounters}" SelectedIndex="0" DisplayMemberPath="Label" IsSynchronizedWithCurrentItem="False"/>
     </controls:SettingsField>
     <ContentControl Content="{Binding SelectedItem, ElementName=AchievementCounterPicker}" ContentTemplate="{StaticResource SelectedCounterTemplate}" HorizontalContentAlignment="Stretch"/>
-    <TextBlock Text="Custom periods" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Custom periods"/>
     <ContentControl Content="{Binding Source={x:Static lpm:StatisticsPeriod.Shared}}" ContentTemplate="{StaticResource PeriodManagerTemplate}"/>
     <controls:SettingsField Label="Custom counter">
      <ComboBox x:Name="CustomAchievementCounterList" DisplayMemberPath="Title" SelectedIndex="0"/>
@@ -280,7 +279,7 @@
   <!-- Breakdowns -->
   <StackPanel x:Name="BreakdownsSection" Tag="BreakdownsPage">
    <StackPanel x:Name="StatisticGroupOptions">
-    <TextBlock Text="Breakdowns by source and metadata" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading Text="Breakdowns by source and metadata" Margin="0,0,0,4"/>
     <controls:SettingsField Label="Breakdown">
      <ComboBox x:Name="BreakdownPicker" ItemsSource="{Binding StatisticGroups}" DisplayMemberPath="Label" SelectedIndex="0"/>
     </controls:SettingsField>
@@ -292,7 +291,7 @@
        <CheckBox Content="Show only the selected source / platform" IsChecked="{Binding SelectedOnly}"/>
        <ComboBox ItemsSource="{Binding Choices}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding SelectedId,Mode=TwoWay}" IsEnabled="{Binding SelectedOnly}"/>
        <CheckBox Content="Show source / platform icon" IsChecked="{Binding ShowIcon}"/>
-       <controls:SettingsField Label="Icon size"><numeric:DoubleBox Value="{Binding IconSize,UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="128" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+       <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="8" Maximum="128" Step="1" Precision="0"/>
       </StackPanel>
       <controls:SettingsColumns><CheckBox Content="Show name text" IsChecked="{Binding ShowName}"/><CheckBox Content="Show breakdown heading" IsChecked="{Binding ShowHeading}"/>
       <CheckBox Content="Include games with no assigned value" IsChecked="{Binding IncludeUnassigned}"/><CheckBox Content="Show percentages" IsChecked="{Binding ShowPercentages}"/></controls:SettingsColumns>
@@ -306,7 +305,7 @@
   <!-- Goals -->
   <StackPanel x:Name="GoalsSection" Tag="GoalsPage">
    <StackPanel x:Name="GoalOptions">
-    <TextBlock Text="Goals" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading Text="Goals" Margin="0,0,0,4"/>
     <controls:SettingsHint Text="Set a goal in the Goal section of any counter on the Counters and Periods pages (for example 10 hours this week, 100 completed games or 20 days played this month). Playtime goals are in hours and percentage goals in percent."/>
     <local:ProgressLookEditor x:Name="GoalLookEditor" DataContext="{Binding GoalLook}"/>
    </StackPanel>
@@ -318,18 +317,18 @@
     <CheckBox x:Name="ShowChartOption" Content="Show chart" IsChecked="{Binding ShowChart}"/>
     <controls:SettingsColumns><controls:SettingsField Label="Chart name"><TextBox Text="{Binding ChartName,UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField><controls:SettingsField Label="Custom chart title (blank = automatic)"><TextBox Text="{Binding ChartTitle,UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField></controls:SettingsColumns>
     <controls:SettingsField Label="Chart style"><ComboBox SelectedValue="{Binding ChartStyle}" SelectedValuePath="Tag"><ComboBoxItem Content="Horizontal bars" Tag="{x:Static settings:StatisticsChartStyle.Bars}"/><ComboBoxItem Content="Vertical bars" Tag="{x:Static settings:StatisticsChartStyle.VerticalBars}"/><ComboBoxItem Content="Line" Tag="{x:Static settings:StatisticsChartStyle.Line}"/><ComboBoxItem Content="Area" Tag="{x:Static settings:StatisticsChartStyle.Area}"/><ComboBoxItem Content="Doughnut" Tag="{x:Static settings:StatisticsChartStyle.Doughnut}"/><ComboBoxItem Content="Pie" Tag="{x:Static settings:StatisticsChartStyle.Pie}"/></ComboBox></controls:SettingsField>
-    <TextBlock Text="Size" Style="{StaticResource SectionHeading}"/>
-    <controls:SettingsColumns><controls:SettingsField Label="Chart width (0 = fit available width)"><numeric:DoubleBox Value="{Binding ChartWidth,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Chart height"><numeric:DoubleBox Value="{Binding ChartHeight,UpdateSourceTrigger=PropertyChanged}" MinValue="60" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Chart scale"><numeric:DoubleBox Value="{Binding ChartScale,UpdateSourceTrigger=PropertyChanged}" MinValue="0.1" MaxValue="4" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
+    <controls:SettingsHeading Text="Size"/>
+    <controls:SettingsColumns><controls:SettingsField Label="Chart width (0 = fit available width)"><numeric:DoubleBox Value="{Binding ChartWidth,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="4000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsSlider Label="Chart height" Value="{Binding ChartHeight}" Minimum="60" Maximum="1000" Step="1" Precision="0"/><controls:SettingsSlider Label="Chart scale" Value="{Binding ChartScale}" Minimum="0.1" Maximum="4" Step="0.5" Precision="1"/></controls:SettingsColumns>
     <StackPanel Style="{StaticResource ForPie}">
-    <TextBlock Text="Pie and doughnut" Style="{StaticResource SectionHeading}"/>
-    <controls:SettingsField Label="Pie / doughnut rotation"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Slider x:Name="RotationSlider" Value="{Binding ChartRotation,UpdateSourceTrigger=PropertyChanged}" Minimum="-360" Maximum="360" SmallChange="1" LargeChange="15" TickFrequency="15" VerticalAlignment="Center"/><numeric:DoubleBox Grid.Column="1" Width="64" Margin="8,0,0,0" Value="{Binding ChartRotation,UpdateSourceTrigger=PropertyChanged}" MinValue="-360" MaxValue="360" Style="{StaticResource {x:Type TextBox}}"/></Grid></controls:SettingsField>
+    <controls:SettingsHeading Text="Pie and doughnut"/>
+    <controls:SettingsSlider x:Name="RotationSlider" Label="Pie / doughnut rotation (degrees)" Value="{Binding ChartRotation}" Minimum="-360" Maximum="360" Step="1" Precision="0"/>
      <StackPanel Style="{StaticResource ForDoughnut}">
     <controls:SettingsSlider Label="Doughnut hole size" Value="{Binding HoleSize}" Minimum="0.1" Maximum="0.9" Step="0.05" Precision="2"/>
     <controls:SettingsColumns><CheckBox Content="Show the total inside the doughnut" IsChecked="{Binding ShowCenterTotal}"/><controls:SettingsField Label="Text under the total (blank = automatic)"><TextBox Text="{Binding CenterLabel,UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField></controls:SettingsColumns>
      </StackPanel>
     </StackPanel>
     <StackPanel Style="{StaticResource ForCartesian}">
-    <TextBlock Text="Bars, lines and areas" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Bars, lines and areas"/>
     <controls:SettingsColumns><CheckBox Content="Show axis labels" IsChecked="{Binding ShowChartAxes}"/><CheckBox Content="Show grid lines" IsChecked="{Binding ShowChartGrid}"/></controls:SettingsColumns>
      <StackPanel Style="{StaticResource ForLines}">
      <controls:SettingsColumns><CheckBox Content="Smooth lines" IsChecked="{Binding LineSmoothing}"/><CheckBox Content="Show points on lines" IsChecked="{Binding ShowLinePoints}"/></controls:SettingsColumns>
@@ -338,11 +337,11 @@
      </StackPanel>
     </StackPanel>
     <StackPanel Style="{StaticResource ForReferenceLines}">
-    <TextBlock Text="Reference lines" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Reference lines"/>
     <controls:SettingsColumns><CheckBox Content="Average line" IsChecked="{Binding ShowAverageLine}"/><CheckBox Content="Trend line" IsChecked="{Binding ShowTrendLine}"/></controls:SettingsColumns>
     <controls:SettingsField Label="Goal line (hours for playtime, otherwise games; 0 = none)"><numeric:DoubleBox x:Name="ChartGoalInput" Value="{Binding ChartGoal,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="1000000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
     </StackPanel>
-    <TextBlock Text="Look" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Look"/>
     <controls:SettingsSlider Label="Segment border width (0 = none)" Value="{Binding SliceSeparatorWidth}" Minimum="0" Maximum="10" Step="0.5" Precision="1"/>
     <CheckBox Content="Animate chart updates" IsChecked="{Binding ChartAnimations}"/>
    </StackPanel>
@@ -393,7 +392,7 @@
     <StackPanel x:Name="TimeBucketPanel" Style="{StaticResource TimeBucketOptions}">
      <controls:SettingsColumns>
       <controls:SettingsField Label="Group by"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:StatisticsTimeBucket}}}" SelectedItem="{Binding TimeBucket}"/></controls:SettingsField>
-      <controls:SettingsField Label="How many (up to now)"><numeric:IntBox Value="{Binding TimeBucketCount,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="366" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="How many (up to now)" Value="{Binding TimeBucketCount}" Minimum="1" Maximum="366" Step="1" Precision="0"/>
      </controls:SettingsColumns>
      <controls:SettingsField Label="Week starts on"><ComboBox SelectedValue="{Binding WeekStartsOn}" SelectedValuePath="Tag"><ComboBoxItem Content="Monday" Tag="{x:Static sys:DayOfWeek.Monday}"/><ComboBoxItem Content="Sunday" Tag="{x:Static sys:DayOfWeek.Sunday}"/><ComboBoxItem Content="Tuesday" Tag="{x:Static sys:DayOfWeek.Tuesday}"/><ComboBoxItem Content="Wednesday" Tag="{x:Static sys:DayOfWeek.Wednesday}"/><ComboBoxItem Content="Thursday" Tag="{x:Static sys:DayOfWeek.Thursday}"/><ComboBoxItem Content="Friday" Tag="{x:Static sys:DayOfWeek.Friday}"/><ComboBoxItem Content="Saturday" Tag="{x:Static sys:DayOfWeek.Saturday}"/></ComboBox></controls:SettingsField>
      <controls:SettingsHint Text="Over time: Number of games counts the games added (or played) in each period; Recorded playtime sums their playtime (or the session time played in each period). Playtime over time needs GameActivity session history."/>
@@ -416,18 +415,18 @@
     <controls:SettingsPage Header="Labels">
     <controls:SettingsColumns><CheckBox Content="Show labels / legend" IsChecked="{Binding ShowLegend}"/><CheckBox Content="Show percentages" IsChecked="{Binding ShowPercentages}"/></controls:SettingsColumns>
     <controls:SettingsField Label="Label content" IsEnabled="{Binding ShowLegend}"><ComboBox x:Name="LabelContentBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:StatisticsChartLabelContent}}}" SelectedItem="{Binding LabelContent}"/></controls:SettingsField>
-    <TextBlock Text="Placement" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsHeading Text="Placement"/>
     <controls:SettingsColumns><controls:SettingsField Label="Where labels go"><ComboBox SelectedValue="{Binding LabelPosition}" SelectedValuePath="Tag"><ComboBoxItem Content="Grouped legend" Tag="{x:Static settings:StatisticsLabelPosition.Legend}"/><ComboBoxItem Content="Beside each bar / pie or doughnut segment" Tag="{x:Static settings:StatisticsLabelPosition.BesideSegments}"/><ComboBoxItem Content="Above bars / inside slices (outside if too large)" Tag="{x:Static settings:StatisticsLabelPosition.AboveBars}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
     <StackPanel Style="{StaticResource ForLegend}">
      <controls:SettingsColumns><controls:SettingsField Label="Grouped legend position"><ComboBox SelectedValue="{Binding LegendPosition}" SelectedValuePath="Tag"><ComboBoxItem Content="Bottom" Tag="{x:Static settings:StatisticsLegendPosition.Bottom}"/><ComboBoxItem Content="Top" Tag="{x:Static settings:StatisticsLegendPosition.Top}"/><ComboBoxItem Content="Left" Tag="{x:Static settings:StatisticsLegendPosition.Left}"/><ComboBoxItem Content="Right" Tag="{x:Static settings:StatisticsLegendPosition.Right}"/></ComboBox></controls:SettingsField><controls:SettingsField Label="Legend horizontal alignment"><ComboBox SelectedValue="{Binding LegendAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/></ComboBox></controls:SettingsField><controls:SettingsField Label="Side legend vertical alignment"><ComboBox SelectedValue="{Binding LegendVerticalAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/><ComboBoxItem Content="Center" Tag="{x:Static VerticalAlignment.Center}"/><ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
      <CheckBox Content="Arrange grouped labels horizontally (top/bottom legends)" IsChecked="{Binding LegendHorizontal}"/>
     </StackPanel>
-    <controls:SettingsField Label="Label width"><numeric:DoubleBox Value="{Binding LabelWidth,UpdateSourceTrigger=PropertyChanged}" MinValue="50" MaxValue="600" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Label width" Value="{Binding LabelWidth}" Minimum="50" Maximum="600" Step="1" Precision="0"/>
     <StackPanel Style="{StaticResource ForPlacedLabels}">
-    <controls:SettingsColumns><controls:SettingsField Label="Outside label distance"><numeric:DoubleBox Value="{Binding OutsideLabelDistance,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="500" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Move labels horizontally"><numeric:DoubleBox Value="{Binding LabelOffsetX,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Move labels vertically"><numeric:DoubleBox Value="{Binding LabelOffsetY,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
-    <TextBlock Text="Connector lines" Style="{StaticResource SectionHeading}"/>
+    <controls:SettingsColumns><controls:SettingsSlider Label="Outside label distance" Value="{Binding OutsideLabelDistance}" Minimum="0" Maximum="500" Step="1" Precision="0"/><controls:SettingsField Label="Move labels horizontally"><numeric:DoubleBox Value="{Binding LabelOffsetX,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Move labels vertically"><numeric:DoubleBox Value="{Binding LabelOffsetY,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
+    <controls:SettingsHeading Text="Connector lines"/>
     <CheckBox Content="Show connector lines" IsChecked="{Binding ShowConnectorLines}"/>
-    <controls:SettingsColumns><controls:SettingsField Label="Connector style"><ComboBox SelectedValue="{Binding ConnectorStyle}" SelectedValuePath="Tag"><ComboBoxItem Content="Elbow" Tag="{x:Static settings:ChartConnectorStyle.Elbow}"/><ComboBoxItem Content="Straight" Tag="{x:Static settings:ChartConnectorStyle.Straight}"/></ComboBox></controls:SettingsField><controls:SettingsField Label="Connector thickness"><numeric:DoubleBox Value="{Binding ConnectorThickness,UpdateSourceTrigger=PropertyChanged}" MinValue="0.1" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
+    <controls:SettingsColumns><controls:SettingsField Label="Connector style"><ComboBox SelectedValue="{Binding ConnectorStyle}" SelectedValuePath="Tag"><ComboBoxItem Content="Elbow" Tag="{x:Static settings:ChartConnectorStyle.Elbow}"/><ComboBoxItem Content="Straight" Tag="{x:Static settings:ChartConnectorStyle.Straight}"/></ComboBox></controls:SettingsField><controls:SettingsSlider Label="Connector thickness" Value="{Binding ConnectorThickness}" Minimum="0.1" Maximum="20" Step="0.5" Precision="1"/></controls:SettingsColumns>
     </StackPanel>
     </controls:SettingsPage>
     <controls:SettingsPage Header="Move single labels" Tip="Shift one label without moving the others"><controls:SettingsHint Text="Moves one label; the others stay. The list shows the labels of the chart on the dashboard."/><ItemsControl ItemsSource="{Binding LabelOffsets}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel><controls:SettingsHeading Text="{Binding Name}"/><controls:SettingsColumns><controls:SettingsField Label="Horizontal offset"><numeric:DoubleBox Value="{Binding X,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Vertical offset"><numeric:DoubleBox Value="{Binding Y,UpdateSourceTrigger=PropertyChanged}" MinValue="-2000" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button Content="Reset label offsets" Click="ResetLabelOffsets_Click"/></controls:SettingsPage>
@@ -438,21 +437,21 @@
   <!-- Layout (statistics) -->
   <StackPanel x:Name="LayoutSection" Tag="LayoutPage">
    <StackPanel x:Name="CounterGridOptions">
-    <TextBlock Text="Counter grid" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading Text="Counter grid" Margin="0,0,0,4"/>
     <CheckBox Content="Place counters in a grid" IsChecked="{Binding UseCounterGrid}"/>
-    <controls:SettingsColumns><controls:SettingsField Label="Minimum rows"><numeric:IntBox Value="{Binding CounterRows,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Minimum columns"><numeric:IntBox Value="{Binding CounterColumns,UpdateSourceTrigger=PropertyChanged}" MinValue="1" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
+    <controls:SettingsColumns><controls:SettingsSlider Label="Minimum rows" Value="{Binding CounterRows}" Minimum="1" Maximum="100" Step="1" Precision="0"/><controls:SettingsSlider Label="Minimum columns" Value="{Binding CounterColumns}" Minimum="1" Maximum="100" Step="1" Precision="0"/></controls:SettingsColumns>
     <Button Content="Reset counter positions" Click="ResetCounterPositions_Click"/>
     <controls:SettingsHint Text="Each counter's Position section (Counters, Periods and Breakdowns pages) sets its row, column and spans while the grid is on."/>
    </StackPanel>
-   <TextBlock Text="Tiles and rows" Style="{StaticResource SectionHeading}"/>
+   <controls:SettingsHeading Text="Tiles and rows"/>
    <CheckBox x:Name="RowsOption" Content="Show as rows instead of wrapping tiles" IsChecked="{Binding Rows}"/>
    <TextBlock x:Name="TileWidthLabel" Text="Tile / row label width"/><numeric:DoubleBox x:Name="TileWidthInput" Value="{Binding TileWidth, UpdateSourceTrigger=PropertyChanged}" MinValue="60" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/>
   </StackPanel>
 
   <!-- Spacing and alignment: Layout page for statistics, Chart page for charts -->
   <StackPanel x:Name="SpacingSection" Tag="LayoutPage ChartPage">
-   <controls:SettingsColumns><controls:SettingsField Label="Spacing"><numeric:DoubleBox Value="{Binding Spacing, UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField><controls:SettingsField Label="Text alignment"><ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
-   <controls:SettingsHint Text="Use Appearance settings for panel backgrounds and borders, and the Colors page for text colors."/>
+   <controls:SettingsColumns><controls:SettingsSlider Label="Spacing" Value="{Binding Spacing}" Minimum="0" Maximum="100" Step="1" Precision="0"/><controls:SettingsField Label="Text alignment"><ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
+   <controls:SettingsHint Text="Use Appearance settings for panel backgrounds and borders, and Look &gt; Colors here for text colors."/>
   </StackPanel>
 
   <!-- Text -->
@@ -460,20 +459,20 @@
    <StackPanel x:Name="LayoutTextOptions">
 <controls:TextSettingsSelector x:Name="TextEditor">
 <controls:TextSettingsEntry Header="Statistic values">   <StackPanel x:Name="ValueTextOptions" Margin="8,4">
-   <TextBlock Text="Value font"/><ComboBox ItemsSource="{x:Static Fonts.SystemFontFamilies}" SelectedValue="{Binding ValueFontFamily}" SelectedValuePath="Source"/><Button Content="Use theme value font" Click="ThemeValueFont_Click"/>
+   <controls:SettingsField Label="Value font (blank = the Appearance tab's font)"><ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding ValueFontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/></controls:SettingsField>
    <WrapPanel><ToggleButton IsChecked="{Binding ValueBold}" ToolTip="Bold values" AutomationProperties.Name="Bold values" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="B" FontWeight="Bold" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton><ToggleButton IsChecked="{Binding ValueItalic}" ToolTip="Italic values" AutomationProperties.Name="Italic values" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="I" FontStyle="Italic" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton><ToggleButton IsChecked="{Binding ValueUnderline}" ToolTip="Underline values" AutomationProperties.Name="Underline values" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="U" TextDecorations="Underline" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton><ToggleButton IsChecked="{Binding ValueStrikeThrough}" ToolTip="Strike through values" AutomationProperties.Name="Strike through values" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="S" TextDecorations="Strikethrough" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton>
    </WrapPanel><TextBlock Text="Value size preset"/><ComboBox SelectedValue="{Binding ValueSizePreset}" SelectedValuePath="Tag"><ComboBoxItem Content="Custom size" Tag="{x:Static settings:StatisticsTextSize.Custom}"/><ComboBoxItem Content="Theme small" Tag="{x:Static settings:StatisticsTextSize.ThemeSmall}"/><ComboBoxItem Content="Theme normal" Tag="{x:Static settings:StatisticsTextSize.ThemeNormal}"/><ComboBoxItem Content="Theme large" Tag="{x:Static settings:StatisticsTextSize.ThemeLarge}"/><ComboBoxItem Content="Theme larger" Tag="{x:Static settings:StatisticsTextSize.ThemeLarger}"/><ComboBoxItem Content="Theme largest" Tag="{x:Static settings:StatisticsTextSize.ThemeLargest}"/></ComboBox>
    <TextBlock x:Name="ValueSizeLabel" Text="Value size"/><numeric:DoubleBox x:Name="ValueSizeInput" Value="{Binding ValueSize, UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="200" Style="{StaticResource CustomValueSizeStyle}"/>
    <controls:SettingsSlider Label="Value opacity" Value="{Binding ValueOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
    </StackPanel></controls:TextSettingsEntry>
 <controls:TextSettingsEntry Header="Labels">   <StackPanel Margin="8,4">
-   <TextBlock Text="Label font"/><ComboBox ItemsSource="{x:Static Fonts.SystemFontFamilies}" SelectedValue="{Binding LabelFontFamily}" SelectedValuePath="Source"/><Button Content="Use theme label font" Click="ThemeFont_Click"/>
+   <controls:SettingsField Label="Label font (blank = the Appearance tab's font)"><ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding LabelFontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/></controls:SettingsField>
    <WrapPanel><ToggleButton IsChecked="{Binding LabelBold}" ToolTip="Bold labels" AutomationProperties.Name="Bold labels" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="B" FontWeight="Bold" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton><ToggleButton IsChecked="{Binding LabelItalic}" ToolTip="Italic labels" AutomationProperties.Name="Italic labels" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="I" FontStyle="Italic" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton><ToggleButton IsChecked="{Binding LabelUnderline}" ToolTip="Underline labels" AutomationProperties.Name="Underline labels" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="U" TextDecorations="Underline" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton>
    <ToggleButton x:Name="CounterLabelStrikeToggle" IsChecked="{Binding LabelStrikeThrough}" ToolTip="Strike through labels" AutomationProperties.Name="Strike through labels" Width="32" Height="28" Margin="0,4,5,4" Foreground="{DynamicResource TextBrush}"><TextBlock Text="S" TextDecorations="Strikethrough" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center"/></ToggleButton></WrapPanel><TextBlock Text="Label size"/><numeric:DoubleBox Value="{Binding LabelSize, UpdateSourceTrigger=PropertyChanged}" MinValue="8" MaxValue="100" Style="{StaticResource CustomLabelSizeStyle}"/>
    <StackPanel x:Name="CounterLabelTextOptions">
    <TextBlock Text="Label size preset"/><ComboBox SelectedValue="{Binding LabelSizePreset}" SelectedValuePath="Tag"><ComboBoxItem Content="Custom size" Tag="{x:Static settings:StatisticsTextSize.Custom}"/><ComboBoxItem Content="Theme small" Tag="{x:Static settings:StatisticsTextSize.ThemeSmall}"/><ComboBoxItem Content="Theme normal" Tag="{x:Static settings:StatisticsTextSize.ThemeNormal}"/><ComboBoxItem Content="Theme large" Tag="{x:Static settings:StatisticsTextSize.ThemeLarge}"/><ComboBoxItem Content="Theme larger" Tag="{x:Static settings:StatisticsTextSize.ThemeLarger}"/><ComboBoxItem Content="Theme largest" Tag="{x:Static settings:StatisticsTextSize.ThemeLargest}"/></ComboBox>
    <controls:SettingsSlider Label="Label opacity" Value="{Binding LabelOpacity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
-   <TextBlock Text="Label line height (0 = automatic)"/><numeric:DoubleBox Value="{Binding LabelLineHeight,UpdateSourceTrigger=PropertyChanged}" MinValue="0" MaxValue="300" Style="{StaticResource {x:Type TextBox}}"/>
+   <controls:SettingsSlider Label="Label line height (0 = automatic)" Value="{Binding LabelLineHeight}" Minimum="0" Maximum="300" Step="1" Precision="0"/>
    </StackPanel>
    </StackPanel></controls:TextSettingsEntry>
 <controls:TextSettingsEntry Header="Wrapping and text rendering">   <StackPanel x:Name="CounterRenderingOptions" Margin="8,4">
@@ -490,16 +489,16 @@
   <!-- Colors -->
   <StackPanel x:Name="ColorsSection" Tag="ColorsPage">
    <StackPanel x:Name="ChartColors">
-    <TextBlock x:Name="ColorsHeading" Text="Global colors" Style="{StaticResource SectionHeading}" Margin="0,0,0,4"/>
+    <controls:SettingsHeading x:Name="ColorsHeading" Text="Global colors" Margin="0,0,0,4"/>
     <UniformGrid Columns="3"><controls:PopupColorPicker x:Name="GlobalTextColorToggle" Label="Text" Margin="0,4,8,4" UseCustomColor="{Binding CustomLabelColor,Mode=TwoWay}" SelectedColor="{Binding LabelColor,Mode=TwoWay}" CustomColorChanged="GlobalTextColor_Editing"/></UniformGrid>
     <StackPanel x:Name="ChartPaletteOptions">
-     <TextBlock Text="Chart colors" Style="{StaticResource SectionHeading}"/>
+     <controls:SettingsHeading Text="Chart colors"/>
      <controls:SettingsColumns><CheckBox Content="Glossy series colors" IsChecked="{Binding GlossySeries}"/><CheckBox Content="Use custom chart colors" IsChecked="{Binding CustomChartColors}"/></controls:SettingsColumns>
      <controls:SettingsHint Text="Series colors follow the chart's order; line and area charts use the first color. Turn custom colors off to use the default colorful palette."/>
      <UniformGrid Columns="3"><controls:PopupColorPicker Label="segment border color" UseCustomColor="{Binding CustomSegmentBorderColor}" Margin="0,4,8,4" SelectedColor="{Binding SegmentBorderColor,Mode=TwoWay}"/><controls:PopupColorPicker Label="connector color" UseCustomColor="{Binding CustomConnectorColor}" Margin="0,4,8,4" SelectedColor="{Binding ConnectorColor,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 1" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor1,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 2" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor2,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 3" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor3,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 4" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor4,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 5" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor5,Mode=TwoWay}"/><controls:PopupColorPicker Label="Series 6" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartColor6,Mode=TwoWay}"/><controls:PopupColorPicker Label="Goal line" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ChartGoalColor,Mode=TwoWay}"/></UniformGrid>
     </StackPanel>
     <StackPanel x:Name="ComparisonColorOptions">
-     <TextBlock Text="Comparisons" Style="{StaticResource SectionHeading}"/>
+     <controls:SettingsHeading Text="Comparisons"/>
      <UniformGrid Columns="3"><controls:PopupColorPicker Label="Rise" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ComparisonUpColor,Mode=TwoWay}"/><controls:PopupColorPicker Label="Fall" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding ComparisonDownColor,Mode=TwoWay}"/></UniformGrid>
     </StackPanel>
    </StackPanel>

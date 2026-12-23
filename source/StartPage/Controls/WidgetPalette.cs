@@ -81,6 +81,10 @@ namespace LandingPage.Controls
             private Brush guardText; private Color guardUnder;
             // The color the widget's text sits on (adaptive surface or the guard's color); inner overlays are layered on it.
             private Color? baseSurface;
+            // The text color was chosen by the user: only an inner overlay (a card, a bar) may change it, never the panel itself.
+            private bool chosenText;
+            // Shortcuts and notes draw their own buttons and rows, styled in the same editor: the chosen text color stays on those too.
+            private bool keepChosen;
             internal bool GuardActive => guardText != null;
             private readonly Dictionary<Image, IconTint> iconTints = new Dictionary<Image, IconTint>();
             private readonly Dictionary<Tuple<DependencyObject, DependencyProperty>, SavedValue> saved =
@@ -140,13 +144,14 @@ namespace LandingPage.Controls
             {
                 var colors = AdaptiveColors.ColorsFor(host, appearance, mode);
                 if (colors == null) { AdaptiveTextColor = null; return; }
-                var custom = appearance.Enabled;
+                // Step 25.17: these colors have their own switches and work without the custom panel; a title follows them only with it.
+                var custom = !GetIsTitle(host) || appearance.Enabled;
                 var titleCustom = GetIsTitle(host) && custom && appearance.ColorMode == PanelColorMode.Dashboard;
                 text = titleCustom ? null : custom && appearance.CustomizeText ? MakeBrush(appearance.TextColor) : Freeze(colors.Text);
                 icon = custom && appearance.CustomizeIcons ? MakeBrush(appearance.IconColor) : Freeze(colors.Icon);
                 chart = custom && appearance.CustomizeCharts ? MakeBrush(appearance.ChartColor) : mode == DashboardColorMode.MaterialYou ? Freeze(colors.Chart) : null;
                 highlight = custom && appearance.CustomizeHighlights ? MakeBrush(appearance.HighlightColor) : mode == DashboardColorMode.MaterialYou ? Freeze(colors.Highlight) : null;
-                AdaptiveTextColor = (text as SolidColorBrush)?.Color; baseSurface = colors.Surface;
+                AdaptiveTextColor = (text as SolidColorBrush)?.Color; baseSurface = colors.Surface; chosenText = custom && appearance.CustomizeText;
             }
             private static Brush Freeze(Color color) { var brush = new SolidColorBrush(color); brush.Freeze(); return brush; }
 
@@ -157,7 +162,7 @@ namespace LandingPage.Controls
                 if (!host.IsLoaded || appearance == null) return;
                 if (!subscribed) { appearance.PropertyChanged += AppearanceChanged; subscribed = true; }
                 // Step 25.7: adaptive colors (readable text, Material You) for widgets without their own colors.
-                mode = AdaptiveColors.EffectiveMode(appearance); AdaptiveTextColor = null; guardText = null; baseSurface = null;
+                mode = AdaptiveColors.EffectiveMode(appearance); AdaptiveTextColor = null; guardText = null; baseSurface = null; chosenText = appearance.CustomizeText;
                 if (mode != DashboardColorMode.Theme)
                 {
                     AdaptiveColors.Watch(host);
@@ -167,9 +172,9 @@ namespace LandingPage.Controls
                     return;
                 }
                 guardText = null;
-                var guard = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.KeepThemeTextReadable != false && !(appearance.Enabled && appearance.CustomizeText);
+                var guard = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.KeepThemeTextReadable != false && !(appearance.CustomizeText && (appearance.Enabled || !GetIsTitle(host)));
                 if (guard) { AdaptiveColors.Watch(host); UpdateGuard(); } else AdaptiveColors.Unwatch(host);
-                var custom = !GetIsTitle(host) && appearance.Enabled && (appearance.CustomizeText || appearance.CustomizeCharts || appearance.CustomizeHighlights || appearance.CustomizeIcons);
+                var custom = !GetIsTitle(host) && (appearance.CustomizeText || appearance.CustomizeCharts || appearance.CustomizeHighlights || appearance.CustomizeIcons);
                 if (!custom && guardText == null) return;
                 text = custom && appearance.CustomizeText ? MakeBrush(appearance.TextColor) : null;
                 chart = custom && appearance.CustomizeCharts ? MakeBrush(appearance.ChartColor) : null;
@@ -331,7 +336,7 @@ namespace LandingPage.Controls
             {
                 if (!host.IsVisible) return;
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                touched.Clear();
+                touched.Clear(); keepChosen = false;
                 Visit(host, false, false, false, baseSurface);
                 foreach (var key in saved.Keys.Where(key => !touched.Contains(key)).ToArray()) Restore(key);
                 // A widget with hundreds of covers takes longer to walk: check it less often, so it costs a few percent at most.
@@ -391,12 +396,12 @@ namespace LandingPage.Controls
                 if (element is Views.ClockView clockView) customContentColor = clockView.Settings?.UseCustomColors == true;
                 if (element is Views.ShelfGameInfo info) customContentColor = info.Settings?.CustomizeMetadataText == true;
                 if (GetPreserveTextColor(element)) customContentColor = true;
-                if (element is Views.TextWidgetView textView) customContentColor = textView.Settings?.UseCustomColor == true;
+                if (element is Views.ShortcutWidgetView || element is Views.NotesWidgetView) keepChosen = chosenText;
                 if (text != null && !customContentColor)
                 {
-                    if (element is TextBlock) Paint(element, TextBlock.ForegroundProperty, ReadableOn(text, local));
+                    if (element is TextBlock) Paint(element, TextBlock.ForegroundProperty, ReadableOn(text, chosenText && (keepChosen || local == baseSurface) ? null : local));
                     // A progress bar's foreground is its bar. It gets the highlight below; painting both made it change color on every check.
-                    else if (element is Control && !(highlight != null && element is ProgressBar)) Paint(element, Control.ForegroundProperty, ReadableOn(text, local));
+                    else if (element is Control && !(highlight != null && element is ProgressBar)) Paint(element, Control.ForegroundProperty, ReadableOn(text, chosenText && (keepChosen || local == baseSurface) ? null : local));
                 }
                 else if (guardText != null && !customContentColor && (element is TextBlock || element is Control))
                 {

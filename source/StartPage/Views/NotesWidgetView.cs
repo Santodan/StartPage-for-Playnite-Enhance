@@ -82,50 +82,42 @@ namespace LandingPage.Views
             Dispatcher.BeginInvoke(new Action(() => { pending = false; if (IsLoaded && !editing) Render(); }), DispatcherPriority.Background);
         }
 
-        private Brush TextColor(NotesWidgetSettings options)
-        {
-            if (!options.UseCustomColor) return null;
-            try { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(options.Color)); } catch (FormatException) { return null; }
-        }
-
-        private void StyleControl(Control control, NotesWidgetSettings options, Brush brush)
+        // The font and text color come from the panel (Appearance tab).
+        private void StyleControl(Control control, NotesWidgetSettings options)
         {
             control.FontSize = options.FontSize; control.FontWeight = options.Bold ? FontWeights.Bold : FontWeights.Normal; control.FontStyle = options.Italic ? FontStyles.Italic : FontStyles.Normal;
-            var font = TextPlaceholders.Font(options.FontFamily); if (font != null) control.FontFamily = font;
-            if (brush != null) control.Foreground = brush; else control.SetResourceReference(ForegroundProperty, "TextBrush");
+            control.SetResourceReference(ForegroundProperty, "TextBrush");
         }
-        private TextBlock Text(string text, NotesWidgetSettings options, Brush brush)
+        private TextBlock Text(string text, NotesWidgetSettings options)
         {
             var block = new TextBlock { Text = text, FontSize = options.FontSize, FontWeight = options.Bold ? FontWeights.Bold : FontWeights.Normal, FontStyle = options.Italic ? FontStyles.Italic : FontStyles.Normal, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            var font = TextPlaceholders.Font(options.FontFamily); if (font != null) block.FontFamily = font;
-            if (brush != null) block.Foreground = brush; else block.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            block.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             return block;
         }
 
         internal void Render()
         {
             var options = Settings; if (options == null) return;
-            var brush = TextColor(options);
             var root = new DockPanel { Margin = new Thickness(options.Padding), LastChildFill = true };
             AddBox = null; NotesBox = null; List = null; Counter = null;
             if (options.Mode == NotesMode.Notes)
             {
                 NotesBox = new TextBox { Text = options.NotesText, AcceptsReturn = true, AcceptsTab = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, IsReadOnly = !options.AllowEditing, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
-                StyleControl(NotesBox, options, brush);
+                StyleControl(NotesBox, options);
                 NotesBox.TextChanged += (s, e) => { if (Settings != null && Settings.NotesText != NotesBox.Text) Settings.NotesText = NotesBox.Text; };
                 root.Children.Add(NotesBox); Content = root; return;
             }
             var total = options.Items.Count; var done = options.Items.Count(item => item.Done);
             if (options.ShowCounter && total > 0)
             {
-                Counter = Text(done + " of " + total + " done", options, brush); Counter.Opacity = .7; Counter.FontSize = Math.Max(8, options.FontSize * .85); Counter.Margin = new Thickness(0, 0, 0, 6);
+                Counter = Text(done + " of " + total + " done", options); Counter.Opacity = .7; Counter.FontSize = Math.Max(8, options.FontSize * .85); Counter.Margin = new Thickness(0, 0, 0, 6);
                 DockPanel.SetDock(Counter, Dock.Top); root.Children.Add(Counter);
             }
             if (options.AllowEditing && options.ShowAddBox)
             {
                 var host = new Grid { Margin = new Thickness(0, 6, 0, 0) };
                 AddBox = new TextBox { VerticalContentAlignment = VerticalAlignment.Center };
-                var hint = Text(options.Placeholder, options, brush); hint.Opacity = .5; hint.IsHitTestVisible = false; hint.Margin = new Thickness(6, 0, 0, 0); hint.TextWrapping = TextWrapping.NoWrap; hint.TextTrimming = TextTrimming.CharacterEllipsis;
+                var hint = Text(options.Placeholder, options); hint.Opacity = .5; hint.IsHitTestVisible = false; hint.Margin = new Thickness(6, 0, 0, 0); hint.TextWrapping = TextWrapping.NoWrap; hint.TextTrimming = TextTrimming.CharacterEllipsis;
                 AddBox.FontSize = options.FontSize;
                 AddBox.TextChanged += (s, e) => hint.Visibility = AddBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
                 AddBox.KeyDown += (s, e) => { if (e.Key == Key.Enter && Settings?.Add(AddBox.Text) != null) { AddBox.Text = string.Empty; e.Handled = true; Dispatcher.BeginInvoke(new Action(() => AddBox?.Focus()), DispatcherPriority.Input); } };
@@ -136,24 +128,24 @@ namespace LandingPage.Views
             IEnumerable<NoteItem> shown = options.Items.Where(item => item != null);
             if (options.DoneHandling == NotesDoneHandling.Hide) shown = shown.Where(item => !item.Done);
             else if (options.DoneHandling == NotesDoneHandling.MoveToBottom) shown = shown.OrderBy(item => item.Done ? 1 : 0);
-            foreach (var item in shown.ToList()) List.Children.Add(Row(item, options, brush));
+            foreach (var item in shown.ToList()) List.Children.Add(Row(item, options));
             if (List.Children.Count == 0)
             {
-                var empty = Text(total == 0 ? (options.AllowEditing ? "No items yet." : "No items yet. Add them in this widget's settings.") : "Everything is done.", options, brush); empty.Opacity = .6;
+                var empty = Text(total == 0 ? (options.AllowEditing ? "No items yet." : "No items yet. Add them in this widget's settings.") : "Everything is done.", options); empty.Opacity = .6;
                 List.Children.Add(empty);
             }
             root.Children.Add(new ScrollViewer { Content = List, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
             Content = root;
         }
 
-        private FrameworkElement Row(NoteItem item, NotesWidgetSettings options, Brush brush)
+        private FrameworkElement Row(NoteItem item, NotesWidgetSettings options)
         {
             var row = new Grid { Margin = new Thickness(0, 0, 0, options.ItemSpacing), Background = Brushes.Transparent, Tag = item };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var check = new CheckBox { IsChecked = item.Done, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), IsEnabled = options.AllowEditing, Focusable = options.AllowEditing };
             check.Checked += (s, e) => item.Done = true; check.Unchecked += (s, e) => item.Done = false;
             row.Children.Add(check);
-            var label = Text(item.Text, options, brush); Grid.SetColumn(label, 1);
+            var label = Text(item.Text, options); Grid.SetColumn(label, 1);
             if (item.Done) { label.Opacity = options.DoneOpacity; if (options.StrikeDone) label.TextDecorations = TextDecorations.Strikethrough; }
             if (options.AllowEditing)
             {

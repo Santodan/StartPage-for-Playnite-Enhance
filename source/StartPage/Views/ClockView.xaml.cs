@@ -48,10 +48,9 @@ namespace LandingPage.Views
         private void Changed(object sender, PropertyChangedEventArgs e) => Apply();
 
         private static Brush Color(string value) { try { return new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(value)); } catch (FormatException) { return null; } }
-        private static void StylePart(TextBlock block, double size, bool bold, bool italic, FontFamily font, string color, bool custom)
+        private static void StylePart(TextBlock block, double size, bool bold, bool italic, string color, bool custom)
         {
             block.FontSize = size; block.FontWeight = bold ? FontWeights.Bold : FontWeights.Normal; block.FontStyle = italic ? FontStyles.Italic : FontStyles.Normal;
-            if (font != null) block.FontFamily = font; else block.ClearValue(TextBlock.FontFamilyProperty);
             var brush = custom ? Color(color) : null;
             if (brush != null) block.Foreground = brush; else block.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         }
@@ -81,12 +80,11 @@ namespace LandingPage.Views
         {
             var options = Settings; if (options == null || ClockLayout == null) return;
             ClockBox.HorizontalAlignment = options.HorizontalAlignment; ClockBox.VerticalAlignment = options.VerticalAlignment;
-            var font = TextPlaceholders.Font(options.FontFamily);
-            StylePart(ClockTextBlock, options.TimeSize, options.TimeBold, options.TimeItalic, font, options.TimeColor, options.UseCustomColors);
+            StylePart(ClockTextBlock, options.TimeSize, options.TimeBold, options.TimeItalic, options.TimeColor, options.UseCustomColors);
             DesignatorRun.FontSize = options.DesignatorSize;
-            StylePart(DateStringTextBlock, options.DateSize, options.DateBold, options.DateItalic, font, options.DateColor, options.UseCustomColors);
-            StylePart(ZoneTextBlock, options.DateSize, false, false, font, options.DateColor, options.UseCustomColors);
-            StylePart(GreetingTextBlock, options.GreetingSize, options.GreetingBold, options.GreetingItalic, font, options.GreetingColor, options.UseCustomColors);
+            StylePart(DateStringTextBlock, options.DateSize, options.DateBold, options.DateItalic, options.DateColor, options.UseCustomColors);
+            StylePart(ZoneTextBlock, options.DateSize, false, false, options.DateColor, options.UseCustomColors);
+            StylePart(GreetingTextBlock, options.GreetingSize, options.GreetingBold, options.GreetingItalic, options.GreetingColor, options.UseCustomColors);
             ZoneTextBlock.Text = options.ZoneLabel;
             AnalogFace.Settings = options; AnalogFace.Time = Clock.Time;
             AnalogFace.Visibility = options.ShowTime && options.Style != ClockStyle.Digital ? Visibility.Visible : Visibility.Collapsed;

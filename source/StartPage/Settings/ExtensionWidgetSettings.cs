@@ -363,6 +363,8 @@ namespace LandingPage.Settings
         private bool centerCardText = true;
         public bool CenterCardText { get => centerCardText; set => SetValue(ref centerCardText,value); }
         // Owner request: the text options other widgets have: a font (empty = the theme's) and one style per line.
+        // Step 25.17: only read from older layouts; the font is in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeFontFamily() => FontFamily.Length > 0;
         private string fontFamily = string.Empty;
         public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily,(value ?? string.Empty).Trim()); }
         private WidgetTextOverflow textOverflow = WidgetTextOverflow.Trim;
@@ -400,7 +402,7 @@ namespace LandingPage.Settings
         public void ResetOptions()
         {
             TextOverflow = WidgetTextOverflow.Trim; ScrollSpeed = 30; TextFormatting = System.Windows.Media.TextFormattingMode.Ideal; TextRendering = System.Windows.Media.TextRenderingMode.Auto; ButtonSize = 14;
-            LineOrder = string.Join(",",DefaultOrder); TimeFormat = NowPlayingTimeFormat.CurrentAndTotal; TimesBesideBar = false; CenterCardText = true; FontFamily = string.Empty;
+            LineOrder = string.Join(",",DefaultOrder); TimeFormat = NowPlayingTimeFormat.CurrentAndTotal; TimesBesideBar = false; CenterCardText = true;
             TitleStyle = new WidgetTextStyle(16,true); ArtistStyle = new WidgetTextStyle(14,false); GameStyle = new WidgetTextStyle(14,false); SourceStyle = new WidgetTextStyle(11,false); TimeStyle = new WidgetTextStyle(11,false);
             Source = MusicSourceKind.Automatic; Prefer = MusicSourceKind.UniPlaySong; WindowsApp = string.Empty; ShowArtist = ShowSourceName = UseTrackArt = ShowPrevious = true; ShowAlbum = false; Layout = NowPlayingLayout.Row; ShowCover = ShowGame = ShowProgress = ShowTimes = ShowButtons = true; HideWhenSilent = false; TextSize = 14; CoverSize = 64; BarColor = "#FF4FA3E0"; SilentText = "No music playing."; ProgressLook = null;
         }

@@ -72,6 +72,8 @@ namespace LandingPage.Settings
         public bool DateItalic { get => dateItalic; set => SetValue(ref dateItalic, value); }
         public bool GreetingBold { get => greetingBold; set => SetValue(ref greetingBold, value); }
         public bool GreetingItalic { get => greetingItalic; set => SetValue(ref greetingItalic, value); }
+        // Step 25.17: only read from older layouts; the font is in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeFontFamily() => FontFamily.Length > 0;
         private string fontFamily = string.Empty;
         public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily, (value ?? string.Empty).Trim()); }
         private ClockDatePosition datePosition;

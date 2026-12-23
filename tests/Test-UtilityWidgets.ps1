@@ -56,7 +56,7 @@ $body = @'
     $props.ViewId = 'TextWidget'; if((Json $props).Contains('NotesSettings')) { throw 'Notes settings are saved for other widgets' }
     $props.ViewId = 'NotesWidget'
     $n = $props.NotesSettings; [void]$n.Add('Finish Hollow Knight'); [void]$n.Add('Buy DLC'); $n.Items[0].Done = $true; $n.DoneHandling = 'MoveToBottom'; $n.FontSize = 18
-    $t.UsePlaceholders = $true; $t.TextCase = 'Uppercase'; $t.ShadowEnabled = $true; $t.ShadowColor = '#FF112233'; $t.FontFamily = 'Consolas'; $t.Link = 'https://example.org'
+    $t.UsePlaceholders = $true; $t.TextCase = 'Uppercase'; $t.ShadowEnabled = $true; $t.ShadowColor = '#FF112233'; $props.Appearance.FontFamily = 'Consolas'; $t.Link = 'https://example.org'
     $c.Style = 'AnalogAndDigital'; $c.TimeZoneId = 'Tokyo Standard Time'; $c.ZoneLabel = 'Tokyo'; $c.ShowGreeting = $true; $c.AnalogCustomColors = $true; $c.HandColor = '#FFFF0000'; $c.DatePosition = 'Left'
     $i.Source = 'Folder'; $i.FolderPath = $mediaFolder; $i.CornerRadius = 12; $i.ClickAction = 'NextImage'; $i.ShowCaption = $true; $i.CaptionText = '{file}'
     $props.TextSettings = $t; $props.ClockSettings = $c; $props.ImageSettings = $i
@@ -97,10 +97,10 @@ $body = @'
     $textSettings.UsePlaceholders = $true; $textSettings.TextCase = 'Uppercase'; Flush-Utility
     if($textView.DisplayText -ne ((1234).ToString('N0')+' GAMES')) { throw 'Text widget does not show live values in the chosen case' }
     $block = $textView.FindName('WidgetText')
-    $textSettings.FontFamily = 'Consolas'; $textSettings.ShadowEnabled = $true; $textSettings.LineHeight = 40; $textSettings.Underline = $true; Flush-Utility
-    if($block.FontFamily.Source -ne 'Consolas' -or !($block.Effect -is [Windows.Media.Effects.DropShadowEffect]) -or $block.LineHeight -ne 40 -or !$block.TextDecorations) { throw 'Font, shadow, line height or underline are not applied' }
-    $textSettings.FontFamily = ''; $textSettings.ShadowEnabled = $false; Flush-Utility
-    if($block.ReadLocalValue([Windows.Controls.TextBlock]::FontFamilyProperty) -ne [Windows.DependencyProperty]::UnsetValue -or $block.Effect) { throw 'Clearing the font or shadow keeps them' }
+    $textSettings.ShadowEnabled = $true; $textSettings.LineHeight = 40; $textSettings.Underline = $true; Flush-Utility
+    if(!($block.Effect -is [Windows.Media.Effects.DropShadowEffect]) -or $block.LineHeight -ne 40 -or !$block.TextDecorations) { throw 'Shadow, line height or underline are not applied' }
+    $textSettings.ShadowEnabled = $false; Flush-Utility
+    if($block.ReadLocalValue([Windows.Controls.TextBlock]::FontFamilyProperty) -ne [Windows.DependencyProperty]::UnsetValue -or $block.Effect) { throw 'The text keeps a font of its own (the font is in the Appearance tab) or its shadow' }
     $textSettings.LineHeight = 0; $textSettings.UsePlaceholders = $false; $textSettings.Text = ('A long note that cannot fit this small panel at its size. ' * 6); $textSettings.FontSize = 40; $textSettings.ShrinkToFit = $true; Flush-Utility; Flush-Utility
     if($block.FontSize -ge 40 -or $block.FontSize -lt 8) { throw ('Shrink to fit did not lower the font size: '+$block.FontSize) }
     $textSettings.ShrinkToFit = $false; Flush-Utility
@@ -162,10 +162,10 @@ $body = @'
     if($clockView.FindName('ZoneTextBlock').Text -ne 'Home') { throw 'Zone label is not shown' }
     $clockOptions.ShowTime = $false; Flush-Utility
     if($timePart.Visibility -ne 'Collapsed' -or $date.Visibility -ne 'Visible') { throw 'Turning the time off does not leave a date-only widget' }
-    $clockOptions.ShowTime = $true; $clockOptions.TimeBold = $true; $clockOptions.FontFamily = 'Georgia'; $clockOptions.ShadowEnabled = $true; Flush-Utility
-    if($digits.FontWeight -ne [Windows.FontWeights]::Bold -or $digits.FontFamily.Source -ne 'Georgia' -or !$layout.Effect) { throw 'Clock bold, font or shadow are not applied' }
+    $clockOptions.ShowTime = $true; $clockOptions.TimeBold = $true; $clockOptions.ShadowEnabled = $true; Flush-Utility
+    if($digits.FontWeight -ne [Windows.FontWeights]::Bold -or !$layout.Effect) { throw 'Clock bold or shadow are not applied' }
     Unhost $clockHost
-    'PASS: clock shows analog, digital or both, date-only, date/greeting/digital time positions, zone label, time zones, AM/PM, leading zero, greeting, font, bold and shadow.'
+    'PASS: clock shows analog, digital or both, date-only, date/greeting/digital time positions, zone label, time zones, AM/PM, leading zero, greeting, bold and shadow.'
     # Step 25.7 (owner report: dates in Portuguese on an English system): the language of dates and times can be chosen.
     $dateSettings = $settingsModel.Settings; $fixed = [datetime]'2026-12-07 09:30'
     if((Get-Setting ([Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BlurAmount":1}',[LandingPage.LandingPageSettings])) 'DateLanguage') -ne '') { throw 'Older settings must keep the Windows regional format' }

@@ -10,6 +10,73 @@ namespace LandingPage.Models.Layout
 {
     public class ViewProperties : ObservableObject
     {
+        // Step 25.17: the font and text color of the Text, Clock, Notes, Shortcut, Divider and Music widgets were set twice
+        // (in the widget and in Appearance). They are now only in Appearance; saved ones move there when a layout is loaded.
+        [System.Runtime.Serialization.OnDeserialized]
+        internal void AfterLoad(System.Runtime.Serialization.StreamingContext context) => MoveTextLook();
+        internal void MoveTextLook()
+        {
+            switch (ViewId)
+            {
+                case "TextWidget": MoveFont(TextSettings.FontFamily, () => TextSettings.FontFamily = null); MoveColor(TextSettings.UseCustomColor, TextSettings.Color, () => TextSettings.UseCustomColor = false); break;
+                case "NotesWidget": MoveFont(NotesSettings.FontFamily, () => NotesSettings.FontFamily = null); MoveColor(NotesSettings.UseCustomColor, NotesSettings.Color, () => NotesSettings.UseCustomColor = false); break;
+                case "ShortcutWidget": MoveFont(ShortcutSettings.LabelFont, () => ShortcutSettings.LabelFont = null); MoveColor(ShortcutSettings.CustomTextColor, ShortcutSettings.TextColor, () => ShortcutSettings.CustomTextColor = false); break;
+                case "DigitalClock": MoveFont(ClockSettings.FontFamily, () => ClockSettings.FontFamily = null); break;
+                case "DividerWidget": MoveFont(DividerSettings.LabelFont, () => DividerSettings.LabelFont = null); break;
+                case "MusicNowPlaying": MoveFont(NowPlayingSettings.FontFamily, () => NowPlayingSettings.FontFamily = null); break;
+            }
+        }
+        // Step 25.17: "Reset widget settings", the same for every widget: its options go back to the defaults; what the user put in
+        // it (text, notes, shortcuts, the chosen picture, element or page labels) stays. False for widgets without options here.
+        public bool ResetWidgetSettings()
+        {
+            switch (ViewId)
+            {
+                case "TextWidget": TextSettings = new Settings.TextWidgetSettings { Text = TextSettings.Text, Link = TextSettings.Link, UsePlaceholders = TextSettings.UsePlaceholders }; return true;
+                case "NotesWidget": NotesSettings = new Settings.NotesWidgetSettings { Items = NotesSettings.Items, NotesText = NotesSettings.NotesText, Mode = NotesSettings.Mode }; return true;
+                case "ShortcutWidget": ShortcutSettings = new Settings.ShortcutWidgetSettings { Items = ShortcutSettings.Items }; return true;
+                case "ImageWidget":
+                    var image = ImageSettings;
+                    ImageSettings = new Settings.ImageWidgetSettings { Source = image.Source, ImagePath = image.ImagePath, FolderPath = image.FolderPath, Artwork = image.Artwork, GameSource = image.GameSource, CaptionText = image.CaptionText };
+                    return true;
+                case "DividerWidget": DividerSettings = new Settings.DividerWidgetSettings { LabelText = DividerSettings.LabelText }; return true;
+                case "DigitalClock": ClockSettings = new Settings.ClockSettings(); return true;
+                case "RandomGame": RandomGameSettings = new Settings.RandomGameSettings(); return true;
+                case "GameLibraryList": GameLibraryListSettings = new Settings.GameLibraryListSettings(); return true;
+                case "GameFilters": GameFilterSettings = new Settings.GameFilterSettings(); return true;
+                case "PageTabs": PageTabsSettings = new Settings.PageTabsSettings { Overrides = PageTabsSettings.Overrides }; return true;
+                case "LauncherBrowser": case "LauncherRail": case "LauncherSpotlight": LauncherSettings = new Settings.LauncherSettings(); return true;
+                case "ToolbarWidget": ToolbarSettings = new Settings.ToolbarWidgetSettings(); return true;
+                case "FeaturedGame": FeaturedGameSettings = new Settings.FeaturedGameSettings(); return true;
+                case "LibraryStatistics": LibraryStatisticsSettings = new Settings.LibraryStatisticsSettings(); return true;
+                case "LibraryChart": LibraryStatisticsSettings = Settings.LibraryStatisticsSettings.CreateChartSettings(); return true;
+                case "ExtensionElement": ExtensionElementSettings.ResetOptions(); return true;
+                case "HowLongToBeatTimes": HowLongToBeatSettings.ResetOptions(); return true;
+                case "GameScreenshots": ScreenshotsSettings.ResetOptions(); return true;
+                case "GameTrailer": TrailerSettings.ResetOptions(); return true;
+                case "GameLogo": LogoSettings.ResetOptions(); return true;
+                case "MusicNowPlaying": NowPlayingSettings.ResetOptions(); return true;
+                case "SteamNews": SteamNewsSettings.ResetOptions(); return true;
+                case "PlayniteWrapped": WrappedSettings.ResetOptions(); return true;
+            }
+            if (GameDetailWidgets.Find(ViewId) != null) { GameDetailSettings = GameDetailWidgets.CreateSettings(ViewId); return true; }
+            if (Settings.AchievementWidgetSettings.IsWidget(ViewId)) { AchievementSettings = Settings.AchievementWidgetSettings.Create(ViewId); return true; }
+            return false;
+        }
+
+        private void MoveFont(string font, Action clear)
+        {
+            if (string.IsNullOrWhiteSpace(font)) return;
+            // The title kept the panel's own font.
+            if (ShowLabel) Appearance.TitleUsesFont = false;
+            Appearance.FontFamily = font; clear();
+        }
+        private void MoveColor(bool used, string color, Action clear)
+        {
+            if (!used) return;
+            Appearance.TextColor = color; Appearance.CustomizeText = true; clear();
+        }
+
         private Settings.AchievementWidgetSettings achievementSettings;
         public Settings.AchievementWidgetSettings AchievementSettings {
             get => achievementSettings ?? (achievementSettings = Settings.AchievementWidgetSettings.Create(ViewId));
@@ -142,6 +209,9 @@ namespace LandingPage.Models.Layout
         // Widgets with their own font option (Text, Clock, Notes, ...) keep theirs.
         private string fontFamily = string.Empty;
         public string FontFamily { get => fontFamily; set => SetValue(ref fontFamily, (value ?? string.Empty).Trim()); }
+        // Step 25.17: the title uses that font too (off for widgets whose own font moved here while their title was shown).
+        private bool titleUsesFont = true;
+        public bool TitleUsesFont { get => titleUsesFont; set => SetValue(ref titleUsesFont, value); }
         private string titleColor = "#FFFFFF";
         public string TitleColor { get => titleColor; set { ValidateColor(value); SetValue(ref titleColor, value); } }
         private bool customizeText;
@@ -154,6 +224,11 @@ namespace LandingPage.Models.Layout
         public bool CustomizeCharts { get => customizeCharts; set => SetValue(ref customizeCharts, value); }
         private bool customizeHighlights;
         public bool CustomizeHighlights { get => customizeHighlights; set => SetValue(ref customizeHighlights, value); }
+        // Step 25.17: the accent color of theme-styled parts inside the widget (the theme's GlyphBrush).
+        private bool customizeAccent;
+        public bool CustomizeAccent { get => customizeAccent; set => SetValue(ref customizeAccent, value); }
+        private string accentColor = "#2196F3";
+        public string AccentColor { get => accentColor; set { ValidateColor(value); SetValue(ref accentColor, value); } }
         private string textColor = "#FFFFFF";
         public string TextColor { get => textColor; set { ValidateColor(value); SetValue(ref textColor, value); } }
         private string chartColor = "#2196F3";
@@ -200,6 +275,22 @@ namespace LandingPage.Models.Layout
         public bool BorderGradient { get => borderGradient; set => SetValue(ref borderGradient, value); }
         private string borderColor2 = "#2196F3";
         public string BorderColor2 { get => borderColor2; set { ValidateColor(value); SetValue(ref borderColor2, value); } }
+        // Step 25.17: extra colors between the first and the end color ("#RRGGBB@0.5;...", see PanelGradientStops), a radial border, and its own angle.
+        private string backgroundStops = string.Empty;
+        public string BackgroundStops { get => backgroundStops; set => SetValue(ref backgroundStops, PanelGradientStops.Normalize(value)); }
+        private string borderStops = string.Empty;
+        public string BorderStops { get => borderStops; set => SetValue(ref borderStops, PanelGradientStops.Normalize(value)); }
+        private bool borderRadial;
+        public bool BorderRadial { get => borderRadial; set => SetValue(ref borderRadial, value); }
+        private double borderGradientAngle = 90;
+        public double BorderGradientAngle { get => borderGradientAngle; set => SetValue(ref borderGradientAngle, Clamp(value, 0, 360)); }
+        // The border as one choice, like the background fill.
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public PanelFill BorderFill
+        {
+            get => !BorderGradient ? PanelFill.Solid : BorderRadial ? PanelFill.RadialGradient : PanelFill.LinearGradient;
+            set { BorderRadial = value == PanelFill.RadialGradient; BorderGradient = value != PanelFill.Solid; }
+        }
         private double borderOpacity = 1;
         public double BorderOpacity { get => borderOpacity; set => SetValue(ref borderOpacity, Clamp(value, 0, 1)); }
 
@@ -218,6 +309,16 @@ namespace LandingPage.Models.Layout
         public string GlowColor { get => glowColor; set { ValidateColor(value); SetValue(ref glowColor, value); } }
 
         // Title style.
+        private PanelFill titleFill = PanelFill.Solid;
+        public PanelFill TitleFill { get => titleFill; set => SetValue(ref titleFill, Enum.IsDefined(typeof(PanelFill), value) ? value : PanelFill.Solid); }
+        private string titleColor2 = "#2196F3";
+        public string TitleColor2 { get => titleColor2; set { ValidateColor(value); SetValue(ref titleColor2, value); } }
+        private string titleStops = string.Empty;
+        public string TitleStops { get => titleStops; set => SetValue(ref titleStops, PanelGradientStops.Normalize(value)); }
+        private double titleGradientAngle;
+        public double TitleGradientAngle { get => titleGradientAngle; set => SetValue(ref titleGradientAngle, Clamp(value, 0, 360)); }
+        [DontSerialize, Newtonsoft.Json.JsonIgnore]
+        public System.Windows.Media.Brush TitleBrush => Controls.PanelAppearanceFrame.CreateTitleBrush(this);
         private bool titleBold;
         public bool TitleBold { get => titleBold; set => SetValue(ref titleBold, value); }
         private bool titleItalic;
@@ -226,6 +327,11 @@ namespace LandingPage.Models.Layout
         public bool TitleDivider { get => titleDivider; set => SetValue(ref titleDivider, value); }
 
         // Hover effects (all off by default).
+        // Step 25.17: a color the panel's background turns to under the mouse.
+        private bool hoverFill;
+        public bool HoverFill { get => hoverFill; set => SetValue(ref hoverFill, value); }
+        private string hoverFillColor = "#2196F3";
+        public string HoverFillColor { get => hoverFillColor; set { ValidateColor(value); SetValue(ref hoverFillColor, value); } }
         private double hoverScale = 1;
         public double HoverScale { get => hoverScale; set => SetValue(ref hoverScale, Clamp(value, 1, 1.2)); }
         private double hoverLift;
@@ -254,17 +360,59 @@ namespace LandingPage.Models.Layout
         public bool RespectWindowsAnimations { get => respectWindowsAnimations; set => SetValue(ref respectWindowsAnimations, value); }
 
         [DontSerialize, Newtonsoft.Json.JsonIgnore]
-        public bool HasHoverEffect => HoverScale > 1.0001 || HoverLift > 0 || HoverGlow || HoverHighlightBorder || HoverBrighten > 0;
+        public bool HasHoverEffect => HoverScale > 1.0001 || HoverLift > 0 || HoverGlow || HoverHighlightBorder || HoverBrighten > 0 || HoverFill;
+
+        // Step 25.17: the font, the text, icon, chart, highlight and accent colors and the custom title no longer need the
+        // custom panel (each has its own switch). Before, they were kept but not shown while the custom panel was off: they
+        // are turned off when such a panel is loaded, so it looks the same. The border had the background's angle.
+        private int contentVersion = 1;
+        public int ContentVersion { get => contentVersion; set => contentVersion = value; }
+        [System.Runtime.Serialization.OnDeserializing]
+        internal void BeforeLoad(System.Runtime.Serialization.StreamingContext context) => contentVersion = 0;
+        [System.Runtime.Serialization.OnDeserialized]
+        internal void AfterLoad(System.Runtime.Serialization.StreamingContext context)
+        {
+            if (contentVersion == 0) UpgradeContent();
+        }
+        // Also for looks saved in "My themes" before step 25.17.
+        internal void UpgradeContent()
+        {
+            contentVersion = 1; BorderGradientAngle = GradientAngle;
+            if (Enabled) return;
+            FontFamily = string.Empty; Title = string.Empty;
+            CustomizeText = CustomizeIcons = CustomizeCharts = CustomizeHighlights = false;
+        }
+
+        public PanelAppearance()
+        {
+            PropertyChanged += (sender, args) =>
+            {
+                switch (args.PropertyName)
+                {
+                    case nameof(TitleColor): case nameof(TitleFill): case nameof(TitleColor2): case nameof(TitleStops): case nameof(TitleGradientAngle): OnPropertyChanged(nameof(TitleBrush)); break;
+                    case nameof(BorderGradient): case nameof(BorderRadial): OnPropertyChanged(nameof(BorderFill)); break;
+                }
+            };
+        }
+        private void OnPropertyChanged(string name) => NotifyPropertyChanged(name, null, null);
 
         // Change-detection key for layout history: every persisted appearance value.
         public string HistoryKey() => Newtonsoft.Json.JsonConvert.SerializeObject(this);
 
         public static readonly string[] PresetNames = { "Card", "Glass", "Material You", "Gradient", "Neon", "Outline", "Minimal" };
 
+        // The theme's look again, in place (editors and panels stay bound to this object).
+        public void Reset()
+        {
+            var defaults = new PanelAppearance();
+            foreach (var property in typeof(PanelAppearance).GetProperties())
+                if (property.CanRead && property.CanWrite) property.SetValue(this, property.GetValue(defaults));
+        }
+
         // Quick starting points; keeps the title, text/icon/chart colors and spacing the user already chose.
         public void ApplyPreset(string name)
         {
-            Enabled = true; BorderGradient = false; BackgroundFill = PanelFill.Solid; BorderOpacity = 1; GradientEndOpacity = 1; GradientAngle = 90;
+            Enabled = true; BorderGradient = false; BorderRadial = false; BorderGradientAngle = 90; HoverFill = false; BackgroundStops = BorderStops = string.Empty; BackgroundFill = PanelFill.Solid; BorderOpacity = 1; GradientEndOpacity = 1; GradientAngle = 90;
             ShadowColor = "#000000"; ShadowDirection = 315; IdleAnimation = PanelIdleAnimation.None;
             HoverScale = 1; HoverLift = 0; HoverGlow = false; HoverHighlightBorder = false; HoverBrighten = 0; Frosted = false; ColorMode = Controls.PanelColorMode.Dashboard;
             switch (name)
@@ -276,7 +424,7 @@ namespace LandingPage.Models.Layout
                     // Step 25.7: frosted background, a light top-left sheen on the border fading toward the bottom right.
                     Background = "#FFFFFF"; BackgroundOpacity = 0.10; BorderColor = "#FFFFFF"; BorderColor2 = "#40FFFFFF"; BorderGradient = true; BorderWidth = 1; BorderOpacity = 0.45; CornerRadius = 16;
                     Shadow = true; ShadowBlur = 28; ShadowDepth = 3; ShadowOpacity = 0.28; Frosted = true; FrostBlur = 24;
-                    BackgroundFill = PanelFill.LinearGradient; BackgroundColor2 = "#FFFFFF"; GradientEndOpacity = 0.25; GradientAngle = 135; HoverBrighten = 0.06; HoverHighlightBorder = true; HoverBorderColor = "#FFFFFF"; break;
+                    BackgroundFill = PanelFill.LinearGradient; BackgroundColor2 = "#FFFFFF"; GradientEndOpacity = 0.25; GradientAngle = BorderGradientAngle = 135; HoverBrighten = 0.06; HoverHighlightBorder = true; HoverBorderColor = "#FFFFFF"; break;
                 case "Material You":
                     // Step 25.7: tonal surface and text, icon, chart and highlight colors from the Material You palette.
                     Background = "#1C1B1F"; BackgroundOpacity = 0.82; BorderWidth = 0; CornerRadius = 22; Shadow = true; ShadowBlur = 18; ShadowDepth = 2; ShadowOpacity = 0.22;
@@ -304,6 +452,28 @@ namespace LandingPage.Models.Layout
             try { System.Windows.Media.ColorConverter.ConvertFromString(value ?? string.Empty); }
             catch (Exception) { throw new ArgumentException("Enter a color name or #RRGGBB / #AARRGGBB."); }
         }
+    }
+
+    // The extra colors of a gradient, between its first (0) and end (1) color, saved as text so copies, undo and saved looks
+    // treat them like any other option: "#RRGGBB@0.25;#AARRGGBB@0.6".
+    public static class PanelGradientStops
+    {
+        public const int Maximum = 6;
+        public static List<KeyValuePair<System.Windows.Media.Color, double>> Parse(string value)
+        {
+            var stops = new List<KeyValuePair<System.Windows.Media.Color, double>>();
+            foreach (var part in (value ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var at = part.IndexOf('@'); if (at < 0 || stops.Count >= Maximum) continue;
+                if (!double.TryParse(part.Substring(at + 1).Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var position) || double.IsNaN(position)) continue;
+                try { if (System.Windows.Media.ColorConverter.ConvertFromString(part.Substring(0, at).Trim()) is System.Windows.Media.Color color) stops.Add(new KeyValuePair<System.Windows.Media.Color, double>(color, Math.Max(0, Math.Min(1, position)))); }
+                catch (FormatException) { }
+            }
+            return stops;
+        }
+        public static string Format(IEnumerable<KeyValuePair<System.Windows.Media.Color, double>> stops)
+            => string.Join(";", stops.Take(Maximum).Select(stop => stop.Key.ToString(System.Globalization.CultureInfo.InvariantCulture) + "@" + Math.Round(stop.Value, 3).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        public static string Normalize(string value) => Format(Parse(value));
     }
 
     // Saved as numbers: append new values at the end.

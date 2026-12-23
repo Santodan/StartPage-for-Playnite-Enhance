@@ -4,7 +4,7 @@
  xmlns:models="clr-namespace:LandingPage.Models"
  xmlns:controls="clr-namespace:LandingPage.Controls" Foreground="{DynamicResource TextBrush}">
  <UserControl.Resources>
-  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <!-- Step 25.6: tabbed like the other widget editors (Text, Look, Effects). -->
  <controls:SettingsTabs x:Name="Tabs" Key="TextWidget" Margin="0,8">
@@ -21,14 +21,11 @@
     <controls:SettingsHint Text="Use https:// or http://. Clicks are ignored in Edit Mode."/>
    </controls:SettingsField>
   </controls:SettingsPage>
-  <controls:SettingsPage Header="Look" Tip="Font, size, case, alignment and spacing">
-   <controls:SettingsField Label="Font (blank = theme font)">
-    <ComboBox x:Name="FontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
-   </controls:SettingsField>
+  <controls:SettingsPage Header="Look" Tip="Size, style, case, alignment and line height">
    <controls:SettingsField Label="Font size and formatting">
-    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="200" Bold="{Binding Bold}" Italic="{Binding Italic}"
-                            Color="{Binding Color}" UseCustomColor="{Binding UseCustomColor}"/>
+    <controls:TextFormatBar x:Name="FormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="200" Bold="{Binding Bold}" Italic="{Binding Italic}" ShowColor="False"/>
    </controls:SettingsField>
+   <controls:AppearanceLink Content="Font, color and spacing..."/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Letter case">
      <ComboBox SelectedValue="{Binding TextCase}" SelectedValuePath="Tag">
@@ -61,9 +58,7 @@
     <CheckBox Content="Wrap text" IsChecked="{Binding Wrap}"/>
     <CheckBox Content="Shrink long text to fit the panel" IsChecked="{Binding ShrinkToFit}"/>
    </controls:SettingsColumns>
-   <controls:SettingsHeading Text="Spacing"/>
    <controls:SettingsSlider Label="Line height (0 = automatic)" Value="{Binding LineHeight}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
-   <controls:SettingsSlider Label="Padding" Value="{Binding Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
   </controls:SettingsPage>
   <controls:SettingsPage Header="Effects" Tip="Opacity and a shadow or glow behind the text">
    <controls:SettingsSlider Label="Text opacity" Value="{Binding TextOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>

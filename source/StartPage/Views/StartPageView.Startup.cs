@@ -126,7 +126,7 @@ namespace LandingPage.Views
                 var options = observedPageModel?.Settings.Settings.StartupAnimation;
                 if (options == null || !options.IsEnabled) { StartupAnimationStatus.Text = "Choose an effect to preview."; return; }
                 var started = await PlayStartupAnimationAsync(true);
-                StartupAnimationStatus.Text = started ? "Playing the startup animation on the current page." : "Animations are off: enable Windows animations or uncheck Follow Windows animation preference.";
+                StartupAnimationStatus.Text = started ? "Playing the startup animation on the current page." : "Animations are off: enable Windows animations or uncheck Follow the Windows animation setting.";
             }
             catch (Exception ex) { CancelStartupAnimation(); StartupAnimationStatus.Text = ex.Message; }
         }

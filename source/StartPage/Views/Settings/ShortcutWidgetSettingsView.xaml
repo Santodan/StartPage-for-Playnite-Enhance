@@ -3,7 +3,7 @@
  Foreground="{DynamicResource TextBrush}"
  xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" xmlns:numeric="http://gu.se/NumericInput" xmlns:models="clr-namespace:LandingPage.Models">
  <UserControl.Resources>
-   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/></Style>
+   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style>
    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="10,4"/></Style>
  </UserControl.Resources>
  <!-- Step 25.6: tabbed like the other widget editors (Shortcuts, Layout, Look). -->
@@ -12,7 +12,7 @@
    <controls:SettingsField Label="Select a shortcut to edit">
     <ComboBox x:Name="EntrySelector" ItemsSource="{Binding Items}" DisplayMemberPath="DisplayName" SelectionChanged="Selection_Changed"/>
    </controls:SettingsField>
-   <WrapPanel Margin="0,6,0,2"><Button Content="Add shortcut" Click="Add_Click" Margin="0,0,6,4"/><Button x:Name="DuplicateButton" Content="Duplicate" Click="Duplicate_Click" Margin="0,0,6,4"/><Button x:Name="RemoveButton" Content="Remove" Click="Remove_Click" Margin="0,0,6,4"/><Button x:Name="UpButton" Content="&#x2191;" ToolTip="Move up" Click="Up_Click" Margin="0,0,6,4"/><Button x:Name="DownButton" Content="&#x2193;" ToolTip="Move down" Click="Down_Click" Margin="0,0,0,4"/></WrapPanel>
+   <WrapPanel Margin="0,6,0,2"><Button Padding="10,4" Content="Add shortcut" Click="Add_Click" Margin="0,0,6,4"/><Button Padding="10,4" x:Name="DuplicateButton" Content="Duplicate" Click="Duplicate_Click" Margin="0,0,6,4"/><Button Padding="10,4" x:Name="RemoveButton" Content="Remove" Click="Remove_Click" Margin="0,0,6,4"/><Button Padding="10,4" x:Name="UpButton" Content="&#x2191;" ToolTip="Move up" Click="Up_Click" Margin="0,0,6,4"/><Button Padding="10,4" x:Name="DownButton" Content="&#x2193;" ToolTip="Move down" Click="Down_Click" Margin="0,0,0,4"/></WrapPanel>
    <StackPanel x:Name="EntryEditor" DataContext="{Binding SelectedItem,ElementName=EntrySelector}">
     <CheckBox Content="Enable shortcut" IsChecked="{Binding Enabled}" Margin="0,2,0,0"/>
     <controls:SettingsColumns>
@@ -69,34 +69,31 @@
     <CheckBox Content="Show tooltips" IsChecked="{Binding ShowTooltips}"/>
    </controls:SettingsColumns>
    <controls:SettingsColumns x:Name="DimensionColumns">
-    <controls:SettingsField Label="Icon size"><numeric:DoubleBox Value="{Binding IconSize}" MinValue="12" MaxValue="256" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Button width (0 = automatic)"><numeric:DoubleBox Value="{Binding ButtonWidth}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Button height (0 = automatic)"><numeric:DoubleBox Value="{Binding ButtonHeight}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Spacing"><numeric:DoubleBox Value="{Binding Spacing}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Padding"><numeric:DoubleBox Value="{Binding Padding}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Icon size" Value="{Binding IconSize}" Minimum="12" Maximum="256" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Button width (0 = automatic)" Value="{Binding ButtonWidth}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Button height (0 = automatic)" Value="{Binding ButtonHeight}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Space between buttons" Value="{Binding Spacing}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Button padding" Value="{Binding Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="The launcher grid shares the width equally between its columns (Button width is not used)."/>
   </controls:SettingsPage>
   <controls:SettingsPage Header="Look" Tip="Label text, game artwork, icon corners, hover effect and button colors">
    <controls:SettingsHeading Text="Labels"/>
-   <controls:SettingsField Label="Font (blank = theme font)">
-    <ComboBox IsEditable="True" IsTextSearchEnabled="True" Text="{Binding LabelFont, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True"/>
+   <controls:SettingsField Label="Font size and formatting">
+    <controls:TextFormatBar x:Name="LabelFormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="100" Bold="{Binding Bold}" Italic="{Binding Italic}" ShowColor="False"/>
    </controls:SettingsField>
-   <controls:SettingsField Label="Label size and style">
-    <controls:TextFormatBar x:Name="LabelFormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="100" Bold="{Binding Bold}" Italic="{Binding Italic}"
-                            Color="{Binding TextColor}" UseCustomColor="{Binding CustomTextColor}"/>
-   </controls:SettingsField>
+   <controls:AppearanceLink/>
    <controls:SettingsHeading Text="Icons"/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="Games show"><ComboBox x:Name="GameArtSelector" SelectedItem="{Binding GameArt,Mode=TwoWay}"/></controls:SettingsField>
-    <controls:SettingsField Label="Icon corner radius"><numeric:DoubleBox Value="{Binding IconCornerRadius}" MinValue="0" MaxValue="200" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Icon corner radius" Value="{Binding IconCornerRadius}" Minimum="0" Maximum="200" Step="1" Precision="0"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="Covers are 1.5 times as tall as the icon size; backgrounds are 16:9. A custom icon is always used when set."/>
    <controls:SettingsHeading Text="Buttons"/>
    <controls:SettingsField Label="Hover effect"><ComboBox x:Name="HoverSelector" SelectedItem="{Binding HoverEffect,Mode=TwoWay}"/></controls:SettingsField>
    <controls:SettingsColumns>
-    <controls:SettingsField Label="Corner radius"><numeric:DoubleBox Value="{Binding CornerRadius}" MinValue="0" MaxValue="100" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-    <controls:SettingsField Label="Border width"><numeric:DoubleBox Value="{Binding BorderWidth}" MinValue="0" MaxValue="20" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Button corner radius" Value="{Binding CornerRadius}" Minimum="0" Maximum="100" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Button border width" Value="{Binding BorderWidth}" Minimum="0" Maximum="20" Step="0.5" Precision="1"/>
    </controls:SettingsColumns>
    <UniformGrid Columns="2" Margin="0,4,0,0">
     <controls:PopupColorPicker Label="Button background" Margin="0,4,8,4" SelectedColor="{Binding Background,Mode=TwoWay}" UseCustomColor="{Binding CustomBackground,Mode=TwoWay}"/>

@@ -67,10 +67,8 @@ namespace LandingPage.Views
             WidgetText.FontWeight = options.Bold ? FontWeights.Bold : FontWeights.Normal;
             WidgetText.FontStyle = options.Italic ? FontStyles.Italic : FontStyles.Normal;
             WidgetText.TextDecorations = options.Underline ? TextDecorations.Underline : null;
-            var font = TextPlaceholders.Font(options.FontFamily);
-            if (font != null) WidgetText.FontFamily = font; else WidgetText.ClearValue(TextBlock.FontFamilyProperty);
-            if (options.UseCustomColor) WidgetText.Foreground = new BrushConverter().ConvertFromString(options.Color) as Brush;
-            else WidgetText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            // The font and text color come from the panel (Appearance tab).
+            WidgetText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             WidgetText.Opacity = options.TextOpacity;
             WidgetText.Margin = new Thickness(options.Padding);
             if (options.LineHeight > 0) { WidgetText.LineHeight = options.LineHeight; WidgetText.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; }

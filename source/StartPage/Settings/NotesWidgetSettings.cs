@@ -46,6 +46,10 @@ namespace LandingPage.Settings
         public double ItemSpacing { get => itemSpacing; set => SetValue(ref itemSpacing, Limit(value, 4, 0, 60)); }
         public double DoneOpacity { get => doneOpacity; set => SetValue(ref doneOpacity, Limit(value, .5, .1, 1)); }
         public double Padding { get => padding; set => SetValue(ref padding, Limit(value, 4, 0, 60)); }
+        // Step 25.17: only read from older layouts; the font and text color are in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeUseCustomColor() => UseCustomColor;
+        public bool ShouldSerializeColor() => UseCustomColor;
+        public bool ShouldSerializeFontFamily() => FontFamily.Length > 0;
         private bool bold, italic, useCustomColor;
         public bool Bold { get => bold; set => SetValue(ref bold, value); }
         public bool Italic { get => italic; set => SetValue(ref italic, value); }

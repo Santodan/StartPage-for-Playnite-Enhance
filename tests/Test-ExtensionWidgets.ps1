@@ -221,9 +221,9 @@ try {
     $nv.PlayButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Pump 350; if ($fake.LastCall -ne 'Resume') { throw 'Play/pause did not resume' }
     $nv.NextButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Pump 350; if ($fake.Nexts -ne 1 -or $nv.TitleText.Text -ne 'Next Song') { throw 'Next did not skip' }
     # Owner request: text options like other widgets, and current/total times.
-    $nv.Settings.FontFamily = 'Consolas'; $nv.Settings.TitleStyle.Custom = $true; $nv.Settings.TitleStyle.Size = 30; $nv.Settings.TitleStyle.Italic = $true; $nv.Settings.TitleStyle.UseColor = $true; $nv.Settings.TitleStyle.Color = '#FFFF0000'; Pump 30
-    if ($nv.TitleText.FontSize -ne 30 -or $nv.TitleText.FontStyle -ne 'Italic' -or $nv.TitleText.FontFamily.Source -ne 'Consolas' -or $nv.TitleText.Foreground.Color.ToString() -ne '#FFFF0000' -or $nv.TimeText.FontFamily.Source -ne 'Consolas') { throw "Line styles were not applied: $($nv.TitleText.FontSize) $($nv.TitleText.FontFamily)" }
-    $nv.Settings.TitleStyle.Custom = $false; $nv.Settings.FontFamily = ''; Pump 30; if ($nv.TitleText.FontSize -ne 16 -or $nv.TitleText.FontStyle -ne 'Normal') { throw 'Turning a line style off did not restore it' }
+    $nv.Settings.TitleStyle.Custom = $true; $nv.Settings.TitleStyle.Size = 30; $nv.Settings.TitleStyle.Italic = $true; $nv.Settings.TitleStyle.UseColor = $true; $nv.Settings.TitleStyle.Color = '#FFFF0000'; Pump 30
+    if ($nv.TitleText.FontSize -ne 30 -or $nv.TitleText.FontStyle -ne 'Italic' -or $nv.TitleText.Foreground.Color.ToString() -ne '#FFFF0000') { throw "Line styles were not applied: $($nv.TitleText.FontSize) $($nv.TitleText.FontFamily)" }
+    $nv.Settings.TitleStyle.Custom = $false; Pump 30; if ($nv.TitleText.FontSize -ne 16 -or $nv.TitleText.FontStyle -ne 'Normal') { throw 'Turning a line style off did not restore it' }
     $nv.Settings.TimeFormat = 'CurrentTotalAndRemaining'; Pump 30; if ($nv.TimeText.Text -ne ('0:30 / 2:00  (' + [char]0x2212 + '1:30)')) { throw "Time format: $($nv.TimeText.Text)" }
     $nv.Settings.TimesBesideBar = $true; Pump 30; if ($nv.TimeText.Parent -eq $null -or $nv.TimeText.Parent.GetType().Name -ne 'DockPanel') { throw 'Times beside the bar were not moved' }
     # Owner requests: the shared progress look; long text cut, wrapped or scrolling; smooth text; icons.

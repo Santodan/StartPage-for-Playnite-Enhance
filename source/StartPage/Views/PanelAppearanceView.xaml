@@ -9,7 +9,7 @@
     xmlns:numeric="http://gu.se/NumericInput">
     <UserControl.Resources>
         <!-- Editor text follows the theme text color even when the theme leaves plain text black. -->
-        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
         <!-- Widget / Appearance page switch at the top of the widget settings window. -->
         <Style x:Key="EditorTab" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -37,10 +37,10 @@
         </Style>
 
         <DataTemplate x:Key="DividerWidgetEditor">
-            <StackPanel><settingsViews:DividerWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.DividerSettings}"/><Button Content="Reset divider / spacer settings" Click="ResetDivider_Click" Margin="0,8,0,0"/></StackPanel>
+            <StackPanel><settingsViews:DividerWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.DividerSettings}"/></StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ShortcutWidgetEditor">
-            <StackPanel><settingsViews:ShortcutWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ShortcutSettings}"/><Button Content="Reset shortcut settings" Click="ResetShortcuts_Click" Margin="0,8,0,0"/></StackPanel>
+            <StackPanel><settingsViews:ShortcutWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ShortcutSettings}"/></StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="RandomGameEditor">
             <settingsViews:RandomGameSettingsView DataContext="{Binding GridNode.ViewProperties.RandomGameSettings}"/>
@@ -74,7 +74,7 @@
         </DataTemplate>
         <DataTemplate x:Key="GameFilterEditor">
             <StackPanel DataContext="{Binding GridNode.ViewProperties.GameFilterSettings}">
-                <TextBlock Text="Choose filters for games on this dashboard. Each widget keeps its own rules." TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                <controls:SettingsHint Text="Choose filters for games on this dashboard. Each widget keeps its own rules."/>
                 <CheckBox Content="Games" IsChecked="{Binding ShowGames}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                 <CheckBox Content="Platforms" IsChecked="{Binding ShowPlatforms}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                 <CheckBox Content="Sources" IsChecked="{Binding ShowSources}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
@@ -86,8 +86,7 @@
                 <CheckBox Content="Games per list" IsChecked="{Binding ShowCount}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                 <controls:SettingsSlider Label="Starting count (0 uses widget defaults)" IsEnabled="{Binding ShowCount}" Value="{Binding DefaultCount}" Minimum="0" Maximum="500" Step="1" Precision="0"/>
                 <CheckBox Content="Search" IsChecked="{Binding ShowSearch}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                <TextBlock Text="{Binding Width, StringFormat=Dropdown width {0} px}" Foreground="{DynamicResource TextBrush}"/>
-                <Slider Minimum="100" Maximum="350" Value="{Binding Width}" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                <controls:SettingsSlider Label="Drop-down width" Value="{Binding Width}" Minimum="100" Maximum="350" Step="5" Precision="0"/>
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="PageTabsEditor">
@@ -97,11 +96,7 @@
                 <CheckBox Content="Stack page tabs vertically" IsChecked="{Binding Vertical}" Margin="0,6"/>
                 <CheckBox Content="Show page icons" IsChecked="{Binding ShowIcons}" Margin="0,6"/>
                 <CheckBox Content="Show page labels" IsChecked="{Binding ShowLabels}" Margin="0,6"/>
-                <controls:SettingsSlider x:Name="TabTextSize" Label="Tab text size" Value="{Binding FontSize}" Minimum="8" Maximum="48" Step="1" Precision="0"/>
-                <WrapPanel>
-                    <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,6,16,6"/>
-                    <CheckBox Content="Italic" IsChecked="{Binding Italic}" Margin="0,6"/>
-                </WrapPanel>
+                <controls:SettingsField Label="Tab text size and style"><controls:TextFormatBar x:Name="TabFormatBar" TextSize="{Binding FontSize}" MinSize="8" MaxSize="48" Bold="{Binding Bold}" Italic="{Binding Italic}" ShowColor="False"/></controls:SettingsField>
                 </controls:SettingsPage>
                 <controls:SettingsPage Header="Buttons" Tip="Size, style, colors and hover effect">
                 <controls:SettingsColumns>
@@ -165,7 +160,6 @@
                     SelectedColor="{Binding Color, Mode=TwoWay}" UseCustomColor="{Binding UseColor, Mode=TwoWay}"/>
                 </controls:SettingsPage>
                 </controls:SettingsTabs>
-                <Button Content="Reset buttons" Click="ResetTabButtons" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0"/>
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="LauncherBrowseOptions">
@@ -187,12 +181,7 @@
                             <ComboBoxItem Content="Playtime" Tag="{x:Static settings:LibraryListSort.Playtime}"/>
                         </ComboBox>
                     </controls:SettingsField>
-                    <controls:SettingsField Label="Game limit">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding GameLimit, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GameLimit}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
+                    <controls:SettingsSlider Label="Game limit" Value="{Binding GameLimit}" Minimum="1" Maximum="500" Step="1" Precision="0"/>
                     <CheckBox Content="Show local search" IsChecked="{Binding ShowFilters}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                 </controls:SettingsPage>
                 <controls:SettingsPage Header="Covers" Tip="Layout, size, spacing and shape">
@@ -204,18 +193,8 @@
                             <ComboBoxItem Content="Cover gallery" Tag="{x:Static settings:LauncherLayout.Grid}"/>
                         </ComboBox>
                     </controls:SettingsField>
-                    <controls:SettingsField Label="Cover width">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TileSize, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="56" Maximum="260" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TileSize}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
-                    <controls:SettingsField Label="Cover margin">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding Spacing, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Spacing}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
+                    <controls:SettingsSlider Label="Cover width" Value="{Binding TileSize}" Minimum="56" Maximum="260" Step="1" Precision="0"/>
+                    <controls:SettingsSlider Label="Cover margin" Value="{Binding Spacing}" Minimum="0" Maximum="24" Step="1" Precision="0"/>
                     <CheckBox Content="Portrait covers" IsChecked="{Binding Portrait}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
                     <controls:PopupColorPicker Label="Selected cover" SelectedColor="{Binding Accent, Mode=TwoWay}" ShowCustomColorOption="False"/>
                 </controls:SettingsPage>
@@ -235,28 +214,13 @@
                 </controls:SettingsPage>
                 <controls:SettingsPage Header="Look" Tip="Artwork, title size and text color">
                     <CheckBox Content="Show game background" IsChecked="{Binding ShowBackdrop}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <controls:SettingsField Label="Darken artwork">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding Shade, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding Shade}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
-                    <controls:SettingsField Label="Title size">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TitleSize, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="16" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TitleSize}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
+                    <controls:SettingsSlider Label="Darken artwork" Value="{Binding Shade}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
+                    <controls:SettingsSlider Label="Title size" Value="{Binding TitleSize}" Minimum="16" Maximum="80" Step="1" Precision="0"/>
                     <controls:PopupColorPicker Label="Spotlight text" SelectedColor="{Binding TextColor, Mode=TwoWay}" ShowCustomColorOption="False"/>
                 </controls:SettingsPage>
                 <controls:SettingsPage Header="Trailer" Tip="Plays a local trailer after a moment">
                     <CheckBox Content="Preview muted local trailers" IsChecked="{Binding PreviewTrailer}" Margin="0,5,0,0" Foreground="{DynamicResource TextBrush}"/>
-                    <controls:SettingsField Label="Preview delay (ms)">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding TrailerDelay, StringFormat={}{0:0.##}}"/>
-                            <Slider Minimum="300" Maximum="10000" TickFrequency="100" IsSnapToTickEnabled="True" Value="{Binding TrailerDelay}"/>
-                        </DockPanel>
-                    </controls:SettingsField>
+                    <controls:SettingsSlider Label="Preview delay (ms)" Value="{Binding TrailerDelay}" Minimum="300" Maximum="10000" Step="100" Precision="0"/>
                 </controls:SettingsPage>
             </controls:SettingsTabs>
         </DataTemplate>
@@ -292,54 +256,56 @@
             <settingsViews:AchievementWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.AchievementSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
         </DataTemplate>
         <DataTemplate x:Key="LibraryChartEditor">
-            <StackPanel><settingsViews:LibraryStatisticsSettingsView ChartOnly="True" DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library chart settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+            <StackPanel><settingsViews:LibraryStatisticsSettingsView ChartOnly="True" DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/></StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="LibraryStatisticsEditor">
-            <StackPanel><settingsViews:LibraryStatisticsSettingsView DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/><Button Content="Reset library statistics settings" Click="ResetLibraryStatistics_Click" Margin="0,8,0,0"/></StackPanel>
+            <StackPanel><settingsViews:LibraryStatisticsSettingsView DataContext="{Binding GridNode.ViewProperties.LibraryStatisticsSettings}"/></StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="GameDetailEditor">
             <StackPanel>
                 <settingsViews:GameDetailSettingsView DataContext="{Binding GridNode.ViewProperties.GameDetailSettings}" WidgetId="{Binding DataContext.GridNode.ViewProperties.ViewId, RelativeSource={RelativeSource AncestorType=local:PanelAppearanceView}}"/>
-                <Button Content="Reset game detail settings" Click="ResetGameDetail_Click" Margin="0,8,0,0"/>
+                
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="FeaturedGameEditor">
             <StackPanel><settingsViews:FeaturedGameSettingsView DataContext="{Binding GridNode.ViewProperties.FeaturedGameSettings}"/>
-            <Button Content="Reset featured game settings" Click="ResetFeaturedGame_Click" Margin="0,8,0,0"/></StackPanel>
+            </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ToolbarEditor">
             <StackPanel>
                 <controls:SharedToolbarEditor x:Name="ToolbarEditorHost" OwnSettings="{Binding GridNode.ViewProperties.ToolbarSettings}" InstanceId="{Binding GridNode.ViewProperties.InstanceId}"/>
-                <Button Content="Reset toolbar settings" Click="ResetToolbar_Click" Margin="0,8,0,0"/>
+                
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ImageWidgetEditor">
             <StackPanel>
                 <settingsViews:ImageWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.ImageSettings}"/>
-                <Button Content="Reset image settings" Click="ResetImage_Click" Margin="0,8,0,0"/>
+                
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="TextWidgetEditor">
             <StackPanel>
                 <settingsViews:TextWidgetSettingsView DataContext="{Binding GridNode.ViewProperties.TextSettings}"/>
-                <Button Content="Reset text settings" Click="ResetText_Click" Margin="0,8,0,0"/>
+                
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ClockEditor">
             <StackPanel>
                 <settingsViews:ClockSettingsView DataContext="{Binding GridNode.ViewProperties.ClockSettings}"/>
-                <Button Content="Reset clock settings" Click="ResetClock_Click" Margin="0,8,0,0"/>
+                
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" Margin="16,0,16,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}">
+            <DockPanel>
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="WidgetTabButton" Content="Widget" Style="{StaticResource EditorTab}" GroupName="PanelEditorTabs" Checked="EditorTab_Checked"
                              ToolTip="This widget's own settings"/>
                 <RadioButton x:Name="AppearanceTabButton" Content="Appearance" Style="{StaticResource EditorTab}" GroupName="PanelEditorTabs" Checked="EditorTab_Checked"
-                             ToolTip="Panel background, border, title, colors and spacing"/>
+                             ToolTip="Title, colors, font, background, border, spacing and effects of the panel"/>
             </StackPanel>
+            </DockPanel>
         </Border>
         <Button DockPanel.Dock="Bottom" Content="Done" Click="Done_Click" Margin="16,8,16,8" Padding="8,4"/>
                                     <ScrollViewer  VerticalScrollBarVisibility="Auto">
@@ -458,6 +424,8 @@
                                                     </Style>
                                                 </ContentControl.Style>
                                             </ContentControl>
+                                            <Button x:Name="ResetWidgetButton" Content="Reset widget settings" Click="ResetWidget_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,0,0,12"
+                                                    ToolTip="Puts every option of this widget back to its default. Its content (text, notes, shortcuts, the chosen picture) and its appearance stay."/>
                                             <StackPanel x:Name="PanelLayoutSection" Visibility="Collapsed" Margin="0,0,0,12">
                                                 <controls:SettingsHeading Text="Panel layout"/>
                                                 <StackPanel>
@@ -475,94 +443,11 @@
                                                     <TextBlock Text="Appearance settings" Style="{DynamicResource BaseTextBlockStyle}" Foreground="{DynamicResource TextBrush}"/>
                                                 </Expander.Header>
                                                 <StackPanel Margin="0,8,0,0">
-                                            <controls:SettingsColumns><CheckBox Content="Use custom appearance" IsChecked="{Binding GridNode.ViewProperties.Appearance.Enabled}"/><CheckBox Content="Show title" IsChecked="{Binding GridNode.ViewProperties.ShowLabel}"/></controls:SettingsColumns>
-                                            <controls:SettingsField Label="Quick presets (turn on custom appearance; keep title, text colors and spacing)"><WrapPanel x:Name="AppearancePresets"/></controls:SettingsField>
-                                            <controls:SettingsField Label="Widget colors (text, icons, charts, highlights)">
-                                                <ComboBox x:Name="PanelColorModeSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.ColorMode}" SelectedValuePath="Tag" ToolTip="Readable and Material You adapt to the background behind the widget. Colors you customize below still win.">
-                                                    <ComboBoxItem Content="Follow the dashboard setting" Tag="{x:Static controls:PanelColorMode.Dashboard}"/>
-                                                    <ComboBoxItem Content="Theme (and my own colors)" Tag="{x:Static controls:PanelColorMode.Theme}"/>
-                                                    <ComboBoxItem Content="Readable on any background" Tag="{x:Static controls:PanelColorMode.Readable}"/>
-                                                    <ComboBoxItem Content="Material You (from the background)" Tag="{x:Static controls:PanelColorMode.MaterialYou}"/>
-                                                </ComboBox>
-                                            </controls:SettingsField>
-                                            <controls:SettingsField Label="Custom title (blank = widget name)"><TextBox Text="{Binding GridNode.ViewProperties.Appearance.Title, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
-<StackPanel x:Name="AppearanceOptions" IsEnabled="{Binding GridNode.ViewProperties.Appearance.Enabled}">
-<controls:SettingsTabs x:Name="AppearanceTabs" Key="PanelAppearance" Pills="True">
-<controls:SettingsPage x:Name="BackgroundBorderSection" Header="Frame"><UniformGrid Columns="2" Margin="8,6,0,8">
-    <controls:PopupColorPicker Label="Background" SelectedColor="{Binding GridNode.ViewProperties.Appearance.Background, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Border" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Title" SelectedColor="{Binding GridNode.ViewProperties.Appearance.TitleColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Text" SelectedColor="{Binding GridNode.ViewProperties.Appearance.TextColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeText, Mode=TwoWay}" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Icons" SelectedColor="{Binding GridNode.ViewProperties.Appearance.IconColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeIcons, Mode=TwoWay}" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Chart" SelectedColor="{Binding GridNode.ViewProperties.Appearance.ChartColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeCharts, Mode=TwoWay}" Margin="0,4,8,4"/>
-    <controls:PopupColorPicker Label="Highlight" SelectedColor="{Binding GridNode.ViewProperties.Appearance.HighlightColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.CustomizeHighlights, Mode=TwoWay}" Margin="0,4,8,4"/>
-</UniformGrid><StackPanel Margin="8,6,0,8">
-                                            <controls:SettingsSlider x:Name="PanelOpacitySlider" Label="Background opacity" Value="{Binding GridNode.ViewProperties.Appearance.BackgroundOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                            <controls:SettingsColumns>
-                                                <controls:SettingsField Label="Background fill"><ComboBox x:Name="PanelFillSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.BackgroundFill}" SelectedValuePath="Tag"><ComboBoxItem Content="Solid" Tag="{x:Static m:PanelFill.Solid}"/><ComboBoxItem Content="Linear gradient" Tag="{x:Static m:PanelFill.LinearGradient}"/><ComboBoxItem Content="Radial gradient" Tag="{x:Static m:PanelFill.RadialGradient}"/></ComboBox></controls:SettingsField>
-                                                <controls:PopupColorPicker Label="Gradient end color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BackgroundColor2, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
-                                                <controls:SettingsSlider Label="Gradient end opacity" Value="{Binding GridNode.ViewProperties.Appearance.GradientEndOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                                <controls:SettingsSlider Label="Gradient angle" Value="{Binding GridNode.ViewProperties.Appearance.GradientAngle}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
-                                            </controls:SettingsColumns>
-                                            <controls:SettingsColumns x:Name="PanelDimensionColumns"><controls:SettingsSlider Label="Border width" Value="{Binding GridNode.ViewProperties.Appearance.BorderWidth}" Minimum="0" Maximum="10" Step="1" Precision="0"/><controls:SettingsSlider Label="Corner radius" Value="{Binding GridNode.ViewProperties.Appearance.CornerRadius}" Minimum="0" Maximum="100" Step="1" Precision="0"/><controls:SettingsSlider Label="Internal padding" Value="{Binding GridNode.ViewProperties.Appearance.Padding}" Minimum="0" Maximum="100" Step="1" Precision="0"/><controls:SettingsSlider Label="Outer spacing" Value="{Binding GridNode.ViewProperties.Appearance.Margin}" Minimum="0" Maximum="100" Step="1" Precision="0"/></controls:SettingsColumns>
-                                            <controls:SettingsColumns>
-                                                <controls:SettingsSlider Label="Border opacity" Value="{Binding GridNode.ViewProperties.Appearance.BorderOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                                <controls:PopupColorPicker Label="Gradient border end" SelectedColor="{Binding GridNode.ViewProperties.Appearance.BorderColor2, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.BorderGradient, Mode=TwoWay}" Margin="0,4,8,4"/>
-                                            </controls:SettingsColumns>
-                                            <controls:SettingsHint Text="Gradients run from the Background (or Border) color to the end color, along the gradient angle (90 = top to bottom)."/>
-                                            <controls:SettingsColumns>
-                                                <CheckBox x:Name="PanelFrostedBox" IsChecked="{Binding GridNode.ViewProperties.Appearance.Frosted}" Margin="0,6,0,4" ToolTip="Shows a blurred copy of the dashboard background behind this panel, under its fill. Keep the background opacity low. Video backgrounds show the fill only."><TextBlock Text="Frosted glass (blurs the background behind)" TextWrapping="Wrap"/></CheckBox>
-                                                <controls:SettingsSlider Label="Frost blur" Value="{Binding GridNode.ViewProperties.Appearance.FrostBlur}" Minimum="4" Maximum="60" Step="1" Precision="0" IsEnabled="{Binding GridNode.ViewProperties.Appearance.Frosted}"/>
-                                            </controls:SettingsColumns>
-</StackPanel></controls:SettingsPage><controls:SettingsPage x:Name="TitleSection" Header="Title"><StackPanel Margin="8,6,0,8">
-                                            <controls:SettingsField Label="Font for all this widget's text (blank = theme)"><ComboBox x:Name="PanelFontBox" IsEditable="True" IsTextSearchEnabled="True" Text="{Binding GridNode.ViewProperties.Appearance.FontFamily, UpdateSourceTrigger=LostFocus}" controls:FontList.Lazy="True" ToolTip="Changes the title and every text of this widget. Widgets with their own font setting (Text, Clock, Notes, Divider label, Shortcut labels, Statistics) keep it."/></controls:SettingsField>
-                                            <controls:SettingsColumns><controls:SettingsSlider Label="Title size" Value="{Binding GridNode.ViewProperties.Appearance.TitleSize}" Minimum="8" Maximum="72" Step="1" Precision="0"/><controls:SettingsField Label="Title alignment"><ComboBox SelectedValue="{Binding GridNode.ViewProperties.Appearance.TitleAlignment}" SelectedValuePath="Tag"><ComboBoxItem Content="Left" Tag="{x:Static TextAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static TextAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static TextAlignment.Right}"/></ComboBox></controls:SettingsField></controls:SettingsColumns>
-                                            <WrapPanel Margin="0,6,0,0"><CheckBox Content="Bold" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleBold}" Margin="0,0,16,4"/><CheckBox Content="Italic" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleItalic}" Margin="0,0,16,4"/><CheckBox Content="Line under title" IsChecked="{Binding GridNode.ViewProperties.Appearance.TitleDivider}" Margin="0,0,16,4"/></WrapPanel>
-</StackPanel></controls:SettingsPage><controls:SettingsPage Header="Effects"><controls:SettingsHeading Text="Shadow and glow"/><StackPanel Margin="8,6,0,8">
-                                            <CheckBox Content="Shadow" IsChecked="{Binding GridNode.ViewProperties.Appearance.Shadow}" Margin="0,4,0,4"/>
-                                            <controls:SettingsColumns>
-                                                <controls:PopupColorPicker Label="Shadow color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.ShadowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4"/>
-                                                <controls:PopupColorPicker Label="Glow color" SelectedColor="{Binding GridNode.ViewProperties.Appearance.GlowColor, Mode=TwoWay}" ShowCustomColorOption="False" Margin="0,4,8,4" ToolTip="Used by the hover glow and the Glow pulse animation"/>
-                                                <controls:SettingsSlider Label="Blur" Value="{Binding GridNode.ViewProperties.Appearance.ShadowBlur}" Minimum="0" Maximum="80" Step="1" Precision="0"/>
-                                                <controls:SettingsSlider Label="Distance" Value="{Binding GridNode.ViewProperties.Appearance.ShadowDepth}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
-                                                <controls:SettingsSlider Label="Direction" Value="{Binding GridNode.ViewProperties.Appearance.ShadowDirection}" Minimum="0" Maximum="360" Step="5" Precision="0"/>
-                                                <controls:SettingsSlider Label="Shadow opacity" Value="{Binding GridNode.ViewProperties.Appearance.ShadowOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                            </controls:SettingsColumns>
-                                            <controls:SettingsHint Text="Distance 0 with a bright color makes a glow around the panel."/>
-</StackPanel><controls:SettingsHeading Text="Hover"/><StackPanel Margin="8,6,0,8">
-                                            <controls:SettingsColumns>
-                                                <controls:SettingsSlider Label="Grow" Value="{Binding GridNode.ViewProperties.Appearance.HoverScale}" Minimum="1" Maximum="1.2" Step="0.01" Precision="2"/>
-                                                <controls:SettingsSlider Label="Lift (px)" Value="{Binding GridNode.ViewProperties.Appearance.HoverLift}" Minimum="0" Maximum="30" Step="1" Precision="0"/>
-                                                <controls:SettingsSlider Label="Brighten background" Value="{Binding GridNode.ViewProperties.Appearance.HoverBrighten}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
-                                                <controls:SettingsSlider Label="Duration (ms)" Value="{Binding GridNode.ViewProperties.Appearance.HoverDuration}" Minimum="0" Maximum="1500" Step="10" Precision="0"/>
-                                                <CheckBox Content="Glow (Glow color)" IsChecked="{Binding GridNode.ViewProperties.Appearance.HoverGlow}" Margin="0,8,0,4"/>
-                                                <controls:PopupColorPicker Label="Highlight border" SelectedColor="{Binding GridNode.ViewProperties.Appearance.HoverBorderColor, Mode=TwoWay}" UseCustomColor="{Binding GridNode.ViewProperties.Appearance.HoverHighlightBorder, Mode=TwoWay}" Margin="0,4,8,4"/>
-                                                <controls:SettingsField Label="Easing"><ComboBox SelectedValue="{Binding GridNode.ViewProperties.Appearance.HoverEasing}" SelectedValuePath="Tag"><ComboBoxItem Content="Smooth" Tag="{x:Static m:PanelEasing.Smooth}"/><ComboBoxItem Content="Linear" Tag="{x:Static m:PanelEasing.Linear}"/><ComboBoxItem Content="Spring" Tag="{x:Static m:PanelEasing.Spring}"/><ComboBoxItem Content="Snappy" Tag="{x:Static m:PanelEasing.Snappy}"/><ComboBoxItem Content="Bounce" Tag="{x:Static m:PanelEasing.Bounce}"/><ComboBoxItem Content="Elastic" Tag="{x:Static m:PanelEasing.Elastic}"/></ComboBox></controls:SettingsField>
-                                            </controls:SettingsColumns>
-                                            <controls:SettingsHint Text="Plays when the pointer is over the panel outside Edit mode. Highlight border needs a border width above 0."/>
-</StackPanel><controls:SettingsHeading Text="Animation"/><StackPanel Margin="8,6,0,8">
-                                            <controls:SettingsField Label="Looping animation"><ComboBox x:Name="IdleAnimationSelector" SelectedValue="{Binding GridNode.ViewProperties.Appearance.IdleAnimation}" SelectedValuePath="Tag">
-                                                <ComboBoxItem Content="None" Tag="{x:Static m:PanelIdleAnimation.None}"/>
-                                                <ComboBoxItem Content="Breathe (fade in and out)" Tag="{x:Static m:PanelIdleAnimation.Breathe}"/>
-                                                <ComboBoxItem Content="Float (drift up and down)" Tag="{x:Static m:PanelIdleAnimation.Float}"/>
-                                                <ComboBoxItem Content="Pulse (grow and shrink)" Tag="{x:Static m:PanelIdleAnimation.Pulse}"/>
-                                                <ComboBoxItem Content="Sway (tilt side to side)" Tag="{x:Static m:PanelIdleAnimation.Sway}"/>
-                                                <ComboBoxItem Content="Glow pulse (Glow color)" Tag="{x:Static m:PanelIdleAnimation.GlowPulse}"/>
-                                                <ComboBoxItem Content="Rotate gradient" Tag="{x:Static m:PanelIdleAnimation.RotateGradient}"/>
-                                                <ComboBoxItem Content="Color shift (to the end colors)" Tag="{x:Static m:PanelIdleAnimation.ColorShift}"/>
-                                            </ComboBox></controls:SettingsField>
-                                            <controls:SettingsColumns>
-                                                <controls:SettingsSlider Label="Cycle length (s)" Value="{Binding GridNode.ViewProperties.Appearance.IdleDuration}" Minimum="0.5" Maximum="30" Step="0.5" Precision="1"/>
-                                                <controls:SettingsSlider Label="Intensity" Value="{Binding GridNode.ViewProperties.Appearance.IdleIntensity}" Minimum="0" Maximum="1" Step="0.05" Precision="2"/>
-                                            </controls:SettingsColumns>
-                                            <controls:SettingsHint Text="Rotate gradient needs a gradient background or border. Color shift moves between the Background/Border colors and their end colors. Animations pause while the dashboard is hidden."/>
-                                            <CheckBox IsChecked="{Binding GridNode.ViewProperties.Appearance.RespectWindowsAnimations}" Margin="0,8,0,0"><TextBlock Text="Follow the Windows 'Show animations' setting" TextWrapping="Wrap"/></CheckBox>
-</StackPanel></controls:SettingsPage>
-</controls:SettingsTabs>
-</StackPanel>
+                                            <CheckBox x:Name="ShowTitleBox" Content="Show title" IsChecked="{Binding GridNode.ViewProperties.ShowLabel}"/>
+                                            <controls:SettingsField Label="Title text (blank = widget name)" IsEnabled="{Binding GridNode.ViewProperties.ShowLabel}"><TextBox x:Name="PanelTitleBox" Text="{Binding GridNode.ViewProperties.Appearance.Title, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+                                            <settingsViews:PanelLookEditor x:Name="LookEditor" DataContext="{Binding GridNode.ViewProperties.Appearance}" Margin="0,8,0,0"/>
                                                 </StackPanel>
                                             </Expander>
-                                            <Button Content="Reset appearance to theme defaults" Click="ResetAppearance_Click" Margin="0,4,0,0"/>
                                         </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>

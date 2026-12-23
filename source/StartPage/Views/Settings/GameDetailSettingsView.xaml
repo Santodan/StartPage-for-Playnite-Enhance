@@ -42,7 +42,7 @@
   <!-- Game -->
   <StackPanel x:Name="GamePage" Tag="GamePage">
    <StackPanel>
-    <ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
+    <controls:SettingsField Label="Show it for"><ComboBox SelectedValue="{Binding Source}" SelectedValuePath="Tag">
      <ComboBoxItem Content="Dashboard default" ToolTip="Follows Extension settings &gt; General &gt; Game widgets" Tag="{x:Static settings:FeaturedGameSource.DashboardDefault}"/>
      <ComboBoxItem Content="Selected library game" Tag="{x:Static settings:FeaturedGameSource.SelectedGame}"/>
      <ComboBoxItem Content="Hovered StartPage game" Tag="{x:Static settings:FeaturedGameSource.HoveredGame}"/>
@@ -56,9 +56,9 @@
      <ComboBoxItem Content="Random game" Tag="{x:Static settings:FeaturedGameSource.Random}"/>
      <ComboBoxItem Content="Random favorite" Tag="{x:Static settings:FeaturedGameSource.RandomFavorite}"/>
      <ComboBoxItem Content="Random game never played" Tag="{x:Static settings:FeaturedGameSource.RandomUnplayed}"/>
-    </ComboBox>
+    </ComboBox></controls:SettingsField>
     <controls:SettingsField Label="Pinned game"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding PinnedGameName}" TextWrapping="Wrap" VerticalAlignment="Center"/><Button Grid.Column="1" Content="Choose pinned game..." Click="ChooseGame_Click" Margin="6,0,0,0" Padding="10,4"/></Grid></controls:SettingsField>
-    <controls:SettingsField Label="Hover delay (milliseconds)"><numeric:IntBox Value="{Binding HoverDelayMilliseconds}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Hover delay (ms)" Value="{Binding HoverDelayMilliseconds}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
     <controls:SettingsColumns><CheckBox Content="Keep last hovered game (hover-only mode)" IsChecked="{Binding KeepLastHoveredGame}"/>
     <CheckBox Content="Installed games only" IsChecked="{Binding InstalledOnly}"/>
     <CheckBox Content="Include hidden games" IsChecked="{Binding IncludeHidden}"/></controls:SettingsColumns>
@@ -142,7 +142,7 @@
     <CheckBox Content="Show section headings" IsChecked="{Binding ShowSectionHeadings}"/>
     <local:GameWidgetOptionsView x:Name="FieldOptions" Parts="Fields"/>
     <local:GameWidgetOptionsView Parts="TextExtras"/>
-    <controls:SettingsField Label="Maximum content width"><numeric:DoubleBox Value="{Binding ContentWidth}" MinValue="160" MaxValue="1400" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+    <controls:SettingsSlider Label="Maximum content width" Value="{Binding ContentWidth}" Minimum="160" Maximum="1400" Step="1" Precision="0"/>
     <controls:SettingsColumns><controls:SettingsField Label="Horizontal position"><ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag">
      <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/><ComboBoxItem Content="Center" Tag="{x:Static HorizontalAlignment.Center}"/><ComboBoxItem Content="Right" Tag="{x:Static HorizontalAlignment.Right}"/><ComboBoxItem Content="Stretch" Tag="{x:Static HorizontalAlignment.Stretch}"/>
     </ComboBox></controls:SettingsField>
@@ -151,7 +151,7 @@
     </ComboBox></controls:SettingsField></controls:SettingsColumns>
     <controls:SettingsColumns>
      <controls:SettingsField Label="When the game changes"><ComboBox x:Name="DetailTransitionBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type settings:FeaturedGameTransition}}}" SelectedItem="{Binding GameTransition}"/></controls:SettingsField>
-     <controls:SettingsSlider Label="Change length (milliseconds)" Value="{Binding TransitionMilliseconds}" Minimum="50" Maximum="3000" Step="10" Precision="0"/>
+     <controls:SettingsSlider Label="Change length (ms)" Value="{Binding TransitionMilliseconds}" Minimum="50" Maximum="3000" Step="10" Precision="0"/>
     </controls:SettingsColumns>
     <CheckBox Content="Play changes even when Windows animations are off" IsChecked="{Binding PlayAnimationsAnyway}"/>
    </StackPanel>
@@ -163,7 +163,7 @@
     <controls:SettingsHint Text="Overflow scrolls within this widget. Each widget has its own scrolling settings."/>
     <controls:SettingsColumns><CheckBox Content="Automatically scroll content" IsChecked="{Binding AutoScrollContent}"/>
     <CheckBox Content="Pause while hovering" IsChecked="{Binding PauseAutoScrollOnHover}"/></controls:SettingsColumns>
-    <controls:SettingsSlider Label="Speed (pixels per second)" Value="{Binding AutoScrollSpeed}" Minimum="1" Maximum="120" Step="1" Precision="0"/>
+    <controls:SettingsSlider Label="Speed (px per second)" Value="{Binding AutoScrollSpeed}" Minimum="1" Maximum="120" Step="1" Precision="0"/>
    </StackPanel>
   </StackPanel>
   </StackPanel>

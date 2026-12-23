@@ -80,7 +80,7 @@ namespace LandingPage.Controls
                 }
             if (options.AnalogNumbers)
             {
-                var typeface = new Typeface(Models.TextPlaceholders.Font(options.FontFamily) ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+                var typeface = new Typeface(PanelAppearanceFrame.GetPanelFont(this) ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
                 var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
                 for (var hour = 1; hour <= 12; hour++)
                 {

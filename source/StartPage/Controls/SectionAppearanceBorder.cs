@@ -58,7 +58,8 @@ namespace LandingPage.Controls
             Margin = new Thickness(enabled && !customLayout ? observed.Margin : 0);
             Effect = enabled && observed.Shadow ? PanelAppearanceFrame.CreateShadow(observed) : null;
             // The section owns its chosen text/icon palette; outer widget colors must not overwrite it.
-            WidgetPalette.SetPreserveTextColor(this,enabled && observed.CustomizeText);
+            WidgetPalette.SetPreserveTextColor(this,observed?.CustomizeText == true);
+            PanelAppearanceFrame.ApplyAccent(this,observed);
             WidgetPalette.SetAppearance(content,observed);
         }
     }

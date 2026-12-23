@@ -438,11 +438,11 @@ $body = @'
             if ($found) { return $found }
         }
     }
-    $sizeField = Find-TabControl ($editor.FindName('BuiltInWidgetSettings')) 'TabTextSize'
+    $sizeField = Find-TabControl ($editor.FindName('BuiltInWidgetSettings')) 'TabFormatBar'
     $picker = Find-TabControl ($editor.FindName('BuiltInWidgetSettings')) 'TabPagePicker'
     if ($picker.Items.Count -ne $vm.Pages.Count) { throw 'Per-page button editor lost the list of pages' }
-    if (!$sizeField.NumberBox -or $sizeField.NumberBox.IsReadOnly) { throw 'Tab size field missing or read-only' }
-    $sizeField.NumberBox.SetCurrentValue($sizeField.NumberBox.GetType()::ValueProperty,[double]21)
+    if (!$sizeField.SizeBox -or $sizeField.SizeBox.IsReadOnly) { throw 'Tab size field missing or read-only' }
+    $sizeField.SizeBox.SetCurrentValue($sizeField.SizeBox.GetType()::ValueProperty,[double]21)
     Flush-Layout
     $tabOptions = $tabsNode.GridNode.ViewProperties.PageTabsSettings
     if ($tabOptions.TextSize -ne 21) { throw 'Tab size field did not update settings' }

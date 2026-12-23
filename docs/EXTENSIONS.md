@@ -75,7 +75,7 @@ size**. A missing extension or a game without data shows a message (or nothing, 
   (online), **ListenBrainz** (online, free, read-only) or **Last.fm** (online, read-only, needs Last.fm Pro). Row or card layout, the track's own cover (else the game's for UniPlaySong),
   which lines and buttons show, sizes, progress color, and the text when nothing plays or hide everything. A player that
   does not report the song position shows no progress bar. **Times**: `1:23 / 4:05`, the current time, the time left or
-  both, under the bar or beside it; Card text centered; a **font** and, per line (title, artist and album, game, player,
+  both, under the bar or beside it; Card text centered; the font (Appearance tab) and, per line (title, artist and album, game, player,
   times), its own size, bold, italic and color; the **order** of the lines (Layout > Order: title, artist, album, game,
   player name, progress, times and buttons); **long text** cut with "...", wrapped or scrolling sideways (speed);
   text formatting and rendering (smooth by default); drawn button icons with their size; the progress with the

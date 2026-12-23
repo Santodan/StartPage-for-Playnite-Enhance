@@ -112,6 +112,8 @@ namespace LandingPage.Settings
         }
         private LandingPage.Models.TextCase labelCase;
         public LandingPage.Models.TextCase LabelCase { get => labelCase; set => SetValue(ref labelCase,value); }
+        // Step 25.17: only read from older layouts; the font is in Appearance now (ViewProperties.MoveTextLook).
+        public bool ShouldSerializeLabelFont() => LabelFont.Length > 0;
         private string labelFont = "";
         public string LabelFont { get => labelFont; set => SetValue(ref labelFont,(value ?? "").Trim()); }
         // The image on the line can travel along it: across and start again, or back and forth (turning around), with an

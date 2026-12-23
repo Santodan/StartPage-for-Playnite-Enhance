@@ -56,7 +56,8 @@ namespace LandingPage.Controls
         // Shows the page with this header (or the first page when there is none).
         public void ShowPage(string header)
         {
-            var page = pages.FirstOrDefault(item => item.Header == header && item.IsEnabled) ?? pages.FirstOrDefault();
+            // A page turned off on its own cannot be shown; when the whole editor is off, every page can still be looked at.
+            var page = pages.FirstOrDefault(item => item.Header == header && (item.IsEnabled || !IsEnabled)) ?? pages.FirstOrDefault();
             if (page == null) return;
             CurrentPage = page.Header;
             if (!string.IsNullOrEmpty(Key)) lastPages[Key] = page.Header;

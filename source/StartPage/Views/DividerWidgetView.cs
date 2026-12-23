@@ -108,8 +108,7 @@ namespace LandingPage.Views
             label.Text = LandingPage.Models.TextPlaceholders.ApplyCase(options.LabelText,options.LabelCase);
             label.Visibility = string.IsNullOrWhiteSpace(options.LabelText) ? Visibility.Collapsed : Visibility.Visible;
             label.FontSize = options.LabelSize; label.FontWeight = options.LabelBold ? FontWeights.Bold : FontWeights.Normal; label.FontStyle = options.LabelItalic ? FontStyles.Italic : FontStyles.Normal;
-            var font = LandingPage.Models.TextPlaceholders.Font(options.LabelFont);
-            if(font != null) label.FontFamily = font; else label.ClearValue(TextBlock.FontFamilyProperty);
+            Controls.WidgetPalette.SetPreserveTextColor(label,options.LabelCustomColor);
             if(options.LabelCustomColor) label.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(options.LabelColor)); else label.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             ornament.Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
             ornament.Children.Clear();

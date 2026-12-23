@@ -63,12 +63,12 @@ $body = @'
     $textEditor = [LandingPage.Views.Settings.TextWidgetSettingsView]::new(); $textEditor.DataContext = $text
     $textHost = Host-Editor $textEditor 520
     $bar = Find-Named $textEditor 'FormatBar'
-    if($bar.SizeBox.Value -ne $text.FontSize -or $bar.BoldButton.IsChecked -ne $text.Bold -or $bar.ColorPicker.Visibility -ne 'Visible') { throw 'Text format bar does not show the current text settings' }
-    $bar.BoldButton.IsChecked = !$text.Bold; $bar.ItalicButton.IsChecked = !$text.Italic; $bar.ColorPicker.UseCustomColor = $true; $bar.ColorPicker.SelectedColor = '#FF336699'; Flush-Layout
-    if($text.Bold -ne $bar.BoldButton.IsChecked -or $text.Italic -ne $bar.ItalicButton.IsChecked -or !$text.UseCustomColor -or $text.Color -ne '#FF336699') { throw 'Text format bar changes are not saved to the text settings' }
+    if($bar.SizeBox.Value -ne $text.FontSize -or $bar.BoldButton.IsChecked -ne $text.Bold -or $bar.ColorPicker.Visibility -ne 'Collapsed') { throw 'Text format bar does not show the current text settings, or repeats the color of the Appearance tab' }
+    $bar.BoldButton.IsChecked = !$text.Bold; $bar.ItalicButton.IsChecked = !$text.Italic; Flush-Layout
+    if($text.Bold -ne $bar.BoldButton.IsChecked -or $text.Italic -ne $bar.ItalicButton.IsChecked) { throw 'Text format bar changes are not saved to the text settings' }
     $text.FontSize = 31; Flush-Layout
     if($bar.SizeBox.Value -ne 31) { throw 'Text size changes do not reach the format bar' }
-    'PASS: text format bar edits size, bold, italic and custom color.'
+    'PASS: text format bar edits size, bold and italic; the color is in the Appearance tab.'
 
     # Clock: time/date stay behind the text-element selector, custom date format appears only when chosen.
     $clock = [LandingPage.Settings.ClockSettings]::new()
@@ -176,7 +176,7 @@ $body = @'
     $chartsHost = Host-Editor $chartsEditor 520; Expand-All $chartsEditor
     $chartBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($chartSettings)
     $selectedChart = $chartsEditor.FindName('ExtraChartEditor').Content; Expand-All $selectedChart
-    if($selectedChart.FindName('RotationSlider') -isnot [Windows.Controls.Slider]) { throw 'Chart rotation is no longer a slider' }
+    if($selectedChart.FindName('RotationSlider') -isnot [LandingPage.Controls.SettingsSlider]) { throw 'Chart rotation is no longer a slider' }
     if($chartsEditor.FindName('PageTabs').Visibility -ne 'Collapsed') { throw 'The chart list should not show page tabs' }
     foreach($page in @('ChartPage','DataPage','LabelsPage','TextPage','ColorsPage')) {
         $selectedChart.ShowPage($page); Expand-All $selectedChart
@@ -236,6 +236,7 @@ $body = @'
     if($featuredSettings.TitleBold) { throw 'Featured title bold button is not bound to TitleBold' }
     $featuredSettings.TitleBold = $true; Flush-Layout
     $featuredEditor.ShowPage('SectionsPage'); Expand-All $featuredEditor
+    foreach($look in @(Get-Descendants $featuredEditor | Where-Object { $_ -is [LandingPage.Views.Settings.PanelLookEditor] })) { $look.FindName('AppearanceTabs').ShowPage('Frame') }; Flush-Layout
     $sectionSliders = @(Get-Descendants $featuredEditor | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] -and $_.Label -eq 'Background opacity' })
     $perSection = @($sectionSliders | Where-Object { $_.IsVisible -and $featuredEditor.FindName('IndividualSectionStyle').IsAncestorOf($_) })[0]
     if (!$perSection) { throw 'The selected section appearance opacity slider is missing' }
@@ -307,13 +308,13 @@ $body = @'
     $panelNode = [LandingPage.Models.Layout.GridNode]::new(); $panelNode.ViewProperties = [LandingPage.Models.Layout.ViewProperties]::new(); $panelNode.ViewProperties.ViewId = 'TextWidget'
     $panelAppearance = [LandingPage.Views.PanelAppearanceView]::new(); $panelAppearance.DataContext = [LandingPage.ViewModels.Layout.GridNodeViewModel]::new($panelNode)
     $panelHost = Host-Editor $panelAppearance 520; Expand-All $panelAppearance
-    $appearanceTabs = $panelAppearance.FindName('AppearanceTabs')
+    $appearanceTabs = $panelAppearance.FindName('LookEditor').FindName('AppearanceTabs')
     $appearanceTabs.ShowPage('Frame'); Flush-Layout
     $panelDimensions = Find-Named $panelAppearance 'PanelDimensionColumns'
     if(!$panelDimensions -or @($panelDimensions.Children | Where-Object { $_ -is [LandingPage.Controls.SettingsSlider] }).Count -ne 4) { throw 'Panel border/radius/padding/spacing are not labeled sliders with numeric boxes' }
     @($panelDimensions.Children)[0].Slider.Value = 3; Flush-Layout
     if($panelNode.ViewProperties.Appearance.BorderWidth -ne 3) { throw 'Panel border width slider does not save the width' }
-    if ((@($appearanceTabs.Pages | ForEach-Object Header) -join ',') -ne 'Frame,Title,Effects') { throw 'Panel appearance subtabs are missing' }
+    if ((@($appearanceTabs.Pages | ForEach-Object Header) -join ',') -ne 'Colors,Frame,Title,Effects') { throw 'Panel appearance subtabs are missing' }
     if((Find-Named $panelAppearance 'AppearanceOptions').IsEnabled) { throw 'Panel appearance options are editable while custom appearance is off' }
     $presetButtons = @((Find-Named $panelAppearance 'AppearancePresets').Children)
     if($presetButtons.Count -ne [LandingPage.Models.Layout.PanelAppearance]::PresetNames.Count) { throw 'Panel appearance presets are not listed' }

@@ -20,7 +20,7 @@ $body = @'
     $folder = [LandingPage.Settings.ShortcutEntry]::new(); $folder.Kind = 'Folder'; $folder.Label = 'Folder'; $folder.Target = $tempRoot
     $missing = [LandingPage.Settings.ShortcutEntry]::new(); $missing.Kind = 'Application'; $missing.Target = (Join-Path $tempRoot 'missing.exe')
     $shortcuts.Items.Add($website); $shortcuts.Items.Add($folder); $shortcuts.Items.Add($missing)
-    $shortcuts.CustomBackground = $true; $shortcuts.CustomBorder = $true; $shortcuts.CustomTextColor = $true; $shortcuts.TextColor = '#45AABB'; $shortcuts.FontSize = 23
+    $shortcuts.CustomBackground = $true; $shortcuts.CustomBorder = $true; $properties.Appearance.CustomizeText = $true; $properties.Appearance.TextColor = '#45AABB'; $shortcuts.FontSize = 23
     # Use a missing explicit image to avoid network access in this general UI fixture.
     # Website fetching is exercised with an injected HTTP handler in Test-WebsiteIcons.ps1.
     $website.IconPath = Join-Path $tempRoot 'missing-icon.png'
@@ -35,7 +35,9 @@ $body = @'
     $folderImage = $buttons[1].Content.Child.Children[0]
     if($folderImage -isnot [Windows.Controls.Image] -or ![object]::ReferenceEquals($folderImage.Source,[LandingPage.Utils.ShortcutIcons]::Folder)) { throw 'Folder shortcut does not render the Windows folder icon' }
     $text = @([ToolbarTestVisuals]::Text($widget) | Where-Object Text -eq 'Project')[0]
-    if($text.FontSize -ne 23 -or $text.Foreground.Color.ToString() -ne '#FF45AABB') { throw 'Shortcut typography or custom color ignored' }
+    # Panel text colors are applied to new content after a short delay.
+    for($wait = 0; $wait -lt 100 -and $text.Foreground.Color.ToString() -ne '#FF45AABB'; $wait++) { Start-Sleep -Milliseconds 20; Flush-Shortcuts }
+    if($text.FontSize -ne 23 -or $text.Foreground.Color.ToString() -ne '#FF45AABB') { throw 'Shortcut typography or custom color ignored (also on a button with its own background)' }
     $iconFile = Join-Path $tempRoot 'shortcut.png'
     Copy-Item -LiteralPath (Join-Path $root 'source\StartPage\icon.png') -Destination $iconFile
     $website.IconPath = $iconFile; Flush-Shortcuts
@@ -55,7 +57,7 @@ $body = @'
     $model.EditModeEnabled = $false
     $copy = [LandingPage.Models.DashboardProfiles]::Clone($properties)
     $copy.ShortcutSettings.Items[0].Label = 'Changed copy'
-    if($website.Label -ne 'Project' -or $copy.ShortcutSettings.Items.Count -ne 3 -or $copy.ShortcutSettings.TextColor -ne '#45AABB') { throw 'Profile clone lost data or shares shortcut objects' }
+    if($website.Label -ne 'Project' -or $copy.ShortcutSettings.Items.Count -ne 3 -or $copy.Appearance.TextColor -ne '#45AABB') { throw 'Profile clone lost data or shares shortcut objects' }
     $shortcuts.ShowIcons = $false; $shortcuts.ShowLabels = $false; Flush-Shortcuts
     if(!@([ToolbarTestVisuals]::Text($widget) | Where-Object Text -eq 'Project').Count) { throw 'Hiding both content types produced invisible controls' }
     'PASS: registration, real ancestor binding, all layouts, custom colors/styles, missing targets, edit-mode click suppression and independent profile snapshots.'

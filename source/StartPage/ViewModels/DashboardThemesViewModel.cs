@@ -389,6 +389,11 @@ namespace LandingPage.ViewModels
                 try { property.SetValue(target.Target, ConvertValue(value, property.PropertyType)); }
                 catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Could not restore " + target.Key + " " + property.Name + " from a saved look."); }
             }
+            // Step 25.17: a look saved before the colors and font worked without the custom panel.
+            if (target.Target is PanelAppearance appearance && !values.ContainsKey(nameof(PanelAppearance.ContentVersion)))
+            {
+                var title = appearance.Title; appearance.UpgradeContent(); appearance.Title = title;
+            }
         }
 
         // Saves the look of the whole dashboard (every page, widget, toolbar, shelf, popup, transition, background tint and

@@ -58,8 +58,7 @@
     <ComboBoxItem Content="Hovered StartPage game" Tag="{x:Static settings:FeaturedGameSource.HoveredGame}"/>
     <ComboBoxItem Content="Hovered game, otherwise selected game" Tag="{x:Static settings:FeaturedGameSource.HoveredOrSelectedGame}"/>
    </ComboBox></controls:SettingsField>
-   <controls:SettingsField Label="Hover update delay (milliseconds)">
-   <numeric:IntBox Value="{Binding HoverDelayMilliseconds}" MinValue="0" MaxValue="1000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   <controls:SettingsSlider Label="Hover update delay (ms)" Value="{Binding HoverDelayMilliseconds}" Minimum="0" Maximum="1000" Step="1" Precision="0"/>
    <CheckBox Content="Keep last hovered game (hover-only mode)" IsChecked="{Binding KeepLastHoveredGame}" Margin="0,4,0,0"/>
    <controls:SettingsHint Text="Hover follows games in StartPage shelves and Most Played without changing the library selection. The combined mode returns to the selected game when the pointer leaves a game. Automatic filters apply to both modes." Margin="0,6,0,4"/>
    <controls:SettingsField Label="Pinned game"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding PinnedGameName}" TextWrapping="Wrap" VerticalAlignment="Center"/><Button Grid.Column="1" Content="Choose pinned game..." Click="ChooseGame_Click" Margin="6,0,0,0" Padding="10,4"/></Grid></controls:SettingsField>
@@ -71,7 +70,7 @@
 
   <!-- Content -->
   <StackPanel x:Name="ContentPage" Tag="ContentPage" Visibility="Collapsed">
-   <TextBlock Text="Sections and actions" FontWeight="SemiBold"/>
+   <controls:SettingsHeading Text="Sections and actions" Margin="0,0,0,4"/>
    <controls:SettingsColumns><CheckBox Content="Show game title" IsChecked="{Binding ShowTitle}"/>
    <CheckBox Content="Show section headings" IsChecked="{Binding ShowSectionHeadings}"/>
    <CheckBox Content="Show description" IsChecked="{Binding ShowDescription}"/>
@@ -142,8 +141,7 @@
    <controls:SettingsField Label="Metadata text size and color"><controls:TextFormatBar x:Name="MetadataFormatBar" ShowStyle="False" TextSize="{Binding MetadataTextSize}" MinSize="8" MaxSize="48" Color="{Binding MetadataTextColor}" UseCustomColor="{Binding UseCustomMetadataColor}"/></controls:SettingsField>
    <CheckBox Content="Use the same color as description text" IsChecked="{Binding MatchMetadataTextColor}" Margin="0,8,0,4"/>
    <CheckBox Content="Match icon size to metadata text" IsChecked="{Binding MatchMetadataIconSize}" Margin="0,8,0,4"/>
-   <controls:SettingsField Label="Metadata icon size">
-   <numeric:DoubleBox Value="{Binding MetadataIconSize}" MinValue="8" MaxValue="64" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   <controls:SettingsSlider Label="Metadata icon size" Value="{Binding MetadataIconSize}" Minimum="8" Maximum="64" Step="1" Precision="0"/>
    <controls:SettingsHint Text="Sizes apply independently of custom colors. When matching text color, theme colors are retained unless custom text colors are enabled." Margin="0,6,0,0"/>
   </StackPanel>
 </controls:TextSettingsEntry>
@@ -171,8 +169,8 @@
     <controls:SettingsSlider Label="Artwork overlay opacity" Value="{Binding OverlayOpacity}" Minimum="0" Maximum="1" Step="0.01" Precision="2"/>
     <controls:PopupColorPicker Label="Artwork overlay color" ShowCustomColorOption="False" Margin="0,4,8,4" SelectedColor="{Binding OverlayColor, Mode=TwoWay, ValidatesOnExceptions=True}"/>
    </controls:SettingsColumns>
-   <TextBlock Text="Content position" FontWeight="SemiBold" Margin="0,10,0,0"/>
-   <controls:SettingsField Label="Maximum content width"><numeric:DoubleBox Value="{Binding ContentWidth}" MinValue="160" MaxValue="1400" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+   <controls:SettingsHeading Text="Content position"/>
+   <controls:SettingsSlider Label="Maximum content width" Value="{Binding ContentWidth}" Minimum="160" Maximum="1400" Step="1" Precision="0"/>
    <controls:SettingsColumns><controls:SettingsField Label="Horizontal content position">
    <ComboBox SelectedValue="{Binding Alignment}" SelectedValuePath="Tag">
     <ComboBoxItem Content="Left" Tag="{x:Static HorizontalAlignment.Left}"/>
@@ -199,7 +197,7 @@
     <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionLayoutPicker}" IsEnabled="{Binding DataContext.UseCustomSectionLayout, ElementName=SectionLayoutPicker}" Margin="0,6,0,0">
       <controls:SettingsColumns><controls:SettingsField Label="Horizontal position"><numeric:DoubleBox Value="{Binding X}" MinValue="0" MaxValue="5000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
       <controls:SettingsField Label="Vertical position"><numeric:DoubleBox Value="{Binding Y}" MinValue="0" MaxValue="5000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
-      <controls:SettingsField Label="Width"><numeric:DoubleBox Value="{Binding Width}" MinValue="120" MaxValue="1400" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField>
+      <controls:SettingsSlider Label="Width" Value="{Binding Width}" Minimum="120" Maximum="1400" Step="1" Precision="0"/>
       <controls:SettingsField Label="Height"><numeric:DoubleBox Value="{Binding Height}" MinValue="48" MaxValue="2000" Style="{StaticResource {x:Type TextBox}}"/></controls:SettingsField></controls:SettingsColumns>
     </StackPanel>
     <Button Content="Reset section layout" Click="ResetSectionLayout_Click" Margin="0,8,0,0"/></controls:SettingsPage>
@@ -208,12 +206,12 @@
     </controls:SettingsField>
     <StackPanel x:Name="SharedSectionStyle">
     <controls:SettingsHint Text="Applies to all sections unless a section overrides it. Works with both automatic and custom section layouts." Margin="0,0,0,6"/>
-    <local:SectionAppearanceSettingsView DataContext="{Binding SectionAppearance}"/></StackPanel>
+    <local:PanelLookEditor Section="True" DataContext="{Binding SectionAppearance}"/></StackPanel>
     <StackPanel x:Name="IndividualSectionStyle" Visibility="Collapsed">
     <controls:SettingsHint Text="Enable an override to style a section independently. Uncheck it to return to the shared appearance. Custom layout positions replace automatic spacing." Margin="0,0,0,6"/>
     <StackPanel DataContext="{Binding SelectedItem, ElementName=SectionAppearancePicker}" Margin="0,6,0,0">
      <CheckBox Content="Override shared section appearance" IsChecked="{Binding OverrideAppearance}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
-     <local:SectionAppearanceSettingsView DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
+     <local:PanelLookEditor Section="True" DataContext="{Binding Appearance}" IsEnabled="{Binding DataContext.OverrideAppearance, RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
     </StackPanel></StackPanel></controls:SettingsPage>
 </controls:SettingsTabs>
   </StackPanel>
@@ -223,7 +221,7 @@
    <controls:SettingsHint Text="Overflow is scrollable automatically. With custom layout, each section scrolls within its own size."/>
    <CheckBox Content="Automatically scroll overflowing content" IsChecked="{Binding AutoScrollContent}" Margin="0,6,0,4"/>
    <CheckBox Content="Pause automatic scrolling while hovering" IsChecked="{Binding PauseAutoScrollOnHover}"/>
-   <controls:SettingsSlider Label="Scroll speed (pixels per second)" Value="{Binding AutoScrollSpeed}" Minimum="1" Maximum="120" Step="1" Precision="0"/>
+   <controls:SettingsSlider Label="Scroll speed (px per second)" Value="{Binding AutoScrollSpeed}" Minimum="1" Maximum="120" Step="1" Precision="0"/>
    <controls:SettingsHint Text="Scrolling starts after two seconds and pauses while moving/resizing sections or while Playnite is inactive. If pause-on-hover is checked, move the pointer outside the content to start. It waits at the beginning/end and loops to the top." Margin="0,6,0,0"/>
   </StackPanel>
   </StackPanel>
