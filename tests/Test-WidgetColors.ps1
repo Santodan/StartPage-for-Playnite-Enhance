@@ -102,6 +102,19 @@ $body = @'
     [LandingPage.Controls.WidgetPalette]::SetAppearance($rowHost,$null); $panelStack.Children.Remove($rowHost); Flush-Layout
     'PASS: the text of a selected row is readable on a selection color drawn beside it, and goes back when another row is selected.'
 
+    # Step 25.19: dark text of a light theme over dark artwork (featured game) turns light; without the picture it stays dark.
+    $overLook = [LandingPage.Models.Layout.PanelAppearance]::new(); $overLook.Enabled = $true; $overLook.Background = '#FBEFF3'; $overLook.BackgroundOpacity = 1; $overLook.CustomizeText = $true; $overLook.TextColor = '#3A1626'
+    $overHost = [Windows.Controls.ContentControl]::new(); $overStack = [Windows.Controls.StackPanel]::new(); $overHost.Content = $overStack
+    $plainText = [Windows.Controls.TextBlock]::new(); $plainText.Text = 'Plain'; $overPicture = [Windows.Controls.StackPanel]::new(); $pictureText = [Windows.Controls.TextBlock]::new(); $pictureText.Text = 'Over artwork'; [void]$overPicture.Children.Add($pictureText); [void]$overStack.Children.Add($plainText); [void]$overStack.Children.Add($overPicture)
+    $average = [LandingPage.Views.FeaturedGameView].GetMethod('AverageColor',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@([Windows.Media.Imaging.BitmapImage]::new([uri](New-Png (Join-Path $tempRoot 'art.png') 20 24 30))))
+    if([Math]::Abs($average.R - 20) -gt 2 -or [Math]::Abs($average.B - 30) -gt 2 -or $average.A -ne 255) { throw "The artwork color is wrong ($average)" }
+    $surfaceProperty = [LandingPage.Controls.WidgetPalette].GetField('SurfaceProperty',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null)
+    $overPicture.SetValue($surfaceProperty,[Func[Nullable[Windows.Media.Color],Nullable[Windows.Media.Color]]]{ param($under) $average })
+    [void]$panelStack.Children.Add($overHost); [LandingPage.Controls.WidgetPalette]::SetAppearance($overHost,$overLook); Flush-Layout; Pump-For 1500
+    if("$($plainText.Foreground)" -ne '#FF3A1626') { throw "The theme's text color is not used on its own panel ($($plainText.Foreground))" }
+    if($pictureText.Foreground.Color -ne $colors::LightText) { throw "Dark text over dark artwork is not readable ($($pictureText.Foreground))" }
+    [LandingPage.Controls.WidgetPalette]::SetAppearance($overHost,$null); $panelStack.Children.Remove($overHost); Flush-Layout
+    'PASS: text over a picture is readable on the picture, not only on its panel.'
 
     # ---- readable text ----
     $adaptiveText = [LandingPage.Controls.WidgetPalette].GetMethod('AdaptiveText',[Reflection.BindingFlags]'Static,NonPublic')

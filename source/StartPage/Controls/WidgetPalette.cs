@@ -28,6 +28,11 @@ namespace LandingPage.Controls
             "KeepImageColors", typeof(bool), typeof(WidgetPalette), new PropertyMetadata(false));
         public static bool GetKeepImageColors(DependencyObject target) => (bool)target.GetValue(KeepImageColorsProperty);
         public static void SetKeepImageColors(DependencyObject target, bool value) => target.SetValue(KeepImageColorsProperty, value);
+        // Step 25.19: for content drawn over a picture, which has no fill to read: gets the color behind the element and returns the
+        // color its text sits on.
+        internal static readonly DependencyProperty SurfaceProperty = DependencyProperty.RegisterAttached(
+            "Surface", typeof(Func<Color?, Color?>), typeof(WidgetPalette), new PropertyMetadata(null));
+        internal static void SetSurface(DependencyObject target, Func<Color?, Color?> value) => target.SetValue(SurfaceProperty, value);
         public static readonly DependencyProperty AppearanceProperty = DependencyProperty.RegisterAttached(
             "Appearance", typeof(PanelAppearance), typeof(WidgetPalette), new PropertyMetadata(null, Changed));
         private static readonly DependencyProperty ControllerProperty = DependencyProperty.RegisterAttached(
@@ -408,6 +413,7 @@ namespace LandingPage.Controls
 
             private void Visit(DependencyObject element, bool inChart, bool customContentColor, bool inImageWidget, Color? local)
             {
+                if (element.GetValue(SurfaceProperty) is Func<Color?, Color?> surfaceOf) local = surfaceOf(local);
                 local = LocalSurface(element, local);
                 inImageWidget |= element is Views.ImageWidgetView || GetKeepImageColors(element);
                 inChart = inChart || IsChart(element.GetType());

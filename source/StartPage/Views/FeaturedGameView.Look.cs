@@ -46,8 +46,45 @@ namespace LandingPage.Views
             artworkLayer.Children.Add(artwork); artworkLayer.Children.Add(slideImage);
             artworkFrame.Children.Add(artworkLayer); artworkFrame.Children.Add(shade);
             surface.Children.Add(artworkFrame);
+            Controls.WidgetPalette.SetSurface(detailsViewport,TextSurface);
             artworkFrame.SizeChanged += (sender,args) => { UpdateArtworkClip(); motionKey = null; if (visible && game != null) UpdateMotion(); };
             surface.AddHandler(UIElement.MouseLeftButtonDownEvent,new MouseButtonEventHandler(SurfaceClicked),true);
+        }
+
+        // ---- What the text sits on (step 25.19: dark text of a light theme was unreadable over the artwork) ----
+        private ImageSource measuredArtwork;
+        private Color? measuredColor;
+        private Color? TextSurface(Color? under)
+        {
+            if (Settings == null) return under;
+            var result = under;
+            // Only artwork that fills the widget is known to be behind the text.
+            if (artwork.Source != null && artwork.Opacity > 0 && (artwork.Stretch == Stretch.UniformToFill || artwork.Stretch == Stretch.Fill))
+            {
+                if (!ReferenceEquals(measuredArtwork,artwork.Source) || measuredColor == null) { measuredArtwork = artwork.Source; measuredColor = AverageColor(artwork.Source as BitmapSource); }
+                if (measuredColor is Color average)
+                    result = Controls.AdaptiveColors.Over(Color.FromRgb(average.R,average.G,average.B),average.A / 255.0 * artwork.Opacity,under ?? Color.FromRgb(average.R,average.G,average.B));
+            }
+            if (result == null || shade.Opacity <= 0) return result;
+            // The fading styles cover about half of the widget.
+            var overlay = Controls.AdaptiveColors.Parse(Settings.OverlayColor,Colors.Black);
+            var strength = overlay.A / 255.0 * shade.Opacity * (Settings.OverlayStyle == FeaturedOverlayStyle.Solid ? 1 : .5);
+            return Controls.AdaptiveColors.Over(Color.FromRgb(overlay.R,overlay.G,overlay.B),strength,result.Value);
+        }
+        // The average color of a picture (alpha: how much of it is opaque), or null while it is not there yet.
+        internal static Color? AverageColor(BitmapSource source)
+        {
+            try
+            {
+                if (source == null || source is BitmapImage loading && loading.IsDownloading || source.PixelWidth < 1 || source.PixelHeight < 1) return null;
+                var scale = Math.Min(1,32.0 / Math.Max(source.PixelWidth,source.PixelHeight));
+                var small = new FormatConvertedBitmap(scale < 1 ? new TransformedBitmap(source,new ScaleTransform(Math.Max(scale,1.0 / source.PixelWidth),Math.Max(scale,1.0 / source.PixelHeight))) : source,PixelFormats.Bgra32,null,0);
+                var pixels = new byte[small.PixelWidth * small.PixelHeight * 4]; small.CopyPixels(pixels,small.PixelWidth * 4,0);
+                double r = 0, g = 0, b = 0, a = 0;
+                for (var i = 0; i < pixels.Length; i += 4) { var weight = pixels[i + 3]; b += pixels[i] * weight; g += pixels[i + 1] * weight; r += pixels[i + 2] * weight; a += weight; }
+                return a <= 0 ? Color.FromArgb(0,0,0,0) : Color.FromArgb((byte)(a / (pixels.Length / 4)),(byte)(r / a),(byte)(g / a),(byte)(b / a));
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex,"Unable to measure the artwork color."); return Color.FromArgb(0,0,0,0); }
         }
 
         // ---- Artwork look ----
