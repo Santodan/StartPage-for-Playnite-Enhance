@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:LandingPage.Views" xmlns:controls="clr-namespace:LandingPage.Controls"
+             xmlns:local="clr-namespace:LandingPage.Views" xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:utils="clr-namespace:LandingPage.Utils"
              xmlns:m="clr-namespace:LandingPage.ViewModels.SuccessStory"
              xmlns:conv="clr-namespace:LandingPage.Converters" xmlns:system="clr-namespace:System;assembly=System"
              xmlns:scm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
@@ -173,7 +173,7 @@
                                 <TextBlock x:Name="Description" Text="{Binding Description}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" 
                                 FontSize="{DynamicResource FontSizeSmall}" Opacity="0.6"/>
                                 <TextBlock x:Name="RecentGameName" Text="{Binding GameInfo.GameName}" FontSize="{DynamicResource FontSizeSmall}" Visibility="Collapsed"/>
-                                <TextBlock x:Name="RecentUnlockDate" Text="{Binding UnlockedOn, StringFormat=g}" FontSize="{DynamicResource FontSizeSmall}" Visibility="Collapsed"/>
+                                <TextBlock x:Name="RecentUnlockDate" Text="{Binding UnlockedOn, StringFormat=g, ConverterCulture={x:Static utils:DisplayCulture.Current}}" FontSize="{DynamicResource FontSizeSmall}" Visibility="Collapsed"/>
                                 <StackPanel x:Name="RecentLevelRow" Orientation="Horizontal" Visibility="Collapsed">
                                     <Image x:Name="RecentBadge" Source="{Binding Badge}" Width="{Binding BadgeSize}" Height="{Binding BadgeSize}" Margin="0,0,5,0" VerticalAlignment="Center" ToolTip="{Binding LevelName}" Visibility="Collapsed"/>
                                     <Image x:Name="RecentTrophyBadge" Source="{Binding TrophyBadge}" Width="{Binding BadgeSize}" Height="{Binding BadgeSize}" Margin="0,0,5,0" VerticalAlignment="Center" ToolTip="{Binding TrophyName}" Visibility="Collapsed"/>

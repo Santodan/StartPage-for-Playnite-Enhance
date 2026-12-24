@@ -133,7 +133,7 @@ namespace LandingPage.Views
         {
             var parts = new List<string>();
             if (game.Playtime > 0) parts.Add(game.Playtime >= 3600 ? Math.Round(game.Playtime / 3600.0, 1) + " h played" : Math.Max(1, game.Playtime / 60) + " min played"); else parts.Add("Never played");
-            if (game.LastActivity is DateTime last) parts.Add("last " + last.ToString("d"));
+            if (game.LastActivity is DateTime last) parts.Add("last " + last.ToString("d", Utils.DisplayCulture.Current));
             if (!game.IsInstalled) parts.Add("not installed");
             return string.Join(" - ", parts);
         }

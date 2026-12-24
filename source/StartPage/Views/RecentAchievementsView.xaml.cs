@@ -75,7 +75,7 @@ namespace LandingPage.Views
                 foreach (var entry in entries[index]) {
                     var group = info;
                     if (options.RecentGrouping != LandingPage.Settings.RecentAchievementGrouping.Game) {
-                        var title = options.RecentGrouping == LandingPage.Settings.RecentAchievementGrouping.UnlockDay ? entry.UnlockedOn?.ToLocalTime().ToString("D")
+                        var title = options.RecentGrouping == LandingPage.Settings.RecentAchievementGrouping.UnlockDay ? entry.UnlockedOn?.ToLocalTime().ToString("D",Utils.DisplayCulture.Current)
                             : options.RecentGrouping == LandingPage.Settings.RecentAchievementGrouping.Source ? game.Source?.Name ?? "Playnite"
                             : string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>());
                         title = string.IsNullOrEmpty(title) ? "No platform" : title;

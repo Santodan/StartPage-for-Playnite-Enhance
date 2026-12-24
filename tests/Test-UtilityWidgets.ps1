@@ -179,6 +179,8 @@ $body = @'
     if([LandingPage.Models.TextPlaceholders]::Expand('{month} {weekday}',$fixed) -ne 'dezembro segunda-feira') { throw "Text widget values are not in Portuguese ($([LandingPage.Models.TextPlaceholders]::Expand('{month} {weekday}',$fixed)))" }
     Set-Setting $dateSettings 'DateLanguage' 'en-GB'; [void]$languageClock.GetType().GetMethod('UpdateTime',$flags).Invoke($languageClock,@($fixed,$false))
     if($languageClock.DateString -notmatch 'December' -or [LandingPage.Models.TextPlaceholders]::Expand('{weekday}',$fixed) -ne 'Monday') { throw "Switching to English does not change the date ($($languageClock.DateString))" }
+    $weekDay = [LandingPage.ViewModels.GameActivity.GameActivityViewModel+DayPlaytime]::new(); $weekDay.Day = [datetime]'2026-12-24'
+    if($weekDay.DayString -ne 'Thu') { throw "Weekly activity ignores the date language ($($weekDay.DayString))" }
     Set-Setting $dateSettings 'DateLanguage' 'windows-language'
     if([LandingPage.Utils.DisplayCulture]::Current.TwoLetterISOLanguageName -ne [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName) { throw 'Windows display language is not used' }
     Set-Setting $dateSettings 'DateLanguage' 'xx-NOPE'; if(![object]::ReferenceEquals([LandingPage.Utils.DisplayCulture]::Current,[Globalization.CultureInfo]::CurrentCulture)) { throw 'An unknown language must fall back to the regional format' }

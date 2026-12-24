@@ -24,8 +24,12 @@ namespace LandingPage.Views
         {
             InitializeComponent();
             DashboardGameFilter.Watch(this, Refresh);
-            Loaded += (s, e) => Refresh();
+            Loaded += (s, e) => { Utils.DisplayCulture.Changed -= LanguageChanged; Utils.DisplayCulture.Changed += LanguageChanged; Refresh(); };
+            Unloaded += (s, e) => Utils.DisplayCulture.Changed -= LanguageChanged;
         }
+
+        // The day names follow the date language of the settings.
+        private void LanguageChanged(object sender, EventArgs args) => Dispatcher.BeginInvoke(new Action(Refresh));
 
         private void Refresh()
         {

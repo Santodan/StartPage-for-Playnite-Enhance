@@ -480,7 +480,7 @@ namespace LandingPage.Views
             {
                 Add(panel,option.Label,AchievementValue(option.Counter),option.Counter);
                 if(option.Counter == StatisticsCounter.LatestAchievement && achievementTotals?.LatestOn != null)
-                    ((FrameworkElement)panel.Children[panel.Children.Count-1]).ToolTip = achievementTotals.LatestOn.Value.ToString("g");
+                    ((FrameworkElement)panel.Children[panel.Children.Count-1]).ToolTip = achievementTotals.LatestOn.Value.ToString("g",Utils.DisplayCulture.Current);
             }
             if(achievementsMissing) content.Children.Add(LabelText("Achievement counters need SuccessStory or Playnite Achievements data (the provider is chosen in StartPage settings)."));
             else if(achievementTotals == null) content.Children.Add(LabelText("Loading achievements..."));

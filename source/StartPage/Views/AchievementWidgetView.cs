@@ -276,8 +276,8 @@ namespace LandingPage.Views
                     key = entry => o.LevelName(AchievementLevels.FromTier(o.TierOf(entry.Rarity)));
                     var order = AchievementLevels.RarityLevels.Select(o.LevelName).ToList();
                     rank = name => order.IndexOf(name); break;
-                case AchievementListGrouping.UnlockDay: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("D") : "Locked"; break;
-                default: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("MMMM yyyy") : "Locked"; break;
+                case AchievementListGrouping.UnlockDay: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("D", Utils.DisplayCulture.Current) : "Locked"; break;
+                default: key = entry => entry.Unlocked != 0 && entry.UnlockedOn.HasValue ? entry.UnlockedOn.Value.ToLocalTime().ToString("MMMM yyyy", Utils.DisplayCulture.Current) : "Locked"; break;
             }
             // Groups keep the first-seen order of the sorted list (so a timeline sorted by unlock date stays in date order); rarity groups go rarest first.
             var groups = entries.GroupBy(key).ToList();
@@ -467,7 +467,7 @@ namespace LandingPage.Views
                 var state = Text(entry.Unlocked != 0 ? "Unlocked" : "Locked",false,AchievementTextRole.UnlockState);
                 if (o.TextStyles[AchievementTextRole.UnlockState.ToString()].UseDefaults || !o.TextStyles[AchievementTextRole.UnlockState.ToString()].UseCustomColor) state.Foreground = Brush(entry.Unlocked != 0 ? o.CompleteColor : o.ProgressColor); content.Children.Add(state);
             }
-            if (o.ShowUnlockDate && entry.Unlocked != 0 && entry.UnlockedOn.HasValue) content.Children.Add(Text(entry.UnlockedOn.Value.ToLocalTime().ToString("g"),false,AchievementTextRole.UnlockDate));
+            if (o.ShowUnlockDate && entry.Unlocked != 0 && entry.UnlockedOn.HasValue) content.Children.Add(Text(entry.UnlockedOn.Value.ToLocalTime().ToString("g", Utils.DisplayCulture.Current),false,AchievementTextRole.UnlockDate));
             // Step 25.5: progress inside a locked achievement (for example 37/100), with the widget's progress look.
             if (o.ShowAchievementProgress && entry.Unlocked == 0 && entry.ProgressShare.HasValue) {
                 int done = entry.ProgressNum ?? 0, goal = entry.ProgressDenom ?? 0; var look = o.ProgressLook;

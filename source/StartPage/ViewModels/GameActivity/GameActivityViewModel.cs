@@ -41,7 +41,7 @@ namespace LandingPage.ViewModels.GameActivity
         public class DayPlaytime
         {
             public DateTime Day { get; set; } = default;
-            public string DayString => Day.ToString("ddd");
+            public string DayString => Day.ToString("ddd", Utils.DisplayCulture.Current);
             public ulong Playtime { get; set; } = 0;
             public double Filled { get; set; }
             public double OneMinusFilled => 1 - Filled;
