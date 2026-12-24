@@ -375,8 +375,12 @@ namespace LandingPage.Models
             node.ViewProperties.TextSettings.FontSize = 22; node.ViewProperties.TextSettings.VerticalAlignment = VerticalAlignment.Center;
             return node;
         }
+        // Step 25.19: a new shelf groups by the last played date. That only fits a row of recent games: elsewhere it breaks the
+        // order, splits a banner stack, and makes a grid build every cover (a grouped grid cannot skip the ones out of sight).
+        private static GroupingField RuleGrouping(SortingField sorting, ShelfDisplayStyle style)
+            => sorting == SortingField.LastActivity && style == ShelfDisplayStyle.CoverRow ? GroupingField.LastActivity : GroupingField.None;
         private static ShelveProperties Rule(string name, SortingField sorting, int count, ShelfDisplayStyle style)
-            => new ShelveProperties { Name = name, SortBy = sorting, Order = sorting == SortingField.Name ? Order.Ascending : Order.Descending,
+            => new ShelveProperties { GroupBy = RuleGrouping(sorting, style), Name = name, SortBy = sorting, Order = sorting == SortingField.Name ? Order.Ascending : Order.Descending,
                 NumberOfGames = count, DisplayStyle = style, TitleDisplay = ShelfTitleDisplay.Show, CardWidth = 150 };
         private static GridNode Shelves(LandingPageSettings settings, Guid pluginId, string title, params ShelveProperties[] rules)
         {

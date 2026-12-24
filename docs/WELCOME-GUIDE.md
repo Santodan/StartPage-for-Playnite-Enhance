@@ -19,7 +19,7 @@ Running it again changes nothing until you use a layout or press **Change only t
 1. The topics you want: continue playing, browse my library, find something to play, achievements, statistics.
 2. Your other extensions, when the guide finds any it can use (see below).
 3. How the widgets of the extensions you picked look: Steam news (picture and text, card, headlines or the whole article, and where an item opens), screenshots, trailer sound, How long to beat, the Playnite Wrapped period and the song. Left out when there is nothing to ask.
-4. How you use Playnite (at a desk, like a launcher, from the couch) and whether you prefer one page, a page for each topic, or to choose the pages yourself. **I choose the pages** adds a step (see below).
+4. How you use Playnite (at a desk, like a launcher, from the couch) and whether you prefer one page, a page for each topic, or to choose the pages yourself. **I choose the pages** adds a step (see below). The same page asks how your games should be shown: side by side, or as **a stack of banners** you flip through (see the banner stack in [SHELVES.md](SHELVES.md)).
 5. The background, its picture and the look.
 6. Startup and page changes: the intro, how the dashboard appears, how pages change and a clip to play with it (see below).
 7. Settings: the game the widgets show, startup, notifications.

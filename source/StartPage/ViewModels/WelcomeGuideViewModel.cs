@@ -76,7 +76,7 @@ namespace LandingPage.ViewModels
     public sealed class WelcomeGuideViewModel : ObservableObject
     {
         private readonly StartPageViewModel dashboard;
-        private readonly GuideQuestion topics, style, arrangement, theme, background, extensions, newsLook, newsOpens, screenshotsLook, trailerSound, timesLook, wrappedPeriod, musicLook, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList, picture, intro, starting, pageChange, clip, follow, toggles;
+        private readonly GuideQuestion topics, style, arrangement, shelfLook, theme, background, extensions, newsLook, newsOpens, screenshotsLook, trailerSound, timesLook, wrappedPeriod, musicLook, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList, picture, intro, starting, pageChange, clip, follow, toggles;
         // One question for each page the user can fill, and what those pages can show.
         private const int MaxPages = 16;
         private readonly List<GuideQuestion> pageContents = new List<GuideQuestion>();
@@ -105,6 +105,10 @@ namespace LandingPage.ViewModels
             arrangement.Add("Everything on one page", "See it all at a glance", GuideArrangement.SinglePage, true);
             arrangement.Add("A page for each topic", "Calmer pages you switch between", GuideArrangement.PagePerTopic);
             arrangement.Add("I choose the pages", "You pick what goes on each page next", GuideArrangement.Own);
+
+            shelfLook = new GuideQuestion { Title = "How should your games be shown?", Hint = "For the games you continue or have not played yet. Every shelf can be changed later." };
+            shelfLook.Add("Side by side", "A row of covers, or wide pictures from the couch", GuideShelfLook.Row, true);
+            shelfLook.Add("A stack of banners", "One large picture with the next games behind it, to flip through", GuideShelfLook.Stack);
 
             theme = new GuideQuestion { Title = "And which look do you like?", Hint = "Every color can be changed later." };
             theme.Add("My Playnite theme", "Keeps your theme's colors", null, true);
@@ -304,7 +308,7 @@ namespace LandingPage.ViewModels
             // An answer clears the message about a missing one.
             topics.Changed = () => { Status = null; RefreshPages(); };
             RefreshPages();
-            foreach (var question in new[] { topics, extensions, style, arrangement, background, picture, theme, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList }.Concat(WidgetQuestions).Concat(pageContents)) question.Answered += UpdatePreview;
+            foreach (var question in new[] { topics, extensions, style, arrangement, shelfLook, background, picture, theme, place, sidebarButtons, menuButton, sidebarLook, sidebarDisplay, sidebarExtras, pageList }.Concat(WidgetQuestions).Concat(pageContents)) question.Answered += UpdatePreview;
         }
 
         // ---- the pages the user fills ----
@@ -539,7 +543,7 @@ namespace LandingPage.ViewModels
                     case GuideStep.Topics: return new[] { topics };
                     case GuideStep.Extensions: return new[] { extensions };
                     case GuideStep.Widgets: return WidgetQuestions;
-                    case GuideStep.Layout: return new[] { style, arrangement };
+                    case GuideStep.Layout: return new[] { style, arrangement, shelfLook };
                     case GuideStep.Pages: return new[] { pageList }.Concat(pageContents).ToList();
                     case GuideStep.Look: return new[] { background, picture, theme };
                     case GuideStep.Motion: return new[] { intro, starting, pageChange, clip };
@@ -571,7 +575,7 @@ namespace LandingPage.ViewModels
         public GuideAnswers Answers => new GuideAnswers
         {
             Interests = PickedInterests,
-            Style = (GuideStyle)style.Value, Arrangement = (GuideArrangement)arrangement.Value, Pages = ChoosesPages ? OwnPages : new GuidePagePlan[0],
+            Style = (GuideStyle)style.Value, Arrangement = (GuideArrangement)arrangement.Value, Shelf = (GuideShelfLook)shelfLook.Value, Pages = ChoosesPages ? OwnPages : new GuidePagePlan[0],
             Theme = (DashboardTheme)theme.Value, Background = (GuideBackground)background.Value,
             Picture = (GuidePicture)picture.Value, PictureFile = pictureFile.Path, CurrentBackground = dashboard.CurrentBackground(),
             Settings = new GuideSettings

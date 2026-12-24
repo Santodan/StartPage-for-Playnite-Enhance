@@ -141,7 +141,7 @@ namespace LandingPage.Models
             // A shelf without other games on the page fills it with covers.
             var grid = keys.Count(key => new[] { "hero", "recent", "unplayed", "added", "covers", "details" }.Contains(key) || key.StartsWith("provider/", StringComparison.Ordinal)) == 1;
             void Shelf(string name, SortingField sorting, int count, Action<ShelveProperties> setup)
-                => Wide(GuideShelf(settings, pluginId, answers, name, sorting, grid ? 40 : count, rule => { setup(rule); if (grid) rule.DisplayStyle = ShelfDisplayStyle.CoverGrid; }), 1);
+                => Wide(GuideShelf(settings, pluginId, answers, name, sorting, grid ? 40 : count, rule => { setup(rule); if (grid) rule.DisplayStyle = ShelfDisplayStyle.CoverGrid; else if (sorting == SortingField.LastActivity || rule.NeverPlayedOnly) GuideStack(rule, answers); }), 1);
 
             foreach (var key in keys)
                 switch (key)

@@ -11,6 +11,8 @@ namespace LandingPage.Models
     public enum GuideInterests { None = 0, Continue = 1, Library = 2, Discover = 4, Achievements = 8, Statistics = 16 }
     public enum GuideStyle { Desktop, Launcher, Couch }
     public enum GuideArrangement { SinglePage, PagePerTopic, Own }
+    // Step 25.19: the shelf under the featured game: covers side by side, or banners behind each other.
+    public enum GuideShelfLook { Row, Stack }
     public enum GuideBackground { Artwork, SoftArtwork, Plain, Keep }
     public enum GuidePicture { LastPlayed, Pointed, Random, File }
 
@@ -20,6 +22,7 @@ namespace LandingPage.Models
         public GuideInterests Interests { get; set; } = GuideInterests.Continue;
         public GuideStyle Style { get; set; }
         public GuideArrangement Arrangement { get; set; }
+        public GuideShelfLook Shelf { get; set; }
         // The pages the user filled, for GuideArrangement.Own.
         public IReadOnlyList<GuidePagePlan> Pages { get; set; } = new GuidePagePlan[0];
         public GuideBackground Background { get; set; } = GuideBackground.SoftArtwork;
@@ -184,13 +187,24 @@ namespace LandingPage.Models
             if (couch) { rule.CardWidth = 245; rule.MetadataTitleSize = 18; }
             if (answers.Wants(GuideInterests.Achievements)) rule.ShowAchievementProgress = true;
             setup?.Invoke(rule);
+            rule.GroupBy = RuleGrouping(rule.SortBy, rule.DisplayStyle); // the setup can choose another style
             return LauncherShelves(settings, pluginId, "", rule);
         }
 
         private static GridNode GuideRecent(LandingPageSettings settings, Guid pluginId, GuideAnswers answers)
-            => GuideShelf(settings, pluginId, answers, "Continue playing", SortingField.LastActivity, 12, rule => rule.ShowLastPlayed = true);
+            => GuideShelf(settings, pluginId, answers, "Continue playing", SortingField.LastActivity, 12, rule => { rule.ShowLastPlayed = true; GuideStack(rule, answers); });
         private static GridNode GuideUnplayed(LandingPageSettings settings, Guid pluginId, GuideAnswers answers)
-            => GuideShelf(settings, pluginId, answers, "Not played yet", SortingField.DateAdded, 16, rule => rule.NeverPlayedOnly = true);
+            => GuideShelf(settings, pluginId, answers, "Not played yet", SortingField.DateAdded, 16, rule => { rule.NeverPlayedOnly = true; GuideStack(rule, answers); });
+
+        // The banner stack, with the short info line of the "Continue playing" shelf preset.
+        private static void GuideStack(ShelveProperties rule, GuideAnswers answers)
+        {
+            if (answers.Shelf != GuideShelfLook.Stack) return;
+            rule.DisplayStyle = ShelfDisplayStyle.CardStack; rule.GroupBy = GroupingField.None; rule.TitleDisplay = ShelfTitleDisplay.Default;
+            rule.StackWidth = answers.Style == GuideStyle.Couch ? 700 : 460;
+            rule.ShowPlaytime = !rule.NeverPlayedOnly; rule.ShowInfoLabels = false; rule.InfoOrder = "LastPlayed,Playtime"; rule.InfoLayout = ShelfInfoLayout.Row;
+            rule.InfoDateFormat = ShelfInfoDateFormat.Relative; rule.PlaytimeFormat = ShelfPlaytimeFormat.HoursMinutes;
+        }
 
         private static GridNode GuideWidget(Guid pluginId, string id, string title)
         {
@@ -433,6 +447,7 @@ namespace LandingPage.Models
                 var rule = settings.ShelveInstanceSettings[area.Children[0].ViewProperties.InstanceId].ShelveProperties[0];
                 rule.Name = "Continue playing";
                 if (!answers.Wants(GuideInterests.Continue) && answers.Wants(GuideInterests.Discover)) { rule.Name = "Not played yet"; rule.SortBy = SortingField.DateAdded; rule.NeverPlayedOnly = true; }
+                rule.ShowLastPlayed = answers.Shelf == GuideShelfLook.Stack && !rule.NeverPlayedOnly; GuideStack(rule, answers); rule.GroupBy = RuleGrouping(rule.SortBy, rule.DisplayStyle);
                 var backdrop = area.Children[1].ViewProperties.LauncherSettings;
                 backdrop.PreviewTrailer = trailers; backdrop.Shade = .3;
                 if (answers.Theme != null) backdrop.Accent = answers.Theme.Accent;

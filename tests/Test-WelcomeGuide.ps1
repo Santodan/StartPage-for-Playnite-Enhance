@@ -74,6 +74,19 @@ $body = @'
             if(($mask -band 16) -and $all -notcontains 'LibraryStatistics') { throw "$($template.Key) lost statistics ($mask)" }
         }
     } }
+    # Step 25.19: the banner stack as the look of the main shelf, on every layout and on the user's own pages.
+    foreach($style in [Enum]::GetValues([LandingPage.Models.GuideStyle])) { foreach($mask in 1,4,5,31) { foreach($shelfLook in 'Row','Stack') {
+        $answers = [LandingPage.Models.GuideAnswers]::new(); $answers.Interests = $mask; $answers.Style = $style; $answers.Arrangement = 1; $answers.Shelf = $shelfLook
+        foreach($template in $starters::CreateFromAnswers($answers,$settings,$plugin.Id)) {
+            [LandingPage.Models.DashboardProfiles]::Validate($template.Profile)
+            $stacks = @($template.Profile.Snapshot.Shelves.Values | ForEach-Object ShelveProperties | Where-Object DisplayStyle -eq 'CardStack')
+            $wanted = $shelfLook -eq 'Stack' -and !($style -eq 'Couch' -and $template.Key -eq 'guide-layers')
+            if([bool]$stacks.Count -ne $wanted) { throw "$($template.Key) for $style/$mask with $shelfLook has $($stacks.Count) banner stacks" }
+            if(@($template.Profile.Snapshot.Shelves.Values | ForEach-Object ShelveProperties | Where-Object { $_.GroupBy -ne 'None' -and ($_.DisplayStyle -ne 'CoverRow' -or $_.SortBy -ne 'LastActivity') }).Count) { throw "$($template.Key) groups a shelf that must stay in one piece" }
+            if(@($stacks | Where-Object { $_.SortBy -ne 'LastActivity' -and !$_.NeverPlayedOnly }).Count) { throw 'Only the games to continue or start are a banner stack' }
+        }
+    } } }
+    'PASS: the guide can show the main shelf as a banner stack in every layout.'
     # Suggested widgets must be ones StartPage registers (its registry and factories name them).
     $known = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'source/StartPage/LandingPageExtension.cs')),'"(\w+)"') | ForEach-Object { $_.Groups[1].Value })
     $answers.Interests = 31
@@ -106,6 +119,9 @@ $body = @'
     if($guide.PreviewTemplate.Profile.Snapshot.Pages.Count -lt 3) { throw 'The preview must follow the arrangement' }
     $guide.PreviewTemplate.PreviewIndex = 1; $kept = $guide.PreviewTemplate.PreviewPage.Name; $layout[0].Options[0].IsSelected = $true; if($guide.PreviewTemplate.PreviewPage.Name -ne $kept) { throw 'Another style must stay on the page that is shown' }
     $layout[0].Options[2].IsSelected = $true
+    $layout[0].Options[0].IsSelected = $true; $layout[2].Options[1].IsSelected = $true
+    if("$($guide.Answers.Shelf)" -ne 'Stack' -or !@($guide.PreviewTemplate.Profile.Snapshot.Shelves.Values | ForEach-Object ShelveProperties | Where-Object DisplayStyle -eq 'CardStack').Count) { throw 'The preview must show the banner stack' }
+    Pump-For 50; Save-Shot '3b-stack'; $layout[2].Options[0].IsSelected = $true; $layout[0].Options[2].IsSelected = $true
     Save-Shot '3-layout'
     $guide.Next(); $guide.Questions[2].Options[1].IsSelected = $true; Pump-For 50
     if($guide.HasPreviewTemplate -or !$guideView.FindName('SamplePreview').IsVisible -or "$($guide.Sample.Kind)" -ne 'Page' -or !$guide.Sample.Theme) { throw 'The look must show a sample page in its colors' }
