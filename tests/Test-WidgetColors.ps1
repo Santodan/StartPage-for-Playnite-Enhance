@@ -89,6 +89,19 @@ $body = @'
     [LandingPage.Controls.WidgetPalette]::SetAppearance($chartHost,$null); $panelStack.Children.Remove($chartHost); Flush-Layout
     'PASS: a chart color paints bars and leaves pie slices their own colors.'
 
+    # Step 25.19: Harmony and other themes draw the selection of a row as a shape beside its text; the text must be readable on it.
+    $rowTemplate = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ListBoxItem"><Grid><Border x:Name="SelectedRectangle" Visibility="Collapsed" Background="#F0E040"/><Border Background="Transparent"><ContentPresenter/></Border></Grid><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectedRectangle" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate>')
+    $rowLook = [LandingPage.Models.Layout.PanelAppearance]::new(); $rowLook.Enabled = $true; $rowLook.Background = '#101010'; $rowLook.BackgroundOpacity = 1
+    $rowHost = [Windows.Controls.ContentControl]::new(); $rowList = [Windows.Controls.ListBox]::new(); $rowList.Background = [Windows.Media.Brushes]::Transparent; $rowHost.Content = $rowList; $rowTexts = @()
+    foreach($name in 'One','Two') { $rowItem = [Windows.Controls.ListBoxItem]::new(); $rowItem.Template = $rowTemplate; $rowText = [Windows.Controls.TextBlock]::new(); $rowText.Text = $name; $rowText.Foreground = [Windows.Media.Brushes]::White; $rowItem.Content = $rowText; $rowTexts += $rowText; [void]$rowList.Items.Add($rowItem) }
+    [void]$panelStack.Children.Add($rowHost); [LandingPage.Controls.WidgetPalette]::SetAppearance($rowHost,$rowLook); $rowList.SelectedIndex = 0; Flush-Layout; Pump-For 2500
+    if($rowTexts[0].Foreground.Color -ne $colors::DarkText) { throw "The selected row is not readable on its selection color ($($rowTexts[0].Foreground))" }
+    if($rowTexts[1].Foreground.Color -ne [Windows.Media.Colors]::White) { throw "A row that is not selected changed its text ($($rowTexts[1].Foreground))" }
+    $rowList.SelectedIndex = 1; Flush-Layout; Pump-For 2500
+    if($rowTexts[0].Foreground.Color -ne [Windows.Media.Colors]::White -or $rowTexts[1].Foreground.Color -ne $colors::DarkText) { throw 'Readable text does not follow the selection' }
+    [LandingPage.Controls.WidgetPalette]::SetAppearance($rowHost,$null); $panelStack.Children.Remove($rowHost); Flush-Layout
+    'PASS: the text of a selected row is readable on a selection color drawn beside it, and goes back when another row is selected.'
+
 
     # ---- readable text ----
     $adaptiveText = [LandingPage.Controls.WidgetPalette].GetMethod('AdaptiveText',[Reflection.BindingFlags]'Static,NonPublic')

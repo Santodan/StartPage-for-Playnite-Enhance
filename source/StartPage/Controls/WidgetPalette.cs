@@ -458,8 +458,24 @@ namespace LandingPage.Controls
                         if (element is ProgressBar) Paint(element, Control.ForegroundProperty, highlight);
                     }
                 }
+                // Step 25.19 (owner report: unreadable selected game with Harmony): themes draw the selection and hover color of a row
+                // as a shape before the text, in the same panel. It is behind the text that follows it.
+                var inRow = element is Panel && ((Panel)element).TemplatedParent is ListBoxItem;
                 for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
-                    Visit(VisualTreeHelper.GetChild(element, index), inChart, customContentColor, inImageWidget, local);
+                {
+                    var child = VisualTreeHelper.GetChild(element, index);
+                    Visit(child, inChart, customContentColor, inImageWidget, local);
+                    if (inRow) local = RowSurface(child, local);
+                }
+            }
+
+            private static Color? RowSurface(DependencyObject layer, Color? under)
+            {
+                if (!(layer is FrameworkElement shown) || shown.Visibility != Visibility.Visible || shown.Opacity <= 0) return under;
+                var brush = layer is Border border && border.Child == null ? border.Background : (layer as Shape)?.Fill;
+                if (!(brush is SolidColorBrush solid)) return under;
+                var alpha = solid.Color.A / 255.0 * solid.Opacity * shown.Opacity;
+                return alpha < .25 ? under : AdaptiveColors.Over(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B), alpha, under ?? solid.Color);
             }
 
             private static bool IsTransparent(Brush brush) => brush is SolidColorBrush solid && solid.Color.A == 0;
