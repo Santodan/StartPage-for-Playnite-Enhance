@@ -18,12 +18,12 @@ namespace LandingPage.Controls
         private double[] tops = { 0 };
         private double itemWidth, rowHeight, offset;
         private int columns = 1, itemCount;
-        private UIElement fullCard; // a card that has reached the current width
         private Size extent, viewport;
 
         // Covers built right now (tests and diagnostics).
         internal int RealizedCount => InternalChildren.Count;
         internal int Columns => columns;
+        internal int MostRealized { get; private set; }
 
         protected override Size MeasureOverride(Size available)
         {
@@ -39,16 +39,16 @@ namespace LandingPage.Controls
                 tops = new double[] { 0 }; offset = 0; UpdateScroll(new Size(width, 0), new Size(width, height));
                 return new Size(0, 0);
             }
-            // Before the first card has its size: a guess, so that a new list does not build hundreds of empty cards.
-            if (itemWidth <= 0) itemWidth = MinimumGuess;
-            if (rowHeight <= 0) rowHeight = MinimumGuess;
+            // The column width comes from the shelf options, never from a card: until its bindings are ready a card has the size
+            // of its text or of the placeholder picture, and columns that follow it build other new cards without an end.
+            var card = CardSize(owner);
+            if (Math.Abs(card.Width - itemWidth) > .5) { itemWidth = card.Width; rowHeight = card.Height; heights.Clear(); }
             int first = 0, last = 0;
-            // A second pass when the card width or the end of the list turned out to be different.
+            // Another pass when the end of the list turned out to be different.
             for (var pass = 0; pass < 3; pass++)
             {
                 var fit = Math.Max(1, (int)Math.Floor((width + .5) / Math.Max(1, itemWidth)));
                 if (fit != columns) { columns = fit; heights.Clear(); }
-                var usedWidth = itemWidth;
                 var rows = (count + columns - 1) / columns;
                 PlaceRows(rows);
                 offset = Math.Max(0, Math.Min(offset, tops[rows] - height));
@@ -60,9 +60,9 @@ namespace LandingPage.Controls
                     Realize(row * columns, last);
                     bottom += heights[row];
                 }
-                UpdateItemWidth();
+                MostRealized = Math.Max(MostRealized, children.Count);
                 PlaceRows(rows);
-                if (Math.Abs(usedWidth - itemWidth) < .5 && offset <= Math.Max(0, tops[rows] - height) + .5) break;
+                if (offset <= Math.Max(0, tops[rows] - height) + .5) break;
             }
             Release(first, last);
             UpdateScroll(new Size(width, tops[tops.Length - 1]), new Size(width, height));
@@ -111,23 +111,27 @@ namespace LandingPage.Controls
                         generator.PrepareItemContainer(child);
                     }
                     child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                    height = Math.Max(height, child.DesiredSize.Height); settled &= child.DesiredSize.Width >= itemWidth - .5;
+                    if (IsReady(child)) height = Math.Max(height, child.DesiredSize.Height); else settled = false;
                 }
-            // A row with cards that are still filling in counts as a usual row; it is measured again when they are ready.
+            // A row with cards that are still filling in keeps its height, or counts as a usual row; it is measured again later.
             if (settled && height > rowHeight) rowHeight = height;
-            heights[first / columns] = settled && height > 0 ? height : Math.Max(height, rowHeight);
+            heights[first / columns] = settled && height > 0 ? height : Math.Max(height, heights.TryGetValue(first / columns, out var known) ? known : rowHeight);
         }
 
-        // A new card is narrow until its bindings are ready, a moment later. Taking that for the card width changes the columns,
-        // which builds other new cards, and so on without an end. So only cards that had the full width can make it smaller.
-        private void UpdateItemWidth()
+        // A card (ShelfGridTemplate in the item style GameListItem) is as wide as the shelf option, with the spacing around it.
+        // The height is the picture's, the least a card can have.
+        private static Size CardSize(ItemsControl owner)
         {
-            double widest = 0; UIElement widestCard = null;
-            foreach (UIElement child in InternalChildren) if (child.DesiredSize.Width > widest) { widest = child.DesiredSize.Width; widestCard = child; }
-            if (widestCard == null) return;
-            var known = fullCard != null && InternalChildren.Contains(fullCard);
-            if (widest > itemWidth + .5 || (known && widest < itemWidth - .5)) { itemWidth = widest; rowHeight = Math.Max(MinimumGuess, widestCard.DesiredSize.Height); heights.Clear(); fullCard = widestCard; }
-            else if (!known) fullCard = widest >= itemWidth - .5 ? widestCard : null;
+            if (!((owner?.DataContext as ViewModels.ShelveViewModel)?.ShelveProperties is Models.ShelveProperties shelf)) return new Size(MinimumGuess, MinimumGuess);
+            var height = shelf.UseCustomAspectRatio && shelf.CoverAspectRatio > 0 ? shelf.CardWidth / shelf.CoverAspectRatio : shelf.CardWidth * 1.4;
+            return new Size(Math.Max(1, shelf.CardWidth + 2 * shelf.GameSpacing), Math.Max(MinimumGuess, height + 2 * shelf.GameSpacing));
+        }
+
+        // The root of the card template has its width, and was measured with it.
+        private static bool IsReady(DependencyObject card)
+        {
+            while (card != null && !(card is ContentPresenter)) card = VisualTreeHelper.GetChildrenCount(card) > 0 ? VisualTreeHelper.GetChild(card, 0) : null;
+            return card != null && VisualTreeHelper.GetChildrenCount(card) > 0 && VisualTreeHelper.GetChild(card, 0) is FrameworkElement root && !double.IsNaN(root.Width) && root.IsMeasureValid;
         }
 
         // Gives back the items outside this range, except the one with the keyboard focus.
@@ -149,7 +153,6 @@ namespace LandingPage.Controls
             {
                 case NotifyCollectionChangedAction.Remove: case NotifyCollectionChangedAction.Replace: DropRange(args.Position, args.ItemUICount); break;
                 case NotifyCollectionChangedAction.Move: DropRange(args.OldPosition, args.ItemUICount); break;
-                case NotifyCollectionChangedAction.Reset: fullCard = null; break;
             }
             heights.Clear(); InvalidateMeasure();
         }

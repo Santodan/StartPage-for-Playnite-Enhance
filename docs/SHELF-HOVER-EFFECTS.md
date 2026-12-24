@@ -42,7 +42,7 @@ Timing, the other-game options (dim, shrink, blur), glow and shadow, extra rotat
 Custom effect.
 
 **Use this hover on** copies every option on the Hover tab to the chosen shelves: the other shelves of this widget, every
-shelf on this dashboard page or every shelf on every dashboard page. Their games,
+shelf on this dashboard page every shelf on every dashboard page, or the Most Played widget (whose Hover tab copies to shelves too). Their games,
 filters and look stay unchanged.
 
 ## Options

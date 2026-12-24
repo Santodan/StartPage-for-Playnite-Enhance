@@ -132,6 +132,13 @@ namespace LandingPage.Controls
                             drawing.DrawRoundedRectangle(Brushes.SlateGray,null,new Rect(bounds.X+18,y+1,Math.Max(4,bounds.Width-28),3),1,1);
                         }
                     }
+                    else if (rule?.DisplayStyle == ShelfDisplayStyle.CardStack)
+                    {
+                        var width = Math.Max(4,Math.Min(bounds.Width-28,height*1.78));
+                        for (var item = 3; item >= 0; --item)
+                            drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb((byte)(95-item*15),(byte)(110-item*17),(byte)(130-item*20))),null,
+                                new Rect(bounds.X+8+item*4,top+item*height*0.03,width,Math.Max(2,height*(1-item*0.06))),3,3);
+                    }
                     else
                     {
                         var count = Math.Max(2, Math.Min(6, (int)(bounds.Width / (rule?.DisplayStyle == ShelfDisplayStyle.WideCards ? 76 : 38))));

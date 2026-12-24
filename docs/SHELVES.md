@@ -167,7 +167,22 @@ tag. **Clear filters** also resets every rule.
 - **Use this look on** copies the Look tab, the click actions and the empty-shelf choice to the chosen shelves: **the
   other shelves of this widget**, **every shelf on this dashboard page** (the default: every Shelves widget on the page) or
   **every shelf on every dashboard page** (not the names, rules or hover). It says next to the button how many shelves
-  it copied to. **Reset look** puts them back to their defaults.
+  it copied to. **The Most Played widget** is a choice too; it keeps its headings and badges. **Reset look** puts them back to their defaults.
+
+## Banner stack
+
+**Look > Layout > Display style > Banner stack (flip through)** shows one large banner with the next games peeking out
+behind it. It uses the background image (else the cover) and the game logo from Extra Metadata, else the title.
+**Add shelf > Continue playing (banner stack)** makes one with the last played games, when they were played and the playtime.
+
+- **Flip** with the arrows on the hovered banner, the mouse wheel, or left and right on the keyboard or a controller. Clicking
+  a banner behind brings it forward; only the front banner reacts to the click and double-click actions.
+- **Options**: largest width, shape, corners, how many banners show behind (0-6), on which side, how far, how much smaller and
+  darker each one is, logo and its height, arrows, mouse wheel, and flipping by itself every few seconds (off by default; it
+  waits while the pointer or keyboard is on it and while Playnite is in the background).
+- The banner shrinks to fit the widget. The info lines always sit over the picture. The Hover effects are not used, the details
+  popup is. With grouping, every group gets its own stack.
+- Most Played has the same style, one stack per timeframe.
 
 ## Widget options
 
@@ -210,8 +225,9 @@ are read in the background once per game per minute. With dashboard diagnostics 
 
 ## Most Played
 
-Most Played settings are shared by every Most Played widget (gear > Widget tab). The editor has three tabs:
-**Timeframes**, **Look** and **Hover**.
+Most Played settings are shared by every Most Played widget (gear > Widget tab). It has the same options as a
+game shelf, apart from sorting, grouping and the shelf name. The tabs are **Timeframes**, **Filters**, **Rules**,
+**Display**, **Look**, **Hover** and **Popup**.
 
 On **Timeframes**, each row is one timeframe:
 
@@ -227,19 +243,33 @@ On **Timeframes**, each row is one timeframe:
 Timeframes other than *All time* use GameActivity sessions. *All time* uses Playnite's recorded playtime or play
 count, and leaves out games with none.
 
-On **Look**:
+**Filters** and **Rules** are the shelf ones (installed, favorites, platforms, genres, tags, playtime, scores, name patterns, ...)
+and apply to every timeframe before the games are counted. Hidden games follow the option on Timeframes.
+
+On **Display**:
 
 - **Headings**: show or hide the timeframe headings, the line under them, their alignment (left, center, right), and
   **Customize the heading text** with size, bold, italic and color.
 - **On the covers**: **Playtime or sessions in the timeframe** (a badge such as *12.5 h* or *8 sessions*, following
-  the row's Rank by), **Rank** (#1, #2, ...), the play and info buttons, and titles on covers.
-- **Covers**: corner radius, space around each game, border width and color, and fading of games that are not
-  installed. The cover shape and maximum cover width stay in the extension settings (Covers and shelves).
+  the row's Rank by), **Rank** (#1, #2, ...), badges for installed and not installed games, and titles on covers.
+- **In the widget**: position (top, middle, bottom) and a message when no game matches.
 - **Clicks**: the same click and double-click actions as shelves.
-- **Reset look** restores the defaults of this page.
+- **Reset display** restores the defaults of this page.
 
-On **Hover**, Most Played uses the same hover engine and Hover tab as shelves: every effect, the Custom effect,
-timing, other games, glow and shadow. The default is *Classic* growing from the center, which is the earlier 5% zoom.
+**Look** is the shelf Look tab: display style, covers (width, corners, border, spacing, own shape, fading, buttons), info
+lines with their placement, order, formats, text and background, and achievement progress. Specific to Most Played:
+
+- **Horizontal cover row** fits all games into the widget, up to the maximum cover width in the extension settings,
+  leaving room for the info below. **Use a fixed cover width** turns the fitting off; the row then scrolls.
+- **Wrapping cover grid** and **Compact list** put the timeframes below each other; **Wide artwork cards** scroll sideways.
+
+**Use this look on** and **Use this hover on** copy the Most Played style to every shelf on this dashboard page or on every
+page; the shelves keep their names, game count, group labels, empty-shelf choice, filters and rules. The other way round,
+choose **the Most Played widget** in a shelf's own Look or Hover tab. Each press copies once; later changes are not linked.
+
+**Hover** is the shelf Hover tab. The default is *Classic* growing from the center, which is the earlier 5% zoom.
+**Popup** has the shelf popup options, only for Most Played. It needs *Show game details* in the extension settings.
+Covers, clicks and hover options saved by earlier versions are kept.
 
 ## Performance notes
 

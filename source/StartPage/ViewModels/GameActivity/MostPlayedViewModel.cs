@@ -52,6 +52,12 @@ namespace LandingPage.ViewModels.GameActivity
         }
 
         private LandingPageSettings observedSettings;
+        private ShelveProperties observedShelf;
+        // Step 25.19: the filters and rules of Look.Shelf; look options do not read the library again.
+        private void Shelf_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (!closed && ShelveProperties.AffectsGameSelection(e.PropertyName)) QueueRefresh();
+        }
         private ObservableCollection<MostPlayedOptions> observedOptions;
         private readonly List<MostPlayedOptions> observedOptionItems = new List<MostPlayedOptions>();
         private ObservableCollection<Activity> observedActivities;
@@ -63,7 +69,8 @@ namespace LandingPage.ViewModels.GameActivity
             if (observedSettings != null) observedSettings.PropertyChanged -= Settings_PropertyChangedAsync;
             if (observedOptions != null) observedOptions.CollectionChanged -= MostPlayedOptions_CollectionChanged;
             foreach (var option in observedOptionItems) option.PropertyChanged -= Options_PropertyChangedAsync;
-            observedOptionItems.Clear(); observedSettings = null; observedOptions = null;
+            if (observedShelf != null) observedShelf.PropertyChanged -= Shelf_PropertyChanged;
+            observedOptionItems.Clear(); observedSettings = null; observedOptions = null; observedShelf = null;
         }
         private void BindSettings()
         {
@@ -72,6 +79,8 @@ namespace LandingPage.ViewModels.GameActivity
             if (closed || Settings?.Settings == null) return;
             observedSettings = Settings.Settings;
             observedOptions = observedSettings.MostPlayedOptions;
+            observedShelf = observedSettings.MostPlayedLook.Shelf;
+            observedShelf.PropertyChanged += Shelf_PropertyChanged;
             observedSettings.PropertyChanged += Settings_PropertyChangedAsync;
             observedOptions.CollectionChanged += MostPlayedOptions_CollectionChanged;
             foreach (var option in observedOptions.Distinct()) { option.PropertyChanged += Options_PropertyChangedAsync; observedOptionItems.Add(option); }
@@ -106,7 +115,7 @@ namespace LandingPage.ViewModels.GameActivity
         private async void Settings_PropertyChangedAsync(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (closed) return;
-            if (e.PropertyName == nameof(LandingPageSettings.MostPlayedLook)) { OnPropertyChanged(nameof(Look)); return; }
+            if (e.PropertyName == nameof(LandingPageSettings.MostPlayedLook)) { OnPropertyChanged(nameof(Look)); BindSettings(); await RefreshSafelyAsync(); return; }
             if (e.PropertyName == nameof(LandingPageSettings.MostPlayedOptions))
             {
                 BindSettings();
@@ -127,7 +136,12 @@ namespace LandingPage.ViewModels.GameActivity
 
         private void Activities_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            if (closed) return;
+            if (!closed) QueueRefresh();
+        }
+
+        // Several changes at once (a session import, a filter reset) refresh the widget once.
+        private void QueueRefresh()
+        {
             if (timer == null)
             {
                 timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -137,6 +151,7 @@ namespace LandingPage.ViewModels.GameActivity
                     {
                         dt.Stop();
                     }
+                    ++settingsRevision;
                     await RefreshSafelyAsync();
                 };
             }
@@ -270,6 +285,7 @@ namespace LandingPage.ViewModels.GameActivity
             var skipShown = Settings.Settings.SkipGamesInPreviousMostPlayed;
             var shown = new HashSet<Guid>();
             var today = DateTime.Today;
+            var shelf = Look.Shelf; var now = DateTime.Now;
 
             foreach (var options in Settings.Settings.MostPlayedOptions.ToArray())
             {
@@ -305,7 +321,7 @@ namespace LandingPage.ViewModels.GameActivity
                     finally { GameActivityViewModel.ActivityLock.ExitReadLock(); }
                 }
 
-                var picked = ranked.Where(pair => DashboardGameFilter.Matches(pair.Key, ignoreGlobalGameFilter)).Skip(Math.Max(0, options.SkippedGames))
+                var picked = ranked.Where(pair => DashboardGameFilter.Matches(pair.Key, ignoreGlobalGameFilter) && ShelfFilterRules.Matches(pair.Key, shelf, now)).Skip(Math.Max(0, options.SkippedGames))
                     .Where(pair => !skipShown || !shown.Contains(pair.Key.Id))
                     .Take(DashboardGameFilter.CountOr(Math.Max(1, options.GameCount)))
                     .ToList();

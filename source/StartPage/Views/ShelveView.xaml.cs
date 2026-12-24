@@ -49,6 +49,7 @@ namespace LandingPage.Views
         private void ShelfSettings_Opened(object sender, EventArgs e)
         {
             ShelfSettings_Closed(sender, e);
+            if (Template?.FindName("ShelfEditorHost", this) is ContentControl host && host.Content == null) host.Content = new Settings.ShelfEditorView();
             settingsOwner = Window.GetWindow(this);
             settingsOwner?.AddHandler(Mouse.PreviewMouseDownEvent,
                 new MouseButtonEventHandler(SettingsOwner_PreviewMouseDown), true);
@@ -140,8 +141,8 @@ namespace LandingPage.Views
             var style = model.ShelveProperties.DisplayStyle;
             // Step 25.2 second pass: large cover rows and compact lists only build the games on screen.
             // Step 25.16: cover grids too, unless they are grouped.
-            var large = model.IsLargeShelf && (style != ShelfDisplayStyle.CoverGrid || model.ShelveProperties.GroupBy == GroupingField.None);
-            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large) return;
+            var large = model.IsLargeShelf && style != ShelfDisplayStyle.CardStack && (style != ShelfDisplayStyle.CoverGrid || model.ShelveProperties.GroupBy == GroupingField.None);
+            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large && style != ShelfDisplayStyle.CardStack) return;
             styledList = GameListBox; appliedStyle = style; appliedLarge = large;
             var original = style == ShelfDisplayStyle.CoverRow;
             if (Template.FindName("ShelveDockPanel", this) is DockPanel dock)
@@ -161,6 +162,20 @@ namespace LandingPage.Views
                 GameListBox.ClearValue(ScrollViewer.HorizontalScrollBarVisibilityProperty);
                 GameListBox.ClearValue(ScrollViewer.VerticalScrollBarVisibilityProperty);
                 GameListBox.ClearValue(ScrollViewerHelper.UseHorizontalScrollingProperty);
+            }
+            else if (style == ShelfDisplayStyle.CardStack)
+            {
+                // Step 25.19: one stack per group, the groups below each other.
+                var stack = new FrameworkElementFactory(typeof(Controls.CardStackPanel));
+                stack.SetBinding(Controls.CardStackPanel.SettingsProperty, new Binding("DataContext.ShelveProperties") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(ListBox), 1) });
+                stack.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
+                stack.SetValue(VerticalAlignmentProperty, VerticalAlignment.Top);
+                GameListBox.ItemsPanel = new ItemsPanelTemplate(stack);
+                if (GameListBox.GroupStyle.Count > 0) GameListBox.GroupStyle[0].Panel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(StackPanel)));
+                GameListBox.ItemTemplate = (DataTemplate)Resources["ShelfStackTemplate"];
+                ScrollViewer.SetHorizontalScrollBarVisibility(GameListBox, ScrollBarVisibility.Disabled);
+                ScrollViewer.SetVerticalScrollBarVisibility(GameListBox, model.ShelveProperties.GroupBy == GroupingField.None ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+                GameListBox.SetValue(ScrollViewerHelper.UseHorizontalScrollingProperty, false);
             }
             else
             {
@@ -310,6 +325,7 @@ namespace LandingPage.Views
         private void ListBoxItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             if (Controls.ShelfHover.FindCoverButton(e.OriginalSource as DependencyObject, sender as DependencyObject) != null) return;
+            if (Controls.CardStackPanel.BlocksClick(sender as DependencyObject)) return;
             if (sender is ListBoxItem item)
             {
                 if (item.DataContext is GameModel model)
@@ -323,6 +339,7 @@ namespace LandingPage.Views
         private void ListBoxItem_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (Controls.ShelfHover.FindCoverButton(e.OriginalSource as DependencyObject, sender as DependencyObject) != null) return;
+            if (Controls.CardStackPanel.BlocksClick(sender as DependencyObject)) return;
             if (sender is ListBoxItem item && (!(e.OriginalSource is TextBlock)
                 || (DataContext as ShelveViewModel)?.ShelveProperties.DisplayStyle != ShelfDisplayStyle.CoverRow))
             {

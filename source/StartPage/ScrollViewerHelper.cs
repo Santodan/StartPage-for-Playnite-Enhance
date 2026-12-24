@@ -92,6 +92,25 @@ namespace LandingPage
         }
 
 
+        // A scroll viewer takes the wheel even when all of its content fits. This one then leaves it to the list around it.
+        public static readonly DependencyProperty PassUnusedWheelProperty = DependencyProperty.RegisterAttached(
+            "PassUnusedWheel", typeof(bool), typeof(ScrollViewerHelper), new PropertyMetadata(false, (sender, args) =>
+            {
+                if (!(sender is ScrollViewer viewer)) return;
+                viewer.PreviewMouseWheel -= PassUnusedMouseWheel;
+                if ((bool)args.NewValue) viewer.PreviewMouseWheel += PassUnusedMouseWheel;
+            }));
+        public static void SetPassUnusedWheel(ScrollViewer element, bool value) => element.SetValue(PassUnusedWheelProperty, value);
+        public static bool GetPassUnusedWheel(ScrollViewer element) => (bool)element.GetValue(PassUnusedWheelProperty);
+
+        private static void PassUnusedMouseWheel(object sender, MouseWheelEventArgs args)
+        {
+            var viewer = (ScrollViewer)sender;
+            if (args.Handled || viewer.ScrollableHeight > 0 || !(System.Windows.Media.VisualTreeHelper.GetParent(viewer) is UIElement parent)) return;
+            args.Handled = true;
+            parent.RaiseEvent(new MouseWheelEventArgs(args.MouseDevice, args.Timestamp, args.Delta) { RoutedEvent = UIElement.MouseWheelEvent });
+        }
+
         public static void SetUseHorizontalScrolling(ItemsControl element, bool value)
         {
             element.SetValue(UseHorizontalScrollingProperty, value);

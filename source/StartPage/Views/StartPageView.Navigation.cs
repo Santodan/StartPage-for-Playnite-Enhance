@@ -194,6 +194,10 @@ namespace LandingPage.Views
             if (focused == null || focused == this) return RestoreDashboardFocus();
             if (focused is ListBoxItem tile && NavigationAncestor<LauncherView>(tile) is LauncherView launcher &&
                 launcher.MoveTile(tile, direction)) return true;
+            // Step 25.19: left and right flip the banner stack, and leave it at either end.
+            if (focused is ListBoxItem && VisualTreeHelper.GetParent(focused) is Controls.CardStackPanel stack &&
+                (direction == FocusNavigationDirection.Left || direction == FocusNavigationDirection.Right) &&
+                stack.MoveFront(direction == FocusNavigationDirection.Right ? 1 : -1) is FrameworkElement banner && FocusNavigationTarget(banner)) return true;
             var library = NavigationAncestor<GameLibraryListView>(focused);
             if (library != null && focused is ListBoxItem item &&
                 (direction == FocusNavigationDirection.Up || direction == FocusNavigationDirection.Down))

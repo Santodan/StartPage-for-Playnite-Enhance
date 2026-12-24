@@ -91,6 +91,16 @@ $body = @'
     try { $shelfView = [LandingPage.Views.ShelveView]::new() } catch { $detail = $_.Exception; while ($detail.InnerException) { $detail = $detail.InnerException }; throw ('Shelf view does not load: ' + $detail.Message) }
     $shelfView.DataContext = $shelfModel
     $shelfHost = Host-Look $shelfView 700 320
+    # Startup speed: the large settings editor is built when the shelf's settings first open, once, and edits this shelf.
+    $editorHost = $shelfView.Template.FindName('ShelfEditorHost',$shelfView)
+    if ($null -eq $editorHost -or $null -ne $editorHost.Content) { throw 'The shelf builds its settings editor before it is opened' }
+    $settingsPopup = $shelfView.Template.FindName('SettingsPopup',$shelfView)
+    $settingsPopup.IsOpen = $true; Flush-Look
+    $firstEditor = $editorHost.Content
+    if ($firstEditor -isnot [LandingPage.Views.Settings.ShelfEditorView] -or !([object]::ReferenceEquals($firstEditor.DataContext,$shelfModel))) { throw 'Opening the shelf settings does not show its editor' }
+    $settingsPopup.IsOpen = $false; Flush-Look; $settingsPopup.IsOpen = $true; Flush-Look
+    if (![object]::ReferenceEquals($editorHost.Content,$firstEditor)) { throw 'Reopening the shelf settings builds the editor again' }
+    $settingsPopup.IsOpen = $false; Flush-Look
     $items = @(0..2 | ForEach-Object { $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex($_) })
     if(@($items | Where-Object { $_ -eq $null }).Count) { throw 'Shelf games were not rendered' }
     if($items[0].Margin.Left -ne 7) { throw ('Default space around games changed: ' + $items[0].Margin) }
@@ -372,6 +382,8 @@ $body = @'
     function Built { [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('RealizedCount',$flags).GetValue($gridPanel) }
     $columns = [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('Columns',$flags).GetValue($gridPanel)
     if ($shelfModel.Games.Count -ne 2000 -or (Built) -gt 120 -or (Built) -lt $columns -or $columns -lt 4) { throw "Cover grid of 2000 games: $($shelfModel.Games.Count) loaded, $(Built) built, $columns columns" }
+    $most = [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('MostRealized',$flags).GetValue($gridPanel)
+    if ($most -gt 160) { throw "The first pass of the cover grid built $most covers" }
     foreach ($part in 0,.25,.5,.9,1,.3,0) {
         $scroll.ScrollToVerticalOffset($scroll.ScrollableHeight * $part); Flush-Look
         $shown = @($gridPanel.Children | Where-Object { $p = $_.TranslatePoint([Windows.Point]::new(0,0),$gridPanel); $p.Y -gt -$_.ActualHeight -and $p.Y -lt $gridPanel.ViewportHeight })
@@ -387,12 +399,47 @@ $body = @'
     $names = @($gridPanel.Children | ForEach-Object { $_.DataContext.Game.Name }); if ($names -contains 'Huge 1500' -or @($names | Select-Object -Unique).Count -ne $names.Count) { throw 'Removing and moving games left wrong covers' }
     $scroll.ScrollToTop(); $shelf.CardWidth = 160; Flush-Look; Flush-Look
     if ([LandingPage.Controls.VirtualizingWrapPanel].GetProperty('Columns',$flags).GetValue($gridPanel) -ge $columns) { throw 'Wider cards do not change the columns' }
+    # Step 25.19: the columns follow the shelf options, whatever size a card has while it is being built (Playnite's placeholder
+    # picture is much larger than a card: it left three columns and an endless layout).
+    $shelfView.GameListBox.Resources['DefaultGameCover'] = [Windows.Media.Imaging.WriteableBitmap]::new(470,700,96,96,[Windows.Media.PixelFormats]::Bgr32,$null)
+    foreach ($look in @(160,7),@(100,2),@(150,20),@(80,7)) {
+        $shelf.CardWidth = $look[0]; $shelf.GameSpacing = $look[1]; Flush-Look
+        [void]$applySelection.Invoke($shelfModel,@(,$hugeGames)); $shelfView.GameListBox.Items.Refresh(); Flush-Look; Flush-Look
+        $gridPanel = @(Get-Tree $shelfView.GameListBox | Where-Object { $_ -is [LandingPage.Controls.VirtualizingWrapPanel] })[0]; $scroll = $gridPanel.ScrollOwner
+        foreach ($part in 0,.4,1,.6,0) {
+            $scroll.ScrollToVerticalOffset($scroll.ScrollableHeight * $part); Flush-Look; Flush-Look
+            $nowColumns = [LandingPage.Controls.VirtualizingWrapPanel].GetProperty('Columns',$flags).GetValue($gridPanel); $wanted = [Math]::Floor(($gridPanel.ActualWidth + .5) / ($look[0] + 2 * $look[1]))
+            if ($nowColumns -ne $wanted) { throw "Cards of $($look -join '+') scrolled to ${part}: $nowColumns columns instead of $wanted" }
+            $rowTops = @($gridPanel.Children | ForEach-Object { [Math]::Round([Windows.Controls.Primitives.LayoutInformation]::GetLayoutSlot($_).Top) } | Sort-Object -Unique)
+            $tallest = ($gridPanel.Children | ForEach-Object { $_.DesiredSize.Height } | Measure-Object -Maximum).Maximum
+            for ($i = 1; $i -lt $rowTops.Count; $i++) { if ($rowTops[$i] - $rowTops[$i-1] -gt $tallest + 2) { throw "Cards of $($look -join '+') scrolled to ${part}: rows $($rowTops[$i] - $rowTops[$i-1]) apart, cards $tallest high" } }
+        }
+    }
+    # Step 25.19: the wheel over a card's info scrolls the grid; the info area used to swallow it.
+    $infoArea = @(Get-Tree $gridPanel.Children[0] | Where-Object { $_ -is [Windows.Controls.ScrollViewer] })[0]
+    if (!$infoArea -or $infoArea.ScrollableHeight -gt 0 -or $scroll.VerticalOffset -ne 0) { throw 'The wheel check needs a card with a short info area' }
+    foreach ($kind in 'PreviewMouseWheelEvent','MouseWheelEvent') { $wheel = [Windows.Input.MouseWheelEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,0,-120); $wheel.RoutedEvent = [Windows.UIElement]::$kind; $infoArea.RaiseEvent($wheel); if ($wheel.Handled) { break } }
+    Flush-Look
+    if ($scroll.VerticalOffset -le 0) { throw 'The wheel over the info of a card does not scroll the grid' }
+    $scroll.ScrollToTop()
+    $shelfView.GameListBox.Resources.Remove('DefaultGameCover'); $shelf.GameSpacing = 7; Flush-Look
     $picture = [IO.Path]::Combine([IO.Path]::GetTempPath(),"sp-cover-$([guid]::NewGuid().ToString('N')).png")
     try {
         $big = [Windows.Media.Imaging.WriteableBitmap]::new(600,900,96,96,[Windows.Media.PixelFormats]::Bgr32,$null); $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($big)); $file = [IO.File]::Create($picture); $encoder.Save($file); $file.Dispose()
         $converter = [LandingPage.Converters.ShelfArtworkConverter]::new(); $small = $converter.Convert([object[]]@($picture.ToString(),[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture)
         if ($small.PixelWidth -lt 100 -or $small.PixelWidth -gt 330) { throw "A 600 pixel cover on a 100 pixel card is kept at $($small.PixelWidth) pixels" }
         $large = $converter.Convert([object[]]@($picture.ToString(),[double]900),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture); if ($large.PixelWidth -ne 600) { throw 'A cover is enlarged beyond its file' }
+        # Step 25.19: the grid reads its covers on worker threads; a cover that was read before shows at once.
+        $async = [Windows.Controls.Image]::new(); $request = $converter.Convert([object[]]@($picture.ToString(),[double]120),[LandingPage.Controls.CoverRequest],'1|1.5',[Globalization.CultureInfo]::InvariantCulture)
+        if ($request -isnot [LandingPage.Controls.CoverRequest]) { throw 'The converter gives no cover request' }
+        [LandingPage.Controls.CoverLoader]::SetRequest($async,$request); if ($async.Source) { throw 'A new cover is read on the interface thread' }
+        $deadline = [datetime]::UtcNow.AddSeconds(10); while (!$async.Source -and [datetime]::UtcNow -lt $deadline) { Flush-Look; Start-Sleep -Milliseconds 5 }
+        if (!$async.Source -or $async.Source.PixelWidth -lt 120) { throw 'The cover never arrived' }
+        $again = [Windows.Controls.Image]::new(); [LandingPage.Controls.CoverLoader]::SetRequest($again,$request); if (![object]::ReferenceEquals($again.Source,$async.Source)) { throw 'A cover that was read before must show at once' }
+        # A card that moved on to another game never shows the earlier cover.
+        $moved = [Windows.Controls.Image]::new(); $slow = $converter.Convert([object[]]@($picture.ToString(),[double]130),[LandingPage.Controls.CoverRequest],'1|1.5',[Globalization.CultureInfo]::InvariantCulture)
+        [LandingPage.Controls.CoverLoader]::SetRequest($moved,$slow); [LandingPage.Controls.CoverLoader]::SetRequest($moved,$request); $quietUntil = [datetime]::UtcNow.AddMilliseconds(400); while ([datetime]::UtcNow -lt $quietUntil) { Flush-Look; Start-Sleep -Milliseconds 10 }
+        if (![object]::ReferenceEquals($moved.Source,$async.Source)) { throw 'A late cover replaced the current one' }
         if ($converter.Convert(@($null,[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'A game without a cover must show the default cover' }
     } finally { Remove-Item $picture -ErrorAction SilentlyContinue }
     $shelf.NumberOfGames = 200; $shelf.SkippedGames = 200; if ($shelfModel.RangeText -notlike 'Shows games 201 to 400*') { throw "The skip setting is explained as: $($shelfModel.RangeText)" }
@@ -611,11 +658,11 @@ $body = @'
     # Most Played's buttons are revealed by the image grid's actual IsMouseOver.
     $mpButtons = @(Find-Visual $mpItem 'Buttons')[0]
     $mpButtons.Visibility = 'Visible'; Flush-Look
-    Check-CoverClicks $mpView $mpItem $mpLook
+    Check-CoverClicks $mpView $mpItem $mpLook.Shelf
     $mpButtons.ClearValue([Windows.UIElement]::VisibilityProperty); Flush-Look
     'PASS: Most Played cover buttons and configurable cover clicks act independently.'
     $controllerProperty = [LandingPage.Controls.ShelfHover].GetField('ControllerProperty',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null)
-    if($mpItem.GetValue($controllerProperty) -eq $null -or [LandingPage.Controls.ShelfHover]::GetSettings($mpItem) -ne $mpLook.Hover) { throw 'Most Played does not use the shelf hover effects' }
+    if($mpItem.GetValue($controllerProperty) -eq $null -or [LandingPage.Controls.ShelfHover]::GetSettings($mpItem) -ne $mpLook.Shelf) { throw 'Most Played does not use the shelf hover effects' }
     $heading = @(Get-Tree $mpView | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Style -ne $null -and $_.Style.BasedOn -ne $null -and @(Get-Tree $_ | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -eq 'This month' }).Count })[0]
     if(!$heading -or !$heading.IsVisible -or $heading.HorizontalAlignment -ne 'Left') { throw 'Most Played heading is not shown on the left' }
     $rank = @(Find-Visual $mpItem 'RankPill')[0]; $stat = @(Find-Visual $mpItem 'StatPill')[0]
@@ -632,6 +679,117 @@ $body = @'
     if($heading.IsVisible) { throw 'Most Played headings cannot be hidden' }
     $mpLook.ResetLook(); Flush-Look
     if($heading.IsVisible -ne $true -or $rank.Visibility -ne 'Collapsed' -or $mpItem.Margin.Left -ne 7) { throw 'Most Played reset look did not restore the view' }
+    # Step 25.19: the shelf look in Most Played. Covers fit the widget, also with info lines below them.
+    $mpShelf = $mpLook.Shelf
+    $mpCover = @(Find-Visual $mpItem 'ImageGrid')[0]
+    if ([Math]::Abs($mpCover.ActualWidth - $mpView.CoverWidth) -gt 1 -or $mpView.CoverWidth -gt 140.5) { throw "Most Played cover width $($mpCover.ActualWidth) / $($mpView.CoverWidth)" }
+    $mpShelf.MetadataPosition = [LandingPage.Models.ShelfMetadataPosition]::BelowWithTitle; $mpShelf.ShowPlaytime = $true; $mpShelf.ShowInstallationStatus = $true
+    foreach($pass in 1..4) { Flush-Look }
+    $mpInfo = @(Get-Tree $mpItem | Where-Object { $_ -is [LandingPage.Views.ShelfGameInfo] })[0]
+    if (!$mpInfo.IsVisible -or @(Get-Tree $mpInfo | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -like 'Playtime:*' }).Count -ne 1) { throw 'Most Played shows no info card' }
+    $mpBottom = $mpInfo.TransformToAncestor($mpView).Transform([Windows.Point]::new(0,$mpInfo.ActualHeight)).Y
+    if ($mpBottom -gt $mpView.ActualHeight + 1) { throw "Most Played info is cut off: $mpBottom of $($mpView.ActualHeight)" }
+    if (@(Find-Visual $mpItem 'NameTextBlock')[0].Visibility -ne 'Hidden') { throw 'Most Played draws the title on the cover too' }
+    $mpShelf.UseCustomCoverWidth = $true; $mpShelf.CoverWidth = 210; $mpShelf.UseCustomAspectRatio = $true; $mpShelf.CoverAspectRatio = 1; $mpShelf.CoverCornerRadius = 25; Flush-Look
+    if ($mpCover.ActualWidth -ne 210 -or $mpCover.ActualHeight -ne 210 -or [LandingPage.Controls.RoundedClip]::GetRadius($mpCover) -ne 25) { throw 'Most Played own cover width, shape or corners' }
+    $mpShelf.CardWidth = 150
+    foreach($style in @('CoverGrid','CompactList','WideCards','CoverRow')) {
+        $mpShelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]$style; Flush-Look; Flush-Look
+        $groupList = @(Find-Visual $mpView 'GroupList')[0]; $styled = $groupList.ItemContainerGenerator.ContainerFromIndex(0); $other = $groupList.ItemContainerGenerator.ContainerFromIndex(1)
+        $size = @(Find-Visual $styled 'ImageGrid')[0]; $expected = switch($style) { CoverGrid { 150 } CompactList { 32 } WideCards { 240 } CoverRow { 210 } }
+        if ([Math]::Abs($size.ActualWidth - $expected) -gt 0.5) { throw "Most Played $style is $($size.ActualWidth) wide" }
+        $first = $styled.TransformToAncestor($groupList).Transform([Windows.Point]::new(0,0)); $second = $other.TransformToAncestor($groupList).Transform([Windows.Point]::new(0,0))
+        if (($style -eq 'CompactList') -ne ($second.Y -gt $first.Y)) { throw "Most Played $style lays the games out wrongly" }
+    }
+    # Popup: the shelf popup with this widget's own settings, on or off.
+    $mpItem = $groupList.ItemContainerGenerator.ContainerFromIndex(0)
+    $mpPopup = $mpView.FindName('DetailsPopup'); $showMpPopup = $mpView.GetType().GetMethod('ShowPopup',[Reflection.BindingFlags]'Instance,NonPublic')
+    [LandingPage.LandingPageSettings].GetProperty('ShowDetails').SetValue($settingsModel.Settings,$true)
+    $mpShelf.PopupOverride.OpenDelayMs = 60000; [void]$showMpPopup.Invoke($mpView,@($mpGroup.Games[0],$mpItem))
+    if ($mpPopup.IsOpen -or $mpPopup.Settings -ne $mpShelf.PopupOverride -or $mpPopup.DataContext -ne $mpGroup.Games[0]) { throw 'Most Played popup ignores its settings' }
+    $mpShelf.PopupOverride.OpenDelayMs = 0; [void]$showMpPopup.Invoke($mpView,@($mpGroup.Games[0],$mpItem))
+    if (!$mpPopup.IsOpen) { throw 'Most Played popup does not open' }
+    $mpShelf.HoverShowDetails = $false
+    if ($mpPopup.IsOpen) { throw 'Turning the Most Played popup off leaves it open' }
+    [void]$showMpPopup.Invoke($mpView,@($mpGroup.Games[0],$mpItem)); if ($mpPopup.IsOpen) { throw 'Most Played popup shows while off' }
+    # Step 25.19: the banner stack, here and on a shelf.
+    $stackType = [LandingPage.Controls.CardStackPanel]
+    $stackType.GetField('AnimationsEnabled',[Reflection.BindingFlags]'Static,NonPublic').SetValue($null,[Func[bool]]{ $false })
+    $mpShelf.StackWidth = 300; $mpShelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CardStack; foreach($pass in 1..3) { Flush-Look }
+    $mpStack = @(Get-Tree $mpView | Where-Object { $_ -is $stackType })[0]
+    if (!$mpStack -or $mpStack.FrontIndex -ne 0 -or @(Get-Tree $mpStack.Front | Where-Object { $_ -is [LandingPage.Views.StackedGameCard] }).Count -ne 1) { throw 'Most Played does not draw the banner stack' }
+    $stackBottom = $mpStack.TransformToAncestor($mpView).Transform([Windows.Point]::new(0,$mpStack.ActualHeight)).Y
+    if ($stackBottom -gt $mpView.ActualHeight + 1) { throw "The Most Played banner stack is cut off: $stackBottom of $($mpView.ActualHeight)" }
+
+    $stackGames = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); $stackFiles = @()
+    foreach($index in 1..6) {
+        $drawing = [Windows.Media.DrawingVisual]::new(); $context = $drawing.RenderOpen()
+        $context.DrawRectangle([Windows.Media.LinearGradientBrush]::new([Windows.Media.Color]::FromRgb(40*$index,200-30*$index,90+20*$index),[Windows.Media.Color]::FromRgb(20,30,30*$index),35),$null,[Windows.Rect]::new(0,0,640,360)); $context.Close()
+        $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new(640,360,96,96,[Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($drawing)
+        $file = Join-Path ([IO.Path]::GetTempPath()) "startpage-stack-$PID-$index.png"; $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+        $stream = [IO.File]::Create($file); $encoder.Save($stream); $stream.Dispose(); $stackFiles += $file
+        $g = [Playnite.SDK.Models.Game]::new(); $g.Name = "Stack game $index"; $g.BackgroundImage = $file; $g.IsInstalled = $true; $g.Playtime = 45840; $g.LastActivity = [datetime]::Now.AddDays(-$index); $stackGames.Add($g)
+    }
+    try {
+        $stackShelf = [LandingPage.Models.ShelveProperties]::CreatePreset([LandingPage.Models.ShelfPreset]::ContinuePlaying)
+        $stackModel = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@($stackShelf,$shelfWidget,$api,$null,[Collections.ObjectModel.ObservableCollection[LandingPage.Models.GameModel]]::new()))
+        [void]$applySelection.Invoke($stackModel,@(,$stackGames))
+        $stackView = [LandingPage.Views.ShelveView]::new(); $stackView.DataContext = $stackModel
+        $stackHost = Host-Look $stackView 620 330; Flush-Look
+        $stack = @(Get-Tree $stackView | Where-Object { $_ -is $stackType })[0]
+        if (!$stack) { throw 'The shelf does not draw the banner stack' }
+        function Card-Name($card) { $card.DataContext.Game.Name }
+        $cards = @(0..5 | ForEach-Object { $stackView.GameListBox.ItemContainerGenerator.ContainerFromIndex($_) })
+        if ((Card-Name $stack.Front) -ne 'Stack game 1' -or @($cards | Where-Object { $_.Visibility -eq 'Visible' }).Count -ne 4) { throw 'The stack should show the first game and three behind it' }
+        if (@(Get-Tree $cards[5] | Where-Object { $_ -is [LandingPage.Views.StackedGameCard] }).Count) { throw 'A banner that is not shown was built' }
+        $grid = @(Find-Visual $cards[0] 'ImageGrid')[0]
+        if ([Math]::Abs($cards[0].RenderSize.Width / $cards[0].RenderSize.Height - $grid.ActualWidth / $grid.ActualHeight) -gt 0.2 -or $grid.ActualWidth -lt 300) { throw "Banner size $($grid.ActualWidth)x$($grid.ActualHeight)" }
+        $edges = @($cards[0..3] | ForEach-Object { $_.TransformToAncestor($stack).TransformBounds([Windows.Rect]::new($_.RenderSize)) })
+        foreach($i in 1..3) { if ($edges[$i].Right -le $edges[$i-1].Right + 5 -or $edges[$i].Height -ge $edges[$i-1].Height) { throw 'The banners behind do not peek out on the right' } }
+        if ($edges[3].Right -gt $stack.ActualWidth + 1) { throw 'The last banner is cut off' }
+        $text = (@(Get-Tree $cards[0] | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.IsVisible } | ForEach-Object Text) -join '|')
+        if ($text -notmatch 'Stack game 1' -or $text -notmatch '12 h 44 min' -or $text -match 'Playtime:') { throw "Continue playing text: $text" }
+        if ($env:STACK_PNG) {
+            $shot = [Windows.Media.Imaging.RenderTargetBitmap]::new(620,330,96,96,[Windows.Media.PixelFormats]::Pbgra32); $shot.Render($stackView)
+            $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($shot)); $stream = [IO.File]::Create($env:STACK_PNG); $encoder.Save($stream); $stream.Dispose()
+        }
+        # Arrows, wrapping around, and clicks: a banner behind comes forward and never starts its game.
+        $next = @(Find-Visual $cards[0] 'NextButton')[0]
+        $next.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent,$next)); Flush-Look
+        if ((Card-Name $stack.Front) -ne 'Stack game 2' -or $cards[4].Visibility -ne 'Visible' -or $cards[0].Visibility -ne 'Collapsed') { throw 'The next arrow does not flip the stack' }
+        if (!$stackType::BlocksClick($cards[1]) -or !$stackType::BlocksClick($cards[2])) { throw 'A click during a flip or on a banner behind is not kept from the game' }
+        Pump-Look 550
+        if ($stackType::BlocksClick($cards[1])) { throw 'The front banner cannot be clicked' }
+        $stack.Flip(-2); Flush-Look; if ((Card-Name $stack.Front) -ne 'Stack game 6') { throw 'The stack does not wrap around backwards' }
+        $press = [Windows.Input.MouseButtonEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,0,[Windows.Input.MouseButton]::Left); $press.RoutedEvent = [Windows.Input.Mouse]::PreviewMouseDownEvent
+        @(Find-Visual $cards[1] 'Artwork')[0].RaiseEvent($press); Flush-Look
+        if ((Card-Name $stack.Front) -ne 'Stack game 2' -or !$press.Handled) { throw 'Clicking a banner behind does not bring it forward' }
+        if ($stack.MoveFront(-1) -eq $null -or $stack.MoveFront(-1) -ne $null) { throw 'Left should flip back to the first game and then leave the stack' }
+        # The chosen game stays in front when the order changes; an untouched stack shows the first game.
+        $stack.Flip(2); Flush-Look; $front = Card-Name $stack.Front
+        $moved = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new($stackGames); $moved.Reverse(); [void]$applySelection.Invoke($stackModel,@(,$moved)); Flush-Look; Flush-Look
+        if ((Card-Name $stack.Front) -ne $front) { throw "A refresh changed the front banner from $front to $(Card-Name $stack.Front)" }
+        # Every side stays inside the widget, also with one game, and with the animation on.
+        foreach($side in 'Left','Above','Below','Right') {
+            $stackShelf.StackSide = [LandingPage.Models.ShelfStackSide]$side; Flush-Look
+            foreach($card in @($stack.Children | Where-Object { $_.Visibility -eq 'Visible' })) {
+                $box = $card.TransformToAncestor($stack).TransformBounds([Windows.Rect]::new($card.RenderSize))
+                if ($box.Left -lt -1 -or $box.Top -lt -1 -or $box.Right -gt $stack.ActualWidth + 1 -or $box.Bottom -gt $stack.ActualHeight + 1) { throw "A banner leaves the stack ($side): $box in $($stack.RenderSize)" }
+            }
+        }
+        $stackType.GetField('AnimationsEnabled',[Reflection.BindingFlags]'Static,NonPublic').SetValue($null,[Func[bool]]{ $true })
+        $before = $stack.FrontIndex; $stack.Flip(1); $stack.Flip(1); Pump-Look 700; Flush-Look
+        if ($stack.FrontIndex -ne ($before + 2) % 6 -or $stack.HasAnimatedProperties -or @($stack.Children | Where-Object { $_.Visibility -eq 'Visible' }).Count -ne 4 -or $stack.Front.Opacity -ne 1) { throw 'An animated flip does not settle' }
+        $single = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); $single.Add($stackGames[0]); [void]$applySelection.Invoke($stackModel,@(,$single)); Flush-Look; Flush-Look
+        $stack.Flip(1); if ((Card-Name $stack.Front) -ne 'Stack game 1') { throw 'A stack with one game' }
+        $stackShelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CoverRow; Flush-Look; Flush-Look
+        if (@(Get-Tree $stackView | Where-Object { $_ -is $stackType }).Count -or !@(Find-Visual $stackView 'CoverBorder').Count) { throw 'Leaving the banner stack does not bring the cover row back' }
+        [void]$view.Content.Children.Remove($stackHost)
+    } finally { foreach($file in $stackFiles) { Remove-Item $file -ErrorAction SilentlyContinue } }
+    'PASS: the banner stack draws, flips (arrows, clicks, wrap-around), keeps its game, stays inside the widget and builds only what it shows.'
+    $mpLook.EmptyMessage = 'Nothing here'; $mpGroups.Clear(); Flush-Look
+    if (!$mpView.FindName('EmptyText').IsVisible) { throw 'Most Played empty message' }
+    'PASS: Most Played has the shelf display styles, cover size and shape, info card, popup and an empty message.'
     [void]$view.Content.Children.Remove($mpHost)
     'PASS: Most Played renders with the shelf hover engine, headings, rank and playtime badges, spacing and fading.'
 '@

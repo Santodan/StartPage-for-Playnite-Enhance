@@ -166,6 +166,7 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="MetadataCardScroll" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+            <Setter Property="lp:ScrollViewerHelper.PassUnusedWheel" Value="True"/>
             <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
             <Style.Triggers>
@@ -414,7 +415,7 @@
                             <Binding RelativeSource="{RelativeSource AncestorType=ListBox}" Path="DataContext.ShelveProperties.CoverAspectRatio"/>
                         </MultiBinding>
                     </Grid.Height>
-                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|1.5" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Image.Source></Image>
+                    <Image Stretch="UniformToFill" Source="{DynamicResource DefaultGameCover}"><controls:CoverLoader.Request><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|1.5"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></controls:CoverLoader.Request></Image>
                     <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <Border Style="{StaticResource MetadataCardPanel}" Visibility="{Binding Visibility, ElementName=MetadataInfo}">
@@ -427,13 +428,20 @@
         <DataTemplate x:Key="ShelfCompactTemplate">
             <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
                 <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}">
-                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Image.Source></Image>
+                    <Image Stretch="UniformToFill" Source="{DynamicResource DefaultGameCover}"><controls:CoverLoader.Request><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></controls:CoverLoader.Request></Image>
                     <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.ShelveProperties.CoverBorderColor, RelativeSource={RelativeSource AncestorType=ListBox}}" BorderThickness="{Binding DataContext.ShelveProperties.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=ListBox}}" CornerRadius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                 </Grid>
                 <local:ShelfGameInfo Model="{Binding}" VerticalAlignment="Center"
                                      Width="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                      Settings="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
             </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="ShelfStackTemplate">
+            <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
+                <local:StackedGameCard Settings="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                    ShowInstalled="{Binding DataContext.ShelveSettings.ShowInstalledIndicator, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                    ShowNotInstalled="{Binding DataContext.ShelveSettings.ShowNotInstalledIndicator, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+            </Grid>
         </DataTemplate>
         <DataTemplate x:Key="ShelfWideTemplate">
             <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave"
@@ -626,7 +634,8 @@
                                     <Button Content="Close" DockPanel.Dock="Right" Click="CloseShelfSettings_Click" Padding="10,3"/>
                                     <TextBlock Text="Shelf settings" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                 </DockPanel>
-                                <settingsViews:ShelfEditorView x:Name="ShelfEditor" Margin="2,0,2,4"/>
+                                <!-- Startup speed: the ShelfEditorView is large and is built when the popup first opens (ShelfSettings_Opened). -->
+                                <ContentControl x:Name="ShelfEditorHost" Margin="2,0,2,4" Focusable="False" HorizontalContentAlignment="Stretch"/>
                             </StackPanel>
                             </ScrollViewer>
                         </Border>

@@ -90,6 +90,10 @@ namespace LandingPage.ViewModels
 
         public static readonly Game DummyGame = new Game() { CoverImage = LandingPageExtension.Instance.PlaceholderCoverPath, Name = "" };
 
+        // Step 25.19: only the shelf editor uses this model (Most Played): it never looks for games. A filter list edited in
+        // place reports a change, so whoever shows the games can read them again.
+        internal bool EditorOnly { get; set; }
+
         // Cover width used by this shelf: its own width when set, otherwise the widget's maximum cover width.
         public double CoverWidth => ShelveProperties?.UseCustomCoverWidth == true ? ShelveProperties.CoverWidth : (ShelveSettings?.MaxCoverWidth ?? 140);
 
@@ -176,6 +180,7 @@ namespace LandingPage.ViewModels
                 OnPropertyChanged(nameof(Sources));
                 OnPropertyChanged(nameof(Features));
                 OnPropertyChanged(nameof(CompletionStatus));
+                if (EditorOnly) UpdateGames(ShelveProperties, true);
                 await UpdateGamesAsync(ShelveProperties, true);
             });
             // FillWithPlaceholders(shelveProperties);
@@ -694,6 +699,7 @@ namespace LandingPage.ViewModels
 
         public async Task UpdateGamesAsync(ShelveProperties shelveProperties, bool manualUpdate = false, IReadOnlyList<Game> librarySnapshot = null)
         {
+            if (EditorOnly) return;
             var needsUpdate = manualUpdate;
             needsUpdate |= Games.Count == 0;
             needsUpdate |= ShelveProperties.SortBy != SortingField.Random;
@@ -824,6 +830,7 @@ namespace LandingPage.ViewModels
 
         public void UpdateGames(ShelveProperties shelveProperties, bool manualUpdate = false)
         {
+            if (EditorOnly) { shelveProperties.OnPropertyChanged(nameof(ShelveProperties.Platforms)); return; }
             if (!manualUpdate && Games.Count > 0 && shelveProperties.SortBy == SortingField.Random
                 && Games.All(game => playniteAPI.Database.Games.Get(game.Game.Id) != null)) return;
             IsBusy = true;

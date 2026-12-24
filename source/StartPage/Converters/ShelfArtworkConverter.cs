@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace LandingPage.Converters
@@ -21,23 +22,44 @@ namespace LandingPage.Converters
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             if (values.Length < 2 || !(values[0] is string file) || string.IsNullOrWhiteSpace(file)) return DependencyProperty.UnsetValue;
-            var card = values[1] is double width && width > 0 ? width : 150;
+            Box(values[1], parameter, out var boxWidth, out var boxHeight);
+            if (typeof(Controls.CoverRequest).IsAssignableFrom(targetType)) return new Controls.CoverRequest { File = file, Width = boxWidth, Height = boxHeight };
+            try
+            {
+                var path = PathOf(file);
+                if (path != null) return Load(path, boxWidth, boxHeight);
+            }
+            catch (Exception ex) when (CannotRead(ex)) { }
+            return PlayniteImage(file) ?? DependencyProperty.UnsetValue;
+        }
+
+        private static void Box(object cardWidth, object parameter, out double boxWidth, out double boxHeight)
+        {
+            var card = cardWidth is double width && width > 0 ? width : 150;
             var factors = (parameter as string ?? "1|1.5").Split('|');
             if (factors[0] == "fixed") { card = 1; factors = new[] { "32", "44" }; } // the compact list's own size
             double Factor(int index) => index < factors.Length && double.TryParse(factors[index], NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 1;
-            try
-            {
-                var path = File.Exists(file) ? file : LandingPageExtension.Instance?.PlayniteApi?.Database?.GetFullFilePath(file);
-                if (!string.IsNullOrEmpty(path) && File.Exists(path)) return Load(path, card * Factor(0), card * Factor(1));
-            }
-            catch (Exception ex) when (ex is IOException || ex is NotSupportedException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException || ex is System.Runtime.InteropServices.COMException || ex is OverflowException) { }
-            // Web addresses and formats Windows cannot read: Playnite's own way.
-            return (Application.Current?.TryFindResource("ImageStringToImageConverter") as IValueConverter)?.Convert(file, targetType, null, culture) ?? DependencyProperty.UnsetValue;
+            boxWidth = card * Factor(0); boxHeight = card * Factor(1);
         }
+
+        internal static bool CannotRead(Exception ex) => ex is IOException || ex is NotSupportedException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException || ex is System.Runtime.InteropServices.COMException || ex is OverflowException;
+
+        // The file on disk, or null for web addresses and missing files.
+        internal static string PathOf(string file)
+        {
+            var path = File.Exists(file) ? file : LandingPageExtension.Instance?.PlayniteApi?.Database?.GetFullFilePath(file);
+            return !string.IsNullOrEmpty(path) && File.Exists(path) ? path : null;
+        }
+
+        // Web addresses and formats Windows cannot read: Playnite's own way.
+        internal static ImageSource PlayniteImage(string file)
+            => (Application.Current?.TryFindResource("ImageStringToImageConverter") as IValueConverter)?.Convert(file, typeof(ImageSource), null, CultureInfo.CurrentCulture) as ImageSource;
 
         // Fills the box like the shelf does (cropped), never larger than the file.
         internal static BitmapSource Load(string path, double boxWidth, double boxHeight)
-            => Utils.ImageCache.Covers.File(path, "box" + Math.Ceiling(boxWidth) + "x" + Math.Ceiling(boxHeight), () => Read(path, boxWidth, boxHeight));
+            => Utils.ImageCache.Covers.File(path, SizeKey(boxWidth, boxHeight), () => Read(path, boxWidth, boxHeight));
+        private static string SizeKey(double boxWidth, double boxHeight) => "box" + Math.Ceiling(boxWidth) + "x" + Math.Ceiling(boxHeight);
+        internal static bool TryGetLoaded(string path, double boxWidth, double boxHeight, out BitmapSource image) => Utils.ImageCache.Covers.TryGetFile(path, SizeKey(boxWidth, boxHeight), out image);
         private static BitmapSource Read(string path, double boxWidth, double boxHeight)
         {
             var uri = new Uri(path);

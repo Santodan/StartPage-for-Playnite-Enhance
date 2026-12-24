@@ -24,4 +24,12 @@ namespace LandingPage.Converters
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is bool show && !show ? new Thickness(0) : new Thickness(0, 0, 0, 1);
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
+
+    // Step 25.19: true for text that is not empty (a game with a background picture).
+    public class HasTextConverter : IValueConverter
+    {
+        public static readonly HasTextConverter Instance = new HasTextConverter();
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is string text && !string.IsNullOrWhiteSpace(text);
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    }
 }

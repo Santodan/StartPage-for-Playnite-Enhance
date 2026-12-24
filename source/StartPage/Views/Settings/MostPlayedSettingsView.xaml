@@ -47,8 +47,12 @@
         <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource NormalBorderBrush}" Margin="0,0,0,8">
             <WrapPanel x:Name="PageButtons">
                 <RadioButton x:Name="TimeframesTab" Content="Timeframes" Tag="TimeframesPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" IsChecked="True" ToolTip="Timeframes, number of games and ranking"/>
-                <RadioButton x:Name="LookTab" Content="Look" Tag="LookPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Headings, covers, playtime and rank badges, clicks"/>
+                <RadioButton x:Name="FiltersTab" Content="Filters" Tag="FiltersPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Installed, favorites and include/exclude lists"/>
+                <RadioButton x:Name="RulesTab" Content="Rules" Tag="RulesPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Activity, playtime, score, year and pattern rules"/>
+                <RadioButton x:Name="DisplayTab" Content="Display" Tag="DisplayPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Headings, playtime and rank badges, position and clicks"/>
+                <RadioButton x:Name="LookTab" Content="Look" Tag="LookPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Display style, covers, titles, info and achievements, the same options as shelves"/>
                 <RadioButton x:Name="HoverTab" Content="Hover" Tag="HoverPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="Hover animation, the same effects as shelves"/>
+                <RadioButton x:Name="PopupTab" Content="Popup" Tag="PopupPage" Style="{StaticResource EditorTab}" GroupName="MostPlayedEditorPages" Checked="Page_Checked" ToolTip="The game details popup shown when a game is hovered"/>
             </WrapPanel>
         </Border>
 
@@ -95,8 +99,8 @@
             <controls:SettingsHint Text="Skip passes over that many of the top games first. Most Played settings are shared by every Most Played widget."/>
         </StackPanel>
 
-        <!-- Look -->
-        <StackPanel x:Name="LookPage" Visibility="Collapsed">
+        <!-- Display: what only this widget has. -->
+        <StackPanel x:Name="DisplayPage" Visibility="Collapsed">
             <controls:SettingsHeading Text="Headings" Margin="0,0,0,4"/>
             <controls:SettingsColumns>
                 <CheckBox x:Name="ShowHeadingsBox" Content="Show the timeframe headings" IsChecked="{Binding Settings.MostPlayedLook.ShowHeadings}"/>
@@ -113,33 +117,31 @@
             <controls:SettingsColumns>
                 <CheckBox x:Name="ShowStatsBox" Content="Playtime or sessions in the timeframe" IsChecked="{Binding Settings.MostPlayedLook.ShowStats}"/>
                 <CheckBox x:Name="ShowRankBox" Content="Rank (#1, #2, ...)" IsChecked="{Binding Settings.MostPlayedLook.ShowRank}"/>
-                <CheckBox Content="Play and info buttons on the hovered cover" IsChecked="{Binding Settings.MostPlayedLook.ShowCoverButtons}"/>
+                <CheckBox x:Name="ShowInstalledBox" Content="Badge on installed games" IsChecked="{Binding Settings.MostPlayedLook.ShowInstalledIndicator}"/>
+                <CheckBox x:Name="ShowNotInstalledBox" Content="Badge on games that are not installed" IsChecked="{Binding Settings.MostPlayedLook.ShowNotInstalledIndicator}"/>
                 <CheckBox Content="{DynamicResource LOC_SPG_ShowTitelOnCover}" IsChecked="{Binding Settings.ShowTitleOnCover}"/>
             </controls:SettingsColumns>
-            <controls:SettingsHint Text="Titles on covers and the details popup (Show game details) are shared with new shelves in the extension settings."/>
-            <controls:SettingsHeading Text="Covers"/><StackPanel x:Name="MostPlayedCoversSection">
-                <controls:SettingsColumns>
-                    <controls:SettingsSlider x:Name="MostPlayedCornerSlider" Label="Corner radius" Value="{Binding Settings.MostPlayedLook.CoverCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
-                    <controls:SettingsSlider x:Name="MostPlayedSpacingSlider" Label="Space around each game (px)" Value="{Binding Settings.MostPlayedLook.GameSpacing}" Minimum="0" Maximum="40" Step="1" Precision="0"/>
-                    <controls:SettingsSlider Label="Border width (px)" Value="{Binding Settings.MostPlayedLook.CoverBorderWidth}" Minimum="0" Maximum="10" Step="0.5" Precision="1"/>
-                    <controls:PopupColorPicker Label="Border color" ShowCustomColorOption="False" SelectedColor="{Binding Settings.MostPlayedLook.CoverBorderColor, Mode=TwoWay}" IsEnabled="{Binding Settings.MostPlayedLook.CoverBorderWidth, Converter={x:Static controls:SettingsLayoutConverters.IsPositive}}"/>
-                    <CheckBox Content="Fade games that are not installed" IsChecked="{Binding Settings.MostPlayedLook.DimNotInstalled}"/>
-                    <controls:SettingsSlider Label="Their opacity" Value="{Binding Settings.MostPlayedLook.NotInstalledOpacity}" Minimum="0.1" Maximum="1" Step="0.05" Precision="2" IsEnabled="{Binding Settings.MostPlayedLook.DimNotInstalled}"/>
-                </controls:SettingsColumns>
-                <controls:SettingsHint Text="Cover shape (aspect ratio) and the maximum cover width are in the extension settings under Covers and shelves."/>
-            </StackPanel>
+            <controls:SettingsHint Text="Titles on covers is shared with new shelves in the extension settings; Game titles on the Look page shows or hides them for Most Played only."/>
+            <controls:SettingsHeading Text="In the widget"/>
+            <controls:SettingsColumns>
+                <controls:SettingsField Label="Position"><ComboBox x:Name="VerticalPositionBox" SelectedValue="{Binding Settings.MostPlayedLook.VerticalPosition}" SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Top" Tag="{x:Static VerticalAlignment.Top}"/>
+                    <ComboBoxItem Content="Middle" Tag="{x:Static VerticalAlignment.Center}"/>
+                    <ComboBoxItem Content="Bottom" Tag="{x:Static VerticalAlignment.Bottom}"/>
+                </ComboBox></controls:SettingsField>
+                <controls:SettingsField Label="Message when no game matches (empty = none)"><TextBox x:Name="EmptyMessageBox" Text="{Binding Settings.MostPlayedLook.EmptyMessage, UpdateSourceTrigger=PropertyChanged}"/></controls:SettingsField>
+            </controls:SettingsColumns>
             <controls:SettingsHeading Text="Clicks"/>
             <controls:SettingsColumns>
-                <controls:SettingsField Label="Click on a game"><ComboBox x:Name="MostPlayedClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.ClickAction}"/></controls:SettingsField>
-                <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.DoubleClickAction}"/></controls:SettingsField>
+                <controls:SettingsField Label="Click on a game"><ComboBox x:Name="MostPlayedClickBox" ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.Shelf.ClickAction}"/></controls:SettingsField>
+                <controls:SettingsField Label="Double-click"><ComboBox ItemsSource="{Binding Source={ext:EnumBindingSource {x:Type lpm:GameClickAction}}}" SelectedItem="{Binding Settings.MostPlayedLook.Shelf.DoubleClickAction}"/></controls:SettingsField>
             </controls:SettingsColumns>
-            <Button x:Name="ResetMostPlayedLookButton" Content="Reset look" Click="ResetLook_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="8,3"
-                    ToolTip="Put every option on this page back to its default (the hover options are reset on the Hover page)."/>
+            <Button x:Name="ResetMostPlayedDisplayButton" Content="Reset display" Click="ResetDisplay_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="8,3"
+                    ToolTip="Put every option on this page back to its default. Look and Hover have their own reset."/>
         </StackPanel>
 
-        <!-- Hover: the shelf editor's Hover page, editing the Most Played hover options. -->
-        <StackPanel x:Name="HoverPage" Visibility="Collapsed">
-            <ContentControl x:Name="HoverEditorHost" HorizontalContentAlignment="Stretch"/>
-        </StackPanel>
+        <!-- Step 25.19: Filters, Rules, Look, Hover and Popup are the shelf editor's pages, editing MostPlayedLook.Shelf. -->
+        <controls:SettingsHint x:Name="PopupOffHint" Visibility="Collapsed" Text="Show game details is off in the extension settings, so no popup is shown until it is turned on there."/>
+        <ContentControl x:Name="ShelfEditorHost" HorizontalContentAlignment="Stretch" Visibility="Collapsed" Focusable="False"/>
     </StackPanel>
 </UserControl>

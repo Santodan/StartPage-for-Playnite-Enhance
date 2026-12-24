@@ -179,6 +179,8 @@
     <Compile Include="Controls\VirtualizingWrapPanel.cs" />
     <Compile Include="Controls\WidgetPalette.cs" />
     <Compile Include="Controls\ShelfHover.cs" />
+    <Compile Include="Controls\CardStackPanel.cs" />
+    <Compile Include="Controls\CoverLoader.cs" />
     <Compile Include="Controls\RoundedClip.cs" />
     <Compile Include="Controls\FloatingPanel.cs" />
     <Compile Include="Controls\FeaturedSectionFrame.cs" />
@@ -416,6 +418,9 @@
     </Compile>
     <Compile Include="Views\ShelvesView.xaml.cs">
       <DependentUpon>ShelvesView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\StackedGameCard.xaml.cs">
+      <DependentUpon>StackedGameCard.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\ShelveView.xaml.cs">
       <DependentUpon>ShelveView.xaml</DependentUpon>
@@ -790,6 +795,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\ShelvesView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\StackedGameCard.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

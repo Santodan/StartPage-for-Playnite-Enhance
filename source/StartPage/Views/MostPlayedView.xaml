@@ -14,9 +14,9 @@
              xmlns:pn="clr-namespace:Playnite.SDK;assembly=Playnite.SDK" 
              xmlns:controls="clr-namespace:LandingPage.Controls" 
              xmlns:gameactivity="clr-namespace:LandingPage.ViewModels.GameActivity"
+             xmlns:utils="clr-namespace:LandingPage.Utils"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800"
-             SizeChanged="UserControl_SizeChanged"
              d:DataContext="{d:DesignInstance IsDesignTimeCreatable=False, Type={x:Type gameactivity:MostPlayedViewModel}}">
     <UserControl.Resources>
         <system:Double x:Key="CoverHeight">195</system:Double>
@@ -27,6 +27,8 @@
         <conv:WidthToHeightMultiConverter x:Key="WidthToHeightMultiConverter"/>
         <conv:ElementToScaledRectConverter x:Key="ElementToScaledRectConverter"/>
         <conv:UriToBitmapImageConverter x:Key="UriToBitmapImageConverter"/>
+        <conv:ShelfArtworkConverter x:Key="ShelfArtworkConverter"/>
+        <controls:MetadataBackgroundConverter x:Key="MetadataBackgroundConverter"/>
         <conv:VisibilityInverter x:Key="VisibilityInverter"/>
         <conv:DoubleToGridLengthConverter x:Key="DoubleToGridLengthConverter"/>
         <conv:IEnumerableNullOrEmptyToVisibilityConverter x:Key="IEnumerableNullOrEmptyToVisibilityConverter"/>
@@ -95,19 +97,47 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Step 25.19: the games of one timeframe in the shelf display styles. -->
+        <Style x:Key="GameListStyle" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ItemTemplate" Value="{DynamicResource GameCoverDataTemplate}"/>
+            <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Margin="0"/></ItemsPanelTemplate></Setter.Value></Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CoverGrid}">
+                    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CompactList}">
+                    <Setter Property="ItemTemplate" Value="{DynamicResource GameCompactTemplate}"/>
+                    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CardStack}">
+                    <Setter Property="ItemTemplate" Value="{DynamicResource GameStackTemplate}"/>
+                    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><controls:CardStackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Settings="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" MaxWidth="{Binding CoverWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" MaxHeight="{Binding CoverHeight, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Timeframes side by side, or below each other for the grid and the compact list. -->
+        <Style x:Key="TimeframeListStyle" TargetType="ListBox" BasedOn="{StaticResource GameGroupListStyle}">
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden"/>
+            <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></Setter.Value></Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CoverGrid}">
+                    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CompactList}">
+                    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <DataTemplate x:Key="GameDataTemplate" DataType="{x:Type lpm:GameGroup}">
             <GroupBox Header="{Binding Label}" Style="{DynamicResource GameGroupBox}">
-                <ListBox ItemsSource="{Binding Games}" ItemContainerStyle="{DynamicResource GameListItem}"
-                         BorderThickness="0" Background="Transparent" Padding="0"
-                         ItemTemplate="{DynamicResource GameCoverDataTemplate}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                         x:Name="GroupList">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="0"/>
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
+                <ListBox ItemsSource="{Binding Games}" ItemContainerStyle="{DynamicResource GameListItem}" Style="{StaticResource GameListStyle}" x:Name="GroupList">
                     <ListBox.Resources>
                         <Style TargetType="{x:Type ItemsPresenter}">
                             <Setter Property="Margin" Value="0"/>
@@ -141,10 +171,10 @@
                     <ControlTemplate TargetType="{x:Type GroupBox}">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition SharedSizeGroup="GroupHeaderSize"/>
-                                <RowDefinition/>
+                                <RowDefinition Height="Auto" SharedSizeGroup="GroupHeaderSize"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Padding="5,0" Visibility="{Binding DataContext.Look.ShowHeadings, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Visible}">
+                            <Border Grid.Row="0" Padding="5,0" SizeChanged="Part_SizeChanged" Visibility="{Binding DataContext.Look.ShowHeadings, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Visible}">
                                 <Border BorderThickness="{Binding DataContext.Look.ShowHeadingLine, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={x:Static conv:MostPlayedLineConverter.Instance}, FallbackValue='0,0,0,1'}" BorderBrush="{StaticResource NormalBrush}" Padding="0">
                                     <TextBlock Style="{StaticResource MostPlayedHeading}" Margin="{TemplateBinding Padding}">
                                         <ContentPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" ContentSource="Header"
@@ -159,150 +189,190 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="MetadataCardPanel" TargetType="Border">
+            <EventSetter Event="SizeChanged" Handler="Part_SizeChanged"/>
+            <Setter Property="Grid.Row" Value="1"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.MetadataPosition, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}">
+                    <Setter Property="Grid.Row" Value="0"/>
+                    <Setter Property="VerticalAlignment" Value="{Binding DataContext.Look.Shelf.MetadataOverlayVertical, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=Bottom}"/>
+                    <Setter Property="HorizontalAlignment" Value="{Binding DataContext.Look.Shelf.MetadataOverlayHorizontal, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=Stretch}"/>
+                    <Setter Property="Margin" Value="{Binding DataContext.Look.Shelf.MetadataOverlayMargin, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=0}"/>
+                    <Setter Property="MaxHeight" Value="{Binding ActualHeight, ElementName=ImageGrid}"/>
+                    <Setter Property="Panel.ZIndex" Value="2"/>
+                    <Setter Property="Padding" Value="{Binding DataContext.Look.Shelf.MetadataPadding, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="CornerRadius" Value="{Binding DataContext.Look.Shelf.MetadataCornerRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="Background"><Setter.Value>
+                        <MultiBinding Converter="{StaticResource MetadataBackgroundConverter}">
+                            <Binding Path="Settings.MetadataBackground" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataOpacity" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataBackgroundGradient" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataOverlayVertical" ElementName="MetadataInfo"/>
+                            <Binding Path="Settings.MetadataGradientLength" ElementName="MetadataInfo"/>
+                        </MultiBinding>
+                    </Setter.Value></Setter>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.ShowMetadataBackground, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="False">
+                    <Setter Property="Background" Value="{x:Null}"/>
+                </DataTrigger>
+                <!-- Step 25.2 second pass: info over the artwork only while the game is hovered (also over enlarged artwork). -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.Look.Shelf.MetadataPosition, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}"/>
+                        <Condition Binding="{Binding DataContext.Look.Shelf.MetadataOverlayOnHover, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Opacity" Value="0"/>
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1"/>
+                    <Setter Property="IsHitTestVisible" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MetadataCardScroll" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+            <Setter Property="lp:ScrollViewerHelper.PassUnusedWheel" Value="True"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.MetadataPosition, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}">
+                    <Setter Property="MaxHeight" Value="{Binding ActualHeight, ElementName=ImageGrid}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MetadataCoverTitle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.CustomizeMetadataText, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True">
+                    <Setter Property="FontSize" Value="{Binding DataContext.Look.Shelf.MetadataTitleSize, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="Foreground" Value="{Binding DataContext.Look.Shelf.MetadataTitleColor, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="TextAlignment" Value="{Binding DataContext.Look.Shelf.MetadataTextAlignment, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    <Setter Property="FontWeight" Value="Normal"/>
+                    <Setter Property="FontStyle" Value="Normal"/>
+                </DataTrigger>
+                <MultiDataTrigger><MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.CustomizeMetadataText, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.MetadataTitleBold, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                </MultiDataTrigger.Conditions><Setter Property="FontWeight" Value="Bold"/></MultiDataTrigger>
+                <MultiDataTrigger><MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.CustomizeMetadataText, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.MetadataItalic, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                </MultiDataTrigger.Conditions><Setter Property="FontStyle" Value="Italic"/></MultiDataTrigger>
+                <MultiDataTrigger><MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.CustomizeMetadataText, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                    <Condition Binding="{Binding DataContext.Look.Shelf.MetadataWrap, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="False"/>
+                </MultiDataTrigger.Conditions><Setter Property="TextWrapping" Value="NoWrap"/></MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="GameCoverDataTemplate" DataType="{x:Type lpm:GameModel}">
-            <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
-                <Grid ClipToBounds="True" Tag="{Binding DataContext.Look, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
-                      MaxWidth="{mu:LandingPageSettings Settings.MaxCoverWidth}" x:Name="ImageGrid">
-                    <Grid.Width>
-                        <MultiBinding Converter="{StaticResource HeightToWidthMultiConverter}">
-                            <MultiBinding.Bindings>
-                                <Binding RelativeSource="{RelativeSource Mode=Self}" 
-                                         Path="ActualHeight" 
-                                         Mode="OneWay">
-                                </Binding>
-                                <mu:LandingPageSettings Path="Settings.CoverAspectRatio"/>
-                            </MultiBinding.Bindings>
-                        </MultiBinding>
-                    </Grid.Width>
-                    <Grid.MaxHeight>
-                        <MultiBinding Converter="{StaticResource WidthToHeightMultiConverter}">
-                            <MultiBinding.Bindings>
-                                <Binding RelativeSource="{RelativeSource Mode=Self}" 
-                                         Path="MaxWidth" 
-                                         Mode="OneWay">
-                                </Binding>
-                                <mu:LandingPageSettings Path="Settings.CoverAspectRatio"/>
-                            </MultiBinding.Bindings>
-                        </MultiBinding>
-                    </Grid.MaxHeight>
-                    <Grid.OpacityMask>
-                        <VisualBrush Stretch="None" AutoLayoutContent="True">
-                            <VisualBrush.Visual>
-                                <Border Background="Black" CornerRadius="{Binding ElementName=ImageGrid, Path=Tag.CoverCornerRadius, FallbackValue=10}" x:Name="Mask"
-                                                        Width="{Binding ElementName=ImageGrid, Path=ActualWidth}"
-                                                        Height="{Binding ElementName=ImageGrid, Path=ActualHeight}"/>
-                            </VisualBrush.Visual>
-                        </VisualBrush>
-                    </Grid.OpacityMask>
-                    <Image Source="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverterCached}, FallbackValue={StaticResource DefaultGameCover}, Mode=OneWay}" Stretch="UniformToFill" 
-                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            RenderOptions.BitmapScalingMode="Fant"
-                           x:Name="CoverImage"/>
-                    <Image Source="{StaticResource InnerGlowBitmap}" Stretch="Fill" x:Name="GlowImage"
-                                            RenderOptions.BitmapScalingMode="Fant" Opacity="0.0"/>
-                    <Border x:Name="CoverBorder" IsHitTestVisible="False" BorderBrush="{Binding Tag.CoverBorderColor, ElementName=ImageGrid}"
-                            BorderThickness="{Binding Tag.CoverBorderWidth, ElementName=ImageGrid, FallbackValue=0}" CornerRadius="{Binding Tag.CoverCornerRadius, ElementName=ImageGrid, FallbackValue=10}"/>
-                    <Border x:Name="RankPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                            Visibility="{Binding Tag.ShowRank, ElementName=ImageGrid, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                        <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
-                    </Border>
-                    <Border x:Name="StatPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                            Visibility="{Binding Tag.ShowStats, ElementName=ImageGrid, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                        <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="12"/>
-                    </Border>
-                    <TextBlock x:Name="NameTextBlock"
-                               Text="{Binding Game.Name}" 
-                               Style="{StaticResource BaseTextBlockStyle}" 
-                               VerticalAlignment="Bottom" 
-                               TextWrapping="Wrap" 
-                               TextAlignment="Center" 
-                               Padding="4" 
-                               Background="#7F000000"
-                               Visibility="Hidden"/>
-                    <Viewbox x:Name="Buttons" Visibility="Hidden">
-                        <StackPanel Orientation="Horizontal" Margin="1">
-                            <Button Background="Transparent" Padding="7,5,4,5" x:Name="PlayButton" Click="PlayButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
-                                <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}" x:Name="PlayIcon"/>
-                            </Button>
-                            <Button Background="Transparent"  Padding="4,5,7,5" x:Name="InfoButton" Click="InfoButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
-                                <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
-                            </Button>
-                        </StackPanel>
-                    </Viewbox>
-                    <ContentControl x:Name="Proxy" Visibility="{mu:LandingPageSettings Settings.ShowDetails}" Width="0" Height="0"/>
-                </Grid>
-                <Popup MinHeight="204.75" Height="{Binding ElementName=ImageGrid, Path=ActualHeight, Converter={StaticResource MultiplyConverter}, ConverterParameter=1.05}" Width="462" x:Name="Description" IsOpen="False" Placement="Right" PlacementTarget="{Binding ElementName=ImageGrid}" 
-                                       ClipToBounds="True" PopupAnimation="Fade">
-                    <Popup.PlacementRectangle>
-                        <MultiBinding Converter="{StaticResource ElementToScaledRectConverter}">
-                            <MultiBinding.ConverterParameter>
-                                <system:Double>1.05</system:Double>
-                            </MultiBinding.ConverterParameter>
-                            <MultiBinding.Bindings>
-                                <Binding ElementName="ImageGrid" Path="ActualWidth"/>
-                                <Binding ElementName="ImageGrid" Path="ActualHeight"/>
-                                <Binding ElementName="Description" Path="Height"/>
-                            </MultiBinding.Bindings>
-                        </MultiBinding>
-                    </Popup.PlacementRectangle>
-                    <Grid IsHitTestVisible="False">
-                        <Grid.OpacityMask>
-                            <VisualBrush Visual="{Binding ElementName=PopupSolidBackground}"/>
-                        </Grid.OpacityMask>
-                        <Border Background="#303030" CornerRadius="7" x:Name="PopupSolidBackground"/>
-                        <Border Background="{StaticResource GridItemBackgroundBrush}"
-                                                CornerRadius="7"/>
-                        <ContentControl x:Name="PopupImageContentControl"/>
-                        <ContentControl x:Name="PopupTrailerContentControl"/>
-                        <local:GameDetailsView Margin="10,5" DataContext="{x:Null}" x:Name="GameDetails"/>
+            <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid>
+                    <!-- Size and corners are worked out by the view: fitted to the widget, or the shelf look's own widths. -->
+                    <Grid ClipToBounds="True" x:Name="ImageGrid" Tag="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
+                          Width="{Binding CoverWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Height="{Binding CoverHeight, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
+                          controls:RoundedClip.Radius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}">
+                        <Image Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="Fant" x:Name="CoverImage">
+                            <Image.Style>
+                                <Style TargetType="Image">
+                                    <Setter Property="Source" Value="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverterCached}, FallbackValue={StaticResource DefaultGameCover}, Mode=OneWay}"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
+                                                <Condition Binding="{Binding Game.BackgroundImage, Converter={x:Static conv:HasTextConverter.Instance}}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></Setter.Value></Setter>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Image.Style>
+                        </Image>
+                        <Image Source="{StaticResource InnerGlowBitmap}" Stretch="Fill" x:Name="GlowImage"
+                                                RenderOptions.BitmapScalingMode="Fant" Opacity="0.0"/>
+                        <Border x:Name="CoverBorder" IsHitTestVisible="False" BorderBrush="{Binding Tag.CoverBorderColor, ElementName=ImageGrid}"
+                                BorderThickness="{Binding Tag.CoverBorderWidth, ElementName=ImageGrid, FallbackValue=0}" CornerRadius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                        <Border x:Name="RankPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Visibility="{Binding DataContext.Look.ShowRank, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                        </Border>
+                        <Border x:Name="StatPill" Style="{StaticResource MostPlayedPill}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="{Binding DataContext.Look.ShowStats, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="12"/>
+                        </Border>
+                        <TextBlock x:Name="NameTextBlock"
+                                   Text="{Binding Game.Name}" 
+                                   Style="{StaticResource MetadataCoverTitle}"
+                                   controls:WidgetPalette.PreserveTextColor="{Binding DataContext.Look.Shelf.CustomizeMetadataText, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
+                                   VerticalAlignment="Bottom" 
+                                   Padding="4" 
+                                   Background="#7F000000"
+                                   Visibility="Hidden"/>
+                        <!-- Step 25.11 (owner report): the ready / not installed badge sits inside the cover so the cover's rounded corner clips it. -->
+                        <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=local:MostPlayedView, Mode=FindAncestor}, Path=DataContext.Look.ShowNotInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Border Margin="0" Padding="7" CornerRadius="10"
+                                    Visibility="{Binding Game.IsInstalled, Converter={StaticResource InvertedBooleanToVisibilityConverter}}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <Border.Background>
+                                    <SolidColorBrush Color="Black" Opacity="0.4"/>
+                                </Border.Background>
+                                <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
+                                           Style="{DynamicResource BaseTextBlockStyle}"
+                                           Foreground="White"/>
+                            </Border>
+                        </Border>
+                        <Border Visibility="{Binding RelativeSource={RelativeSource AncestorType=local:MostPlayedView, Mode=FindAncestor}, Path=DataContext.Look.ShowInstalledIndicator, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Border Margin="0" Padding="7" CornerRadius="10"
+                                    Visibility="{Binding Game.IsInstalled, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <Border.Background>
+                                    <SolidColorBrush Color="Black" Opacity="0.4"/>
+                                </Border.Background>
+                                <TextBlock Text="" FontFamily="{DynamicResource FontIcoFont}"
+                                           Style="{DynamicResource BaseTextBlockStyle}"
+                                           Foreground="White"/>
+                            </Border>
+                        </Border>
                     </Grid>
-                </Popup>
-            </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource MetadataCardPanel}" MaxWidth="{Binding ActualWidth, ElementName=ImageGrid}"
+                        Visibility="{Binding Visibility, ElementName=MetadataInfo}">
+                    <ScrollViewer Style="{StaticResource MetadataCardScroll}">
+                        <local:ShelfGameInfo x:Name="MetadataInfo" IncludeTitle="False" Model="{Binding}"
+                            DefaultTitleVisible="{Binding DataContext.Settings.Settings.ShowTitleOnCover, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"
+                            Settings="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                    </ScrollViewer>
+                </Border>
+                <!-- Keep the controls above the metadata card as well as the artwork. -->
+                <Viewbox x:Name="Buttons" Grid.Row="0" Panel.ZIndex="3" Visibility="Hidden"
+                         Width="{Binding ActualWidth, ElementName=ImageGrid}" Height="{Binding ActualHeight, ElementName=ImageGrid}">
+                    <StackPanel Orientation="Horizontal" Margin="1">
+                        <Button Background="Transparent" Padding="7,5,4,5" x:Name="PlayButton" Click="PlayButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
+                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}" x:Name="PlayIcon"/>
+                        </Button>
+                        <Button Background="Transparent" Padding="4,5,7,5" x:Name="InfoButton" Click="InfoButton_Click" BorderThickness="0" Style="{StaticResource CoverButtonStyle}">
+                            <TextBlock Text="" FontFamily="{StaticResource FontIcoFont}"/>
+                        </Button>
+                    </StackPanel>
+                </Viewbox>
+            </Grid>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{mu:LandingPageSettings Settings.ShowTitleOnCover}" Value="{StaticResource True}">
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=local:MostPlayedView}, Path=DataContext.Settings.Settings.ShowTitleOnCover}" Value="{StaticResource True}">
                     <Setter Property="Visibility" Value="Visible" TargetName="NameTextBlock"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ElementName=CoverImage, Path=Source}" Value="{StaticResource DefaultGameCover}">
                     <Setter Property="Visibility" Value="Visible" TargetName="NameTextBlock"/>
                 </DataTrigger>
-                <MultiTrigger>
-                    <MultiTrigger.Conditions>
-                        <Condition Property="IsMouseOver" Value="True"/>
-                        <Condition Property="IsVisible" Value="True" SourceName="Proxy"/>
-                    </MultiTrigger.Conditions>
-                    <MultiTrigger.Setters>
-                        <Setter Property="IsOpen" Value="True" TargetName="Description"/>
-                    </MultiTrigger.Setters>
-                </MultiTrigger>
-                <Trigger Property="IsOpen" SourceName="Description" Value="True">
-                    <Setter Property="DataContext" TargetName="GameDetails" Value="{Binding .}"/>
-                    <Setter Property="Content" TargetName="PopupImageContentControl">
-                        <Setter.Value>
-                            <Image Opacity="0.3" Source="{Binding Game.BackgroundImage, Converter={StaticResource ImageStringToImageConverter}, 
-                                                                                    FallbackValue={StaticResource DefaultGameCover},
-                                                                                    TargetNullValue={StaticResource DefaultGameCover}}"
-                                   Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality">
-                                <Image.OpacityMask>
-                                    <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                                        <LinearGradientBrush.GradientStops>
-                                            <GradientStop Color="Transparent"/>
-                                            <GradientStop Color="Black" Offset="1"/>
-                                        </LinearGradientBrush.GradientStops>
-                                    </LinearGradientBrush>
-                                </Image.OpacityMask>
-                            </Image>
-                        </Setter.Value>
-                    </Setter>
-                    <Setter Property="Content" TargetName="PopupTrailerContentControl">
-                        <Setter.Value>
-                            <controls:TrailerPlayer Source="{Binding TrailerUri}" Stretch="UniformToFill" 
-                                          Volume="0" LoadedBehavior="Play" HorizontalAlignment="Center" VerticalAlignment="Center" IsMuted="True"/>
-                        </Setter.Value>
-                    </Setter>
-                </Trigger>
-                <Trigger Property="IsMouseOver" Value="True" SourceName="ImageGrid">
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>
-                </Trigger>
+                </DataTrigger>
+                <!-- Also while the hover effect is on, including when the pointer is over enlarged artwork outside the shelf. -->
+                <DataTrigger Binding="{Binding (controls:ShelfHover.IsHovered), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" TargetName="Buttons"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Game.IsLaunching}" Value="True">
                     <Setter Property="Visibility" TargetName="GlowImage" Value="Visible"/>
                     <DataTrigger.EnterActions>
@@ -345,21 +415,75 @@
                         </BeginStoryboard>
                     </MultiDataTrigger.ExitActions>
                 </MultiDataTrigger>
-                <DataTrigger Binding="{Binding Tag.ShowCoverButtons, ElementName=ImageGrid}" Value="False">
-                    <Setter Property="Visibility" Value="Hidden" TargetName="Buttons"/>
-                </DataTrigger>
                 <DataTrigger Binding="{Binding Game.IsInstalled}" Value="{StaticResource False}">
                     <Setter Property="Text" Value="" TargetName="PlayIcon"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.ShowCoverButtons, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="False">
+                    <Setter Property="Visibility" Value="Hidden" TargetName="Buttons"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.TitleDisplay, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfTitleDisplay.Show}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.TitleDisplay, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfTitleDisplay.Hide}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.MetadataPosition, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfMetadataPosition.OverArtwork}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                    <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
+                </DataTrigger>
+                <!-- Below the artwork with the title: nothing is drawn over the cover. -->
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.MetadataPosition, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfMetadataPosition.BelowWithTitle}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                    <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
+                </DataTrigger>
+                <!-- Grid and wide cards name the game below the artwork, like shelves. -->
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.CoverGrid}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                    <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
+                    <Setter Property="DefaultTitleVisible" TargetName="MetadataInfo" Value="True"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.WideCards}">
+                    <Setter Property="Visibility" TargetName="NameTextBlock" Value="Hidden"/>
+                    <Setter Property="IncludeTitle" TargetName="MetadataInfo" Value="True"/>
+                    <Setter Property="DefaultTitleVisible" TargetName="MetadataInfo" Value="True"/>
+                </DataTrigger>
             </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="GameCompactTemplate" DataType="{x:Type lpm:GameModel}">
+            <StackPanel Orientation="Horizontal" Background="Transparent" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
+                <Border x:Name="RankPill" Style="{StaticResource MostPlayedPill}" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{Binding DataContext.Look.ShowRank, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                    <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                </Border>
+                <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0" controls:RoundedClip.Radius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}">
+                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></Image.Source></Image>
+                    <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.Look.Shelf.CoverBorderColor, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" BorderThickness="{Binding DataContext.Look.Shelf.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" CornerRadius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                </Grid>
+                <local:ShelfGameInfo Model="{Binding}" VerticalAlignment="Center" Width="{Binding DataContext.Look.Shelf.CardWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Settings="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                <Border x:Name="StatPill" Style="{StaticResource MostPlayedPill}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding DataContext.Look.ShowStats, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                    <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="12"/>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="GameStackTemplate" DataType="{x:Type lpm:GameModel}">
+            <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
+                <local:StackedGameCard Settings="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" ShowInstalled="{Binding DataContext.Look.ShowInstalledIndicator, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" ShowNotInstalled="{Binding DataContext.Look.ShowNotInstalledIndicator, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" IsHitTestVisible="False">
+                    <Border x:Name="RankPill" Style="{StaticResource MostPlayedPill}" Margin="0,0,6,0" Visibility="{Binding DataContext.Look.ShowRank, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+                    <Border x:Name="StatPill" Style="{StaticResource MostPlayedPill}" Margin="0" Visibility="{Binding DataContext.Look.ShowStats, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="12"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
         </DataTemplate>
         <Style x:Key="GameListItem" TargetType="ListBoxItem">
             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListBoxItem_MouseUp"/>
             <EventSetter Event="MouseDoubleClick" Handler="ListBoxItem_MouseDoubleClick"/>
             <!-- Step 25.2 second pass: the shelf hover engine (Classic = the earlier 5% zoom by default). -->
-            <Setter Property="controls:ShelfHover.Settings" Value="{Binding DataContext.Look.Hover, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+            <Setter Property="controls:ShelfHover.Settings" Value="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="{Binding DataContext.Look.GameSpacing, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=7}"/>
+            <Setter Property="Margin" Value="{Binding DataContext.Look.Shelf.GameSpacing, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}, FallbackValue=7}"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -371,9 +495,9 @@
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding Game.IsInstalled}" Value="False"/>
-                                    <Condition Binding="{Binding DataContext.Look.DimNotInstalled, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
+                                    <Condition Binding="{Binding DataContext.Look.Shelf.DimNotInstalled, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="True"/>
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="GameContent" Property="Opacity" Value="{Binding DataContext.Look.NotInstalledOpacity, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
+                                <Setter TargetName="GameContent" Property="Opacity" Value="{Binding DataContext.Look.Shelf.NotInstalledOpacity, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
                             </MultiDataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -381,23 +505,20 @@
             </Setter>
         </Style>
     </UserControl.Resources>
-    <Grid HorizontalAlignment="Left" VerticalAlignment="Top">
-        <ListBox ItemsSource="{Binding SpecialGames}" Style="{StaticResource GameGroupListStyle}"
-                                        ItemTemplate="{StaticResource GameDataTemplate}"
-                                ItemContainerStyle="{StaticResource GameGroupItem}"
-                                BorderThickness="0"
-                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                            SizeChanged="UserControl_SizeChanged"
-                                UseLayoutRounding="True" SnapsToDevicePixels="True"            
-                                Background="Transparent"
-                    x:Name="GameGroups"
-                    Grid.IsSharedSizeScope="True">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal"/>
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-        </ListBox>
+    <Grid HorizontalAlignment="Left" VerticalAlignment="{Binding Look.VerticalPosition, FallbackValue=Top}">
+        <ListBox ItemsSource="{Binding SpecialGames}" Style="{StaticResource TimeframeListStyle}"
+                 ItemTemplate="{StaticResource GameDataTemplate}" ItemContainerStyle="{StaticResource GameGroupItem}"
+                 UseLayoutRounding="True" SnapsToDevicePixels="True" PreviewMouseWheel="GameGroups_PreviewMouseWheel"
+                 x:Name="GameGroups" Grid.IsSharedSizeScope="True"/>
+        <TextBlock x:Name="EmptyText" Text="{Binding Look.EmptyMessage}" Margin="8" TextWrapping="Wrap">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding SpecialGames.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <!-- The same popup as shelves, with the settings of the Popup page. -->
+        <local:GameDetailsPopup x:Name="DetailsPopup" DataContext="{x:Null}" utils:PopupHelper.IsNotTopmost="True"/>
     </Grid>
-
 </UserControl>

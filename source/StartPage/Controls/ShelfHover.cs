@@ -141,6 +141,8 @@ namespace LandingPage.Controls
             DependencyObject parent = VisualTreeHelper.GetParent(item);
             while (parent != null && !(parent is ListBox)) parent = VisualTreeHelper.GetParent(parent);
             if (!(parent is ListBox list) || !(item.DataContext is GameModel model) || string.IsNullOrWhiteSpace(model.Game?.Name)) return;
+            // The banner stack moves its banners itself.
+            if (GetSettings(item)?.DisplayStyle == ShelfDisplayStyle.CardStack) return;
             var controller = controllers.GetValue(list,key => new Controller(key));
             item.SetValue(ControllerProperty,controller); controller.Add(item,GetSettings(item));
         }

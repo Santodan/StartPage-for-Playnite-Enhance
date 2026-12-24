@@ -245,6 +245,19 @@ $scope = [LandingPage.Models.ShelfCopyScope]
 if ([LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::ThisWidget).Count -ne 0) { throw 'A widget with one shelf has no other shelf of its own' }
 $onPage = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::ThisPage)
 if ($onPage.Count -ne 2 -or $onPage.Contains($source) -or !$onPage.Contains($widgetB.Widget.ShelveProperties[1])) { throw "This dashboard page should reach the 2 shelves of the other widget on it ($($onPage.Count))" }
+# Step 25.19: styles go both ways between shelves and Most Played, without what only a shelf shows.
+$mostShelf = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($copySettings).Shelf
+$toMost = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::MostPlayed)
+if ($toMost.Count -ne 1 -or !([object]::ReferenceEquals($toMost[0],$mostShelf))) { throw 'The Most Played copy target' }
+$fromMost = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$null,$mostShelf,$scope::AllPages)
+if ($fromMost.Count -lt 2 -or $fromMost -contains $mostShelf) { throw 'Most Played does not find the shelves to copy to' }
+$styleA = [LandingPage.Models.ShelveProperties]::new(); $styleB = [LandingPage.Models.ShelveProperties]::new()
+$styleA.GameSpacing = 13; $styleA.ShowPlaytime = $true; $styleA.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CoverGrid; $styleA.InstalledOnly = $true; $styleA.ShowGameCount = $false
+$styleB.Name = 'Keep'; $styleB.ShowGameCount = $true; $styleB.ShelfNameSize = 30; $styleB.EmptyShelfMessage = 'Mine'
+[LandingPage.Models.ShelveProperties]::CopySharedLook($styleA,$styleB)
+if ($styleB.GameSpacing -ne 13 -or !$styleB.ShowPlaytime -or $styleB.DisplayStyle -ne $styleA.DisplayStyle) { throw 'The shared look was not copied' }
+if ($styleB.Name -ne 'Keep' -or !$styleB.ShowGameCount -or $styleB.ShelfNameSize -ne 30 -or $styleB.EmptyShelfMessage -ne 'Mine' -or $styleB.InstalledOnly) { throw 'Copying the Most Played look changed shelf-only options or filters' }
+'PASS: look and hover copy targets between shelves and Most Played.'
 $everywhere = [LandingPage.Models.ShelveProperties]::CopyTargets($copySettings,$widgetA.Widget,$source,$scope::AllPages)
 if ($everywhere.Count -ne 5 -or !$everywhere.Contains($widgetC.Widget.ShelveProperties[2])) { throw "Every page should reach the 5 other shelves, also on the other page ($($everywhere.Count))" }
 $source.CardCornerRadius = 9; foreach ($target in $everywhere) { [LandingPage.Models.ShelveProperties]::CopyLook($source,$target) }
@@ -267,17 +280,30 @@ if ($cvs.GroupDescriptions.Count -ne 1 -or $cvs.GroupDescriptions[0].PropertyNam
 'PASS: shelf look defaults, clamping and colors, look-only options, copy and reset look, first-name helper, live sort paths, release decade and developer grouping.'
 $mpLook = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{}', [LandingPage.Models.GameActivity.MostPlayedLookSettings])
 if (!$mpLook.ShowHeadings -or !$mpLook.ShowHeadingLine -or $mpLook.CustomizeHeading -or $mpLook.ShowStats -or $mpLook.ShowRank -or $mpLook.CoverCornerRadius -ne 10 -or $mpLook.GameSpacing -ne 7) { throw 'Most Played look defaults changed' }
-if ($mpLook.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Classic -or $mpLook.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary) { throw 'Most Played hover or clicks changed' }
+if ($mpLook.Shelf.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Classic -or $mpLook.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary) { throw 'Most Played hover or clicks changed' }
 $oldConfig = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"MostPlayedOptions":[{"Timeframe":2}]}', [LandingPage.LandingPageSettings])
 $oldLook = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($oldConfig)  # LandingPageSettings needs reflection in PowerShell
 if ($null -eq $oldLook -or !$oldLook.ShowHeadings) { throw 'Old configs get no Most Played look' }
-$mpLook.ShowRank = $true; $mpLook.Hover.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Lift; $mpLook.HeadingAlignment = [Windows.HorizontalAlignment]::Center
+$mpLook.ShowRank = $true; $mpLook.Shelf.HoverEffect = [LandingPage.Models.ShelfHoverEffect]::Lift; $mpLook.HeadingAlignment = [Windows.HorizontalAlignment]::Center
 $mpRound = [LandingPage.Models.DashboardProfiles]::Clone($mpLook)
-if (!$mpRound.ShowRank -or $mpRound.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift -or $mpRound.HeadingAlignment -ne [Windows.HorizontalAlignment]::Center) { throw 'Most Played look does not round-trip' }
+if (!$mpRound.ShowRank -or $mpRound.Shelf.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift -or $mpRound.HeadingAlignment -ne [Windows.HorizontalAlignment]::Center) { throw 'Most Played look does not round-trip' }
 $mpLook.ResetLook(); if ($mpLook.ShowRank -or $mpLook.HeadingAlignment -ne [Windows.HorizontalAlignment]::Left) { throw 'Most Played Reset look' }
 if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Playtime, 5400) -notmatch '^1[.,]5 h$') { throw 'Playtime stat' }
 if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Playtime, 1200) -ne '20 min') { throw 'Short playtime stat' }
 if ([LandingPage.Models.GameActivity.MostPlayedLookSettings]::FormatStat([LandingPage.Models.GameActivity.MostPlayedRank]::Sessions, 1) -ne '1 session') { throw 'Session stat' }
+# Step 25.19: the look saved before Most Played had a shelf's options (its Hover object holds unused defaults for the rest).
+$oldMp = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"CoverCornerRadius":22,"GameSpacing":3,"CoverBorderWidth":2,"CoverBorderColor":"#FF0000","DimNotInstalled":true,"ShowCoverButtons":false,"ClickAction":2,"Hover":{"HoverEffect":4,"HoverDirection":2,"CoverCornerRadius":10,"GameSpacing":7,"IgnoreHidden":true,"ClickAction":0}}', [LandingPage.Models.GameActivity.MostPlayedLookSettings])
+$oldShelf = $oldMp.Shelf
+if ($oldShelf.CoverCornerRadius -ne 22 -or $oldShelf.GameSpacing -ne 3 -or $oldShelf.CoverBorderWidth -ne 2 -or $oldShelf.CoverBorderColor -ne '#FF0000' -or !$oldShelf.DimNotInstalled -or $oldShelf.ShowCoverButtons -or [int]$oldShelf.ClickAction -ne 2) { throw 'Old Most Played covers and clicks were not kept' }
+if ([int]$oldShelf.HoverEffect -ne 4 -or $oldShelf.IgnoreHidden -or $null -eq $oldShelf.PopupOverride) { throw 'Old Most Played hover was not kept' }
+$oldShelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::WideCards; $oldShelf.ShowPlaytime = $true; $oldShelf.InstalledOnly = $true; $oldShelf.PopupOverride.OpenDelayMs = 700; $oldMp.EmptyMessage = 'None'
+[void]$oldShelf.Platforms.Add([guid]'11111111-1111-1111-1111-111111111111')
+$json = [Newtonsoft.Json.JsonConvert]::SerializeObject($oldMp)
+if ($json -match '^\{[^{]*"GameSpacing"' -or $json -match '"Hover":') { throw 'The old Most Played names are still saved' }
+foreach ($copy in @([Newtonsoft.Json.JsonConvert]::DeserializeObject($json, [LandingPage.Models.GameActivity.MostPlayedLookSettings]), [LandingPage.Models.DashboardProfiles]::Clone($oldMp))) {
+    if ($copy.Shelf.GameSpacing -ne 3 -or [int]$copy.Shelf.DisplayStyle -ne 3 -or !$copy.Shelf.ShowPlaytime -or !$copy.Shelf.InstalledOnly -or $copy.Shelf.PopupOverride.OpenDelayMs -ne 700 -or $copy.Shelf.Platforms.Count -ne 1 -or $copy.EmptyMessage -ne 'None' -or [int]$copy.Shelf.HoverEffect -ne 4) { throw 'The Most Played shelf options do not round-trip' }
+}
+'PASS: Most Played keeps old covers, clicks and hover, and saves the shelf options.'
 'PASS: Most Played look defaults, old configs, round-trip, reset and playtime/session text.'
 
 # Achievement progress look: old shelves keep the text line and theme bar; templates, reset and the hide rules.

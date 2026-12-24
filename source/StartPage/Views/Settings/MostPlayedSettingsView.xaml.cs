@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,50 +23,56 @@ namespace LandingPage.Views.Settings
         public MostPlayedSettingsView()
         {
             InitializeComponent();
-            Unloaded += (sender, args) => CloseHoverEditor();
-            DataContextChanged += (sender, args) => { if (CurrentPage == "HoverPage") OpenHoverEditor(); else CloseHoverEditor(); };
+            Unloaded += (sender, args) => CloseShelfEditor();
+            // The window can show the same editor again after its tabs were switched.
+            Loaded += (sender, args) => ShowPage(CurrentPage);
+            DataContextChanged += (sender, args) => ShowPage(CurrentPage);
         }
 
-        // Step 25.2 second pass: Timeframes, Look and Hover pages.
+        // Timeframes and Display belong to this widget; the other pages are the shelf editor's.
         public string CurrentPage { get; private set; } = "TimeframesPage";
 
         public void ShowPage(string page)
         {
-            foreach (var name in new[] { "TimeframesPage", "LookPage", "HoverPage" })
-                if (FindName(name) is FrameworkElement element) element.Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
+            TimeframesPage.Visibility = page == "TimeframesPage" ? Visibility.Visible : Visibility.Collapsed;
+            DisplayPage.Visibility = page == "DisplayPage" ? Visibility.Visible : Visibility.Collapsed;
+            CurrentPage = page;
             foreach (var child in PageButtons.Children)
                 if (child is RadioButton button && button.Tag as string == page && button.IsChecked != true) button.IsChecked = true;
-            CurrentPage = page;
-            if (page == "HoverPage") OpenHoverEditor(); else CloseHoverEditor();
+            PopupOffHint.Visibility = page == "PopupPage" && (DataContext as LandingPageSettingsViewModel)?.Settings?.ShowDetails == false ? Visibility.Visible : Visibility.Collapsed;
+            if (page == "TimeframesPage" || page == "DisplayPage") CloseShelfEditor(); else OpenShelfEditor(page);
         }
 
         private void Page_Checked(object sender, RoutedEventArgs e)
         {
-            if (sender is RadioButton button && button.Tag is string page && page != CurrentPage && PageButtons != null) ShowPage(page);
+            if (sender is RadioButton button && button.Tag is string page && page != CurrentPage && ShelfEditorHost != null) ShowPage(page);
         }
 
         private LandingPage.Models.GameActivity.MostPlayedLookSettings Look => (DataContext as LandingPageSettingsViewModel)?.Settings?.MostPlayedLook;
 
-        private void ResetLook_Click(object sender, RoutedEventArgs e) => Look?.ResetLook();
+        private void ResetDisplay_Click(object sender, RoutedEventArgs e) => Look?.ResetDisplay();
 
-        // The shelf editor's Hover page edits the Most Played hover options through a light shelf model without games.
-        private LandingPage.ViewModels.ShelveViewModel hoverModel;
+        // The shelf editor edits the Most Played shelf settings through a light shelf model without games.
+        private LandingPage.ViewModels.ShelveViewModel shelfModel;
 
-        private void OpenHoverEditor()
+        private void OpenShelfEditor(string page)
         {
-            var look = Look;
-            if (look == null) { CloseHoverEditor(); return; }
-            if (hoverModel != null && ReferenceEquals(hoverModel.ShelveProperties, look.Hover)) return;
-            CloseHoverEditor();
-            hoverModel = new LandingPage.ViewModels.ShelveViewModel(look.Hover, null, LandingPageExtension.Instance?.PlayniteApi, null, new System.Collections.ObjectModel.ObservableCollection<LandingPage.Models.GameModel>());
-            HoverEditorHost.Content = new ShelfEditorView { HoverOnly = true, DataContext = hoverModel };
+            var shelf = Look?.Shelf;
+            if (shelf == null) { CloseShelfEditor(); return; }
+            ShelfEditorHost.Visibility = Visibility.Visible;
+            if (shelfModel != null && ReferenceEquals(shelfModel.ShelveProperties, shelf) && ShelfEditorHost.Content is ShelfEditorView open) { open.EmbeddedPage = page; return; }
+            CloseShelfEditor();
+            if (shelf.PopupOverride == null) shelf.PopupOverride = new LandingPage.Settings.ShelfPopupSettings();
+            shelfModel = new LandingPage.ViewModels.ShelveViewModel(shelf, null, LandingPageExtension.Instance?.PlayniteApi, null, new System.Collections.ObjectModel.ObservableCollection<LandingPage.Models.GameModel>()) { EditorOnly = true };
+            ShelfEditorHost.Content = new ShelfEditorView { EmbeddedPage = page, DataContext = shelfModel };
+            ShelfEditorHost.Visibility = Visibility.Visible;
         }
 
-        private void CloseHoverEditor()
+        private void CloseShelfEditor()
         {
-            HoverEditorHost.Content = null;
-            hoverModel?.OnViewClosed();
-            hoverModel = null;
+            ShelfEditorHost.Content = null; ShelfEditorHost.Visibility = Visibility.Collapsed;
+            shelfModel?.OnViewClosed();
+            shelfModel = null;
         }
 
         // Step 25.2: explicit add/remove/move for timeframe rows.

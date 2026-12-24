@@ -154,37 +154,65 @@ namespace LandingPage.Models.GameActivity
         private bool showRank = false;
         public bool ShowRank { get => showRank; set => SetValue(ref showRank, value); }
 
-        private double coverCornerRadius = 10;
-        public double CoverCornerRadius { get => coverCornerRadius; set => SetValue(ref coverCornerRadius, Clamp(value, 10, 0, 60)); }
-        private double gameSpacing = 7;
-        public double GameSpacing { get => gameSpacing; set => SetValue(ref gameSpacing, Clamp(value, 7, 0, 40)); }
-        private double coverBorderWidth = 0;
-        public double CoverBorderWidth { get => coverBorderWidth; set => SetValue(ref coverBorderWidth, Clamp(value, 0, 0, 10)); }
-        private string coverBorderColor = "#FFFFFF";
-        public string CoverBorderColor { get => coverBorderColor; set => SetValue(ref coverBorderColor, ValidColor(value)); }
-        private bool dimNotInstalled = false;
-        public bool DimNotInstalled { get => dimNotInstalled; set => SetValue(ref dimNotInstalled, value); }
-        private double notInstalledOpacity = 0.5;
-        public double NotInstalledOpacity { get => notInstalledOpacity; set => SetValue(ref notInstalledOpacity, Clamp(value, 0.5, 0.1, 1)); }
-        private bool showCoverButtons = true;
-        public bool ShowCoverButtons { get => showCoverButtons; set => SetValue(ref showCoverButtons, value); }
+        // The ready / not installed badge in the corner of a cover (a widget option of shelves).
+        private bool showInstalledIndicator = false;
+        public bool ShowInstalledIndicator { get => showInstalledIndicator; set => SetValue(ref showInstalledIndicator, value); }
+        private bool showNotInstalledIndicator = false;
+        public bool ShowNotInstalledIndicator { get => showNotInstalledIndicator; set => SetValue(ref showNotInstalledIndicator, value); }
+        // Where the games sit in a widget taller than they are.
+        private System.Windows.VerticalAlignment verticalPosition = System.Windows.VerticalAlignment.Top;
+        public System.Windows.VerticalAlignment VerticalPosition { get => verticalPosition; set => SetValue(ref verticalPosition, value == System.Windows.VerticalAlignment.Stretch ? System.Windows.VerticalAlignment.Top : value); }
+        // Shown when no game matches (empty = nothing, as before).
+        private string emptyMessage = string.Empty;
+        public string EmptyMessage { get => emptyMessage; set => SetValue(ref emptyMessage, value ?? string.Empty); }
 
-        private global::LandingPage.Models.GameClickAction clickAction = global::LandingPage.Models.GameClickAction.OpenInLibrary;
-        public global::LandingPage.Models.GameClickAction ClickAction { get => clickAction; set => SetValue(ref clickAction, value); }
-        private global::LandingPage.Models.GameClickAction doubleClickAction = global::LandingPage.Models.GameClickAction.Play;
-        public global::LandingPage.Models.GameClickAction DoubleClickAction { get => doubleClickAction; set => SetValue(ref doubleClickAction, value); }
+        // Step 25.19 (owner request: the same options as a game shelf): display style, covers, info card, achievements, filters, rules,
+        // hover and popup are a shelf's own settings, edited with the shelf editor. Name, sorting, grouping and counts are not used.
+        private global::LandingPage.Models.ShelveProperties shelf;
+        public global::LandingPage.Models.ShelveProperties Shelf { get => shelf ?? (shelf = NewShelf()); set => SetValue(ref shelf, value ?? NewShelf()); }
+        // Hidden games follow the widget's own "hidden games" option, so the shelf rule is off.
+        public static global::LandingPage.Models.ShelveProperties NewShelf() => new global::LandingPage.Models.ShelveProperties
+        {
+            Name = "Most Played", HoverDirection = global::LandingPage.Models.ShelfHoverDirection.Center, GroupBy = global::LandingPage.Models.GroupingField.None,
+            IgnoreHidden = false, PopupOverride = new global::LandingPage.Settings.ShelfPopupSettings()
+        };
 
-        // Hover effect, edited with the shelf Hover tab; only its Hover* options are used.
-        private global::LandingPage.Models.ShelveProperties hover;
-        public global::LandingPage.Models.ShelveProperties Hover { get => hover ?? (hover = NewHover()); set => SetValue(ref hover, value ?? NewHover()); }
-        public static global::LandingPage.Models.ShelveProperties NewHover() => new global::LandingPage.Models.ShelveProperties { Name = "Most Played", HoverDirection = global::LandingPage.Models.ShelfHoverDirection.Center };
+        // Names saved before Shelf existed: read into it and no longer saved. Hover reads as null so that loading an old file
+        // creates a separate object and only its hover options are copied (its other values were unused defaults).
+        public double CoverCornerRadius { get => Shelf.CoverCornerRadius; set => Shelf.CoverCornerRadius = value; }
+        public double GameSpacing { get => Shelf.GameSpacing; set => Shelf.GameSpacing = value; }
+        public double CoverBorderWidth { get => Shelf.CoverBorderWidth; set => Shelf.CoverBorderWidth = value; }
+        public string CoverBorderColor { get => Shelf.CoverBorderColor; set => Shelf.CoverBorderColor = value; }
+        public bool DimNotInstalled { get => Shelf.DimNotInstalled; set => Shelf.DimNotInstalled = value; }
+        public double NotInstalledOpacity { get => Shelf.NotInstalledOpacity; set => Shelf.NotInstalledOpacity = value; }
+        public bool ShowCoverButtons { get => Shelf.ShowCoverButtons; set => Shelf.ShowCoverButtons = value; }
+        public global::LandingPage.Models.GameClickAction ClickAction { get => Shelf.ClickAction; set => Shelf.ClickAction = value; }
+        public global::LandingPage.Models.GameClickAction DoubleClickAction { get => Shelf.DoubleClickAction; set => Shelf.DoubleClickAction = value; }
+        public global::LandingPage.Models.ShelveProperties Hover { get => null; set => global::LandingPage.Models.ShelveProperties.CopyHover(value, Shelf); }
+        public bool ShouldSerializeCoverCornerRadius() => false;
+        public bool ShouldSerializeGameSpacing() => false;
+        public bool ShouldSerializeCoverBorderWidth() => false;
+        public bool ShouldSerializeCoverBorderColor() => false;
+        public bool ShouldSerializeDimNotInstalled() => false;
+        public bool ShouldSerializeNotInstalledOpacity() => false;
+        public bool ShouldSerializeShowCoverButtons() => false;
+        public bool ShouldSerializeClickAction() => false;
+        public bool ShouldSerializeDoubleClickAction() => false;
+        public bool ShouldSerializeHover() => false;
+
+        // The Display page of the editor (the Look page resets the shelf look itself).
+        public void ResetDisplay()
+        {
+            ShowHeadings = true; HeadingAlignment = System.Windows.HorizontalAlignment.Left; CustomizeHeading = false; HeadingSize = 14; HeadingBold = false;
+            HeadingItalic = false; HeadingColor = "#FFFFFF"; ShowHeadingLine = true; ShowStats = false; ShowRank = false;
+            ShowInstalledIndicator = false; ShowNotInstalledIndicator = false; VerticalPosition = System.Windows.VerticalAlignment.Top; EmptyMessage = string.Empty;
+            ClickAction = global::LandingPage.Models.GameClickAction.OpenInLibrary; DoubleClickAction = global::LandingPage.Models.GameClickAction.Play;
+        }
 
         public void ResetLook()
         {
-            ShowHeadings = true; HeadingAlignment = System.Windows.HorizontalAlignment.Left; CustomizeHeading = false; HeadingSize = 14; HeadingBold = false;
-            HeadingItalic = false; HeadingColor = "#FFFFFF"; ShowHeadingLine = true; ShowStats = false; ShowRank = false; CoverCornerRadius = 10; GameSpacing = 7;
-            CoverBorderWidth = 0; CoverBorderColor = "#FFFFFF"; DimNotInstalled = false; NotInstalledOpacity = 0.5; ShowCoverButtons = true;
-            ClickAction = global::LandingPage.Models.GameClickAction.OpenInLibrary; DoubleClickAction = global::LandingPage.Models.GameClickAction.Play;
+            ResetDisplay();
+            global::LandingPage.Models.ShelveProperties.CopyLook(new global::LandingPage.Models.ShelveProperties(), Shelf);
         }
 
         // Text under a cover: the playtime or number of sessions counted for the timeframe.

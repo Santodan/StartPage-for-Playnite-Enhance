@@ -896,6 +896,23 @@ try {
     $revision = $localMost.GetType().GetField('settingsRevision',$flags).GetValue($localMost)
     Set-Setting $oldSettingsObject 'SkipGamesInPreviousMostPlayed' $true
     if ($localMost.GetType().GetField('settingsRevision',$flags).GetValue($localMost) -ne $revision) { throw 'Most Played still observes a replaced settings object' }
+    # Step 25.19: the shelf filters and rules choose Most Played games too, and changing them refreshes the widget.
+    $filterRow = [LandingPage.Models.GameActivity.MostPlayedOptions]::new(); $filterRow.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::AllTime; $filterRow.GameCount = 50
+    $filterRows = [Collections.ObjectModel.ObservableCollection[LandingPage.Models.GameActivity.MostPlayedOptions]]::new(); $filterRows.Add($filterRow)
+    Set-Setting $localSettings.Settings 'MostPlayedOptions' $filterRows
+    $playedGames = @(foreach ($name in 'Played most','Played less') { $played = [Playnite.SDK.Models.Game]::new(); $played.Name = $name; $played.Playtime = $(if ($name -eq 'Played most') { 7200 } else { 3600 }); [DashboardTestProxy]::FeaturedFixtureGames.Add($played); $played })
+    $mostGroups = $localMost.GetType().GetMethod('GetMostPlayedGroups',$flags)
+    $allMost = @($mostGroups.Invoke($localMost,@()) | ForEach-Object { $_.Games } | ForEach-Object { $_.Game.Name })
+    if ($allMost.Count -lt 2) { throw 'The Most Played filter check needs two played games' }
+    $mostShelf = (Get-Setting $localSettings.Settings 'MostPlayedLook').Shelf
+    $mostShelf.ExcludedNamePatterns = $allMost[0]
+    $mostTimer = $localMost.GetType().GetField('timer',$flags).GetValue($localMost)
+    if (!$mostTimer -or !$mostTimer.IsEnabled) { throw 'Changing a Most Played filter does not refresh the widget' }
+    $fewerMost = @($mostGroups.Invoke($localMost,@()) | ForEach-Object { $_.Games } | ForEach-Object { $_.Game.Name })
+    if ($fewerMost -contains $allMost[0] -or $fewerMost.Count -ge $allMost.Count) { throw 'Most Played ignores its name rule' }
+    $mostTimer.Stop(); $mostShelf.CardWidth = 200; $mostShelf.HoverLift = 5
+    if ($mostTimer.IsEnabled) { throw 'A Most Played look option reads the library again' }
+    foreach ($played in $playedGames) { [void][DashboardTestProxy]::FeaturedFixtureGames.Remove($played) }
     $localMost.OnViewClosed()
     Set-Setting $localSettings.Settings 'MostPlayedOptions' $null
     Wait-Task ($localMost.UpdateMostPlayedAsync())
@@ -1151,6 +1168,25 @@ try {
     Set-Field $view 'DashboardAnimationsEnabled' ([Func[bool]]{ return $true })
     $snapshotImage = $view.FindName('DashboardTransitionImage')
     $scene = $view.FindName('DashboardScene')
+    # Step 25.19: a blurred background is drawn small for the snapshot; it must look the same as the full one.
+    $sceneBackground = $view.FindName('SceneBackground'); $blurLayer = $sceneBackground.FindName('BackgroundImageLayer')
+    $picture = [Windows.Controls.Border]::new(); $picture.Background = [Windows.Media.LinearGradientBrush]::new([Windows.Media.Colors]::Red,[Windows.Media.Colors]::Blue,30); $blurEffect = [Windows.Media.Effects.BlurEffect]::new(); $blurEffect.Radius = 36; $blurEffect.RenderingBias = 'Quality'; $picture.Effect = $blurEffect
+    [void]$blurLayer.Children.Add($picture); $backgroundVisibility = $sceneBackground.Visibility; $sceneBackground.SetCurrentValue([Windows.UIElement]::VisibilityProperty,[Windows.Visibility]::Visible); $view.UpdateLayout()
+    $drawBackground = $view.GetType().GetMethod('DrawBackground',[Reflection.BindingFlags]'Static,NonPublic'); $area = [Windows.Rect]::new(0,0,$sceneBackground.ActualWidth,$sceneBackground.ActualHeight); if ($area.Width -lt 100 -or $area.Height -lt 100) { throw "The background is $area" }
+    $drawn = foreach($blur in 0,36) {
+        $best = [long]::MaxValue
+        foreach($pass in 1..3) {
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $visual = [Windows.Media.DrawingVisual]::new(); $context = $visual.RenderOpen(); [void]$drawBackground.Invoke($null,@($context,$sceneBackground,$area,$area,[double]$blur)); $context.Close()
+            $result = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$area.Width,[int]$area.Height,96,96,[Windows.Media.PixelFormats]::Pbgra32); $result.Render($visual); $best = [Math]::Min($best,$watch.ElapsedMilliseconds)
+        }
+        $bytes = [byte[]]::new($result.PixelWidth * 4 * $result.PixelHeight); $result.CopyPixels($bytes,$result.PixelWidth * 4,0); ,@($bytes,$best)
+    }
+    $worst = 0; $sum = 0; $points = 0
+    for($at = 0; $at -lt $drawn[0][0].Length; $at += 4013) { $gap = [Math]::Abs([int]$drawn[0][0][$at] - [int]$drawn[1][0][$at]); $worst = [Math]::Max($worst,$gap); $sum += $gap; $points++ }
+    if ($points -lt 50 -or $sum / $points -gt 6 -or !($drawn[0][0] | Select-Object -First 4000 | Where-Object { $_ })) { throw "The small background differs from the full one: average $($sum / $points), worst $worst" }
+    [void]$blurLayer.Children.Remove($picture); $sceneBackground.SetCurrentValue([Windows.UIElement]::VisibilityProperty,$backgroundVisibility)
+    "PASS: the page snapshot draws a blurred background small without a visible difference (average $([Math]::Round($sum / $points,1)) of 255; $($drawn[0][1]) ms full, $($drawn[1][1]) ms small, $([int]$area.Width)x$([int]$area.Height))."
     Set-Setting $settingsModel.Settings 'DashboardTransitionMilliseconds' 60
     foreach ($transition in @([LandingPage.DashboardTransition]::Fade,[LandingPage.DashboardTransition]::Slide)) {
         Set-Setting $settingsModel.Settings 'DashboardTransition' $transition

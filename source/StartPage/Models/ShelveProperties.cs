@@ -144,7 +144,8 @@ namespace LandingPage.Models
         [Description("Top rated (user score)")] TopRated,
         [Description("Random picks")] RandomPicks,
         [Description("Recently updated")] RecentlyUpdated,
-        [Description("All games (A to Z)")] AllGames
+        [Description("All games (A to Z)")] AllGames,
+        [Description("Continue playing (banner stack)")] ContinuePlaying
     }
 
     // BelowWithTitle (appended): the info and the game title below the artwork, nothing drawn over the cover.
@@ -160,9 +161,11 @@ namespace LandingPage.Models
     public enum ShelfHoverEasing { Smooth, Linear, Spring, EaseInOut, Snappy, Bounce, Elastic }
     public enum ShelfHoverFalloff { Smooth, Linear, Sharp }
     // Step 25.11: which shelves "Use this look/hover on" copies to.
-    public enum ShelfCopyScope { ThisWidget, ThisPage, AllPages }
+    public enum ShelfCopyScope { ThisWidget, ThisPage, AllPages, MostPlayed }
 
-    public enum ShelfDisplayStyle { CoverRow, CoverGrid, CompactList, WideCards }
+    public enum ShelfDisplayStyle { CoverRow, CoverGrid, CompactList, WideCards, CardStack }
+    // Step 25.19: where the banners behind the front one of the banner stack peek out.
+    public enum ShelfStackSide { Right, Left, Above, Below }
 
     public enum ShelfScoreField { User, Critic, Community }
 
@@ -421,6 +424,35 @@ namespace LandingPage.Models
         private double cardWidth = 160;
         public double CardWidth { get => cardWidth; set => SetValue(ref cardWidth,
             double.IsNaN(value) || double.IsInfinity(value) ? 160 : Math.Max(80, Math.Min(500, value))); }
+
+        // Step 25.19 (owner request): the banner stack, one large banner with the next games behind it.
+        private double stackWidth = 460;
+        public double StackWidth { get => stackWidth; set => SetValue(ref stackWidth, ClampLook(value, 460, 160, 1600)); }
+        private double stackAspectRatio = 1.78;
+        public double StackAspectRatio { get => stackAspectRatio; set => SetValue(ref stackAspectRatio, ClampLook(value, 1.78, 0.5, 4)); }
+        private double stackCornerRadius = 12;
+        public double StackCornerRadius { get => stackCornerRadius; set => SetValue(ref stackCornerRadius, ClampLook(value, 12, 0, 60)); }
+        private int stackCards = 3;
+        public int StackCards { get => stackCards; set => SetValue(ref stackCards, Math.Max(0, Math.Min(6, value))); }
+        private ShelfStackSide stackSide = ShelfStackSide.Right;
+        public ShelfStackSide StackSide { get => stackSide; set => SetValue(ref stackSide, value); }
+        private double stackOffset = 14;
+        public double StackOffset { get => stackOffset; set => SetValue(ref stackOffset, ClampLook(value, 14, 2, 120)); }
+        private double stackShrink = 0.05;
+        public double StackShrink { get => stackShrink; set => SetValue(ref stackShrink, ClampLook(value, 0.05, 0, 0.2)); }
+        private double stackShade = 0.2;
+        public double StackShade { get => stackShade; set => SetValue(ref stackShade, ClampLook(value, 0.2, 0, 0.5)); }
+        private bool stackShowLogo = true;
+        public bool StackShowLogo { get => stackShowLogo; set => SetValue(ref stackShowLogo, value); }
+        private double stackLogoHeight = 70;
+        public double StackLogoHeight { get => stackLogoHeight; set => SetValue(ref stackLogoHeight, ClampLook(value, 70, 20, 300)); }
+        private bool stackShowArrows = true;
+        public bool StackShowArrows { get => stackShowArrows; set => SetValue(ref stackShowArrows, value); }
+        private bool stackWheel = true;
+        public bool StackWheel { get => stackWheel; set => SetValue(ref stackWheel, value); }
+        // 0 = only when asked.
+        private double stackAutoSeconds;
+        public double StackAutoSeconds { get => stackAutoSeconds; set { var seconds = ClampLook(value, 0, 0, 120); SetValue(ref stackAutoSeconds, seconds > 0 ? Math.Max(2, seconds) : 0); } }
 
         private ShelfMetadataPosition metadataPosition;
         public ShelfMetadataPosition MetadataPosition { get => metadataPosition; set => SetValue(ref metadataPosition, value); }
@@ -858,6 +890,7 @@ namespace LandingPage.Models
                 if (shelves == null) return;
                 foreach (var shelf in shelves) if (shelf != null && !ReferenceEquals(shelf, source) && !targets.Contains(shelf)) targets.Add(shelf);
             };
+            if (scope == ShelfCopyScope.MostPlayed) { if (settings != null) add(new[] { settings.MostPlayedLook.Shelf }); return targets; }
             add(widget?.ShelveProperties);
             if (scope == ShelfCopyScope.ThisWidget || settings?.ShelveInstanceSettings == null) return targets;
             var layouts = new List<Layout.GridNode> { settings.GridLayout };
@@ -869,12 +902,23 @@ namespace LandingPage.Models
         }
 
         // Copies every look-only option (Look tab, clicks and empty-shelf behaviour), but not the shelf name or the hover options.
-        public static void CopyLook(ShelveProperties source, ShelveProperties target)
+        public static void CopyLook(ShelveProperties source, ShelveProperties target) => CopyLook(source, target, false);
+
+        // Step 25.19 (owner request): between a shelf and Most Played, what only a shelf shows stays as it is on the target;
+        // Most Played has no editor for it, so its unused defaults would reset the shelves.
+        public static void CopySharedLook(ShelveProperties source, ShelveProperties target) => CopyLook(source, target, true);
+        private static readonly HashSet<string> shelfOnlyLook = new HashSet<string>
+        {
+            nameof(ShowShelfName), nameof(CustomizeShelfName), nameof(ShelfNameSize), nameof(ShelfNameBold), nameof(ShelfNameItalic), nameof(ShelfNameColor),
+            nameof(ShowGameCount), nameof(ShowGroupHeaders), nameof(EmptyShelfBehavior), nameof(EmptyShelfMessage)
+        };
+
+        private static void CopyLook(ShelveProperties source, ShelveProperties target, bool sharedOnly)
         {
             if (source == null || target == null || ReferenceEquals(source, target)) return;
             foreach (var name in displayOnlyProperties)
             {
-                if (name == nameof(Name)) continue;
+                if (name == nameof(Name) || sharedOnly && shelfOnlyLook.Contains(name)) continue;
                 var property = typeof(ShelveProperties).GetProperty(name);
                 if (property != null && property.CanRead && property.CanWrite) property.SetValue(target, property.GetValue(source));
             }
@@ -910,7 +954,9 @@ namespace LandingPage.Models
             nameof(InfoOrder), nameof(InfoLayout), nameof(InfoSeparator), nameof(InfoChipColor), nameof(InfoChipCornerRadius), nameof(InfoLineSpacing),
             nameof(InfoDateFormat), nameof(PlaytimeFormat), nameof(InfoListLimit), nameof(FavoriteText), nameof(InstalledText), nameof(NotInstalledText),
             nameof(InstallationDisplay), nameof(InfoTextShadow), nameof(InfoShadowOpacity), nameof(MetadataBackgroundGradient),
-            nameof(InfoShadowColor), nameof(MetadataGradientLength)
+            nameof(InfoShadowColor), nameof(MetadataGradientLength),
+            nameof(StackWidth), nameof(StackAspectRatio), nameof(StackCornerRadius), nameof(StackCards), nameof(StackSide), nameof(StackOffset), nameof(StackShrink),
+            nameof(StackShade), nameof(StackShowLogo), nameof(StackLogoHeight), nameof(StackShowArrows), nameof(StackWheel), nameof(StackAutoSeconds)
         };
         public static bool AffectsGameSelection(string propertyName)
             => !string.IsNullOrEmpty(propertyName) && !propertyName.StartsWith("Hover", StringComparison.Ordinal) && !displayOnlyProperties.Contains(propertyName) && propertyName != nameof(PopupOverride);
@@ -931,6 +977,10 @@ namespace LandingPage.Models
                 case ShelfPreset.RandomPicks: shelf.SortBy = SortingField.Random; break;
                 case ShelfPreset.RecentlyUpdated: shelf.SortBy = SortingField.Modified; shelf.Order = Order.Descending; break;
                 case ShelfPreset.AllGames: shelf.SortBy = SortingField.SortingName; shelf.Order = Order.Ascending; shelf.UnlimitedGames = true; break;
+                case ShelfPreset.ContinuePlaying:
+                    shelf.Name = "Continue playing"; shelf.SortBy = SortingField.LastActivity; shelf.Order = Order.Descending; shelf.DisplayStyle = ShelfDisplayStyle.CardStack;
+                    shelf.ShowLastPlayed = true; shelf.ShowPlaytime = true; shelf.ShowInfoLabels = false; shelf.InfoOrder = "LastPlayed,Playtime"; shelf.InfoLayout = ShelfInfoLayout.Row;
+                    shelf.InfoDateFormat = ShelfInfoDateFormat.Relative; shelf.PlaytimeFormat = ShelfPlaytimeFormat.HoursMinutes; break;
             }
             return shelf;
         }

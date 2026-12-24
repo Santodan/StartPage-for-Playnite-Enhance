@@ -73,10 +73,13 @@ namespace LandingPage.Utils
         private void Drop(LinkedListNode<Entry> node) { order.Remove(node); entries.Remove(node.Value.Key); Bytes -= node.Value.Bytes; }
         public void Clear() { lock (entries) { entries.Clear(); order.Clear(); Bytes = 0; } }
 
+        private static string FileKey(string path, string size) => path + "|" + System.IO.File.GetLastWriteTimeUtc(path).Ticks + "|" + size;
+        public bool TryGetFile(string path, string size, out BitmapSource image) => TryGet(FileKey(path, size), out image);
+
         // A picture file in one decoded size; a replaced file gives a new key.
         public BitmapSource File(string path, string size, Func<BitmapSource> load)
         {
-            var key = path + "|" + System.IO.File.GetLastWriteTimeUtc(path).Ticks + "|" + size;
+            var key = FileKey(path, size);
             if (TryGet(key, out var image)) return image;
             image = load(); Add(key, image); return image;
         }

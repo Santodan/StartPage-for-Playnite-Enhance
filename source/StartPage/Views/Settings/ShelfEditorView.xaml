@@ -112,7 +112,7 @@
    <controls:SettingsColumns>
     <CheckBox Content="{DynamicResource LOCGameIsGameInstalledTitle}" IsChecked="{Binding ShelveProperties.InstalledOnly}"/>
     <CheckBox Content="{DynamicResource LOCQuickFilterFavorites}" IsChecked="{Binding ShelveProperties.FavoritesOnly}"/>
-    <CheckBox Content="{DynamicResource LOC_SPG_IgnoreHidden}" IsChecked="{Binding ShelveProperties.IgnoreHidden}"/>
+    <CheckBox x:Name="IgnoreHiddenBox" Content="{DynamicResource LOC_SPG_IgnoreHidden}" IsChecked="{Binding ShelveProperties.IgnoreHidden}"/>
    </controls:SettingsColumns>
    <controls:SettingsHint Text="Tick items in a list, or type a name and press Enter even with the list closed (Ctrl+Delete removes it). Exclusions always win. How include lists combine is set under Rules." Margin="0,6,0,0"/>
    <!-- Step 25.11 (owner request): sub-tabs instead of collapsing sections. -->
@@ -179,6 +179,7 @@
        <ComboBoxItem Content="Wrapping cover grid" Tag="{x:Static lpm:ShelfDisplayStyle.CoverGrid}"/>
        <ComboBoxItem Content="Compact list" Tag="{x:Static lpm:ShelfDisplayStyle.CompactList}"/>
        <ComboBoxItem Content="Wide artwork cards" Tag="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
+       <ComboBoxItem Content="Banner stack (flip through)" Tag="{x:Static lpm:ShelfDisplayStyle.CardStack}"/>
       </ComboBox></controls:SettingsField>
       <controls:SettingsField Label="Game titles"><ComboBox SelectedValue="{Binding ShelveProperties.TitleDisplay}" SelectedValuePath="Tag">
        <ComboBoxItem Content="Default for this style" Tag="{x:Static lpm:ShelfTitleDisplay.Default}"/>
@@ -189,6 +190,32 @@
      <CheckBox x:Name="CustomCoverWidthBox" Content="Use its own cover width (instead of the widget's)" IsChecked="{Binding ShelveProperties.UseCustomCoverWidth}" Margin="0,8,0,0"/>
      <controls:SettingsSlider x:Name="CoverWidthSlider" Label="Cover width (horizontal cover row)" Value="{Binding ShelveProperties.CoverWidth}" Minimum="40" Maximum="600" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.UseCustomCoverWidth}"/>
      <controls:SettingsSlider x:Name="CardWidthSlider" Label="Card width (grid, list and wide styles)" Value="{Binding ShelveProperties.CardWidth}" Minimum="80" Maximum="500" Step="1" Precision="0"/>
+     <!-- Step 25.19: only for the banner stack. -->
+     <StackPanel x:Name="StackSection">
+      <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShelveProperties.DisplayStyle}" Value="{x:Static lpm:ShelfDisplayStyle.CardStack}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+      <controls:SettingsHeading Text="Banner stack"/>
+      <controls:SettingsHint Text="One large banner with the next games behind it. Click a banner behind to bring it forward, use the arrows or the mouse wheel, or left and right on the keyboard or a controller. The info always sits over the picture, and the Hover effects are not used."/>
+      <controls:SettingsColumns>
+       <controls:SettingsSlider x:Name="StackWidthSlider" Label="Largest banner width (px)" Value="{Binding ShelveProperties.StackWidth}" Minimum="160" Maximum="1600" Step="10" Precision="0"/>
+       <controls:SettingsSlider x:Name="StackRatioSlider" Label="Width divided by height (1.78 = 16:9)" Value="{Binding ShelveProperties.StackAspectRatio}" Minimum="0.5" Maximum="4" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider x:Name="StackCornerSlider" Label="Corner radius" Value="{Binding ShelveProperties.StackCornerRadius}" Minimum="0" Maximum="60" Step="1" Precision="0"/>
+       <controls:SettingsSlider x:Name="StackCardsSlider" Label="Banners behind the front one" Value="{Binding ShelveProperties.StackCards}" Minimum="0" Maximum="6" Step="1" Precision="0"/>
+       <controls:SettingsField Label="They show on the"><ComboBox x:Name="StackSideBox" SelectedValue="{Binding ShelveProperties.StackSide}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Right" Tag="{x:Static lpm:ShelfStackSide.Right}"/>
+        <ComboBoxItem Content="Left" Tag="{x:Static lpm:ShelfStackSide.Left}"/>
+        <ComboBoxItem Content="Top" Tag="{x:Static lpm:ShelfStackSide.Above}"/>
+        <ComboBoxItem Content="Bottom" Tag="{x:Static lpm:ShelfStackSide.Below}"/>
+       </ComboBox></controls:SettingsField>
+       <controls:SettingsSlider Label="How far each one shows (px)" Value="{Binding ShelveProperties.StackOffset}" Minimum="2" Maximum="120" Step="1" Precision="0"/>
+       <controls:SettingsSlider Label="Smaller per banner" Value="{Binding ShelveProperties.StackShrink}" Minimum="0" Maximum="0.2" Step="0.01" Precision="2"/>
+       <controls:SettingsSlider Label="Darker per banner" Value="{Binding ShelveProperties.StackShade}" Minimum="0" Maximum="0.5" Step="0.05" Precision="2"/>
+       <CheckBox x:Name="StackLogoBox" Content="Show the game logo instead of the title (Extra Metadata)" IsChecked="{Binding ShelveProperties.StackShowLogo}"/>
+       <controls:SettingsSlider Label="Logo height (px)" Value="{Binding ShelveProperties.StackLogoHeight}" Minimum="20" Maximum="300" Step="1" Precision="0" IsEnabled="{Binding ShelveProperties.StackShowLogo}"/>
+       <CheckBox x:Name="StackArrowsBox" Content="Show arrows when hovered" IsChecked="{Binding ShelveProperties.StackShowArrows}"/>
+       <CheckBox x:Name="StackWheelBox" Content="Flip with the mouse wheel" IsChecked="{Binding ShelveProperties.StackWheel}"/>
+       <controls:SettingsSlider x:Name="StackAutoSlider" Label="Flip by itself every (seconds, 0 = off)" Value="{Binding ShelveProperties.StackAutoSeconds}" Minimum="0" Maximum="120" Step="1" Precision="0"/>
+      </controls:SettingsColumns>
+     </StackPanel>
     </controls:SettingsPage>
     <controls:SettingsPage x:Name="CoversSection" Header="Covers" Tip="Corners, spacing, border, cover shape, fading and buttons">
     <controls:SettingsColumns x:Name="CoverShapeColumns">
@@ -362,6 +389,7 @@
      <ComboBoxItem Content="the other shelves of this widget" Tag="{x:Static lpm:ShelfCopyScope.ThisWidget}"/>
      <ComboBoxItem Content="every shelf on this dashboard page" Tag="{x:Static lpm:ShelfCopyScope.ThisPage}"/>
      <ComboBoxItem Content="every shelf on every dashboard page" Tag="{x:Static lpm:ShelfCopyScope.AllPages}"/>
+     <ComboBoxItem Content="the Most Played widget" Tag="{x:Static lpm:ShelfCopyScope.MostPlayed}"/>
     </ComboBox>
     <TextBlock x:Name="LookCopyStatus" VerticalAlignment="Center" Opacity=".8" Margin="0,0,6,4" TextWrapping="Wrap"/>
     <Button x:Name="ResetLookButton" Content="Reset look" Click="ResetLook_Click" Padding="8,3" Margin="0,0,6,4"
@@ -414,6 +442,7 @@
      <ComboBoxItem Content="the other shelves of this widget" Tag="{x:Static lpm:ShelfCopyScope.ThisWidget}"/>
      <ComboBoxItem Content="every shelf on this dashboard page" Tag="{x:Static lpm:ShelfCopyScope.ThisPage}"/>
      <ComboBoxItem Content="every shelf on every dashboard page" Tag="{x:Static lpm:ShelfCopyScope.AllPages}"/>
+     <ComboBoxItem Content="the Most Played widget" Tag="{x:Static lpm:ShelfCopyScope.MostPlayed}"/>
     </ComboBox>
     <TextBlock x:Name="HoverCopyStatus" VerticalAlignment="Center" Opacity=".8" Margin="0,0,6,4" TextWrapping="Wrap"/>
    </WrapPanel>

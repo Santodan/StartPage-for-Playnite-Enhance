@@ -465,6 +465,17 @@ $body = @'
     $lookEditor.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
     if ($lookProps.GameSpacing -ne 7 -or $lookProps.UseCustomAspectRatio -or $lookProps.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary -or $lookProps.Name -ne 'Look') { throw 'Reset look did not restore the look only' }
     foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost 'Shelf editor Look page with the new sections' }
+    # Step 25.19: the banner stack's options show only for that style.
+    $lookEditor.FindName('LookTabs').ShowPage('Layout'); Flush-Layout
+    if ($lookEditor.FindName('StackSection').Visibility -ne 'Collapsed') { throw 'Banner stack options show for another style' }
+    $lookProps.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CardStack; Flush-Layout
+    if ($lookEditor.FindName('StackSection').Visibility -ne 'Visible') { throw 'Banner stack options are missing' }
+    $lookEditor.FindName('StackCardsSlider').Slider.Value = 5; $lookEditor.FindName('StackWidthSlider').Slider.Value = 700; $lookEditor.FindName('StackAutoSlider').Slider.Value = 8
+    if ($lookProps.StackCards -ne 5 -or $lookProps.StackWidth -ne 700 -or $lookProps.StackAutoSeconds -ne 8) { throw 'Banner stack options do not edit the shelf' }
+    foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost 'Shelf editor banner stack options' }
+    $lookEditor.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
+    if ($lookProps.StackCards -ne 3 -or $lookProps.DisplayStyle -ne [LandingPage.Models.ShelfDisplayStyle]::CoverRow) { throw 'Reset look keeps the banner stack' }
+    if ((@($lookEditor.FindName('HoverScopeBox').Items | Where-Object { $_.Visibility -eq 'Visible' }).Count) -ne 4) { throw 'A shelf cannot copy its style to Most Played' }
     # Step 25.11 (owner request): Look and Hover use sub-tabs; the text shadow sits with the info text, the fade with the info background.
     $lookTabs = $lookEditor.FindName('LookTabs'); $hoverTabs = $lookEditor.FindName('HoverTabs')
     if ((@($lookTabs.Pages | ForEach-Object Header) -join ',') -ne 'Layout,Covers,Shelf name,Info,Info layout,Info text,Info background,Achievements' -or (@($hoverTabs.Pages | ForEach-Object Header) -join ',') -ne 'Effect,Size and movement,Timing,Other games,Glow and shadow') { throw 'The shelf editor sub-tabs are not the expected ones' }
@@ -486,29 +497,46 @@ $body = @'
     $filterTabs.ShowPage('Platforms'); $ruleTabs.ShowPage('Activity'); $lookEditor.ShowPage('LookPage')
     [void]$view.Content.Children.Remove($lookHost)
     $hoverOnly = [LandingPage.Views.Settings.ShelfEditorView]::new(); $hoverOnly.HoverOnly = $true; $hoverOnly.DataContext = $lookModel; $hoverOnlyHost = Host-Editor $hoverOnly 400
-    if ($hoverOnly.CurrentPage -ne 'HoverPage' -or $hoverOnly.FindName('ShelfActions').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('PageTabs').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('HoverToAllShelvesButton').Visibility -ne 'Collapsed') { throw 'Hover-only editor shows shelf actions or tabs' }
+    if ($hoverOnly.CurrentPage -ne 'HoverPage' -or $hoverOnly.FindName('ShelfActions').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('PageTabs').Visibility -ne 'Collapsed' -or $hoverOnly.FindName('HoverToAllShelvesButton').Visibility -ne 'Visible') { throw 'Hover-only editor shows shelf actions or tabs' }
     [void]$view.Content.Children.Remove($hoverOnlyHost)
     $afterHoverOnly = [LandingPage.Views.Settings.ShelfEditorView]::new(); $afterHoverOnly.DataContext = $lookModel; $afterHost = Host-Editor $afterHoverOnly 400
     if ($afterHoverOnly.CurrentPage -ne 'LookPage') { throw 'The hover-only editor changed the page shelf editors reopen on' }
     [void]$view.Content.Children.Remove($afterHost)
     $mpLook = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($settingsModel.Settings); $mpLookBefore = [Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook)
-    if ($mostPlayedEditor.CurrentPage -ne 'TimeframesPage' -or $mostPlayedEditor.FindName('LookPage').Visibility -ne 'Collapsed') { throw 'Most Played editor does not open on its timeframes' }
-    $mostPlayedEditor.FindName('LookTab').IsChecked = $true; Expand-All $mostPlayedEditor
-    if ($mostPlayedEditor.FindName('LookPage').Visibility -ne 'Visible' -or $mostPlayedEditor.FindName('TimeframesPage').Visibility -ne 'Collapsed') { throw 'Most Played Look tab does not switch pages' }
+    if ($mostPlayedEditor.CurrentPage -ne 'TimeframesPage' -or $mostPlayedEditor.FindName('DisplayPage').Visibility -ne 'Collapsed') { throw 'Most Played editor does not open on its timeframes' }
+    $mostPlayedEditor.FindName('DisplayTab').IsChecked = $true; Expand-All $mostPlayedEditor
+    if ($mostPlayedEditor.FindName('DisplayPage').Visibility -ne 'Visible' -or $mostPlayedEditor.FindName('TimeframesPage').Visibility -ne 'Collapsed') { throw 'Most Played Look tab does not switch pages' }
     if ([Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook) -ne $mpLookBefore) { throw 'Opening the Most Played Look page changed the settings' }
     foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played Look page' }
-    $mostPlayedEditor.FindName('ShowRankBox').IsChecked = $true; $mostPlayedEditor.FindName('MostPlayedSpacingSlider').Slider.Value = 12; $mostPlayedEditor.FindName('HeadingAlignmentBox').SelectedIndex = 2; Flush-Layout
-    if (!$mpLook.ShowRank -or $mpLook.GameSpacing -ne 12 -or $mpLook.HeadingAlignment -ne [Windows.HorizontalAlignment]::Right) { throw 'Most Played look controls do not edit the settings' }
-    $mostPlayedEditor.FindName('ResetMostPlayedLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-    if ($mpLook.ShowRank -or $mpLook.GameSpacing -ne 7) { throw 'Most Played Reset look' }
+    $mostPlayedEditor.FindName('ShowRankBox').IsChecked = $true; $mostPlayedEditor.FindName('HeadingAlignmentBox').SelectedIndex = 2; Flush-Layout
+    if (!$mpLook.ShowRank -or $mpLook.HeadingAlignment -ne [Windows.HorizontalAlignment]::Right) { throw 'Most Played look controls do not edit the settings' }
+    $mostPlayedEditor.FindName('ResetMostPlayedDisplayButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    if ($mpLook.ShowRank) { throw 'Most Played Reset display' }
+    # Step 25.19: the shelf editor's pages edit the Most Played shelf options, without what only a shelf has.
+    foreach($name in @('Filters','Rules','Look','Popup')) {
+        $before = [Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook)
+        $mostPlayedEditor.FindName($name + 'Tab').IsChecked = $true; Flush-Layout
+        $shelfPages = $mostPlayedEditor.FindName('ShelfEditorHost').Content
+        if ($shelfPages.CurrentPage -ne ($name + 'Page') -or $shelfPages.FindName($name + 'Page').Visibility -ne 'Visible' -or $shelfPages.FindName('PageTabs').Visibility -ne 'Collapsed') { throw "Most Played $name page" }
+        if (!([object]::ReferenceEquals($shelfPages.DataContext.ShelveProperties, $mpLook.Shelf))) { throw "Most Played $name page edits something else" }
+        if ([Newtonsoft.Json.JsonConvert]::SerializeObject($mpLook) -ne $before) { throw "Opening the Most Played $name page changed the settings" }
+        foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost "Most played $name page" }
+    }
+    if ($shelfPages.FindName('OwnPopupBox').Visibility -ne 'Collapsed' -or $null -eq $shelfPages.FindName('PopupEditor').DataContext) { throw 'Most Played popup page' }
+    $mostPlayedEditor.FindName('LookTab').IsChecked = $true; Flush-Layout
+    if (@($shelfPages.FindName('LookTabs').Tabs | Where-Object { $_.Tag -eq $shelfPages.FindName('ShelfNameSection') })[0].Visibility -ne 'Collapsed' -or (@($shelfPages.FindName('LookScopeBox').Items | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object { [string]$_.Tag }) -join ',') -ne 'ThisPage,AllPages') { throw 'Most Played shows shelf-only look options' }
+    $shelfPages.FindName('LookTabs').ShowPage('Covers'); $shelfPages.FindName('GameSpacingSlider').Slider.Value = 12; Flush-Layout
+    if ($mpLook.Shelf.GameSpacing -ne 12) { throw 'Most Played cover options do not edit the settings' }
+    $shelfPages.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    if ($mpLook.Shelf.GameSpacing -ne 7) { throw 'Most Played Reset look' }
     $mostPlayedEditor.FindName('HoverTab').IsChecked = $true; Flush-Layout
-    $mpHoverEditor = $mostPlayedEditor.FindName('HoverEditorHost').Content
-    if (!($mpHoverEditor -is [LandingPage.Views.Settings.ShelfEditorView]) -or !$mpHoverEditor.HoverOnly -or !([object]::ReferenceEquals($mpHoverEditor.DataContext.ShelveProperties, $mpLook.Hover))) { throw 'Most Played Hover page does not edit the Most Played hover' }
+    $mpHoverEditor = $mostPlayedEditor.FindName('ShelfEditorHost').Content
+    if (!($mpHoverEditor -is [LandingPage.Views.Settings.ShelfEditorView]) -or !$mpHoverEditor.HoverOnly -or !([object]::ReferenceEquals($mpHoverEditor.DataContext.ShelveProperties, $mpLook.Shelf))) { throw 'Most Played Hover page does not edit the Most Played hover' }
     foreach($width in @(260,520)) { $mostPlayedHost.Width = $width; Flush-Layout; Assert-Fits $mostPlayedHost 'Most played Hover page' }
     $mpHoverEditor.FindName('HoverEffectBox').SelectedValue = [LandingPage.Models.ShelfHoverEffect]::Lift
-    if ($mpLook.Hover.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift) { throw 'Most Played hover effect not saved' }
-    $mpLook.Hover.ResetHoverAppearance(); $mostPlayedEditor.FindName('TimeframesTab').IsChecked = $true; Flush-Layout
-    if ($null -ne $mostPlayedEditor.FindName('HoverEditorHost').Content) { throw 'Most Played hover editor stays open on another page' }
+    if ($mpLook.Shelf.HoverEffect -ne [LandingPage.Models.ShelfHoverEffect]::Lift) { throw 'Most Played hover effect not saved' }
+    $mpLook.Shelf.ResetHoverAppearance(); $mostPlayedEditor.FindName('TimeframesTab').IsChecked = $true; Flush-Layout
+    if ($null -ne $mostPlayedEditor.FindName('ShelfEditorHost').Content) { throw 'Most Played hover editor stays open on another page' }
     'PASS: shelf clicks, empty-shelf message, cover look, copy and reset look, hover-only editor, Most Played Timeframes/Look/Hover pages.'
     # Info order list: 17 lines, moving the selected one updates the shelf and keeps it selected.
     $orderProps = [LandingPage.Models.ShelveProperties]::new()
