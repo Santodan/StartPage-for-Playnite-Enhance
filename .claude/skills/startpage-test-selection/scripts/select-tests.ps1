@@ -89,7 +89,7 @@ $rules = @(
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played
     @('^Controls/ShelfHover', @('ShelfHover','ShelfLook',$D)),
-    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|SidewaysTextBlock|VirtualizingWrapPanel)|Converters/ShelfArtworkConverter|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
+    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|StackedGameCard|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|CardStackPanel|CoverLoader|SidewaysTextBlock|VirtualizingWrapPanel)|Converters/ShelfArtworkConverter|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
     @('^(Models/GameActivity/|ViewModels/GameActivity/|Views/MostPlayedView|Views/Settings/MostPlayedSettingsView|Views/GameDetails|Controls/TrailerPlayer)', @('AdvancedShelfRules','ShelfLook','SettingsLayout',$D)),
     @('^Views/GameActivityView', @($D)),
     # --- widgets
