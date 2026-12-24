@@ -30,13 +30,13 @@ namespace LandingPage.Utils
         // Step 25.8: how long the launch intro may wait for Playnite to respond, whatever the intro's maximum.
         public const int HoldForPlayniteMs = 60000;
 
-        // Playnite's saved main window bounds (windowPositions.json, entry Main_V2). Empty when unknown.
+        // Playnite's saved main window bounds (windowPositions.json, entry Main_V3; Main_V2 in older versions, which newer ones leave behind). Empty when unknown.
         public static Rect ParseBounds(string json,out bool maximized)
         {
             maximized = false;
             try
             {
-                var main = JObject.Parse(json)["Positions"]?["Main_V2"];
+                var positions = JObject.Parse(json)["Positions"]; var main = positions?["Main_V3"] ?? positions?["Main_V2"];
                 if (main == null) return Rect.Empty;
                 maximized = (int?)main["State"] == (int)WindowState.Maximized;
                 double x = (double?)main["Position"]?["X"] ?? double.NaN, y = (double?)main["Position"]?["Y"] ?? double.NaN;
@@ -102,6 +102,13 @@ namespace LandingPage.Utils
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window,out NativeRect rect);
         [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out NativeRect rect,int size);
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [System.Runtime.InteropServices.DllImport("user32.dll",CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int GetClassName(IntPtr window,System.Text.StringBuilder name,int length);
+        // Step 25.19: Playnite's loading banner (a WPF splash screen) is on the same thread; the intro shrank to it for a moment.
+        internal static bool IsLoadingBanner(IntPtr window)
+        {
+            var name = new System.Text.StringBuilder(64); GetClassName(window,name,name.Capacity);
+            return name.ToString() == "SplashScreen";
+        }
         private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         private const uint SWP_NOZORDER = 0x0004;
 
@@ -115,7 +122,7 @@ namespace LandingPage.Utils
             if (thread != 0)
                 EnumThreadWindows(thread,(window,parameter) =>
                 {
-                    if (window == intro || !IsWindowVisible(window) || IsIconic(window)) return true;
+                    if (window == intro || !IsWindowVisible(window) || IsIconic(window) || IsLoadingBanner(window)) return true;
                     if (DwmGetWindowAttribute(window,DWMWA_EXTENDED_FRAME_BOUNDS,out var rect,System.Runtime.InteropServices.Marshal.SizeOf(typeof(NativeRect))) != 0 && !GetWindowRect(window,out rect)) return true;
                     long area = (long)rect.Width * rect.Height;
                     if (rect.Width >= 400 && rect.Height >= 300 && area > bestArea) { best = rect; bestArea = area; }

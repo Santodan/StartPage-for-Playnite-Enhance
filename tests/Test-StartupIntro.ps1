@@ -233,6 +233,11 @@ $body = @'
     $maximized = $false
     $normal = $launch::ParseBounds('{"Positions":{"Main_V2":{"Position":{"X":193.0,"Y":146.0},"Size":{"X":2119.0,"Y":1186.0},"State":0}}}',[ref]$maximized)
     if ($normal.X -ne 193 -or $normal.Width -ne 2119 -or $maximized) { throw 'Saved Playnite window bounds were not read' }
+    $newer = $launch::ParseBounds('{"Positions":{"Main_V2":{"Position":{"X":1.0,"Y":2.0},"Size":{"X":800.0,"Y":600.0},"State":0},"Main_V3":{"Position":{"X":320.0,"Y":160.0},"Size":{"X":1920.0,"Y":1080.0},"State":0}}}',[ref]$maximized)
+    if($newer.X -ne 320 -or $newer.Width -ne 1920) { throw "The intro does not use Playnite's current window position ($newer)" }
+    if(-not ('BannerWindow' -as [type])) { Add-Type 'using System;using System.Runtime.InteropServices;public static class BannerWindow{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr CreateWindowEx(int e,string c,string t,int s,int x,int y,int w,int h,IntPtr p,IntPtr m,IntPtr i,IntPtr l);[DllImport("user32.dll")]public static extern bool DestroyWindow(IntPtr h);}' }
+    $isBanner = $launch.GetMethod('IsLoadingBanner',[Reflection.BindingFlags]'Static,NonPublic'); $plain = [BannerWindow]::CreateWindowEx(0,'Static','x',0,0,0,500,320,[IntPtr]::Zero,[IntPtr]::Zero,[IntPtr]::Zero,[IntPtr]::Zero)
+    try { if($isBanner.Invoke($null,@($plain))) { throw 'A normal window is taken for the loading banner' } } finally { [void][BannerWindow]::DestroyWindow($plain) }
     [void]$launch::ParseBounds('{"Positions":{"Main_V2":{"Position":{"X":0.0,"Y":0.0},"Size":{"X":1600.0,"Y":900.0},"State":2}}}',[ref]$maximized)
     if (!$maximized) { throw 'A maximized Playnite window was not detected' }
     if (!$launch::ParseBounds('not json',[ref]$maximized).IsEmpty -or !$launch::ParseBounds('{"Positions":{}}',[ref]$maximized).IsEmpty) { throw 'Invalid window positions did not fall back' }
