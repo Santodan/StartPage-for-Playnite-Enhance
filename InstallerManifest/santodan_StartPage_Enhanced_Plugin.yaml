@@ -1,5 +1,21 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 1.0.0
+    RequiredApiVersion: 6.15.0
+    ReleaseDate: 2026-12-24
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/v1.0.0/santodan_StartPage_Enhanced_Plugin_1_0_0.pext
+    Changelog:
+      - First stable release.
+      - Added the banner stack, a new display style for shelves and Most Played, with a ready-made Continue playing shelf.
+      - Added the options of a game shelf to Most Played, and copying looks between them.
+      - Added a question about how games are shown to the welcome guide.
+      - Added an install and migration guide, screenshots and videos to the documentation.
+      - Improved the start of Playnite with large dashboard profiles, page changes and large cover grids.
+      - Fixed the startup intro shrinking for a moment while Playnite starts.
+      - Fixed unreadable text on the featured game with light themes, and on selected rows with themes such as Harmony.
+      - Fixed pie and doughnut charts using one color for every slice with some themes.
+      - Fixed overlapping dates below charts, and dates that ignored the date language of the settings.
+      - Fixed cover grids with too few columns, and the mouse wheel not scrolling a shelf over a card's info.
   - Version: 0.25.18
     RequiredApiVersion: 6.15.0
     ReleaseDate: 2026-12-23

@@ -22,7 +22,7 @@ Original SDK and project authorship remain credited to felixkmh. The MIT license
 
 ## Release metadata
 
-The add-on and installer manifests belong to this fork. The current development package is 0.16.0, matching roadmap step 16. Its installer URL targets the `v0.16.0` experimental prerelease in Santodan/StartPage-for-Playnite-Enhance. This corrects the initial release numbering to match the implemented roadmap step. Building locally does not publish a release or register the add-on in the Playnite catalog.
+The add-on and installer manifests belong to this fork. The 0.x versions followed the roadmap steps and were published as experimental prereleases; 1.0.0 is the first stable release. Building locally does not publish a release or register the add-on in the Playnite catalog.
 
 ## Importing an original configuration
 
