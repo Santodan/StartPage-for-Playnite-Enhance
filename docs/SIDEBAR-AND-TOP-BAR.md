@@ -1,5 +1,7 @@
 # Playnite sidebar and top bar
 
+![Sidebar and top bar looks](images/sidebar.gif)
+
 Extension settings > **Sidebar and top bar** (step 25.11) changes Playnite's own sidebar and the window's title strip.
 It has three tabs: **Sidebar**, **Sidebar buttons** and **Top bar**. Every option applies at once, also while the
 settings window is open, and Cancel puts it back.
