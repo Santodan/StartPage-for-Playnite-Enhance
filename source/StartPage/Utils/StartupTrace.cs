@@ -25,6 +25,7 @@ namespace LandingPage.Utils
             clock.Start();
             if (LandingPageExtension.Instance?.SettingsViewModel?.Settings?.EnableDashboardDiagnostics != true) return;
             Record("StartPage loaded");
+            WatchOperations(dispatcher);
             var watcher = new Thread(() => Watch(dispatcher)) { IsBackground = true, Name = "StartPage startup trace", Priority = ThreadPriority.BelowNormal };
             watcher.Start();
         }
@@ -41,6 +42,35 @@ namespace LandingPage.Utils
         {
             try { ExtensionDiagnostics.Record(LandingPageExtension.Instance,$"Startup timing: {message} at {clock.ElapsedMilliseconds} ms."); }
             catch (Exception) { }
+        }
+
+        // Names every piece of work that held the UI thread for StallMs or more (also other extensions' and Playnite's own).
+        // Nested work (a dialog, a synchronous wait) is reported on its own, before the work that contains it.
+        private static void WatchOperations(Dispatcher dispatcher)
+        {
+            var name = typeof(DispatcherOperation).GetProperty("Name",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var running = new System.Collections.Generic.Stack<System.Collections.Generic.KeyValuePair<DispatcherOperation,long>>();
+            var hooks = dispatcher.Hooks;
+            DispatcherHookEventHandler begin = (s,e) => running.Push(new System.Collections.Generic.KeyValuePair<DispatcherOperation,long>(e.Operation,clock.ElapsedMilliseconds));
+            DispatcherHookEventHandler end = null;
+            end = (s,e) =>
+            {
+                while (running.Count > 0)
+                {
+                    var item = running.Pop();
+                    if (!ReferenceEquals(item.Key,e.Operation)) continue;
+                    var took = clock.ElapsedMilliseconds - item.Value;
+                    if (took >= StallMs)
+                    {
+                        string text; try { text = name?.GetValue(e.Operation) as string; } catch (Exception) { text = null; }
+                        Record($"UI work '{text ?? "unknown"}' ({e.Operation.Priority}) took {took} ms from {item.Value} ms");
+                    }
+                    break;
+                }
+                if (clock.ElapsedMilliseconds <= WatchSeconds * 1000L || running.Count > 0) return;
+                hooks.OperationStarted -= begin; hooks.OperationCompleted -= end;
+            };
+            hooks.OperationStarted += begin; hooks.OperationCompleted += end;
         }
 
         private static void Watch(Dispatcher dispatcher)

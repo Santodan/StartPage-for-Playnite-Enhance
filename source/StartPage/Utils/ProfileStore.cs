@@ -17,11 +17,40 @@ namespace LandingPage.Utils
     //   or read, profiles stay in config.json as before.
     // - Older configs move their profiles over on the first start; profiles found in config.json that profiles.json does
     //   not have (an older StartPage wrote them) are added.
+    // Startup speed (owner report): reading a large profiles.json took over a second of Playnite's start. When there is
+    // nothing to move over, Open reads it on a worker thread; whoever needs the profiles first waits for what is left.
     public static class ProfileStore
     {
         public const string FileName = "profiles.json";
-        public static bool Active { get; private set; }
-        public static ObservableCollection<DashboardProfile> Profiles { get; private set; }
+        private static bool active;
+        private static ObservableCollection<DashboardProfile> profiles;
+        private static System.Threading.Tasks.Task<ObservableCollection<DashboardProfile>> loading;
+        private static readonly object loadLock = new object();
+        public static bool Active { get { FinishLoading(); return active; } private set => active = value; }
+        public static ObservableCollection<DashboardProfile> Profiles { get { FinishLoading(); return profiles; } private set => profiles = value; }
+
+        private static void FinishLoading()
+        {
+            if (System.Threading.Volatile.Read(ref loading) == null) return;
+            lock (loadLock)
+            {
+                if (loading == null) return;
+                try { Use(loading.GetAwaiter().GetResult()); LandingPageExtension.logger?.Info($"Dashboard profiles stored in {FilePath}: {profiles.Count}."); }
+                catch (Exception ex)
+                {
+                    LandingPageExtension.logger?.Error(ex,"Dashboard profiles could not be stored separately; they stay in the settings.");
+                    active = false; profiles = null; FilePath = null;
+                }
+                System.Threading.Volatile.Write(ref loading,null);
+            }
+        }
+
+        private static void Use(ObservableCollection<DashboardProfile> list)
+        {
+            profiles = list;
+            list.CollectionChanged += (s,e) => ScheduleSave();
+            active = true;
+        }
         public static string FilePath { get; private set; }
         private static bool savePending;
 
@@ -35,14 +64,18 @@ namespace LandingPage.Utils
                 ObservableCollection<DashboardProfile> list;
                 var migrate = !File.Exists(FilePath);
                 if (migrate) list = new ObservableCollection<DashboardProfile>(fromConfig ?? Enumerable.Empty<DashboardProfile>());
+                else if (fromConfig == null || fromConfig.Count == 0)
+                {
+                    var path = FilePath;
+                    loading = System.Threading.Tasks.Task.Run(() => Read(path));
+                    return;
+                }
                 else list = Read(FilePath);
                 var added = 0;
                 if (!migrate && fromConfig != null)
                     foreach (var profile in fromConfig.Where(item => item != null && list.All(existing => existing.Id != item.Id))) { list.Add(profile); added++; }
                 if ((migrate || added > 0) && !Write(list)) { FilePath = null; return; }
-                Profiles = list;
-                Profiles.CollectionChanged += (s,e) => ScheduleSave();
-                Active = true;
+                Use(list);
                 LandingPageExtension.logger?.Info($"Dashboard profiles stored in {FilePath}: {list.Count} (moved from the settings: {(migrate ? list.Count : added)}).");
             }
             catch (Exception ex)
@@ -52,7 +85,7 @@ namespace LandingPage.Utils
             }
         }
 
-        public static void Close() { Active = false; Profiles = null; FilePath = null; savePending = false; changed = false; }
+        public static void Close() { lock (loadLock) loading = null; Active = false; Profiles = null; FilePath = null; savePending = false; changed = false; }
 
         // Saves after the current change finished (several changes in a row write once).
         private static void ScheduleSave()

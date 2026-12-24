@@ -158,7 +158,7 @@ namespace LandingPage
         // list; config.json no longer carries them. Older configs still load their profiles here (then moved over).
         public ObservableCollection<DashboardProfile> DashboardProfiles
         {
-            get => Utils.ProfileStore.Active ? Utils.ProfileStore.Profiles : dashboardProfiles;
+            get => Utils.ProfileStore.Profiles ?? dashboardProfiles;
             set { if (Utils.ProfileStore.Active) return; SetValue(ref dashboardProfiles, value ?? new ObservableCollection<DashboardProfile>()); }
         }
         public bool ShouldSerializeDashboardProfiles() => !Utils.ProfileStore.Active;

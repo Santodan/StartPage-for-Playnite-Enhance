@@ -37,6 +37,16 @@ try {
     $names = @($S::Profiles | ForEach-Object Name)
     if ($names.Count -ne 4 -or $names -notcontains 'Third' -or $names -notcontains 'Older version') { throw "Reopening did not load and merge: $($names -join ', ')" }
     $S::Close(); $S::Open($root,$extra); if (@($S::Profiles).Count -ne 4) { throw 'The same config profile was added twice' }
+    # Startup: with nothing to move over, the file is read on a worker thread and is there for whoever asks first.
+    $S::Close(); $none = [Collections.ObjectModel.ObservableCollection[LandingPage.Models.DashboardProfile]]::new()
+    $S::Open($root,$none); $field = $S.GetField('loading',[Reflection.BindingFlags]'Static,NonPublic')
+    if ($null -eq $field.GetValue($null)) { throw 'The profiles are read before Playnite can go on' }
+    if ($profilesProperty.GetValue($loaded).Count -ne 4 -or !$S::Active -or $null -ne $field.GetValue($null)) { throw 'The profiles read in the background are not shown' }
+    $S::Profiles.Add((Profile 'After background load')); [void]$S::SaveNow(); if ((Get-Content $file -Raw) -notmatch 'After background load') { throw 'Changes after a background load are not saved' }
+    # Closing Playnite before anyone needed them must not touch the file; an unreadable file leaves the settings working.
+    $S::Close(); $before = (Get-FileHash $file).Hash; $S::Open($root,$none); $S::Flush(); $S::Close(); if ((Get-FileHash $file).Hash -ne $before) { throw 'An unused store rewrote its file' }
+    $broken = Join-Path $root 'broken'; [void][IO.Directory]::CreateDirectory($broken); [IO.File]::WriteAllText((Join-Path $broken 'profiles.json'),'{ broken')
+    $S::Open($broken,$none); if ($S::Active -or $null -eq $profilesProperty.GetValue([Activator]::CreateInstance($type))) { throw 'An unreadable profile file breaks the settings' }
     # profiles.json cannot be written: profiles stay in the settings as before.
     $S::Close(); $blocked = Join-Path $root 'blocked'; [IO.File]::WriteAllText($blocked,'a file where a folder should be')
     $S::Open($blocked,$extra)
