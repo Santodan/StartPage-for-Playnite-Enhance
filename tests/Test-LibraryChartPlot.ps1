@@ -17,6 +17,12 @@ public static class PlotFixture {
    i => new SolidColorBrush(new [] {Colors.DodgerBlue,Colors.Orange,Colors.MediumSeaGreen}[i]),
    i => new [] {"Steam 60","Epic 25","GOG 15"}[i],i => new TextBlock { FontSize = 14 },(text,i) => {}) { Height = 240 };
  }
+ // Step 25.19: 30 dates in a narrow chart; the same names in a chart that is not about dates.
+ public static LibraryChartPlot MakeDates(StatisticsBreakdown breakdown) {
+  var settings = LibraryStatisticsSettings.CreateChartSettings(); settings.ChartStyle = StatisticsChartStyle.VerticalBars; settings.ShowChartAxes = true; settings.Breakdown = breakdown;
+  var names = new string[30]; var values = new double[30]; for(var i = 0; i < 30; i++) { names[i] = (i+1)+" Nov"; values[i] = i+1; }
+  return new LibraryChartPlot(settings,names,values,i => new SolidColorBrush(Colors.DodgerBlue),i => "",i => new TextBlock { FontSize = 14 },(text,i) => {}) { Height = 240 };
+ }
  // Step 25.4: line/area charts with average, trend and goal lines.
  public static LibraryChartPlot MakeLines(StatisticsChartStyle type) {
   var settings = LibraryStatisticsSettings.CreateChartSettings(); settings.ChartStyle = type; settings.ShowAverageLine = true; settings.ShowTrendLine = true; settings.ChartGoal = 30; settings.LineThickness = 3; settings.AreaOpacity = 0.4;
@@ -76,6 +82,19 @@ try {
   if($average -ne 30 -or $goal -ne 30 -or [Math]::Abs($trend[0]-5) -gt .01 -or [Math]::Abs($trend[2]-55) -gt .01) { throw 'Average, trend or goal line values are wrong' }
  }
  if($linePlots[0].Chart.Series[0].Fill -ne [Windows.Media.Brushes]::Transparent -or [Math]::Abs($linePlots[1].Chart.Series[0].Fill.Opacity-0.4) -gt .001) { throw 'Line should be unfilled and area filled at the chosen opacity' }
+ $dates = [PlotFixture]::MakeDates([LandingPage.Settings.StatisticsBreakdown]::PlaytimeOverTime); $genres = [PlotFixture]::MakeDates([LandingPage.Settings.StatisticsBreakdown]::Genres)
+ $grid.Children.Clear(); [void]$grid.Children.Add($dates); [void]$grid.Children.Add($genres); $grid.Columns = 2
+ function Pump-Chart { $until = [datetime]::UtcNow.AddSeconds(1); while([datetime]::UtcNow -lt $until) { $window.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); Start-Sleep -Milliseconds 20 } }
+ function Get-DateLabels($plot) { $found = [Collections.Generic.List[object]]::new(); $queue = [Collections.Generic.Queue[object]]::new(); $queue.Enqueue($plot.Chart)
+  while($queue.Count) { $node = $queue.Dequeue(); if($node -is [Windows.Controls.TextBlock] -and $node.Text -like "* Nov" -and $node.Visibility -eq "Visible") { $found.Add([pscustomobject]@{ Left = $node.TranslatePoint([Windows.Point]::new(0,0),$plot).X; Width = $node.ActualWidth }) }; for($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); $i++) { $queue.Enqueue([Windows.Media.VisualTreeHelper]::GetChild($node,$i)) } }
+  @($found | Sort-Object Left) }
+ Pump-Chart; $labels = @(Get-DateLabels $dates)
+ if($labels.Count -lt 3) { throw "Only $($labels.Count) dates are shown" }
+ for($i = 1; $i -lt $labels.Count; $i++) { if($labels[$i].Left -lt $labels[$i-1].Left+$labels[$i-1].Width) { throw "Dates overlap ($($labels.Count) labels)" } }
+ if($genres.Chart.AxisX[0].Separator.Step -ne 1) { throw "Names that are not dates were left out" }
+ $narrow = $dates.Chart.AxisX[0].Separator.Step; $grid.Children.Remove($genres); $grid.Columns = 1; $window.Width = 2400; Pump-Chart
+ if($dates.Chart.AxisX[0].Separator.Step -ge $narrow) { throw "A wider chart does not show more dates" }
+ "PASS: dates below a chart never overlap ($($labels.Count) of 30 shown when narrow), and other names are all kept."
  "PASS: line and area charts with average, trend and goal lines."
  "PASS: all four LiveCharts styles rendered real series with glossy fills and bounded height. Preview: $path"
 } finally { $window.Close() }

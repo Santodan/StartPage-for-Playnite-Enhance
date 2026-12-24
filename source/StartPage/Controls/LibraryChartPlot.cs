@@ -65,6 +65,12 @@ namespace LandingPage.Controls
                 numbers.LabelFormatter = value => value.ToString((settings.Metric == StatisticsMetric.Playtime && !LibraryStatisticsSettings.IsAchievementBreakdown(settings.Breakdown)) ? "N1" : "N0");
                 if(horizontal) { cartesian.AxisX.Add(numbers); cartesian.AxisY.Add(categories); }
                 else { cartesian.AxisX.Add(categories); cartesian.AxisY.Add(numbers); }
+                // Step 25.19: dates that do not fit side by side are shown every second, third... time (other names are all kept).
+                if(!horizontal && settings.ShowChartAxes && LibraryStatisticsSettings.IsTimeBreakdown(settings.Breakdown))
+                    cartesian.SizeChanged += (sender,args) => {
+                        var step = LabelStep(categories,args.NewSize.Width);
+                        if(categories.Separator.Step != step) categories.Separator.Step = step;
+                    };
             }
             for(var i = 0; i < (circular ? values.Count : 1); i++)
             {
@@ -247,6 +253,20 @@ namespace LandingPage.Controls
                 border.SetResourceReference(Border.BackgroundProperty,"PopupBackgroundBrush"); border.SetResourceReference(Border.BorderBrushProperty,"PopupBorderBrush"); Content = border;
                 PropertyChanged?.Invoke(this,new System.ComponentModel.PropertyChangedEventArgs(nameof(Data)));
             }
+        }
+        // How many categories apart the labels must be to leave a gap between them.
+        private static int LabelStep(Axis axis,double chartWidth)
+        {
+            var count = axis.Labels.Count;
+            var plot = chartWidth-axis.FontSize*4; // the numbers left of the plot
+            if(count < 2 || plot <= 0) return 1;
+            var widest = 0.0;
+            foreach(var label in axis.Labels)
+            {
+                var text = new TextBlock { Text = label,FontSize = axis.FontSize,FontFamily = axis.FontFamily,FontWeight = axis.FontWeight,FontStyle = axis.FontStyle };
+                text.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity)); widest = Math.Max(widest,text.DesiredSize.Width);
+            }
+            return (int)Math.Max(1,Math.Min(count,Math.Ceiling((widest+axis.FontSize*.6)*count/plot)));
         }
         private static Axis Axis(LibraryStatisticsSettings settings, Brush foreground, Brush grid)
         {
