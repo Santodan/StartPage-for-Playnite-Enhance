@@ -1,5 +1,3 @@
-
-
 <p align="center">
   <img src="source/icon.png" width="128" alt="StartPage Enhanced icon" />
 </p>
@@ -16,48 +14,109 @@
 
 > **Disclaimer:** I'm not a developer. All changes and enhancements in this fork were made using AI, I'm just a troubleshooting guy that try to test everything as much as possible. The original StartPage extension and SDK remain credited to felixkmh.
 
-Build your own Playnite desktop dashboard with configurable pages, game shelves, widgets, statistics and charts. This fork extends [StartPage by felixkmh](https://github.com/felixkmh/StartPage-for-Playnite), retaining its layout system and support for external widget providers.
+**Turn Playnite's desktop mode into your own dashboard.** Put your games, achievements, statistics, news and shortcuts on as many pages as you like, and make them look the way you want. This fork extends [StartPage by felixkmh](https://github.com/felixkmh/StartPage-for-Playnite) and keeps its layout system and its support for widgets of other extensions.
 
-[Roadmap](CUSTOMIZATION-ROADMAP.md) - [Report a bug](https://github.com/Santodan/StartPage-for-Playnite-Enhance/issues/new) - [Suggest a feature](https://github.com/Santodan/StartPage-for-Playnite-Enhance/issues) - [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases)
+[Download](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases) - [Install guide](docs/INSTALL.md) - [Documentation](#documentation) - [Roadmap](CUSTOMIZATION-ROADMAP.md) - [Report a bug](https://github.com/Santodan/StartPage-for-Playnite-Enhance/issues/new) - [Suggest a feature](https://github.com/Santodan/StartPage-for-Playnite-Enhance/issues)
 
-## Shortcut widget
+[![Watch the video](docs/images/video-poster.jpg)](docs/videos/startpage-showcase.mp4)
 
-In dashboard Edit Mode, choose **Add view > StartPage > General > Shortcuts**. Its gear opens **Shortcut settings**, where you can add games, applications, folders, files, websites and links such as `steam://` or `ms-settings:`, set labels/icons, reorder entries and adjust layout, typography and button colors. Application arguments and working directory have separate fields. Shortcuts activate outside Edit Mode; unavailable targets show a disabled button with an explanatory tooltip. Each widget keeps its own list, saved with dashboard profiles. Blank custom-icon fields use native game/application/Windows folder icons, or fetch the website favicon asynchronously. Website icons are cached locally for seven days; sites without a usable favicon keep a Windows web icon. Use the **Launcher grid** layout for a fixed number of columns, show game covers instead of icons, and pick a hover effect. See [utility widgets](docs/UTILITY-WIDGETS.md).
+**[Watch the video (2:59)](docs/videos/startpage-showcase.mp4)** - [All videos and screenshots](docs/SHOWCASE.md)
 
-## Divider / spacer widget
+## Highlights
 
-Choose **Add view > StartPage > General > Divider / spacer** to add a horizontal/vertical separator or leave an area blank. Its gear offers lines, double/triple lines, waves, zigzags, chevrons and repeating circles/squares/diamonds. Configure stroke patterns, thickness with a slider/numeric input, pattern height/spacing, shape fill, length, insets, positioning, opacity and color. Drag dashboard dividers to allocate space; preferred spacing applies to auto-sized panels. Each instance saves independently with dashboard profiles. Under **Connections**, enable **Connect ends to nearby dividers** to bridge widget spacing and form continuous lines or T-junctions; select the start/end and maximum distance. **Match connected divider's appearance** copies a connected divider's styling once while preserving orientation and placement; choose nearest/start/end if needed. A divider can also carry a **label** (a section title on the line) and an **image, GIF or video** on the line, behind it (also in a spacer) or repeated along it.
+### Make it look like your favorite launcher
 
-## Background customization
+Ready-made layouts inspired by Steam, Epic Games, GOG Galaxy, Xbox, PlayStation, Nintendo Switch and Big Picture, plus four fullscreen-style Home pages and a Retro Arcade. Add one page or use the whole layout, then change anything.
 
-Open **Dashboard pages > This page > Background**, or the extension's **Background** tab. Enable **Keep background out of Playnite sidebar** to confine global backgrounds to the theme's content area. Use **Image framing** for sizing, zoom, positioning, flips and opacity; **Background effects** for tint, edge fades and vignette; and **Colors** for their popup color pickers. All sizing modes use full-resolution rendering and high-quality image scaling. Settings are independent per dashboard page and included in profiles. Resetting these controls keeps the chosen image and existing blur/noise settings. GIF and video backgrounds are supported. Choose **Image / GIF / video...**, then open **GIF / video playback** for loop, speed, sound and performance controls. See [animated backgrounds](docs/ANIMATED-BACKGROUNDS.md) for formats, defaults and troubleshooting.
+![Launcher-style layouts](docs/images/launchers.gif)
 
-## Update notifications
+[Watch the video](docs/videos/03-launchers.mp4)
 
-Open **Add-ons > Extension settings > StartPage-for-Playnite-Enhance > Updates** to enable or disable automatic GitHub checks, or press **Check now**. Checks run 30 seconds after startup and every six hours without blocking dashboard loading. Available updates appear in Playnite notifications; clicking one opens the release page to review the notes and download the `.pext`. Installation remains manual, alongside Playnite's existing add-on update mechanism.
+| | |
+| --- | --- |
+| ![Cinema layout](docs/images/launcher-cinema.jpg) | ![PlayStation style layout](docs/images/launcher-playstation.jpg) |
+| ![Steam style layout](docs/images/launcher-steam.jpg) | ![Retro Arcade layout](docs/images/retro-arcade.jpg) |
 
-Experimental **0.x** builds include published prereleases. From **1.0.0**, the checker accepts stable releases only. Only newer version tags with a finished extension package are offered; drafts, source-only releases and older versions are ignored. No GitHub account or token is required. Network/API failures leave the extension usable and are recorded in its logs; a manual check also shows a status message.
+### Game shelves in five styles
 
-## Install or move from the original StartPage
+A stack of banners to flip through, wide cards, cover rows, grids and compact lists, each with its own filters, sorting, info lines and achievement progress.
 
-1. Download the experimental `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_0_25_18.pext`.
-2. Disable the original StartPage before enabling this fork. **They must not run together:** the shared runtime identity preserves settings and external widget compatibility.
-3. Open the `.pext` with Playnite and restart when prompted.
-4. Open StartPage from Playnite's sidebar. Enter Edit Mode from the dashboard's background menu to split panels and add widgets.
+![Shelf styles](docs/images/shelves.gif)
 
-The fork has its own package ID, `santodan_StartPage_Enhanced_Plugin`. It keeps the original runtime GUID and public StartPage SDK interfaces, so your original configuration may already be available. Do not delete the original settings data when switching.
+[Watch the video](docs/videos/04-shelves.mp4)
 
-To recover an earlier configuration, open **Add-ons --> Extension settings --> StartPage-for-Playnite-Enhance --> Import from original StartPage**, choose the original `config.json`, and save settings. The import becomes a saved dashboard profile; it does not replace your current pages. Open **Dashboard profiles...** from the dashboard background menu to use it.
+### Covers that react
 
-See [fork identity, import scope and compatibility](docs/FORK-IDENTITY.md) for the details. This extension targets Playnite's desktop interface and SDK API 6.15.0 or newer.
+Dock, zoom, tilt, perspective, spotlight and more, or an effect of your own.
+
+![Hover effects](docs/images/hover-effects.gif)
+
+[Watch the video](docs/videos/05-hover.mp4)
+
+### One click, a new theme
+
+Restyle a page or the whole dashboard. Your previous look is saved first.
+
+![Themes](docs/images/themes.gif)
+
+[Watch the video](docs/videos/08-themes.mp4)
+
+### A sidebar and top bar of your own
+
+Put Playnite's sidebar on any side, turn it into a glass dock, let it hide by itself, and choose its colors, glow and hover animation. Move, recolor or hide the window buttons too. See [sidebar and top bar](docs/SIDEBAR-AND-TOP-BAR.md).
+
+![Sidebar and top bar looks](docs/images/sidebar.gif)
+
+[Watch the video](docs/videos/09-sidebar.mp4)
+
+| | |
+| --- | --- |
+| ![Sidebar at the bottom](docs/images/sidebar-bottom.jpg) | ![Sidebar on the right with a glow](docs/images/sidebar-right.jpg) |
+
+### Animated backgrounds, transitions and intros
+
+Use GIFs and videos as backgrounds, choose how pages change, and play an intro while Playnite starts.
+
+![Animated backgrounds](docs/images/backgrounds.gif)
+
+[Watch the video](docs/videos/07-backgrounds.mp4) - [Startup intro video](docs/videos/01-intro.mp4)
+
+### Everything about your library
+
+| | |
+| --- | --- |
+| ![Statistics page](docs/images/statistics.jpg) | ![Achievements page](docs/images/achievements.jpg) |
+| ![Library page](docs/images/library.jpg) | ![Artwork that follows the game you point at](docs/images/layers.jpg) |
+
+[Page tour video](docs/videos/02-tour.mp4) - [Changing artwork video](docs/videos/06-layers.mp4)
+
+### A guide that sets it up, and an editor for the rest
+
+The [welcome guide](docs/WELCOME-GUIDE.md) asks a few questions and suggests dashboards. In [Edit Mode](docs/LAYOUT-EDITING.md) you split, resize, move and restyle widgets right on the page.
+
+| | |
+| --- | --- |
+| ![Welcome guide](docs/images/guide-layout.jpg) | ![Widget appearance in Edit Mode](docs/images/edit-appearance.jpg) |
+
+[Welcome guide video](docs/videos/11-guide.mp4) - [Edit Mode video](docs/videos/10-edit.mp4)
+
+## Quick start
+
+1. Download the `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_1_0_0.pext`.
+2. If you have the original StartPage, disable it first. **They must not run together.** Your settings are kept.
+3. Open the `.pext` with Playnite and restart when asked.
+4. Open StartPage from Playnite's sidebar and answer the welcome guide.
+
+Needs Playnite's desktop mode with SDK API 6.15.0 or newer. See [install, update and migration](docs/INSTALL.md) for details, going back to the original, and update notifications.
 
 ## What you can customize
 
 | Area | Features |
 | --- | --- |
 | Dashboard layout | Split panels, resize widgets, arrange multiple named pages and give each page its own background. |
+| Themes | Glass, Material You, color palettes, Retro Arcade, high contrast and launcher styles for one page or the whole dashboard; save, share and import your own. |
 | Widget appearance | Backgrounds, opacity, borders, corners, spacing, shadows, titles, text and supported content colors, with color pickers and theme defaults. |
-| Game shelves | Cover rows, grids, compact lists and wide cards; ready-made shelves, sorting with a second sort, grouping, include/exclude filters, playtime/score/year/activity rules and advanced wildcard rules, edited in a tabbed shelf editor. |
+| Game shelves and Most Played | Cover rows, grids, compact lists, wide cards and a stack of banners; ready-made shelves, sorting with a second sort, grouping, include/exclude filters, playtime/score/year/activity rules and advanced wildcard rules, edited in a tabbed shelf editor. Looks can be copied between shelves and Most Played. |
 | Shelf metadata | Titles, source icons, playtime, last played, favorites, installation status and achievement progress, including artwork overlays. |
 | Shelf interactions | Dock magnification, zoom, lift, tilt, bounce, glow and dimming; animation direction and optional details popups. |
 | Toolbar | Native Playnite and extension items, page navigation, labels, configurable groups, alignment and group appearance. |
@@ -96,24 +155,14 @@ To choose a starter yourself, right-click the dashboard background, choose **Das
 
 Each profile includes navigation and can be customized afterward. **Add profile** saves a copy without changing the current dashboard. The add-pages option lets you try a profile alongside existing pages. Refreshing the starter gallery does not overwrite your saved profiles.
 
-## Roadmap
+## Documentation
 
-The [full customization roadmap](CUSTOMIZATION-ROADMAP.md) tracks implemented features and planned work.
-
-Implemented areas include widget appearance, shelf customization, dashboard pages and profiles, transitions, featured/selected-game widgets, library statistics and charts.
-
-Step 25.17, settings and editors, is complete: one Appearance tab for every widget's look, search and one reset button in widget settings, and a [global game filter](docs/GLOBAL-GAME-FILTER.md). Step 25.18, [performance and stability](docs/PERFORMANCE.md), is complete. The next version will be **1.0.0**, the first stable release.
-
-Planned areas include:
-
-- Achievement dashboards with completion tracking and goals.
-- More achievement display settings.
-- More background controls.
-
-Priorities may change based on experimental-release feedback. There are no release dates promised for individual items.
-
-## Guides
-
+- [Showcase: all videos and screenshots](docs/SHOWCASE.md)
+- [Install, update and move from the original StartPage](docs/INSTALL.md)
+- [Dashboard themes and ready-made layouts](docs/DASHBOARD-THEMES.md)
+- [Backgrounds, GIFs and videos](docs/ANIMATED-BACKGROUNDS.md)
+- [Appearance of a widget's panel](docs/PANEL-APPEARANCE.md)
+- [Edit Mode](docs/LAYOUT-EDITING.md)
 - [Welcome guide and reset](docs/WELCOME-GUIDE.md)
 - [Dashboard pages and toolbar](docs/DASHBOARD-PAGES.md)
 - [Dashboard profiles and starter templates](docs/DASHBOARD-PROFILES.md)
@@ -153,8 +202,14 @@ The log is `startpage-debug.log` inside:
 
 Portable installations normally keep `ExtensionsData` under the Playnite directory. Logs rotate at 4 MiB and keep one previous file. Review logs and screenshots before sharing them, since they can contain game names or local paths.
 
+## Roadmap
+
+The [roadmap](CUSTOMIZATION-ROADMAP.md) lists what is done and what is planned. **1.0.0** is the first stable release. There are no promised dates for what comes next.
+
 ## External widgets and attribution
 
 Compatible extensions can provide widgets through the original StartPage SDK. Keep their providers installed and enabled. A missing provider cannot be restored by importing a dashboard profile. See the [original SDK integration guide](https://github.com/felixkmh/StartPage-for-Playnite/wiki/Integrating-with-other-Extensions); compatibility with every third-party provider is not guaranteed.
 
 Original StartPage and SDK work by **felixkmh**; fork enhancements maintained by **Santodan**. The original attribution is retained under the [MIT license](LICENSE).
+
+Launcher and console names are trademarks of their owners. The layouts only borrow colors and placement, and this project is not affiliated with them. Game artwork in the screenshots belongs to the respective publishers.

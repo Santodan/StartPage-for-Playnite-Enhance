@@ -41,6 +41,8 @@ Example: `{greeting}, {user}! {installed} of {games} games installed.`
 
 ## Divider / spacer
 
+Choose **Add view > StartPage > General > Divider / spacer** to add a horizontal/vertical separator or leave an area blank. Its gear offers lines, double/triple lines, waves, zigzags, chevrons and repeating circles/squares/diamonds. Configure stroke patterns, thickness with a slider/numeric input, pattern height/spacing, shape fill, length, insets, positioning, opacity and color. Drag dashboard dividers to allocate space; preferred spacing applies to auto-sized panels. Each instance saves independently with dashboard profiles. Under **Connections**, enable **Connect ends to nearby dividers** to bridge widget spacing and form continuous lines or T-junctions; select the start/end and maximum distance. **Match connected divider's appearance** copies a connected divider's styling once while preserving orientation and placement; choose nearest/start/end if needed. A divider can also carry a **label** (a section title on the line) and an **image, GIF or video** on the line, behind it (also in a spacer) or repeated along it.
+
 Step 25.7: the media on the line (Image tab) also has **Play backwards at the end (boomerang)** and **Pause while a game is running**, like the Image widget and backgrounds.
 
 - **Divider**: divider or spacer, orientation, preferred spacing, line type, stroke, thickness, opacity, color, pattern and custom dashes.
@@ -51,6 +53,8 @@ Step 25.7: the media on the line (Image tab) also has **Play backwards at the en
 - **Connections**: unchanged; the gap around an image or label is kept when the line is drawn by a connection.
 
 ## Shortcuts
+
+In dashboard Edit Mode, choose **Add view > StartPage > General > Shortcuts**. Its gear opens **Shortcut settings**, where you can add games, applications, folders, files, websites and links such as `steam://` or `ms-settings:`, set labels/icons, reorder entries and adjust layout, typography and button colors. Application arguments and working directory have separate fields. Shortcuts activate outside Edit Mode; unavailable targets show a disabled button with an explanatory tooltip. Each widget keeps its own list, saved with dashboard profiles. Blank custom-icon fields use native game/application/Windows folder icons, or fetch the website favicon asynchronously. Website icons are cached locally for seven days; sites without a usable favicon keep a Windows web icon. Use the **Launcher grid** layout for a fixed number of columns, show game covers instead of icons, and pick a hover effect.
 
 - **Shortcuts**: games, applications, folders, websites, **files** (open with their app) and **links or commands** (`steam://open/games`, `ms-settings:display`, `discord://`). Each shortcut can have its own tooltip and button color.
 - **Layout**: wrap, one row, one column, or a **launcher grid** with a fixed number of columns; icons, labels, labels on one line, tooltips, icon size, button width and height, spacing and padding.
