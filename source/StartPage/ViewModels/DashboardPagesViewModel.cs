@@ -506,6 +506,7 @@ namespace LandingPage.ViewModels
                 // rendering/input from that page can starve the switch continuation.
                 ExtensionDiagnostics.Record(plugin, $"Background applied: {switchWatch.ElapsedMilliseconds} ms.");
                 await HidePageAsync(false);
+                var closedMilliseconds = switchWatch.ElapsedMilliseconds;
                 ExtensionDiagnostics.Record(plugin, $"Outgoing widgets hidden: {switchWatch.ElapsedMilliseconds} ms.");
                 ConfirmPageDeletion = false;
                 selectedPage = page;
@@ -520,12 +521,13 @@ namespace LandingPage.ViewModels
                 // before building the new page, which holds the dispatcher.
                 await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Input);
                 await OpenDestinationAsync(page, root, switchWatch);
+                var openedMilliseconds = switchWatch.ElapsedMilliseconds;
                 if (editing) root.EditModeEnabled = true;
                 if (PageLayoutReady != null)
                     foreach (Func<Task> arrange in PageLayoutReady.GetInvocationList()) await arrange();
                 // Let the destination render before serializing profiles/settings;
                 // rapid navigation only needs to persist the final active page.
-                var timing = $"Dashboard switch '{page.Name}': background selected {backgroundMilliseconds} ms; ready {switchWatch.ElapsedMilliseconds} ms.";
+                var timing = $"Dashboard switch '{page.Name}': background selected {backgroundMilliseconds} ms; old page closed {closedMilliseconds} ms; widgets open {openedMilliseconds} ms; ready {switchWatch.ElapsedMilliseconds} ms.";
                 LandingPageExtension.logger?.Debug(timing);
             }
             catch (Exception ex)

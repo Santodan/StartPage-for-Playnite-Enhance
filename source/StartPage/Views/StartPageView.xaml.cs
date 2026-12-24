@@ -224,7 +224,9 @@ namespace LandingPage.Views
 
         private async Task ArrangeDashboardPage()
         {
-            await Dispatcher.Yield(DispatcherPriority.Loaded);
+            // Not Dispatcher.Yield(Loaded): a page that is still adding games (a whole library) could keep that waiting until the
+            // last one was added, with the old page on screen.
+            await Utils.DispatcherPause.Breathe();
             if (!IsLoaded) return;
             var root = StartPageScrollViewer.Content as GridNodeView;
             root?.RefreshContentLayout();
@@ -279,6 +281,25 @@ namespace LandingPage.Views
             else { StartPageScrollViewer.BeginAnimation(OpacityProperty, null); StartPageScrollViewer.Opacity = 1; }
         }
 
+        // Step 25.19 (owner report: slow page changes): the snapshot is drawn without the graphics card, where a strong blur over the
+        // whole page takes 200 ms and more. A blurred picture has no detail to lose, so it is drawn small and enlarged.
+        internal const double SmallSnapshotBlur = 8, SmallSnapshotWidth = 480;
+        private static void DrawBackground(DrawingContext context, BackgroundView background, Rect viewport, Rect bounds, double blur)
+        {
+            Brush Part(Visual visual) => new VisualBrush(visual) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = viewport, Stretch = Stretch.Fill };
+            if (blur < SmallSnapshotBlur) { context.DrawRectangle(Part(background), null, bounds); return; }
+            var small = new DrawingVisual();
+            using (var picture = small.RenderOpen()) picture.DrawRectangle(Part(background.BackgroundViewport), null, bounds);
+            var scale = Math.Min(1, SmallSnapshotWidth / Math.Max(bounds.Width, bounds.Height));
+            var bitmap = new RenderTargetBitmap(Math.Max(1, (int)(bounds.Width * scale)), Math.Max(1, (int)(bounds.Height * scale)), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(small); bitmap.Freeze();
+            context.PushOpacity(background.Opacity);
+            context.DrawImage(bitmap, bounds);
+            context.Pop();
+            // The separator lines stay sharp.
+            if (background.SeparatorCanvas.Children.Count > 0) context.DrawRectangle(Part(background.SeparatorCanvas), null, bounds);
+        }
+
         private void BeginDashboardTransition(object sender, ViewModels.DashboardTransitionEventArgs args)
         {
             CancelStartupAnimation();
@@ -298,7 +319,7 @@ namespace LandingPage.Views
             try
             {
                 var bounds = new Rect(0, 0, DashboardScene.ActualWidth, DashboardScene.ActualHeight);
-                var drawing = new DrawingVisual();
+                var drawing = new DrawingVisual(); var hiddenBackground = false;
                 using (var context = drawing.RenderOpen())
                 {
                     // Dashboard panels/artwork may be translucent. Flatten them onto
@@ -313,15 +334,22 @@ namespace LandingPage.Views
                     if (settings.EnableGlobalBackground && global?.IsVisible == true)
                     {
                         var viewport = DashboardScene.TransformToVisual(global).TransformBounds(bounds);
-                        context.DrawRectangle(new VisualBrush(global) { ViewboxUnits = BrushMappingMode.Absolute,
-                            Viewbox = viewport, Stretch = Stretch.Fill }, null, bounds);
+                        DrawBackground(context, global, viewport, bounds, settings.BlurAmount);
+                    }
+                    else if (settings.BlurAmount >= SmallSnapshotBlur && SceneBackground.IsVisible)
+                    {
+                        DrawBackground(context, SceneBackground, bounds, bounds, settings.BlurAmount);
+                        hiddenBackground = true;
                     }
                     context.DrawRectangle(new VisualBrush(DashboardScene), null, bounds);
                 }
                 var scale = Math.Min(1, 2048 / Math.Max(bounds.Width, bounds.Height));
                 var bitmap = new RenderTargetBitmap(Math.Max(1, (int)(bounds.Width * scale)), Math.Max(1, (int)(bounds.Height * scale)),
                     96 * scale, 96 * scale, PixelFormats.Pbgra32);
-                bitmap.Render(drawing); bitmap.Freeze();
+                // It is already in the picture; drawn again, its blur would take most of the time. Nothing is shown in between.
+                if (hiddenBackground) SceneBackground.Opacity = 0;
+                try { bitmap.Render(drawing); } finally { if (hiddenBackground) SceneBackground.ClearValue(OpacityProperty); }
+                bitmap.Freeze();
                 Player.Configure(transition, args.Forward, mediaFile);
                 DashboardTransitionImage.Source = bitmap;
                 DashboardTransitionImage.Visibility = Visibility.Visible;
