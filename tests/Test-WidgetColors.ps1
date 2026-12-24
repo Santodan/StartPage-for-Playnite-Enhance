@@ -78,6 +78,18 @@ $body = @'
     if(!$average -or $average.R -lt 150 -or $average.G -gt 80 -or !$seed -or $seed.R -lt 150) { throw "The background is not read correctly (average $average, seed $seed)" }
     'PASS: the background behind a widget is read (average color and the vibrant seed).'
 
+    # Step 25.19: a chart color (every theme sets one) paints bars, but pie and doughnut slices keep the colors of their legend.
+    $chartLook = [LandingPage.Models.Layout.PanelAppearance]::new(); $chartLook.Enabled = $true; $chartLook.CustomizeCharts = $true; $chartLook.ChartColor = '#FF00FF'
+    $chartHost = [Windows.Controls.ContentControl]::new(); $chartStack = [Windows.Controls.StackPanel]::new(); $chartHost.Content = $chartStack
+    $slice = [LiveCharts.Wpf.Points.PieSlice]::new(); $slice.Fill = [Windows.Media.Brushes]::Red; [void]$chartStack.Children.Add($slice)
+    $testBar = [Windows.Controls.Border]::new(); $testBar.Name = 'TestBar'; $testBar.Height = 4; $testBar.Background = [Windows.Media.Brushes]::Red; [void]$chartStack.Children.Add($testBar)
+    [void]$panelStack.Children.Add($chartHost); [LandingPage.Controls.WidgetPalette]::SetAppearance($chartHost,$chartLook); Flush-Layout; Pump-For 1500
+    if("$($testBar.Background)" -ne '#FFFF00FF') { throw "The chart color does not paint bars ($($testBar.Background))" }
+    if("$($slice.Fill)" -ne '#FFFF0000') { throw "The chart color paints pie slices ($($slice.Fill))" }
+    [LandingPage.Controls.WidgetPalette]::SetAppearance($chartHost,$null); $panelStack.Children.Remove($chartHost); Flush-Layout
+    'PASS: a chart color paints bars and leaves pie slices their own colors.'
+
+
     # ---- readable text ----
     $adaptiveText = [LandingPage.Controls.WidgetPalette].GetMethod('AdaptiveText',[Reflection.BindingFlags]'Static,NonPublic')
     Show-Background $darkPng; $source.Refresh()

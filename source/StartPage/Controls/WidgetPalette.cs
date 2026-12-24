@@ -438,7 +438,8 @@ namespace LandingPage.Controls
                     {
                         var brush = highlight != null && fe.IsMouseOver ? highlight : chart;
                         if (bar) { Paint(element, Border.BackgroundProperty, brush); Paint(element, Border.BorderBrushProperty, brush); }
-                        if (element is Shape shape)
+                        // Pie and doughnut slices are only told apart by their colors, so they keep them (and match the legend).
+                        if (element is Shape shape && !(shape is LiveCharts.Wpf.Points.PieSlice))
                         {
                             if (shape.Fill != null && !IsTransparent(shape.Fill)) Paint(shape, Shape.FillProperty, brush);
                             if (shape.Stroke != null && !IsTransparent(shape.Stroke)) Paint(shape, Shape.StrokeProperty, brush);
