@@ -270,12 +270,16 @@ LIMIT @limit OFFSET @offset
 
             try
             {
-                var candidates = Directory.EnumerateFiles(extensionsDataPath, "achievement_cache.db", SearchOption.AllDirectories)
+                // Directly in an extension's own folder only. Searching all subfolders froze Playnite for seconds at every start
+                // (tens of thousands of icons and images) and also opened the backups the achievements extension keeps.
+                var candidates = new[] { extensionsDataPath }.Concat(Directory.EnumerateDirectories(extensionsDataPath))
+                    .Select(folder => Path.Combine(folder, "achievement_cache.db"))
+                    .Where(File.Exists)
                     .ToList();
 
-                if (candidates.Count == 0)
+                if (candidates.Count <= 1)
                 {
-                    return null;
+                    return candidates.FirstOrDefault();
                 }
 
                 var ranked = candidates

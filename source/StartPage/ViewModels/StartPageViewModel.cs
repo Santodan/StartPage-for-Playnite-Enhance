@@ -214,7 +214,7 @@ namespace LandingPage.ViewModels
             {
                 await RootNodeViewModel.InititalizeGrid();
                 Utils.StartupTrace.Step("dashboard grid built");
-                await Task.Delay(500);
+                await Utils.DispatcherPause.Breathe();
                 await InitializeAndOpenViews();
                 initializedPages.Add(SelectedPage.Id);
             }

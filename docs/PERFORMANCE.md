@@ -19,7 +19,8 @@ The first start with this version makes `config.json` much smaller. Older versio
 
 ## Loading
 
-- Widgets are created one after another, so a page fills in steps and Playnite keeps reacting.
+- Widgets are created one after another, so a page fills in steps and Playnite keeps reacting. A widget you do not use costs nothing.
+- The achievement database is looked for only directly in each extension's data folder, not in every subfolder.
 - Edit Mode parts and editor options are created when they are first needed. The first time Edit Mode opens on a page takes a moment longer.
 - Covers are kept decoded in a shared cache of at most 64 MB. A changed picture file is loaded again.
 

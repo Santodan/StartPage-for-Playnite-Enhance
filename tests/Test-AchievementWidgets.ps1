@@ -707,3 +707,14 @@ foreach ($pair in $expect.GetEnumerator()) { $got = @($tr.BadgeLevels([double]$p
 if ("$(@($tr.BadgeLevels(3,'b'))[0])" -ne 'Bronze') { throw 'A real trophy type (short code b) must win over the rarity' }
 $tr.TrophyFromRarity = $false; if (@($tr.BadgeLevels(3,$null)).Count) { throw 'With trophies from rarity off, games without trophy types should show no trophy' }
 'PASS: trophy icons follow the rarity when a game has no trophy types (Steam), real trophy types (and short codes) win.'
+# The achievement database is looked for in each extension's own folder only: searching everything below froze Playnite at startup.
+$searchRoot = Join-Path ([IO.Path]::GetTempPath()) ('sp-cache-search-' + [guid]::NewGuid())
+try {
+    $find = [LandingPage.LandingPageSettings].Assembly.GetType('LandingPage.PlayniteAchievementsProvider').GetMethod('FindAchievementCachePath',[Reflection.BindingFlags]'Static,NonPublic')
+    $backup = Join-Path $searchRoot 'ext/migration_backups/1'; [void][IO.Directory]::CreateDirectory($backup); Set-Content (Join-Path $backup 'achievement_cache.db') 'x'
+    if ($find.Invoke($null,[object[]]@([string]$searchRoot))) { throw 'A backup is not the achievement database' }
+    $live = Join-Path $searchRoot 'ext/achievement_cache.db'; Set-Content $live 'x'
+    if ([IO.Path]::GetFullPath($find.Invoke($null,[object[]]@([string]$searchRoot))) -ne [IO.Path]::GetFullPath($live)) { throw 'The achievement database was not found' }
+    if ($find.Invoke($null,[object[]]@([string](Join-Path $searchRoot 'nothing')))) { throw 'A missing folder has no database' }
+} finally { Remove-Item $searchRoot -Recurse -Force -ErrorAction SilentlyContinue }
+'PASS: only the achievement database of an extension folder is used; its backups are never opened.'
