@@ -44,6 +44,7 @@ $rules = @(
     @('^(Models/DashboardStarterTemplates\.Launchers|Views/GameLibraryListView|Settings/GameLibraryListSettings|Views/Settings/GameLibraryListSettingsView)', @('LauncherDashboards','StarterProfiles')),
     @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
     @('^(Models/(DashboardStarterTemplates\.Guide|GuideChoices|GuideSettings)|ViewModels/(WelcomeGuideViewModel|StartPageViewModel\.WelcomeGuide)|Views/(WelcomeGuideView|StartPageView\.WelcomeGuide)|LandingPageExtension\.WelcomeGuide|Controls/GuideMotionPreview|Settings/ExampleMedia)', @('WelcomeGuide','StarterProfiles')),
+    @('^Settings/WidgetChoices', @('LayoutEditing','SettingsWindow')),
     @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
     @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),

@@ -177,6 +177,26 @@
                     <settingsViews:GameListFilterEditor x:Name="GlobalGameFilterEditor" DataContext="{Binding Settings.GlobalGameFilter}" Category="Tags" HorizontalAlignment="Left" MinWidth="320" MaxWidth="640"/>
                     <TextBlock x:Name="GlobalGameFilterCount" TextWrapping="Wrap" Opacity=".8" Margin="0,8,0,0"/>
                     </controls:SettingsPage>
+                    <controls:SettingsPage Header="Choose your widgets">
+                    <controls:SettingsHint Text="Uncheck the widgets you do not want in the Add view menu of Edit Mode. Only the menu changes: widgets already on a dashboard stay there and keep working."/>
+                    <WrapPanel Margin="0,6,0,0">
+                        <Button x:Name="HideUnusedWidgetsButton" Content="Show only the widgets I use" Click="HideUnusedWidgets_Click" Padding="10,4" Margin="0,0,8,4" ToolTip="Hides every widget that is on none of your dashboard pages."/>
+                        <Button x:Name="ShowAllWidgetsButton" Content="Show all widgets" Click="ShowAllWidgets_Click" Padding="10,4" Margin="0,0,0,4"/>
+                    </WrapPanel>
+                    <ItemsControl x:Name="WidgetChoiceList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionHeader}"/>
+                                    <ItemsControl ItemsSource="{Binding Widgets}" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="260"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate><DataTemplate><CheckBox Style="{StaticResource SettingCheck}" Content="{Binding Name}" IsChecked="{Binding IsShown}" ToolTip="{Binding Description}"/></DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </controls:SettingsPage>
                     <controls:SettingsPage Header="Library and achievements">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="{DynamicResource LOC_SPG_EnableTags}" IsChecked="{Binding Settings.EnableTagCreation}"/>
                     <controls:SettingsField Label="Achievement provider" HorizontalAlignment="Left" MinWidth="240">

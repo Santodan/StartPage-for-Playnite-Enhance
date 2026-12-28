@@ -144,6 +144,9 @@ namespace LandingPage
         // tags and genres belong to this library, and a loaded profile must not bring excluded games back.
         private Settings.GameListFilter globalGameFilter;
         public Settings.GameListFilter GlobalGameFilter { get => globalGameFilter ?? (globalGameFilter = new Settings.GameListFilter()); set => SetValue(ref globalGameFilter, value ?? new Settings.GameListFilter()); }
+        // Widgets the Add widget menu leaves out, as "plugin id/view id" (General > Choose your widgets). Not part of a profile.
+        private ObservableCollection<string> hiddenWidgets;
+        public ObservableCollection<string> HiddenWidgets { get => hiddenWidgets ?? (hiddenWidgets = new ObservableCollection<string>()); set => SetValue(ref hiddenWidgets, value ?? new ObservableCollection<string>()); }
         // Step 25.10: music players and online accounts (Extensions > Music).
         private Settings.MusicSettings music;
         public Settings.MusicSettings Music { get => music ?? (music = new Settings.MusicSettings()); set => SetValue(ref music, value ?? new Settings.MusicSettings()); }

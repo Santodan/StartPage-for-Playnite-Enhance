@@ -112,6 +112,18 @@ namespace LandingPage
             GlobalGameFilterCount.Text = countedFilter.IsEmpty ? "No filter: every game can appear." : left + " of " + games.Count() + " games are left out.";
         }
 
+        // Choose your widgets: what the Add widget menu offers.
+        private void FillWidgetChoices()
+        {
+            var settings = (DataContext as LandingPageSettingsViewModel)?.Settings; var plugin = LandingPageExtension.Instance;
+            WidgetChoiceList.ItemsSource = settings == null || plugin?.AllAvailableViews == null ? null : LandingPage.Settings.WidgetChoices.Groups(settings, plugin.AllAvailableViews, plugin.Id);
+        }
+        private void HideUnusedWidgets_Click(object sender, RoutedEventArgs e)
+        {
+            if ((DataContext as LandingPageSettingsViewModel)?.Settings is LandingPageSettings settings && WidgetChoiceList.ItemsSource is List<Settings.WidgetChoiceGroup> groups) LandingPage.Settings.WidgetChoices.HideUnused(settings, groups);
+        }
+        private void ShowAllWidgets_Click(object sender, RoutedEventArgs e) { if (WidgetChoiceList.ItemsSource is List<Settings.WidgetChoiceGroup> groups) LandingPage.Settings.WidgetChoices.ShowAll(groups); }
+
         // Step 25.11: Sidebar and top bar page.
         private Settings.PlayniteChromeSettings Chrome => (DataContext as LandingPageSettingsViewModel)?.Settings?.PlayniteChrome;
         private void SyncSidebarButtons() { Chrome?.SyncButtons(Utils.PlayniteChrome.CurrentButtonTitles()); Chrome?.SyncParts(Utils.PlayniteChrome.CurrentParts().Select(part => Tuple.Create(part.Name, part.Label)).ToList()); }
@@ -195,7 +207,7 @@ namespace LandingPage
             InitializeComponent();
             SizeChanged += (sender, args) => UpdateNavigationLayout();
             Unloaded += (sender, args) => { SaveWindowSize(); ReleaseWindowWidth(); WatchGlobalFilter(); };
-            DataContextChanged += (sender, args) => WatchGlobalFilter();
+            DataContextChanged += (sender, args) => { WatchGlobalFilter(); FillWidgetChoices(); };
             Loaded += (sender, args) =>
             {
                 Dispatcher.BeginInvoke(new Action(KeepWindowWideEnough), System.Windows.Threading.DispatcherPriority.Loaded);

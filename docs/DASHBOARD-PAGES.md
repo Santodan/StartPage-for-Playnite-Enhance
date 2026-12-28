@@ -233,3 +233,7 @@ Add these from **Toolbar settings > Items**: **Dashboard page dots** (one dot pe
 by the page accent color; click to switch), **First / Last dashboard page**, **Duplicate current dashboard page** and
 **Edit Mode** (toggles Edit Mode, Ctrl+E) and **Restart Playnite**. The page selector shows page icons and leaves out hidden pages. See
 [LAYOUT-EDITING.md](LAYOUT-EDITING.md) for Edit Mode itself.
+
+## Choose your widgets
+
+**Extension settings > General > Choose your widgets** lists every widget. Unchecked widgets are left out of the **Add view** menu. **Show only the widgets I use** hides those on none of your pages. Widgets already on a page stay there, and nothing is downloaded or removed.

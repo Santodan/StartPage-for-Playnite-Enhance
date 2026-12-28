@@ -97,6 +97,9 @@ Selections of `LargeShelfThreshold` (80)+ games fill in batches (`ApplyInStepsAs
 virtualizing panel (`Controls/VirtualizingWrapPanel` for an ungrouped Cover grid; pictures through `Converters/ShelfArtworkConverter`,
 kept at the size shown); tests must pump the dispatcher until `IsLoadingGames` is false. Append new `SortingField`/`GroupingField`/`Timeframe` values at the end (saved as numbers).
 
+The Add view menu (`GridNodeViewModel.WidgetMenuEntries`) leaves out `LandingPageSettings.HiddenWidgets` (General > Choose your widgets,
+`Settings/WidgetChoices.cs`); new widgets are listed there by themselves. Unknown widgets keep their data and show `ShowMissingWidget`.
+
 ## Checklist: add a setting to an existing widget
 
 1. Property with default in the widget's `Settings/*.cs` (pattern: `private T x = default; public T X { get => x; set => SetValue(ref x, Clamp(value)); }`).

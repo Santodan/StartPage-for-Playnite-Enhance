@@ -87,6 +87,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `GlassFrost` (frosted panels), `DashboardLooksViewModel` (panel looks) | BackgroundPlaylist, PanelAppearance, FeaturedGame, DashboardThemes | yes |
 | `DashboardThemes`, `DashboardThemesViewModel` (dashboard themes, step 25.13) | DashboardThemes, WidgetColors, StarterProfiles, LauncherDashboards | no |
 | Welcome guide and reset (`DashboardStarterTemplates.Guide`, `WelcomeGuideView(Model)`, `*.WelcomeGuide.cs`, `ExampleMedia`) | WelcomeGuide, StarterProfiles | no |
+| `WidgetChoices` (General > Choose your widgets) | LayoutEditing, SettingsWindow | no |
 | `StartPageView.SettingsCenter` ("One window" dashboard settings) | SettingsCenter, DashboardThemes | yes |
 | GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
 | Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |

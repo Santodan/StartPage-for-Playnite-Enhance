@@ -121,6 +121,7 @@
     <Compile Include="Controls\GuideSamplePreview.cs" />
     <Compile Include="Controls\PlayniteWindowPreview.cs" />
     <Compile Include="Settings\ExampleMedia.cs" />
+    <Compile Include="Settings\WidgetChoices.cs" />
     <Compile Include="Models\GuideSettings.cs" />
     <Compile Include="ViewModels\StartPageViewModel.WelcomeGuide.cs" />
     <Compile Include="ViewModels\WelcomeGuideViewModel.cs" />

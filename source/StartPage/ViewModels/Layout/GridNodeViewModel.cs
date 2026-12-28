@@ -239,18 +239,20 @@ namespace LandingPage.ViewModels.Layout
                 var owner = LandingPageExtension.Instance;
                 foreach (var provider in owner.AllAvailableViews) {
                     var folder = new WidgetMenuEntry { Name = provider.Key };
-                    foreach (var group in provider.Value.GroupBy(args => args.PluginId == owner.Id ? WidgetCategory(args.ViewId) : "")
-                        .OrderBy(group => group.Key == "General" ? 0 : group.Key == "Achievements" ? 1 : group.Key == "Library" ? 2 : group.Key == "Extensions" ? 4 : 3)) {
+                    // Widgets hidden in the settings (General > Choose your widgets) are left out of the menu only.
+                    foreach (var group in provider.Value.Where(args => !Settings.WidgetChoices.IsHidden(owner.Settings, args)).GroupBy(args => args.PluginId == owner.Id ? WidgetCategory(args.ViewId) : "")
+                        .OrderBy(group => CategoryOrder(group.Key))) {
                         var items = group.Select(args => new WidgetMenuEntry { Name = args.Name, View = new AvailableView(this,args) }).ToList();
                         if (group.Key == "General") items.Add(new WidgetMenuEntry { Name = "Fullscreen layers", LayoutCommand = AddLayersCommand });
                         if (string.IsNullOrEmpty(group.Key)) folder.Children.AddRange(items);
                         else folder.Children.Add(new WidgetMenuEntry { Name = group.Key, Children = items });
                     }
-                    yield return folder;
+                    if (folder.Children.Count > 0) yield return folder;
                 }
             }
         }
-        private static string WidgetCategory(string id)
+        internal static int CategoryOrder(string category) => category == "General" ? 0 : category == "Achievements" ? 1 : category == "Library" ? 2 : category == "Extensions" ? 4 : 3;
+        internal static string WidgetCategory(string id)
         {
             // Step 25.10: widgets built on other extensions (and music players) in their own group.
             if (id == "ExtensionElement" || id == "HowLongToBeatTimes" || id == "GameScreenshots" || id == "GameTrailer" || id == "GameLogo" || id == "MusicNowPlaying" || id == "SteamNews" || id == "PlayniteWrapped") return "Extensions";

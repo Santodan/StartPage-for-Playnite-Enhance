@@ -518,5 +518,24 @@ $body = @'
     $cell.GridNode.ViewProperties = $gone; Idle
     if((Control-Of $gone).Tag -ne 'StartPage.MissingWidget' -or $cell.View.Children.Count -ne 1) { throw 'A widget of a missing extension needs one unavailable message' }
     'PASS: unknown widgets and widgets of missing extensions keep their saved data and show why they are empty.'
+
+    # ----- Choose your widgets: hidden widgets leave the Add widget menu only -----
+    $settings = $settingsModel.Settings; $choices = [LandingPage.Settings.WidgetChoices]
+    if((Get-Setting $settings 'HiddenWidgets').Count) { throw 'Nothing may be hidden by default' }
+    $clockArgs = [LandingPage.Models.Layout.StartPageViewArgs]::new(); $clockArgs.ViewId = 'DigitalClock'; $clockArgs.Name = 'Clock'; $clockArgs.PluginId = $plugin.Id; $clockArgs.AllowMultipleInstances = $true
+    $plugin.AllAvailableViews['StartPage'].Add($clockArgs)
+    function Menu-Names { $names = @(); foreach($folder in $cell.WidgetMenuEntries) { foreach($entry in $folder.Children) { $names += $entry.Name; $names += @($entry.Children | ForEach-Object Name) } }; $names }
+    $statics = [Reflection.BindingFlags]'Static,NonPublic,Public'; $groups = $choices.GetMethod('Groups',$statics).Invoke($null,[object[]]@($settings.PSObject.BaseObject,$plugin.AllAvailableViews.PSObject.BaseObject,[guid]$plugin.Id))
+    $all = @($groups | ForEach-Object { $_.Widgets }); if($all.Count -ne @($plugin.AllAvailableViews.Values | ForEach-Object { $_ }).Count -or @($all | Where-Object { !$_.IsShown }).Count) { throw 'Every widget must be listed and shown' }
+    $clock = @($all | Where-Object Name -eq 'Clock')[0]; $views = $vm.RootNodeViewModel.GridNode.ViewCount
+    $clock.IsShown = $false; if((Menu-Names) -contains 'Clock' -or (Menu-Names) -notcontains 'Text') { throw "The menu ignores the choice: $((Menu-Names) -join ',')" }
+    $saved = [Newtonsoft.Json.JsonConvert]::SerializeObject((Get-Setting $settings 'HiddenWidgets')); if($saved -ne ('["' + $plugin.Id + '/DigitalClock"]')) { throw "Unexpected saved form: $saved" }
+    $clock.IsShown = $true; if((Menu-Names) -notcontains 'Clock') { throw 'A widget that is shown again is missing from the menu' }
+    [void]$choices.GetMethod('HideUnused',$statics).Invoke($null,[object[]]@($settings.PSObject.BaseObject,$groups.PSObject.BaseObject)); if($clock.IsShown -or !@($all | Where-Object Name -eq 'Text')[0].IsShown) { throw 'Only the widgets on a dashboard may stay' }
+    if($vm.RootNodeViewModel.GridNode.ViewCount -ne $views) { throw 'Hiding widgets changed the dashboard' }
+    [void]$choices.GetMethod('ShowAll',$statics).Invoke($null,[object[]](,$groups.PSObject.BaseObject)); if((Get-Setting $settings 'HiddenWidgets').Count) { throw 'Show all left widgets hidden' }
+    $loaded = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BlurAmount":5,"HiddenWidgets":["a/b"]}',[LandingPage.LandingPageSettings]); if(@(Get-Setting $loaded 'HiddenWidgets').Count -ne 1) { throw 'Hidden widgets do not load' }
+    if((Get-Setting ([Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BlurAmount":5}',[LandingPage.LandingPageSettings])) 'HiddenWidgets').Count) { throw 'Older settings must show every widget' }
+    'PASS: hidden widgets leave the Add widget menu, dashboards stay as they are, and older settings show every widget.'
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)
