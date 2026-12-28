@@ -507,5 +507,16 @@ $body = @'
     if($fullMs -gt 2000) { throw "Full undo snapshots are slow ($fullMs ms for 20)" }
     $vm.ExitEditModeCommand.Execute($null); Idle
     'PASS: Edit Mode button states and periodic checks stay cheap with many widgets, and still notice layout changes.'
+
+    # ----- A widget its extension no longer knows keeps its place and settings when it is put in a panel -----
+    $cell = $vm.RootNodeViewModel.AllNodes | Where-Object { $_.GridNode.Children.Count -eq 0 } | Select-Object -Last 1
+    $unknown = [LandingPage.Models.Layout.ViewProperties]::new(); $unknown.PluginId = $plugin.Id; $unknown.ViewId = 'WidgetOfTheFuture'
+    $cell.GridNode.ViewProperties = $unknown; Idle
+    if(![object]::ReferenceEquals($cell.GridNode.ViewProperties,$unknown)) { throw 'An unknown widget was cleared' }
+    if(!$cell.HasView -or (Control-Of $unknown).Tag -ne 'StartPage.MissingWidget') { throw 'An unknown widget needs the unavailable message' }
+    $gone = [LandingPage.Models.Layout.ViewProperties]::new(); $gone.PluginId = [guid]::NewGuid(); $gone.ViewId = 'WidgetOfAMissingExtension'
+    $cell.GridNode.ViewProperties = $gone; Idle
+    if((Control-Of $gone).Tag -ne 'StartPage.MissingWidget' -or $cell.View.Children.Count -ne 1) { throw 'A widget of a missing extension needs one unavailable message' }
+    'PASS: unknown widgets and widgets of missing extensions keep their saved data and show why they are empty.'
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)

@@ -612,10 +612,7 @@ namespace LandingPage.ViewModels.Layout
                                             IsLoading = false;
                                         }
                                     }
-                                    else
-                                    {
-                                        gridNode.ViewProperties = null;
-                                    }
+                                    // Unknown widget: its data stays (ShowMissingWidget below), clearing it lost the user's settings.
                                 }
                                 catch (Exception ex)
                                 {
@@ -626,6 +623,12 @@ namespace LandingPage.ViewModels.Layout
                                     IsLoading = false;
                                     IsInitializing = false;
                                 }
+                            }
+                            // Another widget may have been put here while this one was loading.
+                            if (!hasView && ReferenceEquals(gridNode.ViewProperties, viewProperties) && View.Children.Count == 0)
+                            {
+                                ShowMissingWidget(viewProperties);
+                                hasView = true;
                             }
                         }
                     }
@@ -906,19 +909,25 @@ namespace LandingPage.ViewModels.Layout
             }
             if (!hasView)
             {
-                var message = new TextBlock
-                {
-                    Text = "Widget unavailable: " + viewProperties.ViewId + "\nEnable or install its extension to restore it. Its saved settings are retained.",
-                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12), Tag = "StartPage.MissingWidget"
-                };
-                message.SetResourceReference(TextBlock.StyleProperty, "BaseTextBlockStyle");
-                message.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-                viewProperties.view = message;
-                View.Children.Add(message);
+                ShowMissingWidget(viewProperties);
                 HasView = true;
                 IsLeaf = node.Children.Count == 0;
             }
             IsInitializing = false;
+        }
+
+        // Keeps the place and the saved settings of a widget whose extension is missing, disabled or does not know it.
+        private void ShowMissingWidget(ViewProperties viewProperties)
+        {
+            var message = new TextBlock
+            {
+                Text = "Widget unavailable: " + viewProperties.ViewId + "\nEnable or install its extension to restore it. Its saved settings are retained.",
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12), Tag = "StartPage.MissingWidget"
+            };
+            message.SetResourceReference(TextBlock.StyleProperty, "BaseTextBlockStyle");
+            message.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            viewProperties.view = message;
+            View.Children.Add(message);
         }
 
         private static MenuItem GetAddMenuItem(GridNode node)
