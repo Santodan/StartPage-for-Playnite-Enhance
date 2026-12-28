@@ -55,6 +55,16 @@ namespace LandingPage.Controls
         {
             var mine = ++generation;
             Stop();
+            // The ready-made clips are downloaded when they are first chosen.
+            var file = settings is StartupIntroSettings opening && opening.Enabled && opening.UsesFile ? opening.MediaPath
+                : settings is PageTransitionSettings page && page.Media.Enabled && page.Media.UsesFile ? page.Media.MediaPath : null;
+            if (ExampleMedia.NeedsDownload(file))
+            {
+                Message = "Downloading the clip...";
+                var downloaded = await ExampleMedia.DownloadAsync(file);
+                if (mine != generation) return;
+                if (!downloaded) { Message = "The clip could not be downloaded. Check the internet connection and choose it again; StartPage also tries again when it is needed."; return; }
+            }
             while (IsPlaying) { await Task.Delay(20); if (mine != generation) return; }
             IsPlaying = true;
             try

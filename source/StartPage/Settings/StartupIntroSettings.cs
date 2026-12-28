@@ -122,7 +122,7 @@ namespace LandingPage.Settings
         {
             var result = new System.Collections.Generic.List<string>();
             if (files == null) return result;
-            foreach (var file in files)
+            foreach (var file in files.Select(ExampleMedia.Resolve))
                 try { if (!string.IsNullOrWhiteSpace(file) && File.Exists(file) && Utils.BackgroundMediaFiles.IsSupportedFile(file)) result.Add(file); }
                 catch (Exception) { }
             return result;
@@ -159,8 +159,9 @@ namespace LandingPage.Settings
         {
             try
             {
-                if (source == IntroMediaSource.RandomFromList) return Utils.MediaFolder.PickRandomFrom(files,random);
+                if (source == IntroMediaSource.RandomFromList) return Utils.MediaFolder.PickRandomFrom(files?.Select(ExampleMedia.Resolve),random);
                 if (source == IntroMediaSource.Sequence) return SequenceFiles(files).FirstOrDefault();
+                if (source == IntroMediaSource.File) mediaPath = ExampleMedia.Resolve(mediaPath);
                 if (source == IntroMediaSource.File) return !string.IsNullOrEmpty(mediaPath) && File.Exists(mediaPath) && Utils.BackgroundMediaFiles.IsSupportedFile(mediaPath) ? mediaPath : null;
                 if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath)) return null;
                 // Step 25.6: shared picker, which also avoids the same file twice in a row.

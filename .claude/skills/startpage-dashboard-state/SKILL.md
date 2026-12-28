@@ -83,8 +83,8 @@ controls/bindings read those. The real per-page data is `DashboardPages` (`Model
   `Views/StartPageView.WelcomeGuide.cs`, apply/undo/reset `ViewModels/StartPageViewModel.WelcomeGuide.cs`, entry points
   `LandingPageExtension.WelcomeGuide.cs`, generated dashboards `Models/DashboardStarterTemplates.Guide.cs` (pages the user fills: `.GuidePages.cs`), answers to settings
   `Models/GuideChoices.cs` (sidebar; also `GuideProvider` pages and `GuideParts`, the installed extensions' theme elements;
-  their pages are made in `GuideExtensionPages`, also for the ready-made "Your extensions" dashboard) and `Models/GuideSettings.cs` (the rest), packed clips `Settings/ExampleMedia.cs` (linked in the
-  csproj). `LandingPageSettings.WelcomeGuidePending` is on only for new installations and after a reset. Test: WelcomeGuide.
+  their pages are made in `GuideExtensionPages`, also for the ready-made "Your extensions" dashboard) and `Models/GuideSettings.cs` (the rest), ready-made clips `Settings/ExampleMedia.cs` (downloaded when chosen,
+  checked by SHA-256, saved paths go through `ExampleMedia.Resolve`). `LandingPageSettings.WelcomeGuidePending` is on only for new installations and after a reset. Test: WelcomeGuide.
   Doc: WELCOME-GUIDE.
 - Search in the extension settings and the widget settings: `Controls/SettingsSearch.cs`. Editors use `controls:SettingsTabs`/`SettingsPage`, never folding `Expander`s (SettingsWindow test checks every XAML file).
 - Tests: BackgroundAppearance, BackgroundMedia, BackgroundPlaylist (all reuse the Test-DashboardPages fixture). Doc:

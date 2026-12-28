@@ -33,6 +33,8 @@ $body = @'
         $target = $view.Content; $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$target.ActualWidth,[int]$target.ActualHeight,96,96,[Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($target)
         $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap)); $stream = [IO.File]::Create((Join-Path $Shots "$name.png")); $encoder.Save($stream); $stream.Dispose()
     }
+    $exampleFolder = Join-Path ([IO.Path]::GetTempPath()) ('sp-guide-examples-' + [guid]::NewGuid()); $exampleType = [LandingPage.Settings.ExampleMedia]
+    $exampleType.GetProperty('FolderOverride',[Reflection.BindingFlags]'Static,NonPublic').SetValue($null,$exampleFolder); $exampleType.GetProperty('SourceOverride',[Reflection.BindingFlags]'Static,NonPublic').SetValue($null,[Uri]::new((Join-Path $guideTestRoot 'examples/media') + '\').AbsoluteUri)
     $settings = $settingsModel.Settings
     if(!$plugin.GetType().GetField('shelvesViewModels',$flags).GetValue($plugin)) { Set-Field $plugin 'shelvesViewModels' ([Collections.Generic.Dictionary[guid,LandingPage.ViewModels.ShelvesViewModel]]::new()) }
     if(!$plugin.GetType().GetField('libraryStatisticsViews',$flags).GetValue($plugin)) { Set-Field $plugin 'libraryStatisticsViews' ([Collections.Generic.Dictionary[guid,LandingPage.Views.LibraryStatisticsView]]::new()) }
@@ -147,7 +149,7 @@ $body = @'
         if($option.Title -eq 'Cascade') { Pump-For 250; Save-Shot '4b-startup' }
         Wait-Preview $option.Title $(if($option.Title -eq 'At once') { 'at once' } else { 'This is how' })
     }
-    # The clips and intros that come with the extension are there and play.
+    # The ready-made clips and intros are offered, downloaded when chosen (here from the repository folder) and play.
     $clips = @($motion[3].Options | Where-Object { $_.Value -is [LandingPage.Models.GuideClip] -and $_.Value.File }); $intros = @($motion[0].Options | Where-Object { $_.Value -is [LandingPage.Settings.ExampleMedia] })
     if($clips.Count -ne 10 -or $intros.Count -ne 5) { throw "The packed examples are missing: $($clips.Count) clips, $($intros.Count) intros" }
     foreach($option in $clips) {

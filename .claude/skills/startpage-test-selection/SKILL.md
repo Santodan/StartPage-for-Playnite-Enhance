@@ -86,7 +86,8 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `MediaFileList`, `WindowBackdrop` | BackgroundPlaylist, SettingsLayout | no |
 | `GlassFrost` (frosted panels), `DashboardLooksViewModel` (panel looks) | BackgroundPlaylist, PanelAppearance, FeaturedGame, DashboardThemes | yes |
 | `DashboardThemes`, `DashboardThemesViewModel` (dashboard themes, step 25.13) | DashboardThemes, WidgetColors, StarterProfiles, LauncherDashboards | no |
-| Welcome guide and reset (`DashboardStarterTemplates.Guide`, `WelcomeGuideView(Model)`, `*.WelcomeGuide.cs`, `ExampleMedia`) | WelcomeGuide, StarterProfiles | no |
+| Welcome guide and reset (`DashboardStarterTemplates.Guide`, `WelcomeGuideView(Model)`, `*.WelcomeGuide.cs`) | WelcomeGuide, StarterProfiles | no |
+| `ExampleMedia` (ready-made intros and clips, downloaded when chosen) | ExampleMedia, WelcomeGuide, StartupIntro, TransitionMediaFit | no |
 | `WidgetChoices` (General > Choose your widgets) | LayoutEditing, SettingsWindow | no |
 | `StartPageView.SettingsCenter` ("One window" dashboard settings) | SettingsCenter, DashboardThemes | yes |
 | GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |

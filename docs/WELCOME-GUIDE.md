@@ -107,10 +107,11 @@ They change when you use a layout. **Change only the settings** on the results p
 
 Choosing a card plays it in the small dashboard at the top; **Play again** repeats it.
 
-- **Intro**: nothing, the StartPage logo, one of the five example clips that come with the extension, or your own picture, GIF or video.
+- **Intro**: nothing, the StartPage logo, one of the five example clips, or your own picture, GIF or video.
 - **How the dashboard appears**: at once, or one of the seven startup animations.
 - **How pages change**: at once, fade, slide, slide and fade, zoom, wipe, a random effect, the **Gentle slide** example or any transition you saved.
-- **Add a clip to the page change**: no clip, one of the ten example GIFs and videos that come with the extension, or your own file. See-through clips play over the page change; the others cover the page while it changes.
+- **Add a clip to the page change**: no clip, one of the ten example GIFs and videos, or your own file. See-through clips play over the page change; the others cover the page while it changes.
+- The example clips are downloaded from this repository the first time you choose one, and kept in `Examples` in StartPage's extension data folder.
 
 A file you already set up keeps its options, such as length and size; a new file starts with the defaults. Windows can have its animation effects turned off. StartPage then skips the startup animation and the page change, and the guide offers **Animate anyway** on the next page. More options are in [Startup animations](STARTUP-ANIMATIONS.md) and [Transition presets](TRANSITION-PRESETS.md).
 
