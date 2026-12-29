@@ -142,7 +142,7 @@ namespace LandingPage.ViewModels.Layout
             var target = !shown ? 0 : IsStackedGroup && IsEditingBackground ? 0.3 : 1;
             foreach (var element in View.Children.OfType<GridNodeView>().Where(element => (element.DataContext as GridNodeViewModel)?.IsBackgroundLayer == false))
             {
-                if (animate && PanelAppearanceFrame.SystemAnimationsEnabled())
+                if (animate && Utils.PerformancePolicy.ShortAnimationsAllowed && PanelAppearanceFrame.SystemAnimationsEnabled())
                     element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(shown ? 180 : 400)) { BeginTime = TimeSpan.FromMilliseconds(shown ? 0 : 500) });
                 else
                 {

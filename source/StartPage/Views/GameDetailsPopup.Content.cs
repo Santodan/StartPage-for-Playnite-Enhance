@@ -153,7 +153,7 @@ namespace LandingPage.Views
                 if (s.Overflow == ShelfPopupOverflow.AutoScroll) { ContentAutoScroll.SetSpeed(scroller, s.AutoScrollSpeed); ContentAutoScroll.SetEnabled(scroller, true); }
                 content = scroller;
             }
-            var animate = fade && s.FadeBetweenGames && (!s.FollowWindowsAnimations || SystemParameters.ClientAreaAnimation);
+            var animate = fade && s.FadeBetweenGames && Utils.PerformancePolicy.ShortAnimationsAllowed && (!s.FollowWindowsAnimations || SystemParameters.ClientAreaAnimation);
             DetailsHost.Content = content;
             DetailsHost.VerticalAlignment = s.HeightMode == ShelfPopupHeight.FitContent ? VerticalAlignment.Top : VerticalAlignment.Stretch;
             if (animate) DetailsHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));

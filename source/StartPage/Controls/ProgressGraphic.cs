@@ -448,7 +448,7 @@ namespace LandingPage.Controls
             public void Animate(FrameworkElement element, bool barLike, bool complete)
             {
                 var kind = AnimationKind;
-                if (kind == ShelfAchievementAnimation.None || (s.ProgressFollowsWindowsAnimations && !ShelfGameInfo.AnimationsEnabled())) return;
+                if (kind == ShelfAchievementAnimation.None || !Utils.PerformancePolicy.ShortAnimationsAllowed || (s.ProgressFollowsWindowsAnimations && !ShelfGameInfo.AnimationsEnabled())) return;
                 var duration = TimeSpan.FromMilliseconds(AnimationMs);
                 var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
                 switch (kind)
@@ -464,8 +464,8 @@ namespace LandingPage.Controls
                         break;
                     case ShelfAchievementAnimation.PulseComplete:
                         if (!complete) return;
-                        element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.45, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-                        element.Unloaded += (sender, args) => element.BeginAnimation(UIElement.OpacityProperty, null);
+                        Utils.PerformancePolicy.Loop(element, () => element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.45, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }),
+                            () => element.BeginAnimation(UIElement.OpacityProperty, null));
                         break;
                     case ShelfAchievementAnimation.Shimmer:
                         var mask = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5), MappingMode = BrushMappingMode.RelativeToBoundingBox };
@@ -473,8 +473,8 @@ namespace LandingPage.Controls
                         mask.GradientStops.Add(new GradientStop(Colors.Black, 0.5)); mask.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 0.6));
                         mask.GradientStops.Add(new GradientStop(Color.FromArgb(150, 0, 0, 0), 1));
                         var shift = new TranslateTransform(); mask.RelativeTransform = shift; element.OpacityMask = mask;
-                        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromMilliseconds(Math.Max(600, AnimationMs * 2))) { RepeatBehavior = RepeatBehavior.Forever });
-                        element.Unloaded += (sender, args) => shift.BeginAnimation(TranslateTransform.XProperty, null);
+                        Utils.PerformancePolicy.Loop(element, () => shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromMilliseconds(Math.Max(600, AnimationMs * 2))) { RepeatBehavior = RepeatBehavior.Forever }),
+                            () => shift.BeginAnimation(TranslateTransform.XProperty, null));
                         break;
                 }
             }

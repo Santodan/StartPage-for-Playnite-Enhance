@@ -38,8 +38,8 @@ namespace LandingPage.Views
             {
                 if (DataContext is ViewModels.BackgroundViewModel model && e.OriginalSource is BackgroundMediaArtwork art) model.OnClipEnded(art.MediaUri);
             }));
-            Loaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; BackgroundMediaArtwork.GameRunningChanged += MotionGameChanged; HookMotionWindow(); UpdateMotion(); GlassFrost.Register(this); };
-            Unloaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; GlassFrost.Unregister(this); UnhookMotionWindow(); StopMotion(); if (motionSettings != null) PropertyChangedEventManager.RemoveHandler(motionSettings, MotionSettingsChanged, string.Empty); motionSettings = null; };
+            Loaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; BackgroundMediaArtwork.GameRunningChanged += MotionGameChanged; Utils.PerformancePolicy.Changed -= MotionPolicyChanged; Utils.PerformancePolicy.Changed += MotionPolicyChanged; HookMotionWindow(); UpdateMotion(); GlassFrost.Register(this); };
+            Unloaded += (s, e) => { BackgroundMediaArtwork.GameRunningChanged -= MotionGameChanged; Utils.PerformancePolicy.Changed -= MotionPolicyChanged; GlassFrost.Unregister(this); UnhookMotionWindow(); StopMotion(); if (motionSettings != null) PropertyChangedEventManager.RemoveHandler(motionSettings, MotionSettingsChanged, string.Empty); motionSettings = null; };
             IsVisibleChanged += (s, e) => UpdateMotion();
             BackgroundImageLayer.SizeChanged += (s, e) => { if (Math.Abs(e.NewSize.Width - motionSize.Width) > 1 || Math.Abs(e.NewSize.Height - motionSize.Height) > 1) UpdateMotion(); };
         }
@@ -83,6 +83,18 @@ namespace LandingPage.Views
 
         private void MotionWindowStateChanged(object sender, EventArgs e) => UpdateMotion();
         private void MotionGameChanged(object sender, EventArgs e) => UpdateMotion();
+        // Step 26.1: held back by the performance settings, the picture stops where it is and goes on from there, without a jump.
+        private readonly System.Collections.Generic.List<AnimationClock> motionClocks = new System.Collections.Generic.List<AnimationClock>();
+        public bool IsMotionHeld { get; private set; }
+        private void MotionPolicyChanged(object sender, EventArgs e)
+        {
+            var hold = !Utils.PerformancePolicy.LoopsAllowed;
+            if (motionClocks.Count == 0) { if (hold != IsMotionHeld || IsParallaxActive == hold) UpdateMotion(); return; }
+            if (hold == IsMotionHeld) return;
+            IsMotionHeld = hold; IsParallaxActive = !hold && motionSettings?.Parallax == true;
+            foreach (var clock in motionClocks) { if (hold) clock.Controller.Pause(); else clock.Controller.Resume(); }
+        }
+        private void StartMotion(Animatable target, DependencyProperty property, DoubleAnimation animation) { var clock = animation.CreateClock(); motionClocks.Add(clock); target.ApplyAnimationClock(property, clock); }
 
         internal static bool AnimationsAllowed()
         {
@@ -96,7 +108,7 @@ namespace LandingPage.Views
             motionMove.BeginAnimation(TranslateTransform.XProperty, null); motionMove.BeginAnimation(TranslateTransform.YProperty, null);
             parallaxMove.BeginAnimation(TranslateTransform.XProperty, null); parallaxMove.BeginAnimation(TranslateTransform.YProperty, null);
             motionScale.ScaleX = motionScale.ScaleY = 1; motionMove.X = motionMove.Y = parallaxMove.X = parallaxMove.Y = 0;
-            IsMotionRunning = IsParallaxActive = false;
+            motionClocks.Clear(); IsMotionRunning = IsParallaxActive = IsMotionHeld = false;
         }
 
         // (Re)starts the pan/zoom animation for the current options, or stops everything.
@@ -108,6 +120,7 @@ namespace LandingPage.Views
             if (options == null || !IsLoaded || !IsVisible || (motionWindow?.WindowState == WindowState.Minimized) || !AnimationsAllowed()) return;
             if (BackgroundMediaArtwork.GameRunning) return; // the game needs the graphics card
             if (options.Motion == BackgroundMotion.None && !options.Parallax) return;
+            if (!Utils.PerformancePolicy.LoopsAllowed) { IsMotionHeld = true; return; }
             var strength = options.MotionStrength;
             var pans = options.Motion == BackgroundMotion.SlowPan || options.Motion == BackgroundMotion.PanAndZoom;
             // Scale up enough that panning and parallax never uncover the edges.
@@ -121,15 +134,15 @@ namespace LandingPage.Views
             if (options.Motion == BackgroundMotion.SlowZoom || options.Motion == BackgroundMotion.PanAndZoom)
             {
                 var zoom = options.Motion == BackgroundMotion.PanAndZoom ? strength / 2 : strength;
-                motionScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(baseScale, baseScale + zoom));
-                motionScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(baseScale, baseScale + zoom));
+                StartMotion(motionScale, ScaleTransform.ScaleXProperty, Loop(baseScale, baseScale + zoom));
+                StartMotion(motionScale, ScaleTransform.ScaleYProperty, Loop(baseScale, baseScale + zoom));
             }
             if (pans && size.Width > 0 && size.Height > 0)
             {
                 // Within the extra margin of the scaled image: mostly sideways, a little vertically.
                 var x = size.Width * strength / 2 * .85; var y = size.Height * strength / 2 * .4;
-                motionMove.BeginAnimation(TranslateTransform.XProperty, Loop(-x, x));
-                motionMove.BeginAnimation(TranslateTransform.YProperty, Loop(y, -y));
+                StartMotion(motionMove, TranslateTransform.XProperty, Loop(-x, x));
+                StartMotion(motionMove, TranslateTransform.YProperty, Loop(y, -y));
             }
             IsMotionRunning = true;
         }

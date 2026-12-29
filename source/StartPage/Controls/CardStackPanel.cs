@@ -85,7 +85,7 @@ namespace LandingPage.Controls
             frontKey = KeyOf(Front);
             UpdateCards(true);
             if (focused) (Front as FrameworkElement)?.Focus();
-            if (IsLoaded && AnimationsEnabled())
+            if (IsLoaded && Utils.PerformancePolicy.ShortAnimationsAllowed && AnimationsEnabled())
             {
                 var animation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(FlipMilliseconds)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
                 var wanted = target;

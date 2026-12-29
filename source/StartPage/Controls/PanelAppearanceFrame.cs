@@ -147,8 +147,8 @@ namespace LandingPage.Controls
             internal Controller(Border border)
             {
                 this.border = border; Frost = new FrostLayer(border);
-                border.Loaded += (sender, args) => { Subscribe(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged; Apply(); };
-                border.Unloaded += (sender, args) => { Unsubscribe(); StopIdle(); Frost.Stop(); RemovePlate(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
+                border.Loaded += (sender, args) => { Subscribe(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged; Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; Apply(); };
+                border.Unloaded += (sender, args) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Unsubscribe(); StopIdle(); Frost.Stop(); RemovePlate(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
                 border.IsVisibleChanged += (sender, args) => { if (border.IsVisible) StartIdle(); else StopIdle(); };
                 border.MouseEnter += (sender, args) => SetHover(true);
                 border.MouseLeave += (sender, args) => SetHover(false);
@@ -176,7 +176,8 @@ namespace LandingPage.Controls
                 && AdaptiveColors.EffectiveMode(appearance) == DashboardColorMode.MaterialYou && GlobalSettings?.MaterialSurfaces != false;
 
             private bool Active => appearance?.Enabled == true;
-            private bool AnimationsAllowed => appearance != null && (!appearance.RespectWindowsAnimations || SystemAnimationsEnabled());
+            private void PerformanceChanged(object sender, EventArgs args) { if (!Utils.PerformancePolicy.LoopsAllowed) StopIdle(); else if (!Hovered) StartIdle(); }
+            private bool AnimationsAllowed => Utils.PerformancePolicy.ShortAnimationsAllowed && appearance != null && (!appearance.RespectWindowsAnimations || SystemAnimationsEnabled());
 
             private void Apply()
             {
@@ -363,7 +364,7 @@ namespace LandingPage.Controls
 
             private void StartIdle()
             {
-                if (IdleRunning || !Active || !border.IsLoaded || !border.IsVisible || !AnimationsAllowed) return;
+                if (IdleRunning || !Active || !border.IsLoaded || !border.IsVisible || !AnimationsAllowed || !Utils.PerformancePolicy.LoopsAllowed) return;
                 var a = appearance; if (a.IdleAnimation == PanelIdleAnimation.None) return;
                 var half = new Duration(TimeSpan.FromSeconds(a.IdleDuration / 2)); var full = new Duration(TimeSpan.FromSeconds(a.IdleDuration));
                 var wave = new SineEase { EasingMode = EasingMode.EaseInOut };

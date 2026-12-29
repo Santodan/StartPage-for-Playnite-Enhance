@@ -51,7 +51,7 @@ namespace LandingPage.Utils
         public static Func<FrameworkElement> StartPageView = () => LandingPageExtension.Instance?.startPageView;
         public static Func<Guid> CurrentPageId = () => (LandingPageExtension.Instance?.startPageViewModel)?.SelectedPageId ?? Guid.Empty;
         public static Func<string,string> ResolveFile = path => { try { var api = LandingPageExtension.Instance?.PlayniteApi; return string.IsNullOrEmpty(path) ? null : api == null ? path : api.Database.GetFullFilePath(path); } catch (Exception) { return null; } };
-        public static Func<bool> AnimationsAllowed = () => !(LandingPageExtension.Instance?.Settings?.DashboardRespectWindowsAnimations == true && !SystemParameters.ClientAreaAnimation);
+        public static Func<bool> AnimationsAllowed = () => PerformancePolicy.ShortAnimationsAllowed && !(LandingPageExtension.Instance?.Settings?.DashboardRespectWindowsAnimations == true && !SystemParameters.ClientAreaAnimation);
 
         // ---- state
         public static LaunchPhase Phase { get; private set; }

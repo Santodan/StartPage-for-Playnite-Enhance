@@ -308,7 +308,9 @@ namespace LandingPage.Views
             var settings = observedPageModel?.Settings.Settings;
             if (!IsLoaded || settings == null) return;
             // The destination page's own transition when it has one, else the global transition (previews pass the edited one).
-            var transition = args.Transition ?? Models.DashboardPages.EffectiveTransition(settings, args.Destination);
+            // Step 26.1: the performance settings can shorten it or leave it out; a preview always shows what was chosen.
+            var transition = args.Transition ?? Utils.PerformancePolicy.Limit(Models.DashboardPages.EffectiveTransition(settings, args.Destination));
+            if (transition == null) return;
             // A GIF/video can play during the switch even when the transition effect is None.
             var media = transition.Media;
             // The destination page's own intro takes priority over the transition media.

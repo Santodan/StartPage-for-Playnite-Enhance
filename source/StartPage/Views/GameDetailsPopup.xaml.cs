@@ -137,7 +137,7 @@ namespace LandingPage.Views
         private void ApplyLook()
         {
             var s = Effective; var margin = ShadowMargin;
-            var animationsAllowed = !s.FollowWindowsAnimations || SystemParameters.ClientAreaAnimation;
+            var animationsAllowed = Utils.PerformancePolicy.ShortAnimationsAllowed && (!s.FollowWindowsAnimations || SystemParameters.ClientAreaAnimation);
             PopupAnimation = !animationsAllowed ? PopupAnimation.None : s.Animation == ShelfPopupAnimation.Slide ? PopupAnimation.Slide
                 : s.Animation == ShelfPopupAnimation.Scroll ? PopupAnimation.Scroll : s.Animation == ShelfPopupAnimation.None ? PopupAnimation.None : PopupAnimation.Fade;
             Width = s.Width + 2 * margin;

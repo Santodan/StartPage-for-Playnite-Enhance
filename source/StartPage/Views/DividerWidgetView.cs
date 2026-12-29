@@ -51,15 +51,17 @@ namespace LandingPage.Views
             Settings = new DividerWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.DividerSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = Settings,TargetNullValue = Settings });
             Loaded += (s,e) => {
+                Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged;
                 Attach();
                 DependencyObject parent = this;
                 while(parent != null && !(parent is StartPageView)) parent = VisualTreeHelper.GetParent(parent);
                 connectionLayer = (parent as StartPageView)?.FindName("DividerConnections") as Controls.DividerConnectionLayer;
                 connectionLayer?.Register(this);
             };
-            Unloaded += (s,e) => { connectionLayer?.Unregister(this); connectionLayer = null; Detach(); StopRunner(); folderPick = null; };
+            Unloaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; connectionLayer?.Unregister(this); connectionLayer = null; Detach(); StopRunner(); folderPick = null; };
             SizeChanged += (s,e) => { PlaceOrnament(); GeometryChanged?.Invoke(this,EventArgs.Empty); };
         }
+        private void PerformanceChanged(object sender,EventArgs e) { if(IsVisible) PlaceOrnament(); }
         private void Detach() { if(observed != null) observed.PropertyChanged -= Changed; observed = null; }
         private void Attach() { Detach(); drawing.Settings = Settings; if(IsLoaded && Settings != null) { observed = Settings; observed.PropertyChanged += Changed; } ApplyExtras(); drawing.InvalidateMeasure(); drawing.InvalidateVisual(); GeometryChanged?.Invoke(this,EventArgs.Empty); }
         private void Changed(object sender,PropertyChangedEventArgs e)
@@ -169,7 +171,7 @@ namespace LandingPage.Views
             var from = trackStart; var to = Math.Max(from,trackStart+trackLength-size);
             var crossOffset = options.MediaStandOnLine ? center-size : center-size/2;
             crossOffset = Math.Max(-size,Math.Min(cross,crossOffset));
-            var animate = !options.MediaMotionFollowsWindows || SystemAnimationsEnabled();
+            var animate = Utils.PerformancePolicy.LoopsAllowed && (!options.MediaMotionFollowsWindows || SystemAnimationsEnabled());
             var key = string.Join("|",horizontal,from,to,crossOffset,options.MediaMotion,options.MediaMotionFollowsWindows,options.MediaRunSeconds,hop,options.MediaHopSeconds,options.MediaTurnAround,options.MediaFacesLeft,animate);
             if(key == runnerKey) return;
             runnerKey = key;

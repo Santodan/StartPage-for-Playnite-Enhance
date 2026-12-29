@@ -24,7 +24,14 @@ namespace LandingPage.Controls
         private readonly TranslateTransform shift = new TranslateTransform();
         private double running = -1, runningSpeed;
 
-        public MarqueeHost() { ClipToBounds = true; Unloaded += (s,e) => Stop(); }
+        public MarqueeHost()
+        {
+            ClipToBounds = true;
+            Loaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; };
+            Unloaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Stop(); };
+        }
+        // Step 26.1: long text is content, so the presets let it scroll; it only rests while a situation pauses StartPage.
+        private void PerformanceChanged(object sender,EventArgs e) { if (Scroll) Animate(); }
 
         protected override Size MeasureOverride(Size constraint)
         {
@@ -49,7 +56,7 @@ namespace LandingPage.Controls
         private void Animate()
         {
             var overflow = Overflow; var speed = Math.Max(1,Speed);
-            if (overflow < 1) { Stop(); return; }
+            if (overflow < 1 || Utils.PerformancePolicy.Paused) { Stop(); return; }
             if (Math.Abs(overflow - running) < .5 && speed == runningSpeed) return;
             running = overflow; runningSpeed = speed;
             var travel = TimeSpan.FromSeconds(overflow / speed); var hold = TimeSpan.FromSeconds(1.5);

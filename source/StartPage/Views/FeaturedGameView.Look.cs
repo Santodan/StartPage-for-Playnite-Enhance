@@ -39,7 +39,8 @@ namespace LandingPage.Views
         private Uri trailerUri;
         private WebsiteIconCache linkIcons;
         private CancellationTokenSource linkIconCancellation;
-        private bool AnimationsAllowed => Settings.PlayAnimationsAnyway || SystemAnimationsEnabled();
+        private bool AnimationsAllowed => Utils.PerformancePolicy.ShortAnimationsAllowed && (Settings.PlayAnimationsAnyway || SystemAnimationsEnabled());
+        private void PerformanceChanged(object sender,EventArgs args) { if (visible && !closed && game != null) UpdateMotion(); }
 
         private void InitializeLook()
         {
@@ -49,6 +50,8 @@ namespace LandingPage.Views
             Controls.WidgetPalette.SetSurface(detailsViewport,TextSurface);
             artworkFrame.SizeChanged += (sender,args) => { UpdateArtworkClip(); motionKey = null; if (visible && game != null) UpdateMotion(); };
             surface.AddHandler(UIElement.MouseLeftButtonDownEvent,new MouseButtonEventHandler(SurfaceClicked),true);
+            surface.Loaded += (sender,args) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; PerformanceChanged(sender,args); };
+            surface.Unloaded += (sender,args) => Utils.PerformancePolicy.Changed -= PerformanceChanged;
         }
 
         // ---- What the text sits on (step 25.19: dark text of a light theme was unreadable over the artwork) ----
@@ -425,7 +428,7 @@ namespace LandingPage.Views
         private void UpdateMotion()
         {
             var motion = Settings.ArtworkMotion;
-            var run = visible && !closed && game != null && Settings.ShowArtwork && motion != FeaturedArtworkMotion.None && AnimationsAllowed;
+            var run = visible && !closed && game != null && Settings.ShowArtwork && motion != FeaturedArtworkMotion.None && AnimationsAllowed && Utils.PerformancePolicy.LoopsAllowed;
             var key = run ? motion + "|" + Settings.ArtworkMotionSeconds + "|" + Settings.ArtworkMotionAmount + "|" + Settings.ArtworkZoom + "|" + Settings.ArtworkFlip + "|" + Math.Round(artworkFrame.ActualWidth) : "off";
             if (key == motionKey) return;
             motionKey = key;

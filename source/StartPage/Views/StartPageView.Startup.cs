@@ -70,6 +70,7 @@ namespace LandingPage.Views
             if (options == null || !options.IsEnabled || !IsLoaded) return false;
             if (!preview && options.Trigger == StartupAnimationTrigger.FirstOpen && startupAnimationPlayed) return false;
             startupAnimationPlayed = true;
+            if (!preview && !Utils.PerformancePolicy.ShortAnimationsAllowed) return false;
             if (settings.DashboardRespectWindowsAnimations && !DashboardAnimationsEnabled()) return false;
             if (DashboardTransitionImage.Source != null) return false; // A page transition owns the scene.
             var generation = ++startupGeneration;

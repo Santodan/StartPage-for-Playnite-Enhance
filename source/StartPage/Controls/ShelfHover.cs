@@ -270,13 +270,14 @@ namespace LandingPage.Controls
                 if (element.RenderTransform != null) state.LocalTransform.Children.Add(element.RenderTransform);
                 element.SetCurrentValue(UIElement.RenderTransformProperty,state.LocalTransform);
                 element.SetCurrentValue(UIElement.RenderTransformOriginProperty,ShelfHoverMath.Origin(settings.HoverDirection));
+                Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged;
                 items[element] = state; element.SizeChanged += ItemSizeChanged;
             }
             public void Remove(ListBoxItem element)
             {
                 if (ReferenceEquals(navigationItem,element)) navigationItem = null;
                 if (items.TryGetValue(element,out var state)) { if (ReferenceEquals(escaped,state)) EndEscape(); element.SizeChanged -= ItemSizeChanged; state.Restore(); items.Remove(element); }
-                if (items.Count == 0) { CancelScheduled(); EndDiagnostics("unloaded"); if (settings != null) settings.PropertyChanged -= SettingsChanged; settings = null; }
+                if (items.Count == 0) { Utils.PerformancePolicy.Changed -= PerformanceChanged; CancelScheduled(); EndDiagnostics("unloaded"); if (settings != null) settings.PropertyChanged -= SettingsChanged; settings = null; }
             }
             private void SettingsChanged(object sender, PropertyChangedEventArgs args)
             {
@@ -284,6 +285,8 @@ namespace LandingPage.Controls
                 if (args.PropertyName == nameof(ShelveProperties.HoverReserveSpace)) ClearFloating();
                 Apply(list.IsMouseOver);
             }
+            // Step 26.1: a game that keeps moving under the pointer comes to rest; pointing at it again raises it without the loop.
+            private void PerformanceChanged(object sender, EventArgs args) { if (!Utils.PerformancePolicy.LoopsAllowed && settings != null && ShelfHoverMath.IsLooping(settings) && list.IsLoaded && items.Values.Any(item => item.Focused)) Apply(false); }
             private void ItemSizeChanged(object sender, SizeChangedEventArgs args) => PositionFloating();
             private void Schedule()
             {
@@ -527,7 +530,7 @@ namespace LandingPage.Controls
                     visual.SetCurrentValue(UIElement.RenderTransformOriginProperty,ShelfHoverMath.Origin(settings.HoverDirection));
                     if (state.Floating != null) SyncElementOrigin(state);
                     if (GetIsHovered(element) != isFocused) element.SetValue(IsHoveredProperty,isFocused);
-                    var animationsOff = settings.HoverRespectWindowsAnimations && !AnimationsEnabled();
+                    var animationsOff = !Utils.PerformancePolicy.ShortAnimationsAllowed || settings.HoverRespectWindowsAnimations && !AnimationsEnabled();
                     var resting = !isFocused && Math.Abs(target.Scale-1) < 0.001 && Math.Abs(target.Lift) < 0.001 && Math.Abs(target.OffsetX) < 0.001;
                     var duration = animationsOff ? 0 : settings.HoverEffect == ShelfHoverEffect.Classic ? 100
                         : resting && settings.HoverExitDuration > 0 ? settings.HoverExitDuration : settings.HoverDuration;
@@ -563,7 +566,7 @@ namespace LandingPage.Controls
                         visual.SetCurrentValue(UIElement.EffectProperty,state.Blur);
                     }
                     else visual.SetCurrentValue(UIElement.EffectProperty,state.Floating != null ? null : state.Original[3].Value);
-                    if (entering && duration > 0) StartLoop(state,target,duration + delay);
+                    if (entering && duration > 0 && Utils.PerformancePolicy.LoopsAllowed) StartLoop(state,target,duration + delay);
                     state.Target = target; state.Focused = isFocused;
                     if (state.Floating != null)
                     {
