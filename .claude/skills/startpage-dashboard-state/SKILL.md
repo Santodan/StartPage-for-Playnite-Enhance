@@ -120,7 +120,7 @@ Serialization excludes runtime members (`StartPageViewArgs`, `DesignatorSize`, `
 
 `LandingPageSettingsView.xaml` pages (a `TabControl` restyled as a left column with group captions from `TabItem.Tag`, a
 wrapped row above the content below 720 px, and a search box that hides pages without a match): Behaviour = General (startup,
-notifications, library/achievements), Dashboard, Pages and navigation, Keyboard shortcuts, Edit Mode; Look and feel = Covers and
+notifications, library/achievements), Dashboard, Pages and navigation, Keyboard shortcuts, Edit Mode, Performance (`Views/Settings/PerformanceSettingsView`); Look and feel = Covers and
 shelves, Background, Transitions, Startup intro; Maintenance = Updates and tools. Legacy options
 that no longer affect the widget dashboard (ShowClock, ShowMostPlayedGames, EnableGameActivity, ShowRecentAchievements,
 KeepInMemory, global NumberOfGames) stay in `LandingPageSettings` for old configs but have no control. Test: SettingsWindow.

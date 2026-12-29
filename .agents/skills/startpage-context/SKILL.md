@@ -41,7 +41,9 @@ Remote/GitHub name: `Santodan/StartPage-for-Playnite-Enhance`.
 - Tests: never run the full suite for a small or widget-specific change. Pick tests with `startpage-test-selection`
   (`select-tests.ps1 -Run -Quick` while iterating, `-Run` once before reporting done). Full suite only when the script
   escalates (shared infrastructure, unmapped files) or for a release.
-- **One test dashboard** (owner rules, 2026-12-10/11): a single starter, key `test-step`
+- **One test dashboard** (owner rules, 2026-12-10/11), only while a step is being tried out: remove it from the package once the
+  owner has approved the step (owner request, 2026-12-29; none is in the package now, the last one is in git history,
+  `Models/DashboardStarterTemplates.Test.cs`). While it exists it is a single starter, key `test-step`
   (`DashboardStarterTemplates.TestStarterKey`), is rebuilt for each roadmap sub-step as "Test: step X.Y <topic>": the
   step's widgets and new options switched on, Glass panels, and a Notes / checklist widget with the short testing steps.
   Never add a second test starter; retire old page names (`RetiredPages`) and keys (`RetiredKeys`). Update the counts
@@ -90,6 +92,8 @@ Key code areas (details in the map skills):
 - Library handlers: ignore updates that change no list with `Utils/GameUpdates.ChangesLists(args)` and batch the rest with a timer.
 - Pictures: `Utils/BoundedImage` (never larger than needed, never enlarged) and `ImageCache.Covers`; no unbounded static caches.
 - Right-click on a game: `Utils/PlayniteGameMenu` (reflection on Playnite's `GameMenu`; `GameAt` finds the game; new one-game widgets go in `Shown`).
+- Step 26.1: everything that plays or moves asks `Utils/PerformancePolicy` on top of its own option (`MediaAllowed`, `LoopsAllowed`, `ShortAnimationsAllowed`,
+  `Limit(transition)`) and listens to its `Changed` between Loaded and Unloaded. It only holds back; never write a preset into widget settings.
 - No `GC.Collect`. Repeating timers do nothing while minimized or `BackgroundMediaArtwork.GameRunning`, and only draw what changed.
 - `LayoutUpdated` handlers must not search the visual tree: keep the element while it `IsLoaded`.
 - Widgets are created one at a time (`StartPageViewModel.InitializeAndOpenViews`); hidden editor parts are built when first shown.

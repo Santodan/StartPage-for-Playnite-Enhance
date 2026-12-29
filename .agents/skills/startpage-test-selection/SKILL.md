@@ -60,6 +60,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `GradientStopsEditor`, `SettingsSearch`, `AppearanceLink` | WidgetEditors, SettingsWindow, SettingsLayout | no |
 | `WidgetPalette` | PanelAppearance, SettingsLayout | yes |
 | Editor kit: `SettingsLayout`, `PopupColorPicker`, `ColorPicker`, `TextSettingsSelector` | SettingsLayout, ColorPickerLayout | yes |
+| Performance presets (`PerformancePolicy`, `PerformanceSettings(View)`) | PerformanceProfiles, BackgroundMedia, BackgroundPlaylist, PanelAppearance, ShelfHover, SettingsWindow, SettingsSerialization | no |
 | `Utils/SettingsStore`, `GameUpdates`, `BoundedImage`, `PlayniteGameMenu` (settings file, update filter, picture sizes and cache, Playnite's game menu) | PerformanceStability, ConfigStartup, SettingsSerialization, ShelfLook, ImageWidgetMedia, ExtensionWidgets, LibraryStatistics | no |
 | `GridNodeView`, `GridNodeEditLayer`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
 | `Models/Layout/AdjacentPanelMerge` | AdjacentPanelMerge, LayoutEditing | no |
@@ -90,7 +91,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `ExampleMedia` (ready-made intros and clips, downloaded when chosen) | ExampleMedia, WelcomeGuide, StartupIntro, TransitionMediaFit | no |
 | `WidgetChoices` (General > Choose your widgets) | LayoutEditing, SettingsWindow | no |
 | `StartPageView.SettingsCenter` ("One window" dashboard settings) | SettingsCenter, DashboardThemes | yes |
-| GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
+| GIF/video (`BackgroundMediaArtwork`, `BackgroundGifDecoder`, `BackgroundMediaFiles`) | BackgroundMedia, PerformanceProfiles, BackgroundPlaylist, ImageWidgetMedia, MediaEndRepeat, TransitionMediaFit | no |
 | Shelves (`ShelveProperties`, `AdvancedShelfRules`, `ShelvesSettings`, shelf VMs/views/editors, `GameModel`, `GameFilters`, `Converters/`) | AdvancedShelfRules, ShelfPatterns, ShelfLook, ShelfHover, SettingsSerialization, SettingsLayout | yes |
 | `ShelfHover` | ShelfHover, ShelfLook | yes |
 | Most Played (`Models/GameActivity`, `MostPlayedViewModel/View`, `MostPlayedSettingsView`, `GameDetailsView/Popup`, `TrailerPlayer`) | AdvancedShelfRules, ShelfLook, SettingsLayout | yes |
