@@ -821,8 +821,7 @@ try {
     $layoutTabs.ShowPage('Individual layouts')
     $window.UpdateLayout()
     $templates = @($vm.CompleteDashboards) + @($vm.LauncherDashboards) + @($vm.IndividualLayouts)
-    $navigationStarter = @($templates | Where-Object Key -eq 'test-step')
-    if ($navigationStarter.Count -ne 1 -or $navigationStarter[0].Profile.Snapshot.Pages[0].Name -notlike 'Step 25.18*') { throw 'There must be one test dashboard, for the current step' }
+    if (@($templates | Where-Object { $_.Key -like 'test-*' -or $_.Name -like 'Test:*' }).Count) { throw 'The package must not contain a test dashboard' }
     $pagePicker = $view.FindName('IndividualPagePicker')
     if (!$pagePicker.IsVisible -or $pagePicker.ActualHeight -lt 20 -or $pagePicker.SelectedIndex -ne 0) { throw 'Individual layouts must open with a visible page picker' }
     foreach ($choice in 'Home - Console','Home - Cinema','Home - Vertical library','Home - Cover gallery','Steam: Game','Backlog') {

@@ -80,10 +80,6 @@ A checklist or free notes edited right on the dashboard (outside Edit Mode): tic
 
 With the Trailer artwork, **Show video controls when the mouse moves over the trailer** (Artwork options) adds controls like the big video sites: they appear when the mouse moves over the video and fade out after **Hide after (seconds)** without movement (they stay while the mouse is on them). Play/pause, restart, a seek bar with the time, mute and volume (**Show mute and volume**), at the bottom or **at the top**, with a **Controls size**. Pausing, seeking and sound changes last until the trailer changes; the controls do not appear in Edit Mode.
 
-## Test dashboard
-
-The starter gallery has **Test: step 25.6 utility widgets**: a page with every utility widget set up (live-value text, three clocks, folder slideshow, labelled divider, launcher grid) and a Notes checklist of what to try. If you added it before, **Update my pages** on its card refreshes it in place. Its dividers use media bundled with the extension (`Resources/TestMedia`, drawn by `make_test_media.py`): a spinning-dots GIF, a gold star PNG and a galloping horse GIF that runs back and forth along the bottom line. Apply it as a new dashboard, then pick your own image folder and divider image in Appearance.
-
 ## Random file from a folder
 
 Every place that takes an image, GIF or video can use a folder instead and show a random file from it each time it loads, a different one than the last time when the folder has several:
