@@ -30,7 +30,7 @@ Playlist and rules are saved with the background (each page's own, or the shared
 - Play, loop, **Play backwards at the end (boomerang)**: forwards, then backwards; with looping it keeps going back and forth, without it plays forwards and backwards once and stops on the first frame. GIFs reverse frame by frame without keeping extra frames in memory; videos step backwards about 30 times a second, which can look choppier.
 - Pause when Playnite loses focus (on by default), playback speed (0.25x to 2x).
 - **Sound**: videos start muted; volume.
-- **While a game is running**: **Keep playing** (default, as before), **Pause**, **Mute the sound** or **Lower the volume** to **Volume while playing**. Playback and sound return when the last game closes.
+- **While a game is running**: **Keep playing** (default, as before), **Pause**, **Mute the sound** or **Lower the volume** to **Volume while playing**. Playback and sound return when the last game closes. The [performance preset](PERFORMANCE.md) can hold them back as well.
 - **Performance**: GIF frame-rate limit (default 24 FPS) and maximum decoded size (default 1920 pixels, or Original resolution), and **Restart animated background**.
 
 The same boomerang choice is in the Image widget's Playback tab, and as **Play it backwards and forwards (boomerang)** in the startup intro's and transitions' **If the GIF or video ends first**.

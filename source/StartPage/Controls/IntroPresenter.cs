@@ -20,7 +20,7 @@ namespace LandingPage.Controls
     public sealed class IntroPresenter : Grid
     {
         public Rectangle Backdrop { get; } = new Rectangle();
-        public BackgroundMediaArtwork Artwork { get; } = new BackgroundMediaArtwork();
+        public BackgroundMediaArtwork Artwork { get; } = new BackgroundMediaArtwork { IgnoresPerformance = true };
         public TextBlock Hint { get; } = new TextBlock { Text = "Click or press any key to skip", Foreground = Brushes.White, FontSize = 13,
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0,0,24,20), Opacity = 0 };
         public bool IsPlaying { get; private set; }

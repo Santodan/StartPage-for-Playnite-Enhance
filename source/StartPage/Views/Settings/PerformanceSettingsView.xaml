@@ -1,0 +1,98 @@
+<UserControl x:Class="LandingPage.Views.Settings.PerformanceSettingsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:LandingPage.Controls" xmlns:settings="clr-namespace:LandingPage.Settings" Foreground="{DynamicResource TextBrush}">
+ <!-- Step 26.1: how much StartPage may play and move, always and in certain situations. -->
+ <StackPanel Margin="0,4">
+  <controls:SettingsField Label="Performance preset">
+   <ComboBox x:Name="PresetSelector" SelectedValue="{Binding Preset}" SelectedValuePath="Tag" HorizontalAlignment="Left" MinWidth="320">
+    <ComboBoxItem Content="Ultra Light" Tag="{x:Static settings:PerformancePreset.UltraLight}"/>
+    <ComboBoxItem Content="Balanced" Tag="{x:Static settings:PerformancePreset.Balanced}"/>
+    <ComboBoxItem Content="Quality" Tag="{x:Static settings:PerformancePreset.Quality}"/>
+    <ComboBoxItem Content="Custom" Tag="{x:Static settings:PerformancePreset.Custom}"/>
+   </ComboBox>
+  </controls:SettingsField>
+  <TextBlock x:Name="PresetText" TextWrapping="Wrap" Margin="0,6,0,0"/>
+  <controls:SettingsHint Text="A preset only holds back what your widgets and backgrounds are set to do. It never starts something you turned off and never changes their settings, so going back to Quality brings everything back. Startup intros always play as chosen."/>
+  <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity=".85" Margin="0,4,0,0"/>
+  <Button x:Name="CustomizeButton" Content="Change this preset's values" Click="Customize_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" ToolTip="Copies the values below to Custom, where you can change them. This replaces your earlier Custom values."/>
+  <StackPanel x:Name="LimitsPanel" DataContext="{Binding Limits}" Margin="0,8,0,0">
+   <controls:SettingsTabs x:Name="Tabs" Key="Performance">
+    <controls:SettingsPage x:Name="AlwaysPage" Header="Always" Tip="What may play and move while you use StartPage">
+     <StackPanel x:Name="AlwaysOptions">
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="Videos">
+        <ComboBox x:Name="VideoSelector" SelectedValue="{Binding Video}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Play" Tag="{x:Static settings:PerformanceVideo.Play}"/>
+         <ComboBoxItem Content="Play only while Playnite is in front" Tag="{x:Static settings:PerformanceVideo.WhileInFront}"/>
+         <ComboBoxItem Content="Stand still until you press play" Tag="{x:Static settings:PerformanceVideo.Still}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="GIFs">
+        <ComboBox x:Name="GifSelector" SelectedValue="{Binding Gif}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Play" Tag="{x:Static settings:PerformanceGif.Play}"/>
+         <ComboBoxItem Content="Play with fewer pictures per second" Tag="{x:Static settings:PerformanceGif.Limited}"/>
+         <ComboBoxItem Content="Stand still" Tag="{x:Static settings:PerformanceGif.Still}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Animations">
+        <ComboBox x:Name="AnimationSelector" SelectedValue="{Binding Animations}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="All" Tag="{x:Static settings:PerformanceAnimation.All}"/>
+         <ComboBoxItem Content="Only short ones (hover effects, fades)" Tag="{x:Static settings:PerformanceAnimation.NoLoops}"/>
+         <ComboBoxItem Content="None" Tag="{x:Static settings:PerformanceAnimation.Off}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Page transitions">
+        <ComboBox x:Name="TransitionSelector" SelectedValue="{Binding Transitions}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="As chosen" Tag="{x:Static settings:PerformanceTransition.Full}"/>
+         <ComboBoxItem Content="Simple (short, without GIF or video)" Tag="{x:Static settings:PerformanceTransition.Simple}"/>
+         <ComboBoxItem Content="None" Tag="{x:Static settings:PerformanceTransition.Off}"/>
+        </ComboBox>
+       </controls:SettingsField>
+      </controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="GifFrameRateSlider" Label="Most GIF pictures per second" Value="{Binding GifFrameRate}" Minimum="1" Maximum="60" Step="1" Precision="0"/>
+      <controls:SettingsHint Text="The limit applies when GIFs play with fewer pictures, and while something below is set to Reduce. A GIF set to fewer pictures keeps its own rate."/>
+     </StackPanel>
+    </controls:SettingsPage>
+    <controls:SettingsPage x:Name="SituationsPage" Header="Situations" Tip="When StartPage holds back more">
+     <StackPanel x:Name="SituationOptions">
+      <controls:SettingsHint Text="Reduce: fewer GIF pictures, no endless animations, simple page transitions. Pause: GIFs, videos and animations stop. When several apply, the strictest counts until none is left. Something you paused yourself stays paused."/>
+      <controls:SettingsColumns>
+       <controls:SettingsField Label="Playnite is minimized">
+        <ComboBox x:Name="MinimizedSelector" SelectedValue="{Binding Minimized}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Another window is in front">
+        <ComboBox x:Name="UnfocusedSelector" SelectedValue="{Binding Unfocused}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="A game is running">
+        <ComboBox x:Name="GameSelector" SelectedValue="{Binding GameRunning}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="The PC runs on battery">
+        <ComboBox x:Name="BatterySelector" SelectedValue="{Binding Battery}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Windows' energy saver is on">
+        <ComboBox x:Name="EnergySaverSelector" SelectedValue="{Binding EnergySaver}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="The PC is not being used">
+        <ComboBox x:Name="IdleSelector" SelectedValue="{Binding Idle}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Do nothing" Tag="{x:Static settings:PerformanceAction.Nothing}"/><ComboBoxItem Content="Reduce" Tag="{x:Static settings:PerformanceAction.Reduce}"/><ComboBoxItem Content="Pause" Tag="{x:Static settings:PerformanceAction.Pause}"/>
+        </ComboBox>
+       </controls:SettingsField>
+      </controls:SettingsColumns>
+      <controls:SettingsSlider x:Name="IdleMinutesSlider" Label="Not used for (minutes)" Value="{Binding IdleMinutes}" Minimum="1" Maximum="240" Step="1" Precision="0"/>
+      <controls:SettingsHint Text="Not used means no mouse or keyboard input anywhere in Windows; a controller does not count as use. While a game runs, a background's own While a game runs option still applies as well, and background motion always rests."/>
+     </StackPanel>
+    </controls:SettingsPage>
+   </controls:SettingsTabs>
+  </StackPanel>
+ </StackPanel>
+</UserControl>

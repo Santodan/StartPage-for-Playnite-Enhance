@@ -17,7 +17,7 @@ namespace LandingPage.Controls
     public sealed class TransitionMediaLayer : Grid
     {
         public Rectangle Backdrop { get; } = new Rectangle();
-        public BackgroundMediaArtwork Artwork { get; } = new BackgroundMediaArtwork();
+        public BackgroundMediaArtwork Artwork { get; } = new BackgroundMediaArtwork { IgnoresPerformance = true };
         public string PreparedMedia { get; private set; }
         public bool IsAnimated { get; private set; }
         public bool WasSkipped { get; private set; }

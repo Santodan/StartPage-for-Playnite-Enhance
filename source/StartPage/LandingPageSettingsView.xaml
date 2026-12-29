@@ -362,6 +362,12 @@
         </TabItem>
 
         <!-- Covers and shelves: global cover options, then the defaults copied into newly added shelves. -->
+        <!-- Step 26.1 -->
+        <TabItem x:Name="PerformanceTab" Header="Performance">
+            <ScrollViewer Style="{StaticResource TabScroll}">
+                <settingsViews:PerformanceSettingsView x:Name="PerformanceEditor" DataContext="{Binding Settings.Performance}" MaxWidth="900" HorizontalAlignment="Left"/>
+            </ScrollViewer>
+        </TabItem>
         <TabItem x:Name="CoversTab" Header="Covers and shelves" Tag="Look and feel">
             <DockPanel>
             <controls:PlayniteWindowPreview x:Name="CoversPreview" Dashboard="True" DockPanel.Dock="Top" Margin="14,10,14,0" MaxWidth="900" HorizontalAlignment="Stretch"/>

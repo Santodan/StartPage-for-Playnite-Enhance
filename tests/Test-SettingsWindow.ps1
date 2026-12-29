@@ -35,7 +35,7 @@ $body = @'
     [void]$view.Content.Children.Add($settingsHost); $window.UpdateLayout(); Pump-For 100
     $tabs = $settingsView.FindName('SettingsTabs')
     $names = @($tabs.Items | ForEach-Object Name)
-    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,CoversTab,BackgroundTab,PlayniteChromeTab,TransitionsTab,IntroTab,ExtensionsTab,ToolsTab') { throw "Settings pages are not the expected twelve: $($names -join ',')" }
+    if (($names -join ',') -ne 'GeneralTab,DashboardTab,NavigationTab,ShortcutsTab,EditModeTab,PerformanceTab,CoversTab,BackgroundTab,PlayniteChromeTab,TransitionsTab,IntroTab,ExtensionsTab,ToolsTab') { throw "Settings pages are not the expected thirteen: $($names -join ',')" }
     if ($tabs.Tag -ne 'Narrow') { throw 'At 560px the page list should move above the content' }
     $groups = @($tabs.Items | Where-Object { $_.Tag } | ForEach-Object { $_.Name + '=' + $_.Tag }) -join ','
     if ($groups -ne 'GeneralTab=Behaviour,CoversTab=Look and feel,ExtensionsTab=Integrations,ToolsTab=Maintenance') { throw "Settings page groups are wrong: $groups" }

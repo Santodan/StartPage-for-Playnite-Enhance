@@ -132,6 +132,10 @@ namespace LandingPage
         private Settings.StartupAnimationSettings startupAnimation;
         public Settings.StartupAnimationSettings StartupAnimation { get => startupAnimation ?? (startupAnimation = new Settings.StartupAnimationSettings()); set => SetValue(ref startupAnimation, value ?? new Settings.StartupAnimationSettings()); }
 
+        // Step 26.1: what may play and move. Settings saved before this step load with Quality, which changes nothing.
+        private Settings.PerformanceSettings performance;
+        public Settings.PerformanceSettings Performance { get => performance ?? (performance = new Settings.PerformanceSettings()); set => SetValue(ref performance, value ?? new Settings.PerformanceSettings()); }
+
         // Step 25.9: starting games from StartPage together with splash screen add-ons such as Splash Plus.
         // Step 25.10: options for other extensions (UniPlaySong and the others on the Extensions page).
         // Step 25.10: the game that game widgets follow by default (General > Game widgets).
@@ -594,7 +598,7 @@ namespace LandingPage
             else
             {
                 LandingPageExtension.logger.Info("No loaded settings found. Falling back to default");
-                Settings = new LandingPageSettings { WelcomeGuidePending = true };
+                Settings = new LandingPageSettings { WelcomeGuidePending = true, Performance = new Settings.PerformanceSettings { Preset = LandingPage.Settings.PerformancePreset.Balanced } };
                 Settings.ShelveProperties = new ObservableCollection<ShelveProperties> { ShelveProperties.RecentlyPlayed, ShelveProperties.RecentlyAdded };
             }
 

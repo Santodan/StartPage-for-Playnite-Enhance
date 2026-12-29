@@ -121,11 +121,12 @@ namespace LandingPage.Controls
                 window = Window.GetWindow(this);
                 if(window != null) { window.Activated += WindowChanged; window.Deactivated += WindowChanged; window.StateChanged += WindowChanged; }
                 GameRunningChanged -= GameStateChanged; GameRunningChanged += GameStateChanged;
+                PerformancePolicy.Changed -= GameStateChanged; PerformancePolicy.Changed += GameStateChanged;
                 Reload();
             };
             Unloaded += (s,e) => {
                 if(window != null) { window.Activated -= WindowChanged; window.Deactivated -= WindowChanged; window.StateChanged -= WindowChanged; window = null; }
-                GameRunningChanged -= GameStateChanged;
+                GameRunningChanged -= GameStateChanged; PerformancePolicy.Changed -= GameStateChanged;
                 CloseMedia(); gifFrame = null;
             };
             IsVisibleChanged += (s,e) => VisibilityChanged();
@@ -147,7 +148,7 @@ namespace LandingPage.Controls
         private void WindowChanged(object sender,EventArgs e) => UpdatePlayback();
         // Step 25.6: on-screen video controls (trailers). Videos only; GIFs and still images ignore them. Choices made with the
         // controls last until another file is shown.
-        private bool userPaused; private bool? userMuted; private double? userVolume;
+        private bool userPaused,userStarted; private bool? userMuted; private double? userVolume;
         public bool HasVideoPlayer => player != null && natural.Width>0;
         public bool IsUserPaused => userPaused;
         public bool IsVideoPlaying => player != null && playing;
@@ -157,7 +158,7 @@ namespace LandingPage.Controls
         public double EffectiveVolume => userVolume ?? Appearance?.VideoVolume ?? .5;
         public void SetUserPaused(bool paused)
         {
-            userPaused = paused;
+            userPaused = paused; userStarted = !paused;
             if(!paused && ended && player != null) { ended = false; reversing = false; reverseTimer?.Stop(); player.Position = TimeSpan.Zero; }
             UpdatePlayback();
         }
@@ -169,7 +170,7 @@ namespace LandingPage.Controls
         }
         public void SetUserMuted(bool muted) { userMuted = muted; UpdatePlayback(); }
         public void SetUserVolume(double volume) { userVolume = double.IsNaN(volume) ? .5 : Math.Max(0,Math.Min(1,volume)); if(userVolume > 0) userMuted = false; UpdatePlayback(); }
-        public void ResetUserControls() { userPaused = false; userMuted = null; userVolume = null; }
+        public void ResetUserControls() { userPaused = userStarted = false; userMuted = null; userVolume = null; }
         // Step 25.8: sound fade-out (intro exits, the end of transition media). Lowers the video volume to 0 over
         // `milliseconds`; a new file restores the full volume.
         private double volumeScale = 1; private System.Windows.Threading.DispatcherTimer volumeFade;
@@ -195,18 +196,21 @@ namespace LandingPage.Controls
             if(property == "RestartMedia" || property == nameof(BackgroundAppearanceSettings.GifMaxDimension) || (property == null && BackgroundMediaFiles.IsGif(MediaUri) && decodeLimit>=0 && Appearance?.GifMaxDimension != decodeLimit)) Reload();
             else UpdatePlayback();
         }
+        // Step 26.1: intros and transition media are waited for, so the performance limits do not hold them back (they have their own).
+        internal bool IgnoresPerformance { get; set; }
+        internal bool HeldByPerformance => !IgnoresPerformance && !PerformancePolicy.MediaAllowed(BackgroundMediaFiles.IsGif(MediaUri),userStarted);
         private bool WantsPlayback()
         {
             var options = Appearance;
             return IsLoaded && IsVisible && PlaybackVisible && Opacity>0 && options?.ImageOpacity>0 && options.PlayMedia && !ended && !userPaused &&
                 (window == null || window.WindowState != WindowState.Minimized) && (!options.PauseMediaWhenInactive || window == null || window.IsActive) &&
-                !(gameRunning && options.WhileGameRuns == BackgroundWhileGameRuns.Pause) && !LaunchPaused;
+                !(gameRunning && options.WhileGameRuns == BackgroundWhileGameRuns.Pause) && !LaunchPaused && !HeldByPerformance;
         }
         private void UpdatePlayback()
         {
             if(!BackgroundMediaFiles.IsAnimated(MediaUri)) return;
             var options = Appearance ?? new BackgroundAppearanceSettings();
-            loop = options.LoopMedia; bounce = options.Boomerang; Volatile.Write(ref frameRate,options.GifFrameRate); Volatile.Write(ref speed,options.PlaybackSpeed);
+            loop = options.LoopMedia; bounce = options.Boomerang; Volatile.Write(ref frameRate,IgnoresPerformance || PerformancePolicy.GifFrameLimit <= 0 ? options.GifFrameRate : Math.Min(options.GifFrameRate,PerformancePolicy.GifFrameLimit)); Volatile.Write(ref speed,options.PlaybackSpeed);
             var next = WantsPlayback(); var changed = playing != next; playing = next;
             if(next && resume.CurrentCount == 0) { try { resume.Release(); } catch(SemaphoreFullException) { } }
             if(player != null) {
@@ -214,7 +218,7 @@ namespace LandingPage.Controls
                 player.IsMuted = (userMuted ?? (options.VideoMuted || game == BackgroundWhileGameRuns.Mute)) || (launchAction == LaunchMediaAction.Mute && launchProgress >= 1);
                 var volume = userVolume ?? options.VideoVolume; player.Volume = LaunchAdjustedVolume(game == BackgroundWhileGameRuns.LowerVolume ? Math.Min(volume,options.GameVolume) : volume) * volumeScale;
                 player.SpeedRatio = options.PlaybackSpeed;
-                if(next && !reversing) player.Play(); else player.Pause();
+                if(next && !reversing) { if(player.ScrubbingEnabled) player.ScrubbingEnabled = false; player.Play(); } else player.Pause();
                 // Step 25.10: UniPlaySong cannot see MediaPlayer sound; tell it while this video is audible.
                 UniPlaySongBridge.SetAudible(this,next && !reversing && natural.Width>0 && UniPlaySongBridge.IsAudible(player.IsMuted,player.Volume));
             }
@@ -323,6 +327,8 @@ namespace LandingPage.Controls
             if(sender != player) return;
             if(!player.HasVideo || player.NaturalVideoWidth<=0) { Fail(new InvalidOperationException("No video track"),"This file has no supported video track."); return; }
             natural = new Size(player.NaturalVideoWidth,player.NaturalVideoHeight); InvalidateVisual(); UpdatePlayback();
+            // A video that does not play draws nothing by itself: show its first picture.
+            if(!playing && HeldByPerformance) { player.ScrubbingEnabled = true; player.Position = TimeSpan.Zero; }
             MediaReady?.Invoke(this,EventArgs.Empty);
             LandingPageExtension.logger?.Debug("Video background ready: "+natural+".");
         }

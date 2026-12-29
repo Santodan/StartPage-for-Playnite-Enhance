@@ -236,7 +236,8 @@ namespace LandingPage.ViewModels
             var fresh = new LandingPageSettings
             {
                 ShelveProperties = new ObservableCollection<ShelveProperties> { ShelveProperties.RecentlyPlayed, ShelveProperties.RecentlyAdded },
-                IgnoreTagId = settings.IgnoreTagId, IgnoreMostPlayedTagId = settings.IgnoreMostPlayedTagId
+                IgnoreTagId = settings.IgnoreTagId, IgnoreMostPlayedTagId = settings.IgnoreMostPlayedTagId,
+                Performance = new LandingPage.Settings.PerformanceSettings { Preset = LandingPage.Settings.PerformancePreset.Balanced } // like a new installation
             };
             DashboardPages.Ensure(fresh);
             var snapshot = DashboardProfiles.Prepare(DashboardProfiles.Capture(fresh, "Default"), plugin.Id);

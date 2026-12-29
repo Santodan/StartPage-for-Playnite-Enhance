@@ -741,7 +741,7 @@ namespace LandingPage.ViewModels
                 if (playlistTimer == null)
                 {
                     playlistTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
-                    playlistTimer.Tick += (s, e) => { if (Application.Current?.MainWindow?.WindowState != WindowState.Minimized) PlaylistTick(); };
+                    playlistTimer.Tick += (s, e) => { if (Application.Current?.MainWindow?.WindowState != WindowState.Minimized && !Utils.PerformancePolicy.Paused) PlaylistTick(); };
                 }
                 // Checked every second; the item changes once its time has passed (and its clip has ended, when waiting).
                 playlistTimer.Interval = TimeSpan.FromSeconds(1);
@@ -769,7 +769,7 @@ namespace LandingPage.ViewModels
             var shown = DateTime.UtcNow - itemShownAt;
             if (shown < TimeSpan.FromSeconds(appearance.PlaylistSeconds)) return false;
             var animated = Utils.BackgroundMediaFiles.IsAnimated(BackgroundImagePath);
-            return !(appearance.PlaylistWaitsForMedia && animated && appearance.PlayMedia && !clipEndedSinceShown && shown < PlaylistWaitLimit);
+            return !(appearance.PlaylistWaitsForMedia && animated && appearance.PlayMedia && !Utils.PerformancePolicy.KeepsStill(Utils.BackgroundMediaFiles.IsGif(BackgroundImagePath)) && !clipEndedSinceShown && shown < PlaylistWaitLimit);
         }
 
         public void PlaylistTick()

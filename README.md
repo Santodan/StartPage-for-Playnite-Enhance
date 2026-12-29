@@ -175,6 +175,7 @@ Each profile includes navigation and can be customized afterward. **Add profile*
 - [Library statistics and counter definitions](docs/LIBRARY-STATISTICS.md)
 - [Transitions and custom JSON presets](docs/TRANSITION-PRESETS.md)
 - [Startup intros and dashboard reveal](docs/STARTUP-ANIMATIONS.md)
+- [Performance presets, and what StartPage does to stay fast](docs/PERFORMANCE.md)
 - [Game launch and Splash Plus](docs/GAME-LAUNCH.md)
 - [Other extensions and the Extension element widget](docs/EXTENSIONS.md)
 - [Global game filter: leave games out everywhere](docs/GLOBAL-GAME-FILTER.md)
