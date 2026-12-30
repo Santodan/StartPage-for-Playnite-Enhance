@@ -320,6 +320,7 @@ namespace LandingPage.Views
                 || (settings.DashboardRespectWindowsAnimations && !DashboardAnimationsEnabled()) || DashboardScene.ActualWidth < 1 || DashboardScene.ActualHeight < 1) return;
             try
             {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 var bounds = new Rect(0, 0, DashboardScene.ActualWidth, DashboardScene.ActualHeight);
                 var drawing = new DrawingVisual(); var hiddenBackground = false;
                 using (var context = drawing.RenderOpen())
@@ -343,21 +344,24 @@ namespace LandingPage.Views
                         DrawBackground(context, SceneBackground, bounds, bounds, settings.BlurAmount);
                         hiddenBackground = true;
                     }
-                    context.DrawRectangle(new VisualBrush(DashboardScene), null, bounds);
+                    context.DrawRectangle(new VisualBrush(DashboardScene) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds, Stretch = Stretch.Fill }, null, bounds);
                 }
                 var scale = Math.Min(1, 2048 / Math.Max(bounds.Width, bounds.Height));
                 var bitmap = new RenderTargetBitmap(Math.Max(1, (int)(bounds.Width * scale)), Math.Max(1, (int)(bounds.Height * scale)),
                     96 * scale, 96 * scale, PixelFormats.Pbgra32);
                 // It is already in the picture; drawn again, its blur would take most of the time. Nothing is shown in between.
                 if (hiddenBackground) SceneBackground.Opacity = 0;
-                try { bitmap.Render(drawing); } finally { if (hiddenBackground) SceneBackground.ClearValue(OpacityProperty); }
+                var plates = Controls.PanelPlateHost.DrawSmall(DashboardScene);
+                try { bitmap.Render(drawing); } finally { foreach (var plate in plates) plate.Restore(); if (hiddenBackground) SceneBackground.ClearValue(OpacityProperty); }
                 bitmap.Freeze();
+                var pictureMilliseconds = watch.ElapsedMilliseconds;
                 Player.Configure(transition, args.Forward, mediaFile);
                 DashboardTransitionImage.Source = bitmap;
                 DashboardTransitionImage.Visibility = Visibility.Visible;
                 DashboardScene.IsHitTestVisible = false;
                 HideWidgetsWhileLoading();
                 transitionPlayback = PlayDashboardTransition();
+                ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Page picture: {pictureMilliseconds} ms ({plates.Count} panels with a shadow), transition prepared: {watch.ElapsedMilliseconds} ms.");
             }
             catch (Exception ex)
             {

@@ -254,7 +254,7 @@ namespace LandingPage.Controls
             }
 
             // ---- Step 25.10: the plate behind the panel ----
-            private Border plate, plateHost;
+            private Border plate; private PanelPlateHost plateHost;
             internal Border PlateElement => plate;
 
             // The plate in the panel's layout cell, just under the panel; null when the panel is not in a layout panel.
@@ -264,9 +264,9 @@ namespace LandingPage.Controls
                 if (plateHost != null && ReferenceEquals(plateHost.Parent, parent)) return plate;
                 RemovePlate();
                 plate = new Border { SnapsToDevicePixels = true };
-                plateHost = new Border { Child = plate, IsHitTestVisible = false, Focusable = false };
+                plateHost = new PanelPlateHost { Child = plate, IsHitTestVisible = false, Focusable = false };
                 double scale = 1; try { scale = Math.Max(1, VisualTreeHelper.GetDpi(border).DpiScaleX); } catch (Exception) { }
-                plateHost.CacheMode = new BitmapCache { RenderAtScale = scale, SnapsToDevicePixels = true };
+                plateHost.Cache = new BitmapCache { RenderAtScale = scale, SnapsToDevicePixels = true };
                 Grid.SetRow(plateHost, Grid.GetRow(border)); Grid.SetColumn(plateHost, Grid.GetColumn(border));
                 Grid.SetRowSpan(plateHost, Grid.GetRowSpan(border)); Grid.SetColumnSpan(plateHost, Grid.GetColumnSpan(border));
                 Panel.SetZIndex(plateHost, Panel.GetZIndex(border));
