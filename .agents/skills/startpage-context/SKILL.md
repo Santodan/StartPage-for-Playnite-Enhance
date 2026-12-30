@@ -89,12 +89,19 @@ Key code areas (details in the map skills):
 - Save with `plugin.SavePluginSettings(settings)`: the plugin's own method (`Utils/SettingsStore`: compact, atomic, `.bak`, skips unchanged,
   returns false instead of throwing). A new widget settings property on `ViewProperties` needs a `ShouldSerializeX() => ViewId == "..."`.
   Never omit default values inside settings objects (missing already means something in old files).
-- Library handlers: ignore updates that change no list with `Utils/GameUpdates.ChangesLists(args)` and batch the rest with a timer.
+- Library handlers: ignore updates that do not concern the widget with `Utils/GameUpdates.Affects(args, fields)` (or `ChangesLists(args)`) and batch the rest with a timer.
+- Step 26.2: read games through `Models/SharedLibrary` (`Shown(ignoreGlobal)`, `Games`, `Query(name, key, fields, search)`), never `Database.Games` directly. Results are read-only and
+  everything that decides a result belongs in its key. Skip a refresh on returning when `CurrentRevision(fields)` is unchanged. Tests change games without events: call `$plugin.SharedLibrary.Invalidate()`.
+- Step 26.2: visited pages stay loaded and are only hidden (`Views/StartPageView.Pages.cs`), so WPF raises no `Unloaded` for them. Start and stop timers, subscriptions and animations of a widget with
+  `Utils/PageLife.Watch(element, start, stop, pause)`, not with `Loaded`/`Unloaded`. `pause` keeps what is expensive to build again. Do not use `IsVisible` for it: a widget that hides itself while empty has to keep looking.
+  No `CacheMode` on elements of a hidden page (`PanelPlateHost.Cache` handles it): the transition picture draws every bitmap cache in the window. `PerformancePolicy.KeepPages` turns kept pages off.
+  Never animate anything on a panel's plate (fill, frost, shadow) for a hover effect: every frame draws the whole plate again. Put it on the panel's border over the plate (`hoverLight`).
+  Never leave an invisible effect (opacity 0 glow, radius 0 blur) on an element: WPF still draws it in every frame. Test windows are cloaked and do not use the graphics card, so never judge drawing cost by them.
 - Pictures: `Utils/BoundedImage` (never larger than needed, never enlarged) and `ImageCache.Covers`; no unbounded static caches.
 - Right-click on a game: `Utils/PlayniteGameMenu` (reflection on Playnite's `GameMenu`; `GameAt` finds the game; new one-game widgets go in `Shown`).
 - Step 26.1: everything that plays or moves asks `Utils/PerformancePolicy` on top of its own option (`MediaAllowed`, `LoopsAllowed`, `ShortAnimationsAllowed`,
   `Limit(transition)`) and listens to its `Changed` between Loaded and Unloaded. It only holds back; never write a preset into widget settings.
-- No `GC.Collect`. Repeating timers do nothing while minimized or `BackgroundMediaArtwork.GameRunning`, and only draw what changed.
+- Pictures in widgets go through `Controls/CoverLoader.Request`, never a synchronous `Source`: Playnite keeps many backgrounds as web addresses and its own converter downloads them on the interface thread (the Library page froze 4 s). Repeating timers do nothing while minimized or `BackgroundMediaArtwork.GameRunning`, and only draw what changed.
 - `LayoutUpdated` handlers must not search the visual tree: keep the element while it `IsLoaded`.
 - Widgets are created one at a time (`StartPageViewModel.InitializeAndOpenViews`); hidden editor parts are built when first shown.
 

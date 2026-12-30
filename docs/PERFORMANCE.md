@@ -12,6 +12,8 @@ How StartPage keeps Playnite responsive, and where to look when it is not.
 | GIFs | stand still | at most 12 pictures per second | play |
 | Animations | none | all | all |
 | Page transitions | none | short, without GIF or video | as chosen |
+| Visited pages stay in memory | no | yes | yes |
+| Most memory for covers | 32 MB | 64 MB | 128 MB |
 | Playnite minimized | pause | pause | - |
 | Another window in front | pause | reduce | - |
 | A game runs | pause | pause | - |
@@ -27,7 +29,8 @@ How StartPage keeps Playnite responsive, and where to look when it is not.
 - Background motion stands still where it is and goes on from there. Long text that scrolls only rests during a pause.
 - Startup intros play as chosen. Page transitions keep their GIF or video only with **As chosen**.
 - "Not used" means no mouse or keyboard input in Windows; a controller does not count. Battery, energy saver and idle time are checked every 2 seconds, and only when one of them is used.
-- Blur, shadows and the cover cache are not part of the presets yet.
+- **Most memory for covers** can be 32 to 512 MB in Custom. Custom values saved before this option existed get 128 MB.
+- Blur and shadows are not part of the presets yet.
 
 The page and the debug log say what is held back right now and why.
 
@@ -51,7 +54,19 @@ The first start with this version makes `config.json` much smaller. Older versio
 - Widgets are created one after another, so a page fills in steps and Playnite keeps reacting. A widget you do not use costs nothing.
 - The achievement database is looked for only directly in each extension's data folder, not in every subfolder.
 - Edit Mode parts and editor options are created when they are first needed. The first time Edit Mode opens on a page takes a moment longer.
-- Covers are kept decoded in a shared cache of at most 64 MB. A changed picture file is loaded again.
+- Covers are kept decoded in a shared cache whose size follows the performance preset (128 MB with Quality, 64 MB before). Covers used least recently leave it first and are read again when they come back into view. A changed picture file is loaded again.
+- Cover rows and Most played read their covers in the background, at the size they are shown, like the other shelf styles. Turning off **Load cover images at a lower resolution** keeps the full size of the file.
+- A page you have opened stays in memory and is only hidden when you switch, so returning does not build it again. This uses more memory (about 200 MB in one measurement with several full pages); **Keep visited pages in memory** in the performance settings turns it off. Its clocks, timers and animations stop while it is hidden, and changes made meanwhile are applied when you return.
+- A page transition with a GIF or video can end as soon as the page is loaded: see **Length** in [Transition presets](TRANSITION-PRESETS.md).
+
+## One shared library
+
+All widgets read the same list of games, which is copied once after a change in Playnite's library. Results are shared too: shelves with the same rules, order and filters are searched once, also across widgets and pages.
+
+- A widget refreshes only when something it uses changed. Marking a favorite, for example, does not recalculate the library charts.
+- Returning to a page where nothing changed does not search again.
+- Random shelves, and shelves that leave out the games of the shelves above them, search for themselves. Library statistics keep their own index.
+- It is kept in memory only: at most 64 results with 400,000 entries together. The oldest ones go first.
 
 ## At rest and while a game runs
 
@@ -61,4 +76,10 @@ The first start with this version makes `config.json` much smaller. Older versio
 
 ## Finding a slow spot
 
-Turn on **Extension settings > Updates and tools > Enable StartPage debug logging**, restart Playnite and open the log folder. `Startup timing` lines show each step and every moment the interface was busy for longer than half a second; `Dashboard widget ... initialize/open` and `Switch complete` show widgets and page switches. Turn logging off afterwards.
+Under the debug logging switch you choose what is gathered: startup and pages, library and shelves, menus and mouse, memory. Errors and warnings are always recorded.
+
+- `Menu timing`: how long after the right-click a menu opened and was drawn, submenus, and how quickly items reacted. Playnite's game menu, which other extensions add entries to, is timed on its own.
+- `Mouse timing`: how long mouse moves waited for the interface, every 10 seconds of use, and what kept it busy for 30 ms or more meanwhile.
+- `Memory`: memory of the whole Playnite process, after every page switch and once a minute.
+
+Turn on **Extension settings > Updates and tools > Enable StartPage debug logging**, restart Playnite and open the log folder. `Startup timing` lines show each step and every moment the interface was busy for longer than half a second; `Dashboard widget ... initialize/open` and `Switch complete` show widgets and page switches. `Page picture` shows the time for the picture of the old page, and `Page switch timing` shows what kept the interface busy for 30 ms or more in the 10 seconds after a switch. `Shared library copied` and `Shared library search` show how long the library took, whether it kept the interface busy (`interface thread` or `worker`) and how often a result was reused. Turn logging off afterwards.
