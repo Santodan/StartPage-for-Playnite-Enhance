@@ -151,6 +151,7 @@ namespace LandingPage.Controls
                 Utils.PageLife.Watch(border, Begin,
                     () => { resting = false; stale = true; Utils.PerformancePolicy.Changed -= PerformanceChanged; Unsubscribe(); StopIdle(); Frost.Stop(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); RemovePlate(); },
                     () => { resting = true; Utils.PerformancePolicy.Changed -= PerformanceChanged; StopIdle(); Frost.Pause(); AdaptiveColors.Unwatch(border); });
+                Utils.PerformancePolicy.FollowEffects(border, Apply);
                 border.IsVisibleChanged += (sender, args) => { if (border.IsVisible) StartIdle(); else StopIdle(); };
                 border.MouseEnter += (sender, args) => SetHover(true);
                 border.MouseLeave += (sender, args) => SetHover(false);
@@ -250,9 +251,9 @@ namespace LandingPage.Controls
                     border.ClearValue(UIElement.EffectProperty);
                     plate.CornerRadius = new CornerRadius(a.CornerRadius);
                     plateHost.Margin = new Thickness(a.Margin);
-                    plate.Effect = effect = CreateShadow(a);
+                    plate.Effect = effect = Utils.PerformancePolicy.EffectsAllowed ? CreateShadow(a) : null;
                 }
-                else { hoverLight = null; border.Effect = effect = CreateShadow(a); }
+                else { hoverLight = null; border.Effect = effect = Utils.PerformancePolicy.EffectsAllowed ? CreateShadow(a) : null; }
                 var animated = a.HasHoverEffect || a.IdleAnimation != PanelIdleAnimation.None;
                 if (animated)
                 {

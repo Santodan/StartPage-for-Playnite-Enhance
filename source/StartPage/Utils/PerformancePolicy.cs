@@ -14,6 +14,20 @@ namespace LandingPage.Utils
     // (minimized, not in front, a game runs, battery, energy saver, idle). Every situation that applies counts and the strictest
     // wins, so what one situation held back only returns when none holds it back any more. It never starts anything: widgets ask
     // it on top of their own options, and Changed tells them to ask again.
+    // One per repeating check: the timer keeps its interval, and Due says whether this tick does the work.
+    internal sealed class RefreshGate
+    {
+        internal const int Slower = 4;
+        private int skipped; private bool missed;
+        // whilePaused: a check the look depends on; it goes on, slowly, because StartPage can still be visible during a pause.
+        internal bool Due(bool whilePaused = false)
+        {
+            if (PerformancePolicy.Paused && !whilePaused) { missed = true; return false; }
+            if (PerformancePolicy.Updates == PerformanceUpdates.LessOften && !missed && ++skipped < Slower) return false;
+            skipped = 0; missed = false; return true;
+        }
+    }
+
     public static class PerformancePolicy
     {
         // Raised on the interface thread, only when an answer below changed.
@@ -47,6 +61,10 @@ namespace LandingPage.Utils
         public static PerformanceTransition Transitions { get; private set; }
         // The most pictures per second for GIFs; 0 = no limit.
         public static int GifFrameLimit { get; private set; }
+        // Repeating checks of widgets run less often (RefreshGate); a pause stops them.
+        public static PerformanceUpdates Updates { get; private set; }
+        // Blur, frosted glass and soft shadows are drawn. Elements that use them follow it through FollowEffects.
+        public static bool EffectsAllowed { get; private set; } = true;
         // Visited pages stay in memory (StartPageView.Pages.cs).
         public static bool KeepPages { get; private set; } = true;
         // Hover effects, fades and other animations that end by themselves.
@@ -133,8 +151,10 @@ namespace LandingPage.Utils
             var animations = pause ? PerformanceAnimation.Off : reduce && limits.Animations == PerformanceAnimation.All ? PerformanceAnimation.NoLoops : limits.Animations;
             var transitions = pause ? PerformanceTransition.Off : reduce && limits.Transitions == PerformanceTransition.Full ? PerformanceTransition.Simple : limits.Transitions;
             var frames = gif == PerformanceGif.Limited ? limits.GifFrameRate : 0;
-            if (pause == Paused && video == Video && gif == Gif && animations == Animations && transitions == Transitions && frames == GifFrameLimit && limits.KeepPages == KeepPages) return;
-            Paused = pause; Video = video; Gif = gif; Animations = animations; Transitions = transitions; GifFrameLimit = frames; KeepPages = limits.KeepPages;
+            var effects = limits.Effects == PerformanceEffects.Show || limits.Effects == PerformanceEffects.HideWhileGameRuns && !BackgroundMediaArtwork.GameRunning;
+            var updates = reduce ? PerformanceUpdates.LessOften : limits.Updates;
+            if (updates == Updates && effects == EffectsAllowed && pause == Paused && video == Video && gif == Gif && animations == Animations && transitions == Transitions && frames == GifFrameLimit && limits.KeepPages == KeepPages) return;
+            Paused = pause; Video = video; Gif = gif; Animations = animations; Transitions = transitions; GifFrameLimit = frames; KeepPages = limits.KeepPages; EffectsAllowed = effects; Updates = updates;
             LandingPageExtension.logger?.Debug("Performance: " + Describe());
             Changed?.Invoke(null,EventArgs.Empty);
         }
@@ -170,6 +190,14 @@ namespace LandingPage.Utils
             EventHandler changed = (sender,args) => Update(LoopsAllowed);
             PageLife.Watch(element,() => { Changed -= changed; Changed += changed; Update(LoopsAllowed); },() => { Changed -= changed; Update(false); });
             Update(LoopsAllowed);
+        }
+
+        // Calls update when blur and shadows appear or disappear; an element on a hidden page catches up when it is shown.
+        internal static void FollowEffects(FrameworkElement element,Action update)
+        {
+            var shown = EffectsAllowed;
+            EventHandler changed = (sender,args) => { if (shown == EffectsAllowed) return; shown = EffectsAllowed; update(); };
+            PageLife.Watch(element,() => { Changed -= changed; Changed += changed; changed(null,EventArgs.Empty); },() => Changed -= changed);
         }
 
         [StructLayout(LayoutKind.Sequential)]

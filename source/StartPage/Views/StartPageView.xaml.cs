@@ -326,6 +326,7 @@ namespace LandingPage.Views
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 var bounds = new Rect(0, 0, DashboardScene.ActualWidth, DashboardScene.ActualHeight);
                 var drawing = new DrawingVisual(); var hiddenBackground = false;
+                var backgroundBlur = Utils.PerformancePolicy.EffectsAllowed ? settings.BlurAmount : 0;
                 using (var context = drawing.RenderOpen())
                 {
                     // Dashboard panels/artwork may be translucent. Flatten them onto
@@ -340,11 +341,11 @@ namespace LandingPage.Views
                     if (settings.EnableGlobalBackground && global?.IsVisible == true)
                     {
                         var viewport = DashboardScene.TransformToVisual(global).TransformBounds(bounds);
-                        DrawBackground(context, global, viewport, bounds, settings.BlurAmount);
+                        DrawBackground(context, global, viewport, bounds, backgroundBlur);
                     }
-                    else if (settings.BlurAmount >= SmallSnapshotBlur && SceneBackground.IsVisible)
+                    else if (backgroundBlur >= SmallSnapshotBlur && SceneBackground.IsVisible)
                     {
-                        DrawBackground(context, SceneBackground, bounds, bounds, settings.BlurAmount);
+                        DrawBackground(context, SceneBackground, bounds, bounds, backgroundBlur);
                         hiddenBackground = true;
                     }
                     context.DrawRectangle(new VisualBrush(DashboardScene) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds, Stretch = Stretch.Fill }, null, bounds);

@@ -221,7 +221,7 @@ namespace LandingPage.Controls
                     if ((inFade < waited ? inFade : waited).TotalMilliseconds >= Math.Max(350, cost * 15)) Refresh();
                     return;
                 }
-                if (current != size || (Changing && waited.TotalMilliseconds >= cost * 10) || Look != look && waited.TotalMilliseconds >= cost * 10 || waited > rest) Refresh();
+                if (current != size || (Changing && waited.TotalMilliseconds >= Math.Max(cost * 10, Utils.PerformancePolicy.Updates == Settings.PerformanceUpdates.LessOften ? 800 : 0)) || Look != look && waited.TotalMilliseconds >= cost * 10 || waited > rest) Refresh();
             }
         }
     }
@@ -251,7 +251,7 @@ namespace LandingPage.Controls
         public void Apply(PanelAppearance appearance, Brush tintBrush)
         {
             tint = tintBrush;
-            var wanted = appearance?.Enabled == true && appearance.Frosted && border.IsLoaded;
+            var wanted = appearance?.Enabled == true && appearance.Frosted && border.IsLoaded && Utils.PerformancePolicy.EffectsAllowed;
             blur = appearance?.FrostBlur ?? 24;
             if (!wanted) { Stop(); Painted.Background = tint; return; }
             if (!active) { active = true; border.LayoutUpdated += LayoutChanged; }
@@ -275,7 +275,7 @@ namespace LandingPage.Controls
 
         public void Resume(PanelAppearance appearance)
         {
-            if (active || appearance?.Enabled != true || !appearance.Frosted || !border.IsLoaded) return;
+            if (active || appearance?.Enabled != true || !appearance.Frosted || !border.IsLoaded || !Utils.PerformancePolicy.EffectsAllowed) return;
             active = true; border.LayoutUpdated += LayoutChanged;
             Attach(GlassFrost.SourceFor(GlassFrost.FindBackground(border)));
             Rebuild(snapshot == null || source?.Viewport == null || !ReferenceEquals(source.Get(blur), snapshot));

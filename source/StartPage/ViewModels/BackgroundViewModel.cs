@@ -168,15 +168,17 @@ namespace LandingPage.ViewModels
         }
 
         public LandingPageSettingsViewModel Settings { get; set; }
+        private bool unsubscribed;
         public void Subscribe()
         {
+            unsubscribed = false;
             playniteAPI.Database.Games.ItemUpdated += Games_ItemUpdated;
             playniteAPI.Database.Games.ItemCollectionChanged += Games_ItemCollectionChanged;
         }
 
         public void Unsubscribe()
         {
-            hoverBackgroundTimer?.Stop(); libraryTimer?.Stop();
+            unsubscribed = true; hoverBackgroundTimer?.Stop(); libraryTimer?.Stop();
             playniteAPI.Database.Games.ItemUpdated -= Games_ItemUpdated;
             playniteAPI.Database.Games.ItemCollectionChanged -= Games_ItemCollectionChanged;
         }
@@ -186,6 +188,16 @@ namespace LandingPage.ViewModels
             games => games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g)).ToList()) ?? new List<Game>();
         private static Game LibraryGame(string name, Func<IReadOnlyList<Game>, Game> pick) => Models.SharedLibrary.Current?.Query(name, DashboardGameFilter.GlobalKey(false), null,
             games => new List<Game> { pick(GamesWithBackground()) })[0];
+        private static Game LastPlayedGame() => LibraryGame("Background: last played", games => games.OrderByDescending(g => g.LastActivity).FirstOrDefault());
+        private static Game LastAddedGame() => LibraryGame("Background: last added", games => games.OrderByDescending(g => g.Added).FirstOrDefault());
+        private static Game MostPlayedGame() => LibraryGame("Background: most played", games => games.OrderByDescending(g => g.Playtime).FirstOrDefault());
+        // Step 26.2: the searches a dynamic background can ask for, done on a worker right after a change. Choosing one on the
+        // interface thread, also at the next page switch, then only reads the answer.
+        internal static Task PrepareSearches() => Task.Run(() =>
+        {
+            try { LastPlayedGame(); LastAddedGame(); MostPlayedGame(); }
+            catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "The background searches could not be prepared."); }
+        });
 
         public void UpdateBackgroundImagePath(bool updateRandomBackground = true)
         {
@@ -218,7 +230,7 @@ namespace LandingPage.ViewModels
                     case BackgroundImageSource.LastPlayed:
                         {
                             Game mostRecent = null;
-                            mostRecent = LibraryGame("Background: last played", games => games.OrderByDescending(g => g.LastActivity).FirstOrDefault());
+                            mostRecent = LastPlayedGame();
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -233,7 +245,7 @@ namespace LandingPage.ViewModels
                         }
                     case BackgroundImageSource.LastAdded:
                         {
-                            var mostRecent = LibraryGame("Background: last added", games => games.OrderByDescending(g => g.Added).FirstOrDefault());
+                            var mostRecent = LastAddedGame();
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -248,7 +260,7 @@ namespace LandingPage.ViewModels
                         }
                     case BackgroundImageSource.MostPlayed:
                         {
-                            var mostPlayed = LibraryGame("Background: most played", games => games.OrderByDescending(g => g.Playtime).FirstOrDefault());
+                            var mostPlayed = MostPlayedGame();
                             if (mostPlayed != null)
                             {
                                 var databasePath = mostPlayed.BackgroundImage;
@@ -350,7 +362,7 @@ namespace LandingPage.ViewModels
             if (path == null && follows && BackgroundImagePath != null && !shownIsExcluded) { ++artworkRequest; return; }
             if (path == null)
             {
-                gameSource = LibraryGame("Background: last played", games => games.OrderByDescending(g => g.LastActivity).FirstOrDefault());
+                gameSource = LastPlayedGame();
                 var databasePath = gameSource?.BackgroundImage;
                 if (!string.IsNullOrEmpty(databasePath))
                 {
@@ -380,7 +392,13 @@ namespace LandingPage.ViewModels
             }
         }
 
-        internal void RefreshAfterGlobalFilter()
+        internal async void RefreshAfterGlobalFilter()
+        {
+            await PrepareSearches();
+            try { ReplaceExcludedBackground(); }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Choosing the background after a filter change failed."); }
+        }
+        private void ReplaceExcludedBackground()
         {
             if (DashboardGameFilter.GlobalMatches(BackgroundSourceGame?.Game) || plugin.RunningGames.Count > 0) return;
             UpdateBackgroundImagePath(false);
@@ -560,18 +578,23 @@ namespace LandingPage.ViewModels
 
         // Library updates arrive in bursts, also from worker threads: the background is chosen once, on the UI thread.
         private DispatcherTimer libraryTimer;
-        private void QueueLibraryBackground()
+        private bool chooseBackground;
+        // choose: this change can also lead to another background, not only to other answers.
+        private void QueueLibraryBackground(bool choose = true)
         {
             var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null) { UpdateBackgroundImagePath(false); return; }
-            if (!dispatcher.CheckAccess()) { dispatcher.BeginInvoke(new Action(QueueLibraryBackground)); return; }
+            if (dispatcher == null) { if (choose) UpdateBackgroundImagePath(false); return; }
+            if (!dispatcher.CheckAccess()) { dispatcher.BeginInvoke(new Action(() => QueueLibraryBackground(choose))); return; }
+            chooseBackground |= choose;
             if (libraryTimer == null)
             {
                 libraryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };
-                libraryTimer.Tick += (s, a) =>
+                libraryTimer.Tick += async (s, a) =>
                 {
                     libraryTimer.Stop();
-                    try { if (plugin.RunningGames.Count == 0) UpdateBackgroundImagePath(false); }
+                    var chooses = chooseBackground; chooseBackground = false;
+                    await PrepareSearches();
+                    try { if (chooses && !unsubscribed && plugin.RunningGames.Count == 0) UpdateBackgroundImagePath(false); }
                     catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Choosing the background after a library change failed."); }
                 };
             }
@@ -580,6 +603,7 @@ namespace LandingPage.ViewModels
 
         private void Games_ItemUpdated(object sender, ItemUpdatedEventArgs<Game> e)
         {
+            if (Utils.GameUpdates.ChangesLists(e)) QueueLibraryBackground(false);
             if (plugin.RunningGames.Count > 0)
             {
                 return;

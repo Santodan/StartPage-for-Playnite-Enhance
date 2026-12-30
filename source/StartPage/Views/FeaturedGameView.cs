@@ -70,6 +70,7 @@ namespace LandingPage.Views
             SetBinding(DashboardEditModeProperty,new Binding("DataContext.EditModeEnabled") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = false });
             SetBinding(SettingsProperty, new Binding(IsStandalone ? "DataContext.GridNode.ViewProperties.GameDetailSettings" : "DataContext.GridNode.ViewProperties.FeaturedGameSettings")
             { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1), FallbackValue = Settings, TargetNullValue = Settings });
+            Utils.PerformancePolicy.FollowEffects(this, UpdateArtworkBlur);
             Utils.PageLife.Watch(this, async () => { if (!closed) { visible = true; Subscribe(); await RefreshSafely(); } },
                 () => { visible = false; hoverTimer.Stop(); StopLook(); UpdateAutoScrollActivity(); if (Settings.EditSectionLayout) Settings.EditSectionLayout = false; });
             PreviewKeyDown += (sender,args) => {

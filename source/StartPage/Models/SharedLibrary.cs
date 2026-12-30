@@ -54,6 +54,10 @@ namespace LandingPage.Models
         public static IReadOnlyList<Game> Shown(bool ignoreGlobal) => Current?.ShownGames(ignoreGlobal) ?? new List<Game>();
         public static long CurrentRevision(IEnumerable<GameField> fields = null) => Current?.RevisionOf(fields) ?? 0;
 
+        // Up to this many games a widget searches at once: handing the work to a worker would take longer than the search.
+        internal const int SmallLibrary = 300;
+        internal static IReadOnlyList<Game> AsList(IEnumerable<Game> games) => games as IReadOnlyList<Game> ?? games?.ToList() ?? new List<Game>();
+
         public IReadOnlyList<Game> Games
         {
             get

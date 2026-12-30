@@ -40,12 +40,16 @@ namespace LandingPage.Controls
         public string Title => PanelItem.Title;
         public ICommand Command { get; }
         public object IconObject => ResolveIcon(PanelItem.Icon);
-        public static object ResolveIcon(object icon)
+        // Playnite's own icon resolver, looked up once: it searches every loaded assembly, and every icon asks for it.
+        private static readonly Lazy<MethodInfo> iconResolver = new Lazy<MethodInfo>(() =>
         {
             var helpers = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("Playnite.SdkHelpers", false)).FirstOrDefault(type => type != null);
-            var resolver = helpers?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+            return helpers?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
                 .FirstOrDefault(method => method.Name == "ResolveUiItemIcon" && method.GetParameters().Length == 2);
-            try { return resolver?.Invoke(null, new object[] { icon, null }) ?? icon; }
+        });
+        public static object ResolveIcon(object icon)
+        {
+            try { return iconResolver.Value?.Invoke(null, new object[] { icon, null }) ?? icon; }
             catch (Exception) { return icon; }
         }
         public ToolbarExtensionSource(TopPanelItem item)
@@ -157,7 +161,7 @@ namespace LandingPage.Controls
                 var fallback = new TextBlock { Text = Option.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
                 fallback.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
                 if (Option.IsNativeFont) fallback.SetResourceReference(TextBlock.FontFamilyProperty, "FontIcoFont");
-                else if (Option.Id == "window.minimize" || Option.Id == "window.maximize" || Option.Id == "window.close" || Option.Id == "app.exit") { fallback.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe Fluent Icons"); fallback.FontSize = 14; fallback.Margin = new Thickness(6); } // the icon font fills its whole box: the margin gives it the size of the other icons (owner report)
+                else if (Option.Id == "window.minimize" || Option.Id == "window.maximize" || Option.Id == "window.close" || Option.Id == "app.exit" || Option.Id == "startpage.settings") { fallback.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe Fluent Icons"); fallback.FontSize = 14; fallback.Margin = new Thickness(6); } // the icon font fills its whole box: the margin gives it the size of the other icons (owner report)
                 else if (Option.Id == "native.details" || Option.Id == "native.grid" || Option.Id == "native.list" || Option.Id == "window.size" || Option.Id == "page.first" || Option.Id == "page.last" || Option.Id == "page.duplicate" || Option.Id == "page.starter-update" || Option.Id == "page.edit" || Option.Id == "app.restart") fallback.FontFamily = new FontFamily("Segoe UI Symbol");
                 rendered = fallback;
             }
@@ -171,7 +175,20 @@ namespace LandingPage.Controls
     {
         private static readonly Dictionary<Plugin, List<TopPanelItem>> providerItems = new Dictionary<Plugin, List<TopPanelItem>>();
         private static readonly Dictionary<Plugin, List<SidebarItem>> sidebarProviderItems = new Dictionary<Plugin, List<SidebarItem>>();
-        public static void RefreshProviders() { providerItems.Clear(); sidebarProviderItems.Clear(); }
+        // Goes up when the extensions are asked again, so toolbars on hidden pages are drawn again too.
+        internal static int Version { get; private set; }
+        public static void RefreshProviders() { providerItems.Clear(); sidebarProviderItems.Clear(); emptySince.Clear(); topPanel = null; Version++; }
+
+        // Most extensions have no buttons. Early in the startup an empty answer can mean "not ready", so they are asked again for a
+        // minute; after that the answer stands until the toolbar is refreshed by hand.
+        internal static TimeSpan EmptyRetry = TimeSpan.FromMinutes(1);
+        private static readonly Dictionary<Tuple<Plugin, bool>, DateTime> emptySince = new Dictionary<Tuple<Plugin, bool>, DateTime>();
+        private static bool StaysEmpty(Plugin provider, bool sidebar)
+        {
+            var key = Tuple.Create(provider, sidebar);
+            if (!emptySince.TryGetValue(key, out var since)) emptySince[key] = since = DateTime.UtcNow;
+            return DateTime.UtcNow - since >= EmptyRetry;
+        }
 
         public static void AddProviderOptions(List<ToolbarOption> options, IEnumerable<Plugin> providers)
         {
@@ -185,7 +202,7 @@ namespace LandingPage.Controls
                     try { items = provider.GetTopPanelItems()?.Where(item => item != null).ToList() ?? new List<TopPanelItem>(); }
                     catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Toolbar provider is not ready: " + provider.GetType().FullName); continue; }
                     // An empty early-startup response can be retried when the widget polls.
-                    if (items.Count > 0) providerItems[provider] = items;
+                    if (items.Count > 0 || StaysEmpty(provider, false)) providerItems[provider] = items;
                 }
                 foreach (var item in items)
                 {
@@ -268,7 +285,7 @@ namespace LandingPage.Controls
                 {
                     try { items = provider.GetSidebarItems()?.Where(item => item != null).ToList() ?? new List<SidebarItem>(); }
                     catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Sidebar provider is not ready: " + provider.GetType().FullName); continue; }
-                    if (items.Count > 0) sidebarProviderItems[provider] = items;
+                    if (items.Count > 0 || StaysEmpty(provider, true)) sidebarProviderItems[provider] = items;
                 }
                 foreach (var item in items)
                 {
@@ -336,9 +353,12 @@ namespace LandingPage.Controls
             return new DataTemplate { VisualTree = path };
         }
 
+        private static WeakReference<FrameworkElement> topPanel;
         public static FrameworkElement FindNativeTopPanel(DependencyObject scope)
         {
-            var found = FindTopPanel(scope);
+            // The search walks through the whole window, so the panel is remembered while it stays there.
+            if (scope is Visual visual && topPanel != null && topPanel.TryGetTarget(out var known) && known.IsLoaded && known.IsDescendantOf(visual)) return known;
+            var found = FindTopPanel(scope); topPanel = found == null ? null : new WeakReference<FrameworkElement>(found);
             if (found != null || Application.Current == null) return found;
             foreach (Window window in Application.Current.Windows)
             {
@@ -426,6 +446,7 @@ namespace LandingPage.Controls
                 new ToolbarOption { Id = "page.edit", Title = "Edit Mode", Glyph = "\u270E" },
                 new ToolbarOption { Id = "profile.manage", Title = "Manage dashboard profiles", Glyph = "\u25A5", IconTemplate = SavedProfilesIcon() },
                 new ToolbarOption { Id = "dashboard.settings", Title = "All dashboard settings", Glyph = "\u2699" },
+                new ToolbarOption { Id = "startpage.settings", Title = "StartPage settings", Glyph = "\uE713" },
                 new ToolbarOption { Id = "page.starter-update", Title = "Update this page from its starter", Glyph = "\u21BA" },
                 new ToolbarOption { Id = "window.size", Title = "Playnite window size", Glyph = "\u2922" },
                 new ToolbarOption { Id = "app.restart", Title = "Restart Playnite", Glyph = "\u21BB" },
@@ -447,6 +468,10 @@ namespace LandingPage.Controls
                 var commandSource = source as ICommandSource;
                 var command = commandSource?.Command ?? ReadMember(wrapper, "Command") as ICommand
                     ?? ReadMember(nativeModel, spec[4]) as ICommand;
+                // Playnite's View settings menu belongs to the top bar of the library view, which is not there while the dashboard
+                // shows. The button was always greyed out then; it opens the settings of StartPage instead (owner request).
+                if (spec[0] == "view-settings" && source?.ContextMenu == null)
+                { options.First(option => option.Id == "startpage.settings").Aliases = new[] { "native.view-settings" }; if (topPanel == null) continue; }
                 options.Add(new ToolbarOption
                 {
                     Id = "native." + spec[0], Title = ReadMember(wrapper, "Title") as string ?? spec[1], Glyph = spec[5],

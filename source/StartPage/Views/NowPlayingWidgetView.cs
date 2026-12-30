@@ -87,7 +87,7 @@ namespace LandingPage.Views
             PreviousButton.Click += (s,e) => Run("previous");
             PlayButton.Click += (s,e) => Run("toggle");
             NextButton.Click += (s,e) => Run("next");
-            poll.Tick += (s,e) => { if (Window.GetWindow(this)?.WindowState != WindowState.Minimized) Refresh(true); };
+            var gate = new RefreshGate(); poll.Tick += (s,e) => { if (Window.GetWindow(this)?.WindowState != WindowState.Minimized && gate.Due()) Refresh(true); };
             Settings = placeholder = new NowPlayingWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.NowPlayingSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
             Utils.PageLife.Watch(this, () => { Attach(); Hub(true); poll.Start(); },

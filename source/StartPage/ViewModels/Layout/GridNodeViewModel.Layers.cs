@@ -31,6 +31,7 @@ namespace LandingPage.ViewModels.Layout
         {
             ArrangeLayersCommand = new RelayCommand<object>(value => Edit(() => ArrangeLayers(value as string)), value => CanArrangeLayers(value as string));
             ResetLayerLookCommand = new RelayCommand(() => Edit(() => GridNode.LayerLook = new LayerLook()), () => EditModeEnabled && !IsLocked && IsLayerGroup);
+            Utils.PerformancePolicy.FollowEffects(View, ApplyLayerLook);
             View.MouseEnter += (sender, args) => UpdateTopVisibility(true);
             View.MouseLeave += (sender, args) => UpdateTopVisibility(true);
             View.IsKeyboardFocusWithinChanged += (sender, args) => UpdateTopVisibility(true);
@@ -80,7 +81,7 @@ namespace LandingPage.ViewModels.Layout
 
             background.Margin = new Thickness();
             // The editing controls belong to the panel: keep them sharp while the background itself is edited.
-            var blurred = look.Blur > 0 && (!EditModeEnabled || (IsStackedGroup && !IsEditingBackground));
+            var blurred = look.Blur > 0 && Utils.PerformancePolicy.EffectsAllowed && (!EditModeEnabled || (IsStackedGroup && !IsEditingBackground));
             background.Effect = blurred ? new BlurEffect { Radius = look.Blur, RenderingBias = RenderingBias.Performance } : null;
             background.SizeChanged -= BackgroundSizeChanged;
             background.SizeChanged += BackgroundSizeChanged;

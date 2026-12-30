@@ -107,6 +107,7 @@ namespace LandingPage.Views
             InitializeComponent();
             SeparatorCanvas.Children.Add(sidebarLine); SeparatorCanvas.Children.Add(topLine);
             InitializeMotion();
+            Utils.PerformancePolicy.FollowEffects(this,() => BindingOperations.GetBindingExpression(BackgroundItems,EffectProperty)?.UpdateTarget());
             DataContextChanged += (s,e) => { if(IsLoaded) ObserveLines(); };
             SetBinding(LineAppearanceProperty,new Binding("Settings.Settings.BackgroundAppearance"));
             SetBinding(ArtworkEnabledProperty,new Binding("Settings.Settings.EnableGlobalBackground"));

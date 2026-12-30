@@ -1787,7 +1787,11 @@ Measured before (owner's debug log, 17 to 29 December 2026, 1523 games, 499 shel
 - [x] **Startup intro in Fullscreen mode** (owner report, 30 Dec): the intro that plays once Playnite has started did not check the mode. It now plays in Desktop mode only. Test: StartupIntro.
 - [x] **Use this look on / Use this hover on** (owner request, 30 Dec): *every shelf* also copies to Most Played, with an **Also Most Played** box to leave it out.
 - [x] **F. Size of the cover cache** was fixed at 64 MB, too little for 400 covers (about 90 MB), so covers were read again when scrolling back. It now follows the performance preset: Ultra Light 32, Balanced 64, Quality 128 MB, Custom 32 to 512 (`PerformanceLimits.CoverMemory`). The memory line of the debug log shows the use, the limit and the number of pictures.
-- [ ] **Left on the interface thread**: the game filter's own search, sorting in the launcher widgets and the first search of a dynamic background after a change.
+- [x] **Last searches on the interface thread** (owner request, 30 Dec; first left out by mistake): the game filter (`GameFilterView.Apply`) and the launcher widgets (`LauncherView.Rebuild`) search on a worker with more than 300 games, and the newest search counts. The games for dynamic backgrounds are looked up on a worker right after a library change (`BackgroundViewModel.PrepareSearches`). Tested with 20,000 games; the owner's dashboard has no game filter or launcher.
+- [x] **Toolbar took about 60 ms to draw** (owner's log: 73 times, 122 ms at most). It is kept when nothing it shows changed (`ToolbarWidgetView.State`), is no longer asked for twice at a start, and finds Playnite's top bar, the icon resolver and extensions without buttons only once (`NativeToolbarCatalog`). The log line `Toolbar render` has the time. Not measured yet in the owner's Playnite.
+- [x] **Toolbar: only on the first visit** (owner's log, 30 Dec): making its 20 buttons takes 32 to 65 ms (before up to 122 ms), spread evenly over the buttons, so no single one is slow. With *Keep visited pages in memory* on, returning to a page does not draw it again (9 of 9 returns). With it off, every visit does.
+- [x] Slow timers appear in the debug log by name instead of `DispatcherTimer.FireTick` (in the owner's log up to 811 ms, owner unknown until the next log). Next log: closing the Most Played popup up to 88 ms, saving the page after a switch 127 ms; the one of 811 ms did not come back.
+- [x] **View settings was always greyed out** (owner report, 30 Dec): it is a menu of Playnite's library view, which is not there while the dashboard shows. It now opens the StartPage settings then, and **StartPage settings** is a toolbar item of its own. Test: ToolbarSizeAndSharing.
 - [x] **Covers in cover rows and Most played** were read on the interface thread. They now load on workers at the size they are shown (`RowCoverConverter`, `Controls/CoverLoader.cs`), so a cover wider than the maximum cover width is no longer blurry. Not measured yet in the owner's Playnite.
 - [x] **Library page froze for about 4 s** (owner's log, 30 December): wide cards show game backgrounds, which Playnite keeps as web addresses, and they were downloaded on the interface thread one after another. Wide cards, the banner stack and Most played now download on workers (`Controls/CoverLoader.cs`).
 - [x] **About 300 ms at the start of every switch**: mostly the shadows of the panels in the picture of the old page. They are drawn small there (`Controls/PanelPlateHost.cs`); in the test the picture takes 86 instead of 155 ms.
@@ -1813,10 +1817,23 @@ Measured before (owner's debug log, 17 to 29 December 2026, 1523 games, 499 shel
 | 1.0.1 before these two fixes | 1.7 s | 2.0 s | 310 ms | 1 of 26 |
 | 1.0.1 with these two fixes | 1.5 s | 1.8 s | 136 ms | 0 of 16 |
 
+Before and after 1.0.1, medians from the owner's debug logs (17 to 28 December against the builds of 30 December from 12:32). Dashboards, pages and other load differ, so a rough comparison:
+
+| | Before 1.0.1 | 1.0.1 |
+| --- | --- | --- |
+| Start until the dashboard shows | 5.7 s (84 starts) | 5.4 s (10 starts) |
+| Start until every widget is ready | 14.2 s | 7.2 s |
+| Page switch with transition | 2.2 s (140 switches), slowest 9.2 s | 1.4 s (39 switches), slowest 2.4 s |
+| Switches over 4 s | 28 of 140 | 0 of 39 |
+| Page opened before, pages kept | not available | 1.0 s |
+| First visit, pages kept | not available | 1.3 s |
+| Playnite's memory, pages not kept | not logged | about 840 MB |
+| Playnite's memory, 9 pages kept | not available | about 930 MB |
+
 - Library statistics keep their own index, which follows changes game by game; only the reasons to refresh changed.
 - Tests: SharedLibrary, PageSwitchSpeed and HiddenPages (new); MediaEndRepeat covers the early end of a transition. StarterProfiles counted the removed test dashboard and is corrected.
 
-## Step 26.1 findings: performance profiles (closed by the owner, part two not built)
+## Step 26.1 findings: performance profiles (part two built)
 
 Doc: [Performance and stability](docs/PERFORMANCE.md). The version stays 1.0.1 (owner decision).
 
@@ -1825,7 +1842,8 @@ Doc: [Performance and stability](docs/PERFORMANCE.md). The version stays 1.0.1 (
 - [x] **Media**: backgrounds, Image and Divider widgets and trailers. A video held back shows its first picture, its play button works under Ultra Light, manual pauses stay. Intros and transition media are left alone, because StartPage waits for their end.
 - [x] **Animations**: background and artwork motion, panels, shelf hover, card stacks, layers, the shelf popup, progress bars, divider runners, the launch effect, the dashboard reveal and page transitions.
 - [x] A playlist that waits for its GIF or video goes by seconds while the preset keeps that media still.
-- [ ] **Part two, not built**: blur and shadows, repeating refreshes. The size of the cover cache moved to 26.2.
+- [x] **Part two: blur, frost and shadows** (`PerformanceLimits.Effects`, `PerformancePolicy.EffectsAllowed` and `FollowEffects`): Ultra Light hides them, Balanced only while a game runs, Quality shows them. For the Glass theme, which was slow while a game used the graphics card. The size of the cover cache moved to 26.2.
+- [x] **Repeating updates** (owner request, 30 Dec; `PerformanceLimits.Updates`, `RefreshGate`): four times less often in Ultra Light and while a situation reduces, none during a pause; Balanced and Quality as set. Colors keep following slowly. Clocks are not affected.
 - The test dashboard was removed from the package after the owner tried part one (owner request). Test: PerformanceProfiles (new, with the acceptance check).
 
 ## Step 25.17 findings: one place per setting (completed)

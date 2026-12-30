@@ -423,7 +423,7 @@ namespace LandingPage.Controls
     {
         public object Convert(object value,Type targetType,object parameter,CultureInfo culture)
         {
-            if(!(value is double radius) || !(radius>0)) return null;
+            if(!(value is double radius) || !(radius>0) || !PerformancePolicy.EffectsAllowed) return null;
             var blur = new System.Windows.Media.Effects.BlurEffect { Radius = radius,KernelType = System.Windows.Media.Effects.KernelType.Gaussian,RenderingBias = System.Windows.Media.Effects.RenderingBias.Quality };
             blur.Freeze(); return blur;
         }

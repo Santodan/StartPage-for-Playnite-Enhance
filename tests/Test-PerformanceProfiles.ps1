@@ -122,6 +122,36 @@ $body = @'
     [void]$view.Content.Children.Remove($border)
     'PASS: endless animations stop and go on; background motion continues where it stood.'
 
+    # ---- Blur, frost and shadows: hidden always or only while a game runs, and back afterwards.
+    $kinds = foreach($name in 'UltraLight','Balanced','Quality') { [LandingPage.Settings.PerformanceLimits]::For($name).Effects }; if("$kinds" -ne 'Hide HideWhileGameRuns Show') { throw "Wrong presets for blur and shadows: $kinds" }
+    if([Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Preset":3,"Custom":{"KeepPages":false}}',$S).Limits.Effects -ne 'Show') { throw 'Own values from before this option hide the shadows' }
+    Call 'Use' $options; $options.Preset = 'Custom'; $options.Custom.Effects = 'Show'; $options.Custom.GameRunning = 'Nothing'
+    $glass = [LandingPage.Models.Layout.PanelAppearance]::new(); $glass.Enabled = $true; $glass.ApplyPreset('Glass'); $glass.Shadow = $true
+    $cell = [Windows.Controls.Grid]::new(); $border = [Windows.Controls.Border]::new(); $border.Width = 80; $border.Height = 40; [void]$cell.Children.Add($border); [void]$view.Content.Children.Add($cell); $frame::SetAppearance($border,$glass)
+    $blurred = [LandingPage.Views.BackgroundView]::new(); $blurred.DataContext = $background; [void]$view.Content.Children.Add($blurred); $blurBefore = Get-Setting $settingsModel.Settings 'BlurAmount'; Set-Setting $settingsModel.Settings 'BlurAmount' ([double]12); $window.UpdateLayout(); Tick 100
+    $plateShadow = { @($cell.Children | ? { $_ -ne $border } | % { $_.Child.Effect } | ? { $_ }).Count }; $look = { "$(& $plateShadow) $([bool]$blurred.FindName('BackgroundItems').Effect)" }
+    if((& $look) -ne '1 True') { throw "Shadow and blur are missing with everything allowed: $(& $look)" }
+    $options.Custom.Effects = 'HideWhileGameRuns'; Tick 50; if((& $look) -ne '1 True') { throw 'Shadow and blur are hidden without a game' }
+    $M::SetGameRunning($true); Tick 50; if((& $look) -ne '0 False' -or !$border.BorderBrush) { throw "Shadow and blur stay while a game runs: $(& $look)" }
+    $M::SetGameRunning($false); Tick 50; if((& $look) -ne '1 True') { throw 'Shadow and blur do not return after the game' }
+    $options.Custom.Effects = 'Hide'; Tick 50; if((& $look) -ne '0 False' -or !$glass.Shadow) { throw 'Hide leaves shadow or blur, or changes the panel settings' }
+    $options.Custom.Effects = 'Show'; Tick 50; if((& $look) -ne '1 True') { throw 'Shadow and blur do not return' }
+    Set-Setting $settingsModel.Settings 'BlurAmount' $blurBefore; [void]$view.Content.Children.Remove($cell); [void]$view.Content.Children.Remove($blurred)
+    'PASS: blur, frost and shadows are hidden and return without changing the settings.'
+
+    # ---- Repeating updates: every fourth check, none during a pause, and at once afterwards.
+    $kinds = foreach($name in 'UltraLight','Balanced','Quality') { [LandingPage.Settings.PerformanceLimits]::For($name).Updates }; if("$kinds" -ne 'LessOften AsSet AsSet') { throw "Wrong presets for repeating updates: $kinds" }
+    $options.Preset = 'Custom'; $options.Custom.Updates = 'AsSet'; if($options.Custom.Copy().Updates -ne 'AsSet') { throw 'Repeating updates are not copied' }
+    $gateType = $P.Assembly.GetType('LandingPage.Utils.RefreshGate'); $gate = [Activator]::CreateInstance($gateType,$true); $due = { param($always=$false) $gateType.GetMethod('Due',$flags).Invoke($gate,@([bool]$always)) }
+    $ran = { param($checks) @(1..$checks | ? { & $due }).Count }
+    if((& $ran 8) -ne 8) { throw 'Updates are held back with everything allowed' }
+    $options.Custom.Updates = 'LessOften'; if($options.Custom.Copy().Updates -ne 'LessOften' -or (& $ran 8) -ne 2) { throw 'Less often is not every fourth check' }
+    $options.Custom.Updates = 'AsSet'; $options.Custom.GameRunning = 'Reduce'; $M::SetGameRunning($true); if((& $ran 8) -ne 2) { throw 'Reduce does not slow repeating updates' }
+    $options.Custom.GameRunning = 'Pause'; if((& $ran 8) -ne 0 -or !(& $due $true)) { throw 'A pause does not stop repeating updates, or it stops colors' }
+    [void](& $ran 1); $options.Custom.Updates = 'LessOften'; $M::SetGameRunning($false); if((& $ran 1) -ne 1) { throw 'An update missed during a pause does not run at once' }
+    $options.Custom.Updates = 'AsSet'; $options.Custom.GameRunning = 'Nothing'
+    'PASS: repeating updates run less often, stop during a pause and catch up.'
+
     # ---- The memory for covers follows the preset at once, without telling the widgets.
     $covers = [LandingPage.Utils.ImageCache]::Covers; Call 'Use' $options; $told = @{ N = 0 }; $hear = [EventHandler]{ $told.N++ }
     $options.Preset = 'Custom'; $options.Custom.CoverMemory = 256; $P::add_Changed($hear); $options.Custom.CoverMemory = 96; $P::remove_Changed($hear)
@@ -146,6 +176,8 @@ $body = @'
     $editor.FindName('CustomizeButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Tick 50
     if(!$options.IsCustom -or !$editor.FindName('AlwaysOptions').IsEnabled) { throw 'The button does not switch to Custom' }
     $editor.FindName('VideoSelector').SelectedValue = [LandingPage.Settings.PerformanceVideo]::Play; $editor.FindName('GameSelector').SelectedValue = [LandingPage.Settings.PerformanceAction]::Reduce
+    $editor.FindName('EffectsSelector').SelectedValue = [LandingPage.Settings.PerformanceEffects]::HideWhileGameRuns; if($options.Custom.Effects -ne 'HideWhileGameRuns') { throw 'The page does not change blur and shadows' }
+    $editor.FindName('UpdatesSelector').SelectedValue = [LandingPage.Settings.PerformanceUpdates]::LessOften; if($options.Custom.Updates -ne 'LessOften') { throw 'The page does not change repeating updates' }
     $editor.FindName('KeepPagesToggle').IsChecked = $true; if(!$options.Custom.KeepPages) { throw 'The page does not change whether pages are kept' }
     $editor.FindName('CoverMemorySlider').Value = 160; if($options.Custom.CoverMemory -ne 160) { throw 'The page does not change the memory for covers' }
     if($options.Custom.Video -ne 'Play' -or $options.Custom.GameRunning -ne 'Reduce') { throw 'The page does not change the own values' }

@@ -367,11 +367,13 @@ namespace LandingPage.Controls
             internal static int Walks { get; private set; }
             private void LayoutChanged(object sender, EventArgs args) => layoutChanged = true;
             private void StartChecking() { host.LayoutUpdated -= LayoutChanged; host.LayoutUpdated += LayoutChanged; timer.Start(); }
+            private readonly Utils.RefreshGate gate = new Utils.RefreshGate();
             private void CheckAgain()
             {
                 if (BackgroundMediaArtwork.GameRunning || Window.GetWindow(host)?.WindowState == WindowState.Minimized) return;
                 var pointed = host.IsMouseOver || host.IsKeyboardFocusWithin;
                 if (!layoutChanged && !pointed && !wasPointed && changes == 0 && DateTime.UtcNow - applied < LongestRest) return;
+                if (!gate.Due(true) && !pointed && !wasPointed) return; // colors under the mouse always follow at once
                 wasPointed = pointed;
                 Apply();
             }

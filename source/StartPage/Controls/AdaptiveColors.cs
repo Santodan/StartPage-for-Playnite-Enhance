@@ -175,7 +175,7 @@ namespace LandingPage.Controls
         {
             watched.RemoveAll(item => !item.TryGetTarget(out var alive) || ReferenceEquals(alive, element));
             watched.Add(new WeakReference<FrameworkElement>(element));
-            if (watcher == null) { watcher = new DispatcherTimer(DispatcherPriority.Background, element.Dispatcher) { Interval = Resting }; watcher.Tick += (s, e) => Check(); }
+            if (watcher == null) { watcher = new DispatcherTimer(DispatcherPriority.Background, element.Dispatcher) { Interval = Resting }; var gate = new Utils.RefreshGate(); watcher.Tick += (s, e) => { if (gate.Due(true)) Check(); }; }
             if (!watcher.IsEnabled) watcher.Start();
         }
 

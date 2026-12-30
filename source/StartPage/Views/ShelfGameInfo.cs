@@ -50,7 +50,7 @@ namespace LandingPage.Views
         {
             Content = panel;
             achievementTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
-            achievementTimer.Tick += (sender, args) => Refresh(true);
+            var gate = new Utils.RefreshGate(); achievementTimer.Tick += (sender, args) => { if (gate.Due()) Refresh(true); };
             Utils.PageLife.Watch(this, () => Rebind(),
                 () => { generation++; achievementTimer.Stop(); Unsubscribe(); });
         }

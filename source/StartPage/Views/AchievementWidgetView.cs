@@ -48,7 +48,7 @@ namespace LandingPage.Views
             if (IsRecent) { recentView = new RecentAchievementsView(); Content = recentView; } else Content = viewport;
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(this,true);
             timer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
-            timer.Tick += async (s,e) => await Refresh();
+            var gate = new Utils.RefreshGate(); timer.Tick += async (s,e) => { if (gate.Due()) await Refresh(); };
             editTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMilliseconds(60) };
             editTimer.Tick += (s,e) => { editTimer.Stop(); Render(); };
             Settings = AchievementWidgetSettings.Create(id);

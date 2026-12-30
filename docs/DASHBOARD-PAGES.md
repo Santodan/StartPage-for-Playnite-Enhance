@@ -52,6 +52,8 @@ The widget exposes these native Playnite toolbar controls:
 - Global operation progress, status text, and cancel action.
 - Extension buttons supplied to Playnite's native toolbar.
 
+**StartPage settings** (gear) opens this extension's settings directly. Playnite's **View settings** menu belongs to the top bar of the library view, which is usually not there while the dashboard shows; a View settings button then opens the StartPage settings too, instead of being greyed out.
+
 Native actions use Playnite's own commands and availability checks. Dropdowns open the existing menus at the widget button and restore their original placement/context afterward. Original toolbar controls remain in their original locations.
 
 Some items operate on the library view rather than the dashboard layout. A native command can be disabled in a context where Playnite does not allow it. This widget does not bypass those restrictions.

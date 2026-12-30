@@ -305,7 +305,7 @@ namespace LandingPage.Views
 
         public void Rebuild()
         {
-            var options = Options;
+            var options = Options; var turn = ++request;
             if (options == null) return;
             Resources["TileAccent"] = ColorBrush(options.Accent, Brushes.White);
             Resources["SpotlightText"] = ColorBrush(options.TextColor, Brushes.White);
@@ -337,16 +337,34 @@ namespace LandingPage.Views
             ScrollViewer.SetHorizontalScrollBarVisibility(Games, left || grid ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden);
             ScrollViewer.SetVerticalScrollBarVisibility(Games, left || grid ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled);
             var query = options.ShowFilters ? Search.Text.Trim() : "";
-            var games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(g => DashboardGameFilter.Matches(g, DashboardGameFilter.Ignores(this)) && !g.Hidden &&
-                (query.Length == 0 || g.Name?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0));
-            switch (options.Filter)
+            var ignore = DashboardGameFilter.Ignores(this); var filter = options.Filter; var sort = options.Sort; var limit = DashboardGameFilter.CountOr(options.GameLimit);
+            var games = SharedLibrary.AsList(GamesSource?.Invoke());
+            // Step 26.2: a large library is searched and sorted on a worker; the tiles that are there stay until then.
+            if (games.Count <= SharedLibrary.SmallLibrary) { Fill(Pick(games, query, ignore, filter, sort, limit), options); return; }
+            Task.Run(() => Pick(games, query, ignore, filter, sort, limit)).ContinueWith(task => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (task.Status != TaskStatus.RanToCompletion) { LandingPageExtension.logger?.Warn(task.Exception, "Launcher: the games could not be sorted."); return; }
+                if (turn == request && IsLoaded && ReferenceEquals(options, Options)) Fill(task.Result, options);
+            })), TaskScheduler.Default);
+        }
+        private int request;
+
+        // Runs on a worker: no controls in here.
+        private static List<Game> Pick(IEnumerable<Game> games, string query, bool ignore, LibraryListFilter filter, LibraryListSort sort, int limit)
+        {
+            games = games.Where(g => DashboardGameFilter.Matches(g, ignore) && !g.Hidden && (query.Length == 0 || g.Name?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0));
+            switch (filter)
             {
                 case LibraryListFilter.Favorites: games = games.Where(g => g.Favorite); break;
                 case LibraryListFilter.Installed: games = games.Where(g => g.IsInstalled); break;
                 case LibraryListFilter.NotInstalled: games = games.Where(g => !g.IsInstalled); break;
             }
-            var ordered = GameLibraryListView.Sorted(games, options.Sort);
-            var tiles = ordered.Take(DashboardGameFilter.CountOr(options.GameLimit)).Select(g => new LauncherTile
+            return GameLibraryListView.Sorted(games, sort).Take(limit).ToList();
+        }
+
+        private void Fill(List<Game> games, LauncherSettings options)
+        {
+            var tiles = games.Select(g => new LauncherTile
             {
                 Game = g, Text = g.Name, IconPath = CoverPath, IconSize = options.TileSize,
                 Width = options.TileSize, Height = options.TileSize * (options.Portrait ? 1.45 : 1),

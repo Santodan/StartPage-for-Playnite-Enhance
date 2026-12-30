@@ -12,6 +12,8 @@ namespace LandingPage.Settings
     public enum PerformanceGif { Play, Limited, Still }
     public enum PerformanceAnimation { All, NoLoops, Off }
     public enum PerformanceTransition { Full, Simple, Off }
+    public enum PerformanceEffects { Show, HideWhileGameRuns, Hide }
+    public enum PerformanceUpdates { AsSet, LessOften }
     public enum PerformanceAction { Nothing, Reduce, Pause }
 
     public sealed class PerformanceLimits : ObservableObjectExt
@@ -31,6 +33,13 @@ namespace LandingPage.Settings
         public PerformanceAnimation Animations { get => animations; set => SetValue(ref animations,Known(value,PerformanceAnimation.All)); }
         private PerformanceTransition transitions = PerformanceTransition.Full;
         public PerformanceTransition Transitions { get => transitions; set => SetValue(ref transitions,Known(value,PerformanceTransition.Full)); }
+
+        // How often widgets look for changes by themselves. What Playnite reports is shown at once either way.
+        private PerformanceUpdates updates = PerformanceUpdates.AsSet;
+        public PerformanceUpdates Updates { get => updates; set => SetValue(ref updates,Known(value,PerformanceUpdates.AsSet)); }
+        // Blur, frosted glass and soft shadows: the graphics card draws them again whenever something behind or in them moves.
+        private PerformanceEffects effects = PerformanceEffects.Show;
+        public PerformanceEffects Effects { get => effects; set => SetValue(ref effects,Known(value,PerformanceEffects.Show)); }
 
         // Visited pages stay in memory and are only hidden: returning is quicker, but uses more memory.
         private bool keepPages = true;
@@ -60,7 +69,7 @@ namespace LandingPage.Settings
         public PerformanceLimits Copy() => (PerformanceLimits)Clone(this);
         private static object Clone(PerformanceLimits source) => new PerformanceLimits
         {
-            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions, KeepPages = source.KeepPages, CoverMemory = source.CoverMemory,
+            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions, Updates = source.Updates, Effects = source.Effects, KeepPages = source.KeepPages, CoverMemory = source.CoverMemory,
             Minimized = source.Minimized, Unfocused = source.Unfocused, GameRunning = source.GameRunning, Battery = source.Battery, EnergySaver = source.EnergySaver, Idle = source.Idle, IdleMinutes = source.IdleMinutes
         };
 
@@ -70,13 +79,13 @@ namespace LandingPage.Settings
             {
                 case PerformancePreset.UltraLight: return new PerformanceLimits
                 {
-                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off, KeepPages = false, CoverMemory = 32,
+                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off, Updates = PerformanceUpdates.LessOften, Effects = PerformanceEffects.Hide, KeepPages = false, CoverMemory = 32,
                     Minimized = PerformanceAction.Pause, Unfocused = PerformanceAction.Pause, GameRunning = PerformanceAction.Pause,
                     Battery = PerformanceAction.Pause, EnergySaver = PerformanceAction.Pause, Idle = PerformanceAction.Pause
                 };
                 case PerformancePreset.Balanced: return new PerformanceLimits
                 {
-                    Video = PerformanceVideo.WhileInFront, Gif = PerformanceGif.Limited, Transitions = PerformanceTransition.Simple, CoverMemory = 64,
+                    Video = PerformanceVideo.WhileInFront, Gif = PerformanceGif.Limited, Transitions = PerformanceTransition.Simple, Effects = PerformanceEffects.HideWhileGameRuns, CoverMemory = 64,
                     Minimized = PerformanceAction.Pause, Unfocused = PerformanceAction.Reduce, GameRunning = PerformanceAction.Pause,
                     Battery = PerformanceAction.Reduce, EnergySaver = PerformanceAction.Pause, Idle = PerformanceAction.Reduce
                 };

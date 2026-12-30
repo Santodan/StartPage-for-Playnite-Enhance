@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -60,7 +61,7 @@ namespace LandingPage.Views
             {
                 options.PropertyChanged -= OptionsChanged;
                 if (games != null) { games.ItemCollectionChanged -= DatabaseChanged; games.ItemUpdated -= GamesUpdated; }
-                timer.Stop();
+                timer.Stop(); ++request;
                 DashboardGameFilter.Set(this, null);
             }
         }
@@ -184,6 +185,7 @@ namespace LandingPage.Views
         private void Apply()
         {
             if (!active) return;
+            var current = ++request;
             var query = search.Text.Trim();
             if (selections.Count == 0 && query.Length == 0) { DashboardGameFilter.Set(this, null, Count); return; }
             var tests = new List<Func<Game, bool>>();
@@ -212,7 +214,20 @@ namespace LandingPage.Views
                     case "statuses": tests.Add(g => g.CompletionStatusId == id); break;
                 }
             }
-            DashboardGameFilter.Set(this, new HashSet<Guid>(GamesSource().Where(g => tests.All(test => test(g))).Select(g => g.Id)), Count);
+            // Step 26.2: a large library is searched on a worker. Back on its page the widget gives its last answer at once when
+            // nothing changed, so the other widgets do not show every game first.
+            var state = Tuple.Create(GamesSource, query, string.Join("|", selections.OrderBy(pair => pair.Key).Select(pair => pair.Key + "=" + pair.Value)), Models.SharedLibrary.CurrentRevision());
+            if (found != null && Models.SharedLibrary.Current != null && state.Equals(foundFor)) { DashboardGameFilter.Set(this, found, Count); return; }
+            var games = Models.SharedLibrary.AsList(GamesSource());
+            HashSet<Guid> Search() => new HashSet<Guid>(games.Where(g => tests.All(test => test(g))).Select(g => g.Id));
+            void Use(HashSet<Guid> ids) { found = ids; foundFor = state; DashboardGameFilter.Set(this, ids, Count); }
+            if (games.Count <= Models.SharedLibrary.SmallLibrary) { Use(Search()); return; }
+            Task.Run((Func<HashSet<Guid>>)Search).ContinueWith(task => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (task.Status != TaskStatus.RanToCompletion) { LandingPageExtension.logger?.Warn(task.Exception, "Game filter: the library could not be searched."); return; }
+                if (current == request && active) Use(task.Result);
+            })), TaskScheduler.Default);
         }
+        private int request; private HashSet<Guid> found; private object foundFor;
     }
 }

@@ -31,6 +31,7 @@ namespace LandingPage.Controls
                 if (observed != null) observed.PropertyChanged -= AppearanceChanged;
                 frost.Stop();
             });
+            Utils.PerformancePolicy.FollowEffects(this,Apply);
             Rebind();
         }
         private void ModelChanged(object sender, PropertyChangedEventArgs args)
@@ -55,7 +56,7 @@ namespace LandingPage.Controls
             CornerRadius = new CornerRadius(enabled ? observed.CornerRadius : 0);
             Padding = new Thickness(enabled ? observed.Padding : 0);
             Margin = new Thickness(enabled && !customLayout ? observed.Margin : 0);
-            Effect = enabled && observed.Shadow ? PanelAppearanceFrame.CreateShadow(observed) : null;
+            Effect = enabled && observed.Shadow && Utils.PerformancePolicy.EffectsAllowed ? PanelAppearanceFrame.CreateShadow(observed) : null;
             // The section owns its chosen text/icon palette; outer widget colors must not overwrite it.
             WidgetPalette.SetPreserveTextColor(this,observed?.CustomizeText == true);
             PanelAppearanceFrame.ApplyAccent(this,observed);

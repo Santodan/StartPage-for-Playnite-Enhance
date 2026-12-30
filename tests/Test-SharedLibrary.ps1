@@ -86,6 +86,37 @@ $body = @'
     if (![object]::ReferenceEquals($rowsBefore,$box.ItemsSource)) { throw 'Returning to an unchanged list filled it again' }
     $listWindow.Close()
     'PASS: the library list builds only visible rows of 20,000 games and is not filled again on returning.'
+
+    # ---- Game filter, launcher and dynamic background: a large library is searched on a worker, and the last question wins.
+    foreach ($type in @([Windows.Controls.ComboBox],[Windows.Controls.Button],[Windows.Controls.TextBox])) { if (!$app.Resources.Contains($type)) { $app.Resources.Add($type,[Windows.Style]::new($type)) } }
+    foreach ($i in 0..9) { $all[$i].Favorite = $true }; $library.Invalidate()
+    $source = [Func[Collections.Generic.IEnumerable[Playnite.SDK.Models.Game]]]{ ,$library.Games }
+    $filter = [LandingPage.Views.GameFilterView]::new(); $filter.GamesSource = $source; $filter.DataContext = [LandingPage.Settings.GameFilterSettings]::new()
+    $foundField = [LandingPage.Views.GameFilterView].GetField('found',$flags); $found = { $ids = $foundField.GetValue($filter); if ($null -eq $ids) { -1 } else { $ids.Count } }
+    $listWindow = [Windows.Window]::new(); $listWindow.Width = 900; $listWindow.Height = 600; $listWindow.ShowActivated = $false; $listWindow.ShowInTaskbar = $false; $listWindow.Content = $filter; $listWindow.Show()
+    & $pump { $filter.IsLoaded }
+    $filter.Children[0].SelectedIndex = 3; if ((& $found) -ne -1) { throw 'The game filter searched a large library on the interface thread' }
+    & $pump { (& $found) -ge 0 }; if ((& $found) -ne 10) { throw "The game filter found $(& $found) favorites instead of 10" }
+    $filter.Children[0].SelectedIndex = 1; $filter.Children[0].SelectedIndex = 3; $until = [datetime]::UtcNow.AddMilliseconds(500); & $pump { [datetime]::UtcNow -gt $until }
+    if ((& $found) -ne 10) { throw 'An older search of the game filter replaced the newest one' }
+    $before = $foundField.GetValue($filter); $listWindow.Content = $null; & $pump { !$filter.IsLoaded }; $listWindow.Content = $filter; & $pump { $filter.IsLoaded }; $until = [datetime]::UtcNow.AddMilliseconds(300); & $pump { [datetime]::UtcNow -gt $until }
+    if (![object]::ReferenceEquals($before,$foundField.GetValue($filter))) { throw 'Returning to an unchanged game filter searched again' }
+    $listWindow.Content = $null; & $pump { !$filter.IsLoaded }
+
+    $launcher = [LandingPage.Views.LauncherView]::new('LauncherBrowser'); $launcher.Options = [LandingPage.Settings.LauncherSettings]::new(); $launcher.Options.ShowFilters = $true; $launcher.GamesSource = $source
+    $listWindow.Content = $launcher; & $pump { $launcher.IsLoaded }; $tiles = $launcher.FindName('Games'); & $pump { $tiles.Items.Count -gt 1 }
+    if ($tiles.Items.Count -lt 2) { throw 'The launcher shows no games of a large library' }
+    $shown = $tiles.ItemsSource; $launcher.FindName('Search').Text = 'Game 1999'; $launcher.Rebuild()
+    if (![object]::ReferenceEquals($shown,$tiles.ItemsSource)) { throw 'The launcher searched a large library on the interface thread' }
+    $launcher.FindName('Search').Text = 'Game 20000'; $launcher.Rebuild(); $until = [datetime]::UtcNow.AddMilliseconds(800); & $pump { [datetime]::UtcNow -gt $until }
+    if ($tiles.Items.Count -ne 1 -or $tiles.Items[0].Game.Name -ne 'Game 20000') { throw "The newest launcher search does not count: $($tiles.Items.Count) games" }
+    $listWindow.Close()
+
+    $library.Invalidate(); $backgrounds = [LandingPage.ViewModels.BackgroundViewModel]
+    Wait-Task ($backgrounds.GetMethod('PrepareSearches',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@())); $queries = $library.Queries
+    foreach ($name in 'LastPlayedGame','LastAddedGame','MostPlayedGame') { [void]$backgrounds.GetMethod($name,[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@()) }
+    if ($library.Queries -ne $queries) { throw 'A prepared background search ran again' }
+    'PASS: game filter, launcher and dynamic backgrounds search a large library on a worker; the newest search counts.'
     foreach ($shelves in $widgets) { $shelves.OnViewClosed() }
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)

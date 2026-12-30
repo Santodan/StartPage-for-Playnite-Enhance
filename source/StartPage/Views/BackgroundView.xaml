@@ -28,7 +28,7 @@
         <controls:BackgroundEffectsLayer BaseLayer="True" Appearance="{Binding Settings.Settings.BackgroundAppearance}"/>
         <Grid x:Name="BackgroundImageLayer" Background="Transparent">
 
-            <ItemsControl ItemsSource="{Binding BackgroundImageQueue}" Effect="{Binding Settings.Settings.BlurAmount, Converter={StaticResource BackgroundBlur}}">
+            <ItemsControl x:Name="BackgroundItems" ItemsSource="{Binding BackgroundImageQueue}" Effect="{Binding Settings.Settings.BlurAmount, Converter={StaticResource BackgroundBlur}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Grid/>

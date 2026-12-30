@@ -87,7 +87,7 @@ namespace LandingPage.Utils
                     var inInput = !inSwitch && item.Value <= inputUntil && inputUntil > 0;
                     if (took >= (inSwitch || inInput ? SwitchStallMs : StallMs))
                     {
-                        string text; try { text = name?.GetValue(e.Operation) as string; } catch (Exception) { text = null; }
+                        string text; try { text = TimerName(e.Operation) ?? name?.GetValue(e.Operation) as string; } catch (Exception) { text = null; }
                         Record($"UI work '{text ?? "unknown"}' ({e.Operation.Priority}) took {took} ms from {item.Value} ms",inSwitch ? "Page switch timing" : inInput ? "Mouse timing" : "Startup timing");
                     }
                     break;
@@ -97,6 +97,15 @@ namespace LandingPage.Utils
                 hooks.OperationStarted -= begin; hooks.OperationCompleted -= end;
             };
             hooks.OperationStarted += begin; hooks.OperationCompleted += end;
+        }
+
+        // Which timer it was: WPF only calls it DispatcherTimer.FireTick.
+        internal static string TimerName(DispatcherOperation operation)
+        {
+            const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var timer = (typeof(DispatcherOperation).GetField("_method",hidden)?.GetValue(operation) as Delegate)?.Target as DispatcherTimer;
+            var tick = timer == null ? null : (typeof(DispatcherTimer).GetField("Tick",hidden)?.GetValue(timer) as Delegate)?.Method;
+            return tick == null ? null : $"timer {tick.DeclaringType?.FullName}.{tick.Name}";
         }
 
         private static void Watch(Dispatcher dispatcher)

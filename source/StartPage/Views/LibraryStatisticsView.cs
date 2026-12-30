@@ -113,7 +113,7 @@ namespace LandingPage.Views
             this.chartOnly = chartOnly; this.allowExtraCharts = allowExtraCharts;
             DashboardGameFilter.OnIgnoreChanged(this,FilterChanged);
             periodTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMinutes(1) };
-            periodTimer.Tick += (s,e) => { periodsDirty = true; Queue(); };
+            var gate = new Utils.RefreshGate(); periodTimer.Tick += (s,e) => { if(!gate.Due()) return; periodsDirty = true; Queue(); };
             WindowChrome.SetIsHitTestVisibleInChrome(viewport,true);
             PreviewMouseWheel += ChartMouseWheel;
             optionsTimer = new DispatcherTimer(DispatcherPriority.Background,Dispatcher) { Interval = TimeSpan.FromMilliseconds(75) };

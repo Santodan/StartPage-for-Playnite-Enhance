@@ -69,6 +69,13 @@ $body = @'
     function Get-Descendants($node) { $count = [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); for($i = 0; $i -lt $count; $i++) { $child = [Windows.Media.VisualTreeHelper]::GetChild($node,$i); $child; Get-Descendants $child } }
     $buttons = @(Get-Descendants $sizeToolbar | Where-Object { $_ -is [Windows.Controls.Button] -and $_.ToolTip -eq 'Playnite window size' })
     if ($buttons.Count -ne 1 -or !$buttons[0].IsEnabled) { throw 'The window size toolbar button was not rendered' }
+    # StartPage settings: its own button, and what Playnite's View settings becomes without Playnite's top bar.
+    foreach ($id in 'startpage.settings','native.view-settings') {
+        $sizeEntry.Id = $id; Render-Toolbar $sizeToolbar; Pump-For 50
+        $settingsButton = @(Get-Descendants $sizeToolbar | Where-Object { $_ -is [Windows.Controls.Button] -and $_.ToolTip -eq 'StartPage settings' })
+        if ($settingsButton.Count -ne 1 -or !$settingsButton[0].IsEnabled) { throw "The toolbar button $id does not offer the StartPage settings" }
+    }
+    $sizeEntry.Id = 'window.size'; Render-Toolbar $sizeToolbar; Pump-For 50
     $globalSizes = Get-Setting $settingsModel.Settings 'CustomWindowSizes'; $globalSizes.Clear(); $globalSizes.Add([LandingPage.Settings.WindowSizePreset]::Create('Small',1100,650))
     $menu = Size-Menu $sizeToolbar
     $labels = @($menu.Items | Where-Object { $_ -is [Windows.Controls.MenuItem] } | ForEach-Object Header)
@@ -79,6 +86,18 @@ $body = @'
     if (!(@((Size-Menu $sizeToolbar).Items | Where-Object { $_ -is [Windows.Controls.MenuItem] -and $_.Header -match '^Small' })[0].IsChecked)) { throw 'The current size is not checked in the menu' }
     $globalSizes.Clear()
     'PASS: window size toolbar button, built-in and custom menu entries, applying a size and marking the current one.'
+
+    # Step 26.2: a toolbar is kept while nothing changed, and drawn again when something did while it was away.
+    $keptContent = $sizeToolbar.Content
+    $sizeHost.Children.Clear(); Pump-For 100; [void]$sizeHost.Children.Add($sizeToolbar); Pump-For 250
+    if (![object]::ReferenceEquals($keptContent,$sizeToolbar.Content)) { throw 'Returning to an unchanged toolbar drew it again' }
+    $sizeHost.Children.Clear(); Pump-For 100; $sizeEntry.Label = 'Changed away'; [void]$sizeHost.Children.Add($sizeToolbar); Pump-For 250
+    if ([object]::ReferenceEquals($keptContent,$sizeToolbar.Content) -or !@(Get-Descendants $sizeToolbar | Where-Object { $_ -is [Windows.Controls.Button] -and $_.ToolTip -eq 'Changed away' })) { throw 'A change made while the toolbar was away is not shown' }
+    $keptContent = $sizeToolbar.Content; $sizeEntry.Label = ''; Pump-For 100
+    if ([object]::ReferenceEquals($keptContent,$sizeToolbar.Content)) { throw 'A changed label did not draw the toolbar again' }
+    $keptContent = $sizeToolbar.Content; [LandingPage.Controls.NativeToolbarCatalog]::RefreshProviders(); $sizeHost.Children.Clear(); Pump-For 100; [void]$sizeHost.Children.Add($sizeToolbar); Pump-For 250
+    if ([object]::ReferenceEquals($keptContent,$sizeToolbar.Content)) { throw 'Asking the extensions again did not draw the toolbar again' }
+    'PASS: an unchanged toolbar is kept, a changed one is drawn again.'
 
     # Custom size dialog: add, reject duplicates, use the current size, remove.
     $list = [Collections.ObjectModel.ObservableCollection[LandingPage.Settings.WindowSizePreset]]::new(); $script:saves = 0

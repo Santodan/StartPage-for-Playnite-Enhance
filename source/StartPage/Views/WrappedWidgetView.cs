@@ -57,7 +57,7 @@ namespace LandingPage.Views
             root.Children.Add(MessageText);
             Content = root;
             OpenButton.Click += (s,e) => { if (!InEditMode()) OpenPeriod?.Invoke(Summary?.Period); };
-            refresh.Tick += (s,e) => Reload();
+            var gate = new Utils.RefreshGate(); refresh.Tick += (s,e) => { if (gate.Due()) Reload(); };
             Settings = placeholder = new WrappedWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.WrappedSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
             Utils.PageLife.Watch(this, () => { Attach(); refresh.Start(); },

@@ -93,6 +93,8 @@ namespace LandingPage.Views
         // ---- Artwork look ----
         private static double Position(HorizontalAlignment value) => value == HorizontalAlignment.Left ? 0 : value == HorizontalAlignment.Right ? 1 : 0.5;
         private static double Position(VerticalAlignment value) => value == VerticalAlignment.Top ? 0 : value == VerticalAlignment.Bottom ? 1 : 0.5;
+        private bool artworkShown;
+        private void UpdateArtworkBlur() => artworkLayer.Effect = artworkShown && Utils.PerformancePolicy.EffectsAllowed && Settings.ArtworkBlur > 0 ? new System.Windows.Media.Effects.BlurEffect { Radius = Settings.ArtworkBlur, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance } : null;
         private void ApplyArtworkLook(bool showArtwork)
         {
             foreach (var image in new[] { artwork, slideImage })
@@ -103,7 +105,7 @@ namespace LandingPage.Views
             }
             artwork.Opacity = showArtwork && !(trailerShowing && !Settings.TrailerShowArtworkBehind) ? Settings.ArtworkOpacity : 0;
             slideImage.Visibility = trailerShowing && !Settings.TrailerShowArtworkBehind ? Visibility.Collapsed : Visibility.Visible;
-            artworkLayer.Effect = showArtwork && Settings.ArtworkBlur > 0 ? new System.Windows.Media.Effects.BlurEffect { Radius = Settings.ArtworkBlur, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance } : null;
+            artworkShown = showArtwork; UpdateArtworkBlur();
             var overlayVisible = !IsStandalone || standalone.IsArtwork;
             shade.Background = OverlayBrush(); shade.Opacity = overlayVisible ? Settings.OverlayOpacity : 0;
             surface.Background = showArtwork && (Settings.ArtworkClickAction != GameClickAction.Nothing || Settings.ArtworkDoubleClickAction != GameClickAction.Nothing || (Settings.TrailerShowControls && Settings.ArtworkType == FeaturedArtworkType.Trailer)) ? Brushes.Transparent : null;

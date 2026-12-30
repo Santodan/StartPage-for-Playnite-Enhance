@@ -48,7 +48,22 @@
          <ComboBoxItem Content="None" Tag="{x:Static settings:PerformanceTransition.Off}"/>
         </ComboBox>
        </controls:SettingsField>
+       <controls:SettingsField Label="Repeating updates of widgets">
+        <ComboBox x:Name="UpdatesSelector" SelectedValue="{Binding Updates}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="As set" Tag="{x:Static settings:PerformanceUpdates.AsSet}"/>
+         <ComboBoxItem Content="Four times less often" Tag="{x:Static settings:PerformanceUpdates.LessOften}"/>
+        </ComboBox>
+       </controls:SettingsField>
+       <controls:SettingsField Label="Blur, frost and shadows">
+        <ComboBox x:Name="EffectsSelector" SelectedValue="{Binding Effects}" SelectedValuePath="Tag">
+         <ComboBoxItem Content="Show" Tag="{x:Static settings:PerformanceEffects.Show}"/>
+         <ComboBoxItem Content="Hide while a game runs" Tag="{x:Static settings:PerformanceEffects.HideWhileGameRuns}"/>
+         <ComboBoxItem Content="Hide" Tag="{x:Static settings:PerformanceEffects.Hide}"/>
+        </ComboBox>
+       </controls:SettingsField>
       </controls:SettingsColumns>
+      <controls:SettingsHint Text="Repeating updates are the checks widgets do by themselves: achievements, statistics, the music position and colors that follow the background. Clocks stay exact, and changes Playnite reports still show at once."/>
+      <controls:SettingsHint Text="Hiding blur, frost and shadows makes the Glass theme much lighter for the graphics card. Panels keep their colors and borders, but backgrounds are no longer blurred, so text over them can be harder to read. Only games started from Playnite count as running."/>
       <controls:SettingsSlider x:Name="GifFrameRateSlider" Label="Most GIF pictures per second" Value="{Binding GifFrameRate}" Minimum="1" Maximum="60" Step="1" Precision="0"/>
       <controls:SettingsHint Text="The limit applies when GIFs play with fewer pictures, and while something below is set to Reduce. A GIF set to fewer pictures keeps its own rate."/>
       <CheckBox x:Name="KeepPagesToggle" Content="Keep visited pages in memory" IsChecked="{Binding KeepPages}" Margin="0,10,0,2" ToolTip="Off: a page is built again on every visit."/>
@@ -59,7 +74,7 @@
     </controls:SettingsPage>
     <controls:SettingsPage x:Name="SituationsPage" Header="Situations" Tip="When StartPage holds back more">
      <StackPanel x:Name="SituationOptions">
-      <controls:SettingsHint Text="Reduce: fewer GIF pictures, no endless animations, simple page transitions. Pause: GIFs, videos and animations stop. When several apply, the strictest counts until none is left. Something you paused yourself stays paused."/>
+      <controls:SettingsHint Text="Reduce: fewer GIF pictures, no endless animations, simple page transitions and fewer repeating updates. Pause: GIFs, videos, animations and repeating updates stop. When several apply, the strictest counts until none is left. Something you paused yourself stays paused."/>
       <controls:SettingsColumns>
        <controls:SettingsField Label="Playnite is minimized">
         <ComboBox x:Name="MinimizedSelector" SelectedValue="{Binding Minimized}" SelectedValuePath="Tag">

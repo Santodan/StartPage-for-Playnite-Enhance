@@ -52,7 +52,7 @@ namespace LandingPage.Views
                 RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1),
                 FallbackValue = Settings, TargetNullValue = Settings
             });
-            Utils.PageLife.Watch(this, () => { WatchShared(true); AttachSettings(); ScheduleRender(); nativeRetryTimer.Start(); },
+            Utils.PageLife.Watch(this, () => { WatchShared(true); AttachSettings(); nativeRetryTimer.Start(); },
                 () => { nativeRetryTimer.Stop(); WatchShared(false); DetachSettings(); notificationCloser.Detach(); if (openNativeMenu != null) openNativeMenu.IsOpen = false; });
         }
 
@@ -125,7 +125,7 @@ namespace LandingPage.Views
                 observedItems.CollectionChanged += ItemsChanged;
                 foreach (var item in observedItems.Where(item => item != null)) { item.PropertyChanged += SettingChanged; observedEntries.Add(item); }
             }
-            ScheduleRender();
+            ScheduleRender(false);
         }
         private void NativeRefreshRequested(object sender, EventArgs args) => ScheduleRender();
 
@@ -147,14 +147,23 @@ namespace LandingPage.Views
             if (args.PropertyName == nameof(ToolbarWidgetSettings.Items) || args.PropertyName == nameof(ToolbarWidgetSettings.Groups)) AttachSettings();
             else ScheduleRender();
         }
-        private void ScheduleRender()
+        // Step 26.2: back on the page, the toolbar that is still there is kept when nothing it was made from changed.
+        private object shownState; private bool renderForced, usesCloser;
+        private object State()
         {
+            var settings = EffectiveSettings(); var signature = Models.SharedLibrary.Signature(settings); var host = Host(); var window = Window.GetWindow(this);
+            return signature == null ? null : Tuple.Create(settings, signature, host, host?.DataContext, window, NativeToolbarCatalog.FindNativeTopPanel(window), NativeToolbarCatalog.Version);
+        }
+        private void ScheduleRender(bool force = true)
+        {
+            renderForced |= force;
             if (renderPending) return;
             renderPending = true;
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 renderPending = false;
-                try { RenderToolbar(); }
+                var forced = renderForced; renderForced = false;
+                try { if (forced || usesCloser || shownState == null || !shownState.Equals(State())) RenderToolbar(); }
                 catch (Exception ex)
                 {
                     LandingPageExtension.logger.Warn(ex, "Unable to render toolbar widget.");
@@ -272,15 +281,17 @@ namespace LandingPage.Views
 
         internal void RenderToolbar()
         {
-            notificationCloser.Detach();
+            notificationCloser.Detach(); usesCloser = false; shownState = null;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             var Settings = EffectiveSettings();
             if (Settings == null) return;
-            ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Toolbar render: items={Settings.Items.Count}; groups={Settings.Groups.Count}; attached={Host() != null}; loaded={IsLoaded}; bounds={ActualWidth:0.#}x{ActualHeight:0.#}.");
             if (openNativeMenu != null) openNativeMenu.IsOpen = false;
             var host = Host();
             var model = host?.DataContext as StartPageViewModel;
             var window = Window.GetWindow(this);
             var options = NativeToolbarCatalog.Discover(NativeToolbarCatalog.FindNativeTopPanel(window), window?.DataContext).ToDictionary(option => option.Id);
+            var lookup = watch.ElapsedMilliseconds;
+            var costs = new List<KeyValuePair<string, double>>();
             unresolvedNativeItems.Clear();
             var groups = Settings.Groups.Count == 0 ? new[] { new ToolbarGroup { Id = "main", Name = "Main" } } : Settings.Groups.ToArray();
             var panels = groups.ToDictionary(group => group.Id, group => new WrapPanel { Orientation = Settings.Orientation,
@@ -288,7 +299,9 @@ namespace LandingPage.Views
             var panel = panels[groups[0].Id];
             foreach (var entry in Settings.Items.Where(entry => entry != null))
             {
+                var began = watch.Elapsed.TotalMilliseconds;
                 var option = NativeToolbarCatalog.Resolve(options.Values, entry.Id);
+                if (option?.Id == "native.view-settings" && option.NativeControl?.ContextMenu == null) option = options["startpage.settings"];
                 if (!string.IsNullOrEmpty(entry.Id) && (entry.Id.StartsWith("native.") || entry.Id.StartsWith("plugin.") || entry.Id.StartsWith("extension.") || entry.Id.StartsWith("sidebar."))
                     && option?.NativeControl == null) unresolvedNativeItems.Add(entry.Id);
                 if (option == null && entry.Id?.StartsWith("extension.") == true && reportedMissing.Add(entry.Id))
@@ -410,7 +423,7 @@ namespace LandingPage.Views
                             }
                         };
                         var messages = LandingPageExtension.Instance?.PlayniteApi?.Notifications?.Messages as INotifyCollectionChanged;
-                        notificationCloser.Attach(() => Window.GetWindow(toggle) ?? Application.Current?.MainWindow, toggle, closePanel, messages);
+                        usesCloser = true; notificationCloser.Attach(() => Window.GetWindow(toggle) ?? Application.Current?.MainWindow, toggle, closePanel, messages);
                     }
                     control = toggle;
                 }
@@ -447,6 +460,7 @@ namespace LandingPage.Views
                     else if (option.Id == "page.last") button.Command = model?.LastPageCommand;
                     else if (option.Id == "profile.manage") button.Click += (sender, args) => host?.ShowProfiles();
                     else if (option.Id == "dashboard.settings") button.Click += (sender, args) => host?.ShowSettingsCenter();
+                    else if (option.Id == "startpage.settings") button.Click += (sender, args) => LandingPageExtension.Instance?.OpenSettingsView();
                     else if (option.Id == "window.size") button.Click += (sender, args) => OpenWindowSizeMenu(button);
                     else if (option.Id == "app.restart") button.Click += (sender, args) => Utils.PlayniteRestart.Request(LandingPageExtension.Instance);
                     else if (option.Id == "window.minimize" || option.Id == "window.maximize" || option.Id == "window.close" || option.Id == "app.exit")
@@ -472,6 +486,7 @@ namespace LandingPage.Views
                 if (!control.IsEnabled && !(option.Id?.StartsWith("page.") ?? false))
                 { control.ToolTip = title + (entry.IsExtension ? ": no extension page or enabled action is currently available." : ": unavailable in the current Playnite theme/context."); ToolTipService.SetShowOnDisabled(control, true); }
                 (panels.TryGetValue(entry.GroupId ?? "main", out var groupPanel) ? groupPanel : panel).Children.Add(control);
+                costs.Add(new KeyValuePair<string, double>(entry.Id, watch.Elapsed.TotalMilliseconds - began));
             }
             if (Settings.Items.Count == 0) panel.Children.Add(new TextBlock { Text = "Toolbar is empty. Add items in Appearance > Toolbar settings.", TextWrapping = TextWrapping.Wrap });
             var grid = new Grid();
@@ -499,12 +514,14 @@ namespace LandingPage.Views
                 if (horizontal) Grid.SetColumn(border, i); else Grid.SetRow(border, i);
                 grid.Children.Add(border);
             }
-            FrameworkElement layout = grid;
+            FrameworkElement layout = grid; var made = watch.Elapsed.TotalMilliseconds;
             // Do not feed ActualHeight back into desired size: Auto dashboard rows must
             // be able to shrink after their content first renders off-tree.
             Content = new ScrollViewer { Content = layout, HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0) };
+            shownState = State();
+            ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Toolbar render: items={Settings.Items.Count}; groups={Settings.Groups.Count}; attached={host != null}; loaded={IsLoaded}; bounds={ActualWidth:0.#}x{ActualHeight:0.#}; {watch.ElapsedMilliseconds} ms ({lookup} ms to find the buttons, {watch.Elapsed.TotalMilliseconds - made:0} ms to show them; slowest: {string.Join(", ", costs.OrderByDescending(cost => cost.Value).Take(4).Select(cost => $"{cost.Key} {cost.Value:0.#} ms"))}).");
         }
 
         private sealed class NotificationBadgeTextConverter : IValueConverter

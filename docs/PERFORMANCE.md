@@ -12,6 +12,8 @@ How StartPage keeps Playnite responsive, and where to look when it is not.
 | GIFs | stand still | at most 12 pictures per second | play |
 | Animations | none | all | all |
 | Page transitions | none | short, without GIF or video | as chosen |
+| Blur, frost and shadows | hidden | hidden while a game runs | shown |
+| Repeating updates of widgets | four times less often | as set | as set |
 | Visited pages stay in memory | no | yes | yes |
 | Most memory for covers | 32 MB | 64 MB | 128 MB |
 | Playnite minimized | pause | pause | - |
@@ -23,14 +25,15 @@ How StartPage keeps Playnite responsive, and where to look when it is not.
 
 - After an update you have **Quality**, which works as before. New installations, and StartPage after a reset, start with **Balanced**.
 - **Custom** has your own values. **Change this preset's values** copies the preset in use to Custom.
-- **Reduce** means fewer GIF pictures, no endless animations and simple page transitions. **Pause** stops GIFs, videos and animations.
+- **Reduce** means fewer GIF pictures, no endless animations, simple page transitions and fewer repeating updates. **Pause** stops GIFs, videos, animations and repeating updates.
 - When several situations apply, the strictest counts, and everything returns only when none is left. For example: a game closes while Playnite is minimized, and the video stays paused until you bring Playnite back.
 - A video you paused yourself stays paused. A video you start with its play button also plays under Ultra Light, but not while a situation pauses it.
 - Background motion stands still where it is and goes on from there. Long text that scrolls only rests during a pause.
 - Startup intros play as chosen. Page transitions keep their GIF or video only with **As chosen**.
 - "Not used" means no mouse or keyboard input in Windows; a controller does not count. Battery, energy saver and idle time are checked every 2 seconds, and only when one of them is used.
 - **Most memory for covers** can be 32 to 512 MB in Custom. Custom values saved before this option existed get 128 MB.
-- Blur and shadows are not part of the presets yet.
+- **Blur, frost and shadows** covers the soft shadows and frosted glass of panels and sections, and the blur of backgrounds, layers and game artwork. The graphics card draws them again whenever something moves, so the Glass theme gets much lighter without them. Panels keep their colors and borders. Shadows behind text and the glow of covers and buttons stay. Only games started from Playnite count as running; for others choose **Hide** in Custom.
+- **Repeating updates** are the checks widgets do by themselves: achievements, statistics, StartPage Wrapped, the music position, and colors and frosted glass that follow the background. Clocks stay exact, changes Playnite reports still show at once, and an update missed during a pause runs right after it. Colors keep following slowly during a pause, because StartPage can still be visible.
 
 The page and the debug log say what is held back right now and why.
 
@@ -57,6 +60,7 @@ The first start with this version makes `config.json` much smaller. Older versio
 - Covers are kept decoded in a shared cache whose size follows the performance preset (128 MB with Quality, 64 MB before). Covers used least recently leave it first and are read again when they come back into view. A changed picture file is loaded again.
 - Cover rows and Most played read their covers in the background, at the size they are shown, like the other shelf styles. Turning off **Load cover images at a lower resolution** keeps the full size of the file.
 - A page you have opened stays in memory and is only hidden when you switch, so returning does not build it again. This uses more memory (about 200 MB in one measurement with several full pages); **Keep visited pages in memory** in the performance settings turns it off. Its clocks, timers and animations stop while it is hidden, and changes made meanwhile are applied when you return.
+- A toolbar is drawn again only when something it shows changed. Extensions without toolbar buttons are asked again for one minute; after that, use the refresh button of the toolbar settings.
 - A page transition with a GIF or video can end as soon as the page is loaded: see **Length** in [Transition presets](TRANSITION-PRESETS.md).
 
 ## One shared library
@@ -66,6 +70,7 @@ All widgets read the same list of games, which is copied once after a change in 
 - A widget refreshes only when something it uses changed. Marking a favorite, for example, does not recalculate the library charts.
 - Returning to a page where nothing changed does not search again.
 - Random shelves, and shelves that leave out the games of the shelves above them, search for themselves. Library statistics keep their own index.
+- With more than 300 games, the game filter and the launcher widgets search in the background, and what they show stays until the result is there. The game for a dynamic background is looked up in the background right after a library change.
 - It is kept in memory only: at most 64 results with 400,000 entries together. The oldest ones go first.
 
 ## At rest and while a game runs
