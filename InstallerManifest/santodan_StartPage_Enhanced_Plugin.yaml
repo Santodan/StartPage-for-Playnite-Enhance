@@ -1,5 +1,20 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 1.0.1
+    RequiredApiVersion: 6.15.0
+    ReleaseDate: 2026-12-30
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/1.0.1/santodan_StartPage_Enhanced_Plugin_1_0_1.pext
+    Changelog:
+      - Added performance presets (Ultra Light, Balanced, Quality and Custom) that decide what plays, moves and stays in memory.
+      - Added automatic pausing while Playnite is minimized or in the background, a game runs, or the PC is on battery or unused.
+      - Added options to keep visited pages in memory, limit the memory for covers, and hide blur, frost and shadows.
+      - Added an option to end a page transition as soon as the page is loaded.
+      - Added a choice of the widgets shown in the Add view menu, and a StartPage settings button for the toolbar.
+      - Improved startup, page changes, large cover grids, covers from the web and the Glass theme.
+      - Improved the package size; example clips are downloaded when you choose them.
+      - Fixed the achievement search freezing the start, and a startup error with a video launch intro.
+      - Fixed the startup intro playing in Fullscreen mode, and the View settings toolbar button being greyed out.
+      - Fixed widgets losing their settings while their extension is not available.
   - Version: 1.0.0
     RequiredApiVersion: 6.15.0
     ReleaseDate: 2026-12-24

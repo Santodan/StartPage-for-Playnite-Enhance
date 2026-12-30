@@ -102,7 +102,7 @@ The [welcome guide](docs/WELCOME-GUIDE.md) asks a few questions and suggests das
 
 ## Quick start
 
-1. Download the `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_1_0_0.pext`.
+1. Download the `.pext` package from [Releases](https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases). For a local build, use `source/StartPage/bin/santodan_StartPage_Enhanced_Plugin_1_0_1.pext`.
 2. If you have the original StartPage, disable it first. **They must not run together.** Your settings are kept.
 3. Open the `.pext` with Playnite and restart when asked.
 4. Open StartPage from Playnite's sidebar and answer the welcome guide.
