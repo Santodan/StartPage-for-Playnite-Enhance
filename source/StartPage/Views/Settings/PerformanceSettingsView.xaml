@@ -53,6 +53,8 @@
       <controls:SettingsHint Text="The limit applies when GIFs play with fewer pictures, and while something below is set to Reduce. A GIF set to fewer pictures keeps its own rate."/>
       <CheckBox x:Name="KeepPagesToggle" Content="Keep visited pages in memory" IsChecked="{Binding KeepPages}" Margin="0,10,0,2" ToolTip="Off: a page is built again on every visit."/>
       <controls:SettingsHint Text="Returning to a page is quicker, most of all with many covers, but Playnite uses more memory (about 200 MB more on a dashboard with several full pages). Hidden pages rest until you return."/>
+      <controls:SettingsSlider x:Name="CoverMemorySlider" Label="Most memory for covers (MB)" Value="{Binding CoverMemory}" Minimum="32" Maximum="512" Step="16" Precision="0"/>
+      <controls:SettingsHint Text="Covers you have seen are kept, so they appear at once when you scroll back. Large shelves need more: about 90 MB for 400 covers of a common size. The memory is only used once that many covers were shown."/>
      </StackPanel>
     </controls:SettingsPage>
     <controls:SettingsPage x:Name="SituationsPage" Header="Situations" Tip="When StartPage holds back more">

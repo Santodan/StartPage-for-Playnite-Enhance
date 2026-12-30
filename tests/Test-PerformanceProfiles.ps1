@@ -29,10 +29,13 @@ $body = @'
     if($mine.Custom.Video -ne 'Still' -or $mine.Custom.GameRunning -ne 'Pause') { throw 'Custom does not start with the values of the preset before it' }
     if($mine.Custom.KeepPages -or !$S::new().Limits.KeepPages) { throw 'Only Ultra Light builds pages again on every visit' }
     $mine.Custom.KeepPages = $true; if(!$mine.Custom.Copy().KeepPages) { throw 'Keeping pages is not copied' }; $mine.Custom.KeepPages = $false
+    $memory = foreach($name in 'UltraLight','Balanced','Quality') { [LandingPage.Settings.PerformanceLimits]::For($name).CoverMemory }; if("$memory" -ne '32 64 128' -or $mine.Custom.CoverMemory -ne 32) { throw "Wrong memory for covers: $memory" }
+    $mine.Custom.CoverMemory = 9999; if($mine.Custom.CoverMemory -ne 512) { throw 'The memory for covers has no upper end' }; $mine.Custom.CoverMemory = 208; if($mine.Custom.Copy().CoverMemory -ne 208) { throw 'The memory for covers is not copied' }
+    if([Newtonsoft.Json.JsonConvert]::DeserializeObject('{"Preset":3,"Custom":{"KeepPages":false}}',$S).Limits.CoverMemory -ne 128) { throw 'Own values from before this option do not get 128 MB' }
     $mine.Custom.Gif = 'Limited'; $mine.Custom.GifFrameRate = 7; $mine.Custom.Idle = 'Reduce'; $mine.Custom.IdleMinutes = 42; $mine.Preset = 'Balanced'
     $holder = [LandingPage.LandingPageSettings]::new(); Set-Setting $holder 'Performance' $mine
     $back = Get-Setting ([Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($holder),[LandingPage.LandingPageSettings])) 'Performance'
-    if($back.Preset -ne 'Balanced' -or $back.Limits.Video -ne 'WhileInFront' -or $back.Custom.Gif -ne 'Limited' -or $back.Custom.GifFrameRate -ne 7 -or $back.Custom.KeepPages -or $back.Custom.IdleMinutes -ne 42) { throw 'Performance settings do not survive saving' }
+    if($back.Preset -ne 'Balanced' -or $back.Limits.Video -ne 'WhileInFront' -or $back.Custom.Gif -ne 'Limited' -or $back.Custom.GifFrameRate -ne 7 -or $back.Custom.KeepPages -or $back.Custom.CoverMemory -ne 208 -or $back.Custom.IdleMinutes -ne 42) { throw 'Performance settings do not survive saving' }
     $back.Preset = 'Custom'; if($back.Limits.GifFrameRate -ne 7 -or $back.Limits.Idle -ne 'Reduce') { throw 'Custom values are lost while another preset is used' }
     $again = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($back),$S); if(!$again.IsCustom -or $again.Limits.GifFrameRate -ne 7) { throw 'A saved Custom preset does not load' }
     $again.Preset = 'Quality'; $again.Customize(); if(!$again.IsCustom -or $again.Limits.Gif -ne 'Play') { throw 'Changing the values of a preset does not copy them' }
@@ -119,6 +122,14 @@ $body = @'
     [void]$view.Content.Children.Remove($border)
     'PASS: endless animations stop and go on; background motion continues where it stood.'
 
+    # ---- The memory for covers follows the preset at once, without telling the widgets.
+    $covers = [LandingPage.Utils.ImageCache]::Covers; Call 'Use' $options; $told = @{ N = 0 }; $hear = [EventHandler]{ $told.N++ }
+    $options.Preset = 'Custom'; $options.Custom.CoverMemory = 256; $P::add_Changed($hear); $options.Custom.CoverMemory = 96; $P::remove_Changed($hear)
+    if($covers.Limit -ne 96MB -or $told.N -ne 0) { throw "The memory for covers is not used: $($covers.Limit), events $($told.N)" }
+    $options.Preset = 'UltraLight'; if($covers.Limit -ne 32MB) { throw 'The preset does not limit the memory for covers' }
+    $options.Preset = 'Quality'; if($covers.Limit -ne 128MB) { throw 'Quality does not give covers their memory back' }
+    'PASS: the memory for covers follows the performance preset.'
+
     # ---- Costs nothing when unused: battery, energy saver and idle are only checked while one of them is used.
     $timerOn = { $P.GetProperty('IsChecking',$any).GetValue($null) }
     Call 'Hook' $window; $options.Preset = 'Quality'; if(& $timerOn) { throw 'Quality keeps checking the battery' }
@@ -136,6 +147,7 @@ $body = @'
     if(!$options.IsCustom -or !$editor.FindName('AlwaysOptions').IsEnabled) { throw 'The button does not switch to Custom' }
     $editor.FindName('VideoSelector').SelectedValue = [LandingPage.Settings.PerformanceVideo]::Play; $editor.FindName('GameSelector').SelectedValue = [LandingPage.Settings.PerformanceAction]::Reduce
     $editor.FindName('KeepPagesToggle').IsChecked = $true; if(!$options.Custom.KeepPages) { throw 'The page does not change whether pages are kept' }
+    $editor.FindName('CoverMemorySlider').Value = 160; if($options.Custom.CoverMemory -ne 160) { throw 'The page does not change the memory for covers' }
     if($options.Custom.Video -ne 'Play' -or $options.Custom.GameRunning -ne 'Reduce') { throw 'The page does not change the own values' }
     [void]$view.Content.Children.Remove($editor)
     'PASS: checks run only when used; the Performance page shows presets and changes only Custom.'

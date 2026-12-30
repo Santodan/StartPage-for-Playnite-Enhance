@@ -35,6 +35,11 @@ namespace LandingPage.Settings
         // Visited pages stay in memory and are only hidden: returning is quicker, but uses more memory.
         private bool keepPages = true;
         public bool KeepPages { get => keepPages; set => SetValue(ref keepPages,value); }
+        // The most memory for covers that were read before (Utils/BoundedImage.cs). A cover that is no longer kept is read again
+        // when it comes back into view: 400 covers of a common size take about 90 MB.
+        public const int LeastCoverMemory = 32, MostCoverMemory = 512;
+        private int coverMemory = 128;
+        public int CoverMemory { get => coverMemory; set => SetValue(ref coverMemory,Limit(value,LeastCoverMemory,MostCoverMemory)); }
 
         // ---- situations
         private PerformanceAction minimized;
@@ -55,7 +60,7 @@ namespace LandingPage.Settings
         public PerformanceLimits Copy() => (PerformanceLimits)Clone(this);
         private static object Clone(PerformanceLimits source) => new PerformanceLimits
         {
-            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions, KeepPages = source.KeepPages,
+            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions, KeepPages = source.KeepPages, CoverMemory = source.CoverMemory,
             Minimized = source.Minimized, Unfocused = source.Unfocused, GameRunning = source.GameRunning, Battery = source.Battery, EnergySaver = source.EnergySaver, Idle = source.Idle, IdleMinutes = source.IdleMinutes
         };
 
@@ -65,13 +70,13 @@ namespace LandingPage.Settings
             {
                 case PerformancePreset.UltraLight: return new PerformanceLimits
                 {
-                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off, KeepPages = false,
+                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off, KeepPages = false, CoverMemory = 32,
                     Minimized = PerformanceAction.Pause, Unfocused = PerformanceAction.Pause, GameRunning = PerformanceAction.Pause,
                     Battery = PerformanceAction.Pause, EnergySaver = PerformanceAction.Pause, Idle = PerformanceAction.Pause
                 };
                 case PerformancePreset.Balanced: return new PerformanceLimits
                 {
-                    Video = PerformanceVideo.WhileInFront, Gif = PerformanceGif.Limited, Transitions = PerformanceTransition.Simple,
+                    Video = PerformanceVideo.WhileInFront, Gif = PerformanceGif.Limited, Transitions = PerformanceTransition.Simple, CoverMemory = 64,
                     Minimized = PerformanceAction.Pause, Unfocused = PerformanceAction.Reduce, GameRunning = PerformanceAction.Pause,
                     Battery = PerformanceAction.Reduce, EnergySaver = PerformanceAction.Pause, Idle = PerformanceAction.Reduce
                 };

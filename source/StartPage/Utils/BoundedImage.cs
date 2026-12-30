@@ -38,11 +38,14 @@ namespace LandingPage.Utils
     // were read and decoded again on the interface thread each time a shelf was filled, scrolled or shown on another page.
     public sealed class ImageCache
     {
-        public static readonly ImageCache Covers = new ImageCache(64L * 1024 * 1024);
+        public static readonly ImageCache Covers = new ImageCache(128L * 1024 * 1024); // the performance preset sets the limit
         private sealed class Entry { public string Key; public BitmapSource Image; public long Bytes; }
         private readonly Dictionary<string, LinkedListNode<Entry>> entries = new Dictionary<string, LinkedListNode<Entry>>(StringComparer.OrdinalIgnoreCase);
         private readonly LinkedList<Entry> order = new LinkedList<Entry>();
-        private readonly long limit;
+        private long limit;
+        // A lower limit drops the least recently used pictures at once. Pictures on screen stay, as their widgets hold them.
+        public long Limit { get { lock (entries) return limit; } set { lock (entries) { limit = value; Trim(); } } }
+        private void Trim() { while (Bytes > limit && order.Last != null) Drop(order.Last); }
         public long Bytes { get; private set; }
         public int Count { get { lock (entries) return entries.Count; } }
 
@@ -67,7 +70,7 @@ namespace LandingPage.Utils
                 if (entries.TryGetValue(key, out var old)) Drop(old);
                 if (bytes > limit) return;
                 entries[key] = order.AddFirst(new Entry { Key = key, Image = image, Bytes = bytes }); Bytes += bytes;
-                while (Bytes > limit && order.Last != null) Drop(order.Last);
+                Trim();
             }
         }
         private void Drop(LinkedListNode<Entry> node) { order.Remove(node); entries.Remove(node.Value.Key); Bytes -= node.Value.Bytes; }

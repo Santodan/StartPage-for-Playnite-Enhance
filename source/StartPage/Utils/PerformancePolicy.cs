@@ -125,6 +125,7 @@ namespace LandingPage.Utils
         public static void Refresh()
         {
             var limits = Limits; UpdateTimer(limits);
+            ImageCache.Covers.Limit = limits.CoverMemory * 1024L * 1024; // nothing on screen changes, so no event
             var action = ActiveSituations().Select(item => item.Value).DefaultIfEmpty(PerformanceAction.Nothing).Max();
             var reduce = action != PerformanceAction.Nothing; var pause = action == PerformanceAction.Pause;
             var video = limits.Video == PerformanceVideo.WhileInFront && IsUnfocused() ? PerformanceVideo.Still : limits.Video;

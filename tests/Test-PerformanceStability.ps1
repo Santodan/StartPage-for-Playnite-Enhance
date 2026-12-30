@@ -62,6 +62,8 @@ $body = @'
     foreach ($key in 'a','b','c') { $cache.Add($key,[LandingPage.Utils.BoundedImage]::LoadFile($small,300)) }
     $found = $null; [void]$cache.TryGet('a',[ref]$found); $cache.Add('d',[LandingPage.Utils.BoundedImage]::LoadFile($small,300))
     if ($cache.Count -ne 3 -or !$cache.TryGet('a',[ref]$found) -or $cache.TryGet('b',[ref]$found)) { throw 'The picture cache does not drop the least recently used picture' }
+    $cache.Limit = 40 * 20 * 4; if ($cache.Count -ne 1 -or $cache.Bytes -ne $cache.Limit -or !$cache.TryGet('a',[ref]$found)) { throw 'A lower limit does not drop the least recently used pictures at once' }
+    $cache.Limit = 2 * 40 * 20 * 4; $cache.Add('e',[LandingPage.Utils.BoundedImage]::LoadFile($small,300)); if ($cache.Count -ne 2) { throw 'A higher limit does not keep more pictures' }
     $converter = [LandingPage.Converters.UriToBitmapImageConverter]::new(); $culture = [Globalization.CultureInfo]::InvariantCulture
     $one = $converter.Convert($small,[object],$null,$culture); if (![object]::ReferenceEquals($one,$converter.Convert($small,[object],$null,$culture))) { throw 'The same cover was decoded twice' }
     Write-Picture $small 60 20; [IO.File]::SetLastWriteTimeUtc($small,[datetime]::UtcNow.AddMinutes(1)); if ($converter.Convert($small,[object],$null,$culture).PixelWidth -ne 60) { throw 'A replaced cover still shows the old picture' }
