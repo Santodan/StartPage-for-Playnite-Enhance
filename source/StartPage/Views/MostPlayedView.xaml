@@ -277,14 +277,15 @@
                         <Image Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="Fant" x:Name="CoverImage">
                             <Image.Style>
                                 <Style TargetType="Image">
-                                    <Setter Property="Source" Value="{Binding Game.CoverImage, Converter={StaticResource ImageStringToImageConverterCached}, FallbackValue={StaticResource DefaultGameCover}, Mode=OneWay}"/>
+                                    <Setter Property="Source" Value="{DynamicResource DefaultGameCover}"/>
+                                    <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{x:Static conv:RowCoverConverter.Instance}"><Binding Path="Game.CoverImage"/><Binding Path="Width" RelativeSource="{RelativeSource AncestorType=Grid}"/><Binding Path="Height" RelativeSource="{RelativeSource AncestorType=Grid}"/></MultiBinding></Setter.Value></Setter>
                                     <Style.Triggers>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding DataContext.Look.Shelf.DisplayStyle, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Value="{x:Static lpm:ShelfDisplayStyle.WideCards}"/>
                                                 <Condition Binding="{Binding Game.BackgroundImage, Converter={x:Static conv:HasTextConverter.Instance}}" Value="True"/>
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></Setter.Value></Setter>
+                                            <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></Setter.Value></Setter>
                                         </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -455,7 +456,7 @@
                     <TextBlock Text="{Binding Rank, StringFormat='#{0}'}" Foreground="White" FontWeight="Bold" FontSize="12"/>
                 </Border>
                 <Grid x:Name="ImageGrid" Width="32" Height="44" ClipToBounds="True" Margin="0,0,10,0" controls:RoundedClip.Radius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}">
-                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></Image.Source></Image>
+                    <Image Stretch="UniformToFill" Source="{DynamicResource DefaultGameCover}"><controls:CoverLoader.Request><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="fixed"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.Look.Shelf.CardWidth" RelativeSource="{RelativeSource AncestorType=local:MostPlayedView}"/></MultiBinding></controls:CoverLoader.Request></Image>
                     <Border IsHitTestVisible="False" BorderBrush="{Binding DataContext.Look.Shelf.CoverBorderColor, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" BorderThickness="{Binding DataContext.Look.Shelf.CoverBorderWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" CornerRadius="{Binding CoverRadius, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>
                 </Grid>
                 <local:ShelfGameInfo Model="{Binding}" VerticalAlignment="Center" Width="{Binding DataContext.Look.Shelf.CardWidth, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}" Settings="{Binding DataContext.Look.Shelf, RelativeSource={RelativeSource AncestorType=local:MostPlayedView}}"/>

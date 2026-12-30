@@ -36,7 +36,6 @@
         <conv:WidthToHeightMultiConverter x:Key="WidthToHeightMultiConverter"/>
         <conv:ElementToScaledRectConverter x:Key="ElementToScaledRectConverter"/>
         <conv:UriToBitmapImageConverter x:Key="UriToBitmapImageConverter"/>
-        <conv:UriToBitmapImageMultiConverter x:Key="UriToBitmapImageMultiConverter"/>
         <conv:VisibilityInverter x:Key="VisibilityInverter"/>
         <conv:DoubleToGridLengthConverter x:Key="DoubleToGridLengthConverter"/>
         <conv:IEnumerableNullOrEmptyToVisibilityConverter x:Key="IEnumerableNullOrEmptyToVisibilityConverter"/>
@@ -223,18 +222,10 @@
                         <Image Stretch="UniformToFill" 
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="Fant"
+                               Source="{DynamicResource DefaultGameCover}"
                                x:Name="CoverImage">
-                            <Image.Source>
-                                <MultiBinding Converter="{StaticResource UriToBitmapImageMultiConverter}"
-                                              FallbackValue="{StaticResource DefaultGameCover}"
-                                              TargetNullValue="{StaticResource DefaultGameCover}"
-                                              Mode="OneWay">
-                                    <MultiBinding.Bindings>
-                                        <Binding Path="Game.CoverImage"/>
-                                        <Binding RelativeSource="{RelativeSource Mode=FindAncestor, AncestorType=ListBox}" Path="DataContext.ShelveSettings"/>
-                                    </MultiBinding.Bindings>
-                                </MultiBinding>
-                            </Image.Source>
+                            <!-- Step 26.2: read on worker threads, at the size of ImageGrid. -->
+                            <controls:CoverLoader.Request><MultiBinding Converter="{x:Static conv:RowCoverConverter.Instance}"><Binding Path="Game.CoverImage"/><Binding Path="Width" RelativeSource="{RelativeSource AncestorType=Grid}"/><Binding Path="Height" RelativeSource="{RelativeSource AncestorType=Grid}"/></MultiBinding></controls:CoverLoader.Request>
                         </Image>
                         <Image Source="{StaticResource InnerGlowBitmap}" Stretch="Fill" x:Name="GlowImage"
                                                 RenderOptions.BitmapScalingMode="Fant" Opacity="0.0"/>
@@ -449,16 +440,16 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid x:Name="ImageGrid" ClipToBounds="True" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}"
                       Height="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource MultiplyConverter}, ConverterParameter=0.9}">
-                    <Image Stretch="UniformToFill">
+                    <Image Stretch="UniformToFill" Source="{DynamicResource DefaultGameCover}">
                         <Image.Style>
                             <Style TargetType="Image">
-                                <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
+                                <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9"><Binding Path="Game.BackgroundImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Game.BackgroundImage}" Value="{x:Null}">
-                                        <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
+                                        <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Game.BackgroundImage}" Value="">
-                                        <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
+                                        <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1.6|0.9"><Binding Path="Game.CoverImage"/><Binding Path="DataContext.ShelveProperties.CardWidth" RelativeSource="{RelativeSource AncestorType=ListBox}"/></MultiBinding></Setter.Value></Setter>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

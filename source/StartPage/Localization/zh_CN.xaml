@@ -91,7 +91,7 @@
     <sys:String x:Key="LOC_SPG_FixGridHeight_Tooltip" xml:space="preserve">如果启用，网格高度将不再与窗口高度绑定。
 相反，可以将其设置为一个固定值。如果这个值大于窗口高度，界面将可以滚动。</sys:String>
     <sys:String x:Key="LOC_SPG_DownScaleCovers">以较低的分辨率加载封面图像</sys:String>
-    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">如果启用，封面图像将以最大宽度（1.15 * 最大封面宽度）像素载入内存。
+    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">如果启用，封面图像将以接近显示大小的尺寸载入内存。
 这可以使 StartPage 的内存占用更小。不会影响重启 Playnite 前已加载的封面。</sys:String>
     <sys:String x:Key="LOC_SPG_LockLayout">在编辑模式之外锁定布局</sys:String>
     <sys:String x:Key="LOC_SPG_VideoVolume">视频音量</sys:String>

@@ -91,7 +91,7 @@
     <sys:String x:Key="LOC_SPG_FixGridHeight_Tooltip" xml:space="preserve">Если эта функция включена, высота сетки больше не привязана к высоте окна.
 Вместо этого она может быть установлена на фиксированное значение. Если это значение больше высоты окна, вид можно прокрутить.</sys:String>
     <sys:String x:Key="LOC_SPG_DownScaleCovers">Загружать обложки с меньшим разрешением</sys:String>
-    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">Если эта функция включена, изображения обложек загружаются в память с максимальной шириной (1,15 * Максимальная ширина обложки) пикселей.
+    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">Если эта функция включена, изображения обложек загружаются в память примерно в том размере, в котором они показаны.
 Это может привести к значительно меньшему объему памяти для StartPage. Не влияет на обложки, уже загруженные перед перезапуском Playnite.</sys:String>
     <sys:String x:Key="LOC_SPG_LockLayout">Блокировать макет вне режима редактирования</sys:String>
     <sys:String x:Key="LOC_SPG_VideoVolume">Громкость видео</sys:String>

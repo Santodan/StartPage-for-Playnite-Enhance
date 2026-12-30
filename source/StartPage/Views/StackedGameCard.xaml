@@ -65,13 +65,13 @@
         </Style>
     </UserControl.Resources>
     <Grid x:Name="ImageGrid" ClipToBounds="True" Background="#FF202020" controls:RoundedClip.Radius="{Binding Settings.StackCornerRadius, ElementName=Card}">
-        <Image x:Name="Artwork" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="Fant">
+        <Image x:Name="Artwork" Source="{DynamicResource DefaultGameCover}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="Fant">
             <Image.Style>
                 <Style TargetType="Image">
-                    <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|0.6" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.CoverImage"/><Binding Path="Settings.StackWidth" ElementName="Card"/></MultiBinding></Setter.Value></Setter>
+                    <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|0.6"><Binding Path="Game.CoverImage"/><Binding Path="Settings.StackWidth" ElementName="Card"/></MultiBinding></Setter.Value></Setter>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Game.BackgroundImage, Converter={x:Static conv:HasTextConverter.Instance}}" Value="True">
-                            <Setter Property="Source"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|0.6" TargetNullValue="{StaticResource DefaultGameCover}" FallbackValue="{StaticResource DefaultGameCover}"><Binding Path="Game.BackgroundImage"/><Binding Path="Settings.StackWidth" ElementName="Card"/></MultiBinding></Setter.Value></Setter>
+                            <Setter Property="controls:CoverLoader.Request"><Setter.Value><MultiBinding Converter="{StaticResource ShelfArtworkConverter}" ConverterParameter="1|0.6"><Binding Path="Game.BackgroundImage"/><Binding Path="Settings.StackWidth" ElementName="Card"/></MultiBinding></Setter.Value></Setter>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

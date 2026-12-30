@@ -91,7 +91,7 @@
     <sys:String x:Key="LOC_SPG_FixGridHeight_Tooltip" xml:space="preserve">Etkinleştirilirse, ızgara yüksekliği artık pencere yüksekliğine bağlı kalmaz.
 Bunun yerine, sabit bir değere ayarlanabilir. Bu değer pencere yüksekliğinden büyükse, görünüm kaydırılabilir.</sys:String>
     <sys:String x:Key="LOC_SPG_DownScaleCovers">Kapak resimlerini daha düşük çözünürlükte yükle</sys:String>
-    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">Etkinleştirilirse, kapak resimleri belleğe maksimum (1,15* Maksimum Kapak Genişliği) piksel genişliğinde yüklenir.
+    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">Etkinleştirilirse, kapak resimleri belleğe yaklaşık olarak gösterildikleri boyutta yüklenir.
 Bu, StartPage için çok daha küçük bir bellek yeri kaplamasına yardımcı olur. Playnite'ı yeniden başlatmadan önceki yüklenmiş olan kapak resimleri bundan etkilenmez.</sys:String>
     <sys:String x:Key="LOC_SPG_LockLayout">Düzenleme Modu Dışında Düzeni Kilitleme</sys:String>
     <sys:String x:Key="LOC_SPG_VideoVolume">Video sesi</sys:String>

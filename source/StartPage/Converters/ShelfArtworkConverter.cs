@@ -9,6 +9,24 @@ using System.Windows.Media.Imaging;
 
 namespace LandingPage.Converters
 {
+    // Step 26.2: the covers of cover rows (shelves and Most played), read on worker threads by CoverLoader. They were read on the
+    // interface thread while the page was laid out. Values: the picture and the width and height it is shown at.
+    // Without "Load cover images at a lower resolution" the size has no limit, so the file keeps its full size.
+    public sealed class RowCoverConverter : IMultiValueConverter
+    {
+        public static readonly RowCoverConverter Instance = new RowCoverConverter();
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (values.Length < 3 || !(values[0] is string file) || string.IsNullOrWhiteSpace(file)) return DependencyProperty.UnsetValue;
+            // Not sized yet: wait, or the cover would be read twice.
+            if (!(values[1] is double width) || !(values[2] is double height) || !(width > 0) || !(height > 0)) return DependencyProperty.UnsetValue;
+            return LandingPageExtension.Instance?.Settings?.DownScaleCovers == false
+                ? new Controls.CoverRequest { File = file, Width = double.PositiveInfinity, Height = double.PositiveInfinity }
+                : new Controls.CoverRequest { File = file, Width = width, Height = height };
+        }
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     // Step 25.16 (owner report: crashes with many games): shelf pictures at the size they are shown. The cover grid, wide
     // cards and compact list kept every picture at its full size in memory (a 600x900 cover takes 2 MB, a background 8 MB).
     // Values: the picture and the card width. Parameter: "width factor|height factor" of the card width, or "fixed".
@@ -54,6 +72,21 @@ namespace LandingPage.Converters
         // Web addresses and formats Windows cannot read: Playnite's own way.
         internal static ImageSource PlayniteImage(string file)
             => (Application.Current?.TryFindResource("ImageStringToImageConverter") as IValueConverter)?.Convert(file, typeof(ImageSource), null, CultureInfo.CurrentCulture) as ImageSource;
+
+        // Step 26.2 (the Library page froze for 4 seconds): Playnite keeps many backgrounds as web addresses and its own converter
+        // downloads them on the interface thread, one after another. This uses the same download folder, but on a worker thread.
+        internal static bool IsWeb(string file) => file != null && (file.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || file.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+        // Playnite's own download cache: returns the local file, empty when the download failed. Null when this Playnite has none.
+        internal static Func<string, string> WebDownload = FindWebDownload();
+        private static Func<string, string> FindWebDownload()
+        {
+            try
+            {
+                var method = Type.GetType("Playnite.HttpFileCache, Playnite")?.GetMethod("GetWebFile", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string) }, null);
+                return method?.ReturnType == typeof(string) ? (Func<string, string>)Delegate.CreateDelegate(typeof(Func<string, string>), method) : null;
+            }
+            catch (Exception) { return null; }
+        }
 
         // Fills the box like the shelf does (cropped), never larger than the file.
         internal static BitmapSource Load(string path, double boxWidth, double boxHeight)

@@ -91,7 +91,7 @@
     <sys:String x:Key="LOC_SPG_FixGridHeight_Tooltip" xml:space="preserve">في حالة التمكين، لن يكون ارتفاع الشبكة مرتبطًا بارتفاع النافذة.
 بدلاً من ذلك، يمكن ضبطه على قيمة ثابتة. إذا كانت هذه القيمة أكبر من ارتفاع النافذة، فيمكن تمرير العرض.</sys:String>
     <sys:String x:Key="LOC_SPG_DownScaleCovers">تحميل صور الغلاف بدقة أقل</sys:String>
-    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">في حالة التمكين ، يتم تحميل صور الغلاف في الذاكرة بعرض أقصى يبلغ (1.15 * أقصى عرض للغلاف) بكسل.
+    <sys:String x:Key="LOC_SPG_DownScaleCoversTooltip" xml:space="preserve">في حالة التمكين ، يتم تحميل صور الغلاف في الذاكرة بالحجم الذي تُعرض به تقريبًا.
 يمكن أن يؤدي هذا إلى استخدام ذاكرة أصغر بكثير لـ StartPage. لن يؤثر على الأغلفة التي تم تحميلها قبل إعادة تشغيل Playnite.</sys:String>
     <sys:String x:Key="LOC_SPG_LockLayout">قفل التخطيط خارج وضع التعديل</sys:String>
     <sys:String x:Key="LOC_SPG_VideoVolume">مستوى صوت الفيديو</sys:String>

@@ -440,6 +440,18 @@ $body = @'
         $moved = [Windows.Controls.Image]::new(); $slow = $converter.Convert([object[]]@($picture.ToString(),[double]130),[LandingPage.Controls.CoverRequest],'1|1.5',[Globalization.CultureInfo]::InvariantCulture)
         [LandingPage.Controls.CoverLoader]::SetRequest($moved,$slow); [LandingPage.Controls.CoverLoader]::SetRequest($moved,$request); $quietUntil = [datetime]::UtcNow.AddMilliseconds(400); while ([datetime]::UtcNow -lt $quietUntil) { Flush-Look; Start-Sleep -Milliseconds 10 }
         if (![object]::ReferenceEquals($moved.Source,$async.Source)) { throw 'A late cover replaced the current one' }
+        # Step 26.2: cover rows read their covers on worker threads too, and another size keeps the picture until it is read.
+        $rowConverter = [LandingPage.Converters.RowCoverConverter]::Instance; $culture = [Globalization.CultureInfo]::InvariantCulture
+        if ($rowConverter.Convert([object[]]@($picture.ToString(),[double]::NaN,[double]::NaN),[LandingPage.Controls.CoverRequest],$null,$culture) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'A row cover is read before its size is known' }
+        $rowRequest = $rowConverter.Convert([object[]]@($picture.ToString(),[double]90,[double]126),[LandingPage.Controls.CoverRequest],$null,$culture)
+        if ($rowRequest -isnot [LandingPage.Controls.CoverRequest]) { throw 'A row cover gives no request' }
+        $before = $async.Source; [LandingPage.Controls.CoverLoader]::SetRequest($async,$rowRequest)
+        if (![object]::ReferenceEquals($async.Source,$before)) { throw 'A cover disappears while its new size is read' }
+        $deadline = [datetime]::UtcNow.AddSeconds(10); while ([object]::ReferenceEquals($async.Source,$before) -and [datetime]::UtcNow -lt $deadline) { Flush-Look; Start-Sleep -Milliseconds 5 }
+        if ([object]::ReferenceEquals($async.Source,$before) -or !$async.Source) { throw 'The new size of a cover never arrived' }
+        $full = [LandingPage.Controls.CoverRequest]::new(); $full.File = $picture; $full.Width = $full.Height = [double]::PositiveInfinity; [LandingPage.Controls.CoverLoader]::SetRequest($async,$full)
+        $deadline = [datetime]::UtcNow.AddSeconds(10); while ($async.Source.PixelWidth -ne 600 -and [datetime]::UtcNow -lt $deadline) { Flush-Look; Start-Sleep -Milliseconds 5 }
+        if ($async.Source.PixelWidth -ne 600) { throw 'A cover without a size limit is not kept at its full size' }
         if ($converter.Convert(@($null,[double]100),[object],'1|1.5',[Globalization.CultureInfo]::InvariantCulture) -ne [Windows.DependencyProperty]::UnsetValue) { throw 'A game without a cover must show the default cover' }
     } finally { Remove-Item $picture -ErrorAction SilentlyContinue }
     $shelf.NumberOfGames = 200; $shelf.SkippedGames = 200; if ($shelfModel.RangeText -notlike 'Shows games 201 to 400*') { throw "The skip setting is explained as: $($shelfModel.RangeText)" }
@@ -453,6 +465,25 @@ $body = @'
     if ($shelfModel.IsLargeShelf -or $shelfModel.IsLoadingGames -or $shelfModel.Games.Count -ne 3 -or $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex(2) -eq $null) { throw "A shelf that became small again did not go back to its normal panel: large $($shelfModel.IsLargeShelf), loading $($shelfModel.IsLoadingGames), $($shelfModel.Games.Count) games" }
     $items = @(0..2 | ForEach-Object { $shelfView.GameListBox.ItemContainerGenerator.ContainerFromIndex($_) })
     'PASS: large shelves load in steps with a progress bar, keep their order and only build visible covers; small shelves return to normal.'
+    # Step 26.2: a real cover row and Most Played read their covers on worker threads, at the size they are shown.
+    function Check-RowCover($item,$game,[string]$what) {
+        $image = @(Find-Visual $item 'CoverImage')[0]; $width = @(Find-Visual $item 'ImageGrid')[0].ActualWidth
+        $path = [IO.Path]::Combine([IO.Path]::GetTempPath(),"sp-rowcover-$([guid]::NewGuid().ToString('N')).png")
+        try {
+            $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create([Windows.Media.Imaging.WriteableBitmap]::new(1200,1800,96,96,[Windows.Media.PixelFormats]::Bgr32,$null)))
+            $stream = [IO.File]::Create($path); try { $encoder.Save($stream) } finally { $stream.Dispose() }
+            if ($image.Source -isnot [Windows.Media.DrawingImage]) { throw "$what does not show the default cover for a game without one" }
+            $game.CoverImage = $path
+            if ($image.Source -is [Windows.Media.Imaging.BitmapSource]) { throw "$what reads its covers on the interface thread" }
+            $deadline = [datetime]::UtcNow.AddSeconds(10); while ($image.Source -isnot [Windows.Media.Imaging.BitmapSource] -and [datetime]::UtcNow -lt $deadline) { Flush-Look; Start-Sleep -Milliseconds 5 }
+            if ($image.Source -isnot [Windows.Media.Imaging.BitmapSource]) { throw "$what never shows its cover" }
+            if ($image.Source.PixelWidth -lt $width -or $image.Source.PixelWidth -ge 1200) { throw "$what keeps a cover of $($image.Source.PixelWidth) pixels for a width of $width" }
+        } finally { $game.CoverImage = $null; Remove-Item $path -ErrorAction SilentlyContinue }
+        Flush-Look; if ($image.Source -isnot [Windows.Media.DrawingImage]) { throw "$what keeps the cover of a game that lost it" }
+    }
+    if ($shelf.DisplayStyle -ne [LandingPage.Models.ShelfDisplayStyle]::CoverRow) { throw 'The cover check needs a cover row' }
+    Check-RowCover $items[0] $lookGames[0] 'A cover row'
+    'PASS: a cover row reads its covers on worker threads at the size they are shown.'
 
     $placeholder = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); $placeholder.Add([LandingPage.ViewModels.ShelveViewModel]::DummyGame)
     [void]$applySelection.Invoke($shelfModel,@(,$placeholder)); Flush-Look
@@ -683,6 +714,7 @@ $body = @'
     $mpShelf = $mpLook.Shelf
     $mpCover = @(Find-Visual $mpItem 'ImageGrid')[0]
     if ([Math]::Abs($mpCover.ActualWidth - $mpView.CoverWidth) -gt 1 -or $mpView.CoverWidth -gt 140.5) { throw "Most Played cover width $($mpCover.ActualWidth) / $($mpView.CoverWidth)" }
+    Check-RowCover $mpItem $lookGames[0] 'Most Played'
     $mpShelf.MetadataPosition = [LandingPage.Models.ShelfMetadataPosition]::BelowWithTitle; $mpShelf.ShowPlaytime = $true; $mpShelf.ShowInstallationStatus = $true
     foreach($pass in 1..4) { Flush-Look }
     $mpInfo = @(Get-Tree $mpItem | Where-Object { $_ -is [LandingPage.Views.ShelfGameInfo] })[0]
