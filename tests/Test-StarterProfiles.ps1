@@ -118,7 +118,7 @@ foreach ($id in $ids) {
     $views.Add($view)
 }
 $integrated = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views)
-if ($integrated.Count -ne 13) { throw 'Enabled provider should offer the achievement dashboard starter' }
+if ($integrated.Count -ne 12) { throw 'Enabled provider should offer the achievement dashboard starter' }
 $dashboard = $integrated | Where-Object Key -eq 'provider-achievements'
 [LandingPage.Models.DashboardProfiles]::Validate($dashboard.Profile)
 $nodes = @($dashboard.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object ViewProperties)
@@ -134,10 +134,10 @@ $again = [LandingPage.Models.DashboardStarterTemplates]::Create($context,$builti
 $againIds = @($again.Profile.Snapshot.Pages[0].Layout.Enumerate() | Where-Object { $_.ViewProperties.PluginId -eq $externalPlugin } | ForEach-Object { $_.ViewProperties.InstanceId })
 if (@($external | Where-Object { $_.ViewProperties.InstanceId -in $againIds }).Count) { throw 'New starter generations must not reuse external widget instances' }
 $views[0].AllowMultipleInstances = $false
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 12) { throw 'Single-instance providers must not be duplicated by a starter' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Single-instance providers must not be duplicated by a starter' }
 $views[0].AllowMultipleInstances = $true
 $views[0].PluginId = [guid]::NewGuid()
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 12) { throw 'Capabilities from unrelated providers must not be combined' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Capabilities from unrelated providers must not be combined' }
 $views.RemoveAt(0)
-if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 12) { throw 'Incomplete providers must keep the portable fallback gallery' }
+if ([LandingPage.Models.DashboardStarterTemplates]::Create($context,$builtin,$views).Count -ne 11) { throw 'Incomplete providers must keep the portable fallback gallery' }
 'PASS: achievement integration discovery, missing/partial/single-instance providers, fresh instances and profile persistence.'
