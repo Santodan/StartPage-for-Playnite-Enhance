@@ -118,6 +118,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `LandingPageExtension.cs` (registry, factories, save) | ConfigStartup, LayoutEditing, StarterProfiles, StartupIntro | yes |
 | `LandingPageSettings.cs` | SettingsSerialization, SettingsWindow, SettingsLayout, SettingsCenter, DashboardProfiles, StarterProfiles, OriginalSettingsImport, ConfigStartup, PerformanceStability, LayoutEditing | yes |
 | `LandingPageExtension.Updates.cs`, `GitHubUpdateChecker` | UpdateChecker | no |
+| `ExtensionUpdateChecks` (updates button asks other extensions) | ToolbarSizeAndSharing, UpdateChecker | no |
 | Debug log topics, menu/mouse/memory lines (`Utils/InteractionTrace`, `DebugLogSettings`) | PerformanceStability, SettingsWindow, SettingsSerialization | no |
 | `ExtensionDiagnostics`, `HostWindowDiagnostics` | NotificationPanel | yes |
 | `LandingPageSettingsView`, `Localization/en_US.xaml` | SettingsWindow, SettingsLayout | no |

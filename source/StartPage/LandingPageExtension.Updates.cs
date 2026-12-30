@@ -27,6 +27,8 @@ namespace LandingPage
             // Let any in-flight request observe cancellation before disposing its client.
             updateChecker?.Dispose();
         }
+        // Found by name through Utils.ExtensionUpdateChecks, like the same method of any other extension.
+        public Task<string> CheckForUpdatesNow() => CheckForUpdatesAsync(true);
         internal async Task<string> CheckForUpdatesAsync(bool manual)
         {
             if (!manual && SettingsViewModel?.Settings?.CheckForUpdatesAutomatically != true) return "Automatic update checks are disabled.";

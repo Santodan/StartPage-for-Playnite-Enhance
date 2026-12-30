@@ -172,6 +172,7 @@
     <Compile Include="Utils\WebsiteIconCache.cs" />
     <Compile Include="Views\ShortcutWidgetView.cs" />
     <Compile Include="Views\Settings\ShortcutWidgetSettingsView.xaml.cs"><DependentUpon>ShortcutWidgetSettingsView.xaml</DependentUpon></Compile>
+    <Compile Include="Utils\ExtensionUpdateChecks.cs" />
     <Compile Include="Utils\GitHubUpdateChecker.cs" />
     <Compile Include="LandingPageExtension.Updates.cs" />
     <Compile Include="Controls\ColorPicker.xaml.cs">

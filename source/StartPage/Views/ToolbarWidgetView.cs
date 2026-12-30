@@ -467,6 +467,16 @@ namespace LandingPage.Views
                     { var id = option.Id; button.Click += (sender, args) => Utils.PlayniteWindowCommands.Run(id, Window.GetWindow(button)); }
                     else if (!entry.IsExtension && option.NativeControl?.ContextMenu != null)
                         button.Click += (sender, args) => OpenMenu(option.NativeControl, button);
+                    else if (option.Id == "native.update" && option.Command != null)
+                    {
+                        // Playnite only looks up the add-ons of its official list, so the extensions that check for themselves are asked
+                        // too. They start first: Playnite's own check waits in a dialog.
+                        button.Click += (sender, args) =>
+                        {
+                            _ = Utils.ExtensionUpdateChecks.RunAsync(LandingPageExtension.Instance?.PlayniteApi?.Addons?.Plugins);
+                            if (option.Command.CanExecute(option.CommandParameter)) option.Command.Execute(option.CommandParameter);
+                        };
+                    }
                     else if (option.Command != null) { button.Command = option.Command; button.CommandParameter = option.CommandParameter; }
 
                     else button.IsEnabled = false;

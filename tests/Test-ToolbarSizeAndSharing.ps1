@@ -117,6 +117,20 @@ $body = @'
     $test.Close()
     'PASS: custom size dialog adds, rejects duplicates, uses the current size and removes sizes.'
 
+    # The updates button asks every extension that offers its own check; one that fails does not stop the others.
+    Add-Type -TypeDefinition 'using System; using System.Threading.Tasks;
+        public class UpdateCheckAsync { public int Calls; public Task<string> CheckForUpdatesNow() { Calls++; return Task.FromResult("found"); } }
+        public class UpdateCheckPlain { public int Calls; public void CheckForUpdatesNow() { Calls++; } }
+        public class UpdateCheckBroken { public Task CheckForUpdatesNow() { throw new InvalidOperationException("offline"); } }
+        public class UpdateCheckOther { public int Calls; public void CheckForUpdatesNow(int a) { Calls++; } }'
+    $asked = [UpdateCheckAsync]::new(); $plain = [UpdateCheckPlain]::new(); $other = [UpdateCheckOther]::new()
+    $checks = $toolbarType.Assembly.GetType('LandingPage.Utils.ExtensionUpdateChecks').GetMethod('RunAsync',[Reflection.BindingFlags]'Static,NonPublic,Public')
+    $task = $checks.Invoke($null,@(,[object[]]@([UpdateCheckBroken]::new(),$other,$null,$asked,$plain)))
+    if (!$task.Wait(5000) -or $task.Result -ne 2 -or $asked.Calls -ne 1 -or $plain.Calls -ne 1 -or $other.Calls -ne 0) { throw 'The updates button did not ask the extensions with their own update check' }
+    if ($checks.Invoke($null,@($null)).Result -ne 0) { throw 'Update checks without extensions failed' }
+    if ($null -eq [LandingPage.LandingPageExtension].GetMethod('CheckForUpdatesNow',[Type[]]@())) { throw 'StartPage does not offer its own update check' }
+    'PASS: the updates button asks extensions with their own update check and survives a failing one.'
+
     # Shared toolbar resolution across pages.
     $shared = [LandingPage.LandingPageSettings]::new(); $first = [LandingPage.Models.DashboardPages]::Ensure($shared)
     $second = [LandingPage.Models.DashboardPages]::Add($shared,'Second')

@@ -39,6 +39,7 @@ $rules = @(
     @('^Localization/', @('SettingsWindow','SettingsLayout')),
     @('^LandingPageSettingsView', @('SettingsWindow','SettingsLayout')),
     @('^LandingPageExtension\.Updates\.cs$|^Utils/GitHubUpdateChecker', @('UpdateChecker')),
+    @('^Utils/ExtensionUpdateChecks', @('ToolbarSizeAndSharing','UpdateChecker')),
     @('^LandingPageExtension\.cs$', @($D,'ConfigStartup','LayoutEditing','StarterProfiles','StartupIntro')),
     @('^(Utils/InteractionTrace|Settings/DebugLogSettings)', @('PerformanceStability','SettingsWindow','SettingsSerialization')),
     @('^(ExtensionDiagnostics|Utils/HostWindowDiagnostics)', @($D,'NotificationPanel')),

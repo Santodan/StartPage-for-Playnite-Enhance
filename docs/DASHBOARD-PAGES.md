@@ -48,7 +48,10 @@ The widget exposes these native Playnite toolbar controls:
 - Details, grid, and list view switches.
 - Random game selection, including selection from the current view.
 - Explorer panel, filters panel, and notifications panel.
-- Playnite updates.
+- Playnite updates. Besides Playnite's own check, which only covers Playnite and the official add-on list, this asks
+  every extension that offers its own update check. Those extensions report updates as Playnite notifications, so
+  Playnite's window can still say that there are no updates. To take part, an extension's plugin class needs a public
+  method `CheckForUpdatesNow()` without parameters, preferably returning a `Task`. It is called on a background thread.
 - Global operation progress, status text, and cancel action.
 - Extension buttons supplied to Playnite's native toolbar.
 

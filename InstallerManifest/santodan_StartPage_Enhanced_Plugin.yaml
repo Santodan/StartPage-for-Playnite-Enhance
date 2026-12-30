@@ -1,5 +1,11 @@
 AddonId: santodan_StartPage_Enhanced_Plugin
 Packages:
+  - Version: 1.0.2
+    RequiredApiVersion: 6.15.0
+    ReleaseDate: 2026-12-30
+    PackageUrl: https://github.com/Santodan/StartPage-for-Playnite-Enhance/releases/download/1.0.2/santodan_StartPage_Enhanced_Plugin_1_0_2.pext
+    Changelog:
+      - Improved the Playnite updates toolbar button, which now also checks StartPage and other extensions that look for their own updates and support it.
   - Version: 1.0.1
     RequiredApiVersion: 6.15.0
     ReleaseDate: 2026-12-30
