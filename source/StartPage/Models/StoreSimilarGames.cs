@@ -88,8 +88,22 @@ namespace LandingPage.Models
             if (store == null) return Task.FromResult(new List<StoreSuggestion>());
             var key = store + ":" + storeId;
             var task = cache.GetOrAdd(key, _ => Fetch(store, storeId));
+            Trim(key);
             task.ContinueWith(done => { if (done.IsFaulted || done.IsCanceled) cache.TryRemove(key, out var _); }, TaskScheduler.Default);
             return task;
+        }
+
+        // Step 26.2: only the results used last stay in memory.
+        internal const int MostResults = 50;
+        internal static int ResultCount => cache.Count;
+        private static readonly LinkedList<string> recent = new LinkedList<string>();
+        private static void Trim(string key)
+        {
+            lock (recent)
+            {
+                recent.Remove(key); recent.AddFirst(key);
+                while (recent.Count > MostResults) { cache.TryRemove(recent.Last.Value, out var _); recent.RemoveLast(); }
+            }
         }
 
         private static async Task<List<StoreSuggestion>> Fetch(string store, string id)

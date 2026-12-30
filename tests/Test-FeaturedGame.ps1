@@ -222,6 +222,17 @@ $otherGame = [Playnite.SDK.Models.Game]::new(); $otherGame.PluginId = [guid]::Ne
 if ([LandingPage.Models.StoreSimilarGames]::StoreFor($steamGame) -ne 'Steam' -or [LandingPage.Models.StoreSimilarGames]::StoreFor($gogGame) -ne 'GOG' -or [LandingPage.Models.StoreSimilarGames]::StoreFor($otherGame)) { throw 'Store detection from the library plugin failed' }
 $ownedIndex = [LandingPage.Models.StoreSimilarGames]::OwnedIndex([Playnite.SDK.Models.Game[]]@($steamGame,$gogGame,$otherGame))
 if ($ownedIndex.Count -ne 2 -or $ownedIndex['Steam:400'].Name -ne 'Portal') { throw 'Owned store games were not indexed' }
+# Step 26.2: only the store results used last stay in memory.
+$storeType = [LandingPage.Models.StoreSimilarGames]; $storeFlags = [Reflection.BindingFlags]'Static,NonPublic'
+$realDownload = $storeType.GetField('Download',$storeFlags).GetValue($null)
+Add-Type -TypeDefinition 'public static class StoreAsk { public static int Count; public static System.Func<string,System.Threading.Tasks.Task<string>> Get = url => { Count++; return System.Threading.Tasks.Task.FromResult(""); }; }'
+$storeType.GetField('Download',$storeFlags).SetValue($null,[StoreAsk]::Get)
+try {
+    foreach ($id in 1..60) { $steamGame.GameId = "$id"; [void]$storeType::GetAsync($steamGame).Result }
+    if ($storeType.GetProperty('ResultCount',$storeFlags).GetValue($null) -ne 50 -or [StoreAsk]::Count -ne 60) { throw 'Similar games results are not limited to 50 games' }
+    $steamGame.GameId = '60'; [void]$storeType::GetAsync($steamGame).Result; if ([StoreAsk]::Count -ne 60) { throw 'A recent similar games result is asked again' }
+    $steamGame.GameId = '1'; [void]$storeType::GetAsync($steamGame).Result; if ([StoreAsk]::Count -ne 61) { throw 'The oldest similar games result was kept' }
+} finally { $storeType.GetField('Download',$storeFlags).SetValue($null,$realDownload); $steamGame.GameId = '400' }
 $storeOptions = [LandingPage.Settings.FeaturedGameSettings]::new()
 if ($storeOptions.SimilarSource -ne [LandingPage.Settings.SimilarGamesSource]::Library -or $storeOptions.SimilarGroupBy -ne [LandingPage.Settings.SimilarGamesGrouping]::None -or $storeOptions.SimilarHideOwnedStoreGames -or !$storeOptions.SimilarShowSourceNote) { throw 'Store suggestion options changed the defaults' }
 $storeOptions.SimilarSource = [LandingPage.Settings.SimilarGamesSource]::LibraryAndStores; $storeOptions.SimilarGroupBy = [LandingPage.Settings.SimilarGamesGrouping]::Source; $storeOptions.SimilarHideOwnedStoreGames = $true; $storeOptions.SimilarShowSourceNote = $false
