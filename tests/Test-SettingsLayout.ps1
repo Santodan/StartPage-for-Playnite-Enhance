@@ -461,7 +461,14 @@ $body = @'
     if ($lookProps.GameSpacing -ne 14 -or $lookProps.CardCornerRadius -ne 8 -or !$lookProps.UseCustomAspectRatio -or $lookProps.CoverAspectRatio -ne 1) { throw 'Cover look sliders do not edit the shelf' }
     $lookEditor.FindName('ShowGameCountBox').IsChecked = $true; $lookEditor.FindName('InfoLabelsBox').IsChecked = $false
     if (!$lookProps.ShowGameCount -or $lookProps.ShowInfoLabels -or $lookModel.ShelfTitle -notmatch '^Look( \(0\))?$') { throw ('Game count and info label boxes, or the shelf title: ' + $lookModel.ShelfTitle) }
+    # Owner request (30 Dec): "every shelf" also reaches the Most Played widget, unless its box is off.
+    $pluginType = [LandingPage.LandingPageExtension]; $anyMember = [Reflection.BindingFlags]'Instance,Static,Public,NonPublic'; $pluginNow = $pluginType.GetProperty('Instance',$anyMember).GetValue($null); $settingsNow = $pluginType.GetProperty('Settings',$anyMember).GetValue($pluginNow); $mostPlayedLook = [LandingPage.LandingPageSettings].GetProperty('MostPlayedLook').GetValue($settingsNow); if (!$mostPlayedLook) { throw 'No Most Played settings to check' }; $lookBox = $lookEditor.FindName('LookMostPlayedBox'); $lookScope = $lookEditor.FindName('LookScopeBox')
+    foreach ($choice in @(0,'Collapsed'),@(3,'Collapsed'),@(2,'Visible'),@(1,'Visible')) { $lookScope.SelectedIndex = $choice[0]; Flush-Layout; if ($lookBox.Visibility -ne $choice[1]) { throw "Also Most Played is $($lookBox.Visibility) for choice $($choice[0])" } }
     $lookEditor.FindName('LookToAllShelvesButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    if ($mostPlayedLook.Shelf.GameSpacing -ne 14 -or $mostPlayedLook.Shelf.CardCornerRadius -ne 8 -or $lookEditor.FindName('LookCopyStatus').Text -notmatch 'Most Played') { throw 'Use this look on every shelf leaves out Most Played' }
+    $lookBox.IsChecked = $false; $lookProps.GameSpacing = 20; $lookEditor.FindName('LookToAllShelvesButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    if ($mostPlayedLook.Shelf.GameSpacing -ne 14) { throw 'Use this look on changes Most Played with its box off' }
+    $lookBox.IsChecked = $true; $mostPlayedLook.ResetLook()
     $lookEditor.FindName('ResetLookButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)); Flush-Layout
     if ($lookProps.GameSpacing -ne 7 -or $lookProps.UseCustomAspectRatio -or $lookProps.ClickAction -ne [LandingPage.Models.GameClickAction]::OpenInLibrary -or $lookProps.Name -ne 'Look') { throw 'Reset look did not restore the look only' }
     foreach($width in @(280,520)) { $lookHost.Width = $width; Flush-Layout; Assert-Fits $lookHost 'Shelf editor Look page with the new sections' }

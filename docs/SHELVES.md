@@ -167,7 +167,8 @@ tag. **Clear filters** also resets every rule.
 - **Use this look on** copies the Look tab, the click actions and the empty-shelf choice to the chosen shelves: **the
   other shelves of this widget**, **every shelf on this dashboard page** (the default: every Shelves widget on the page) or
   **every shelf on every dashboard page** (not the names, rules or hover). It says next to the button how many shelves
-  it copied to. **The Most Played widget** is a choice too; it keeps its headings and badges. **Reset look** puts them back to their defaults.
+  it copied to. **The Most Played widget** is a choice too; it keeps its headings and badges. With
+  **Also Most Played** on (the default), the two *every shelf* choices copy to it too. **Reset look** puts them back to their defaults.
 
 ## Banner stack
 

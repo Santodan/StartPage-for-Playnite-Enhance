@@ -71,7 +71,7 @@ namespace LandingPage.Views.Settings
             {
                 embeddedPage = value;
                 if (value == null) return;
-                foreach (var element in new UIElement[] { ShelfActions, PageTabs, IgnoreHiddenBox, OwnPopupBox, WidgetPopupHint, OwnPopupHint }) element.Visibility = Visibility.Collapsed;
+                foreach (var element in new UIElement[] { ShelfActions, PageTabs, IgnoreHiddenBox, LookMostPlayedBox, HoverMostPlayedBox, OwnPopupBox, WidgetPopupHint, OwnPopupHint }) element.Visibility = Visibility.Collapsed;
                 // Most Played copies its look and hover to shelves; it has no other shelves of its own.
                 foreach (var box in new[] { LookScopeBox, HoverScopeBox })
                     foreach (var item in box.Items.OfType<ComboBoxItem>())
@@ -113,20 +113,36 @@ namespace LandingPage.Views.Settings
             if (DataContext is ShelveViewModel model) model.ShelveProperties.CustomizeHoverEffect();
         }
 
+        // "Also Most Played" goes with the choices "every shelf on this page" and "on every page". (Set here: a check box with a style
+        // of its own loses the wrapping of long labels. While the view loads, the boxes do not exist yet; they start visible.)
+        private void CopyScope_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            var box = ReferenceEquals(sender, LookScopeBox) ? LookMostPlayedBox : HoverMostPlayedBox;
+            if (box == null || embeddedPage != null) return;
+            box.Visibility = ((sender as ComboBox)?.SelectedItem as ComboBoxItem)?.Tag is Models.ShelfCopyScope scope
+                && (scope == Models.ShelfCopyScope.ThisPage || scope == Models.ShelfCopyScope.AllPages) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         // Copies every hover option (properties named Hover*) to the widget's other shelves.
-        private void HoverToAllShelves_Click(object sender, RoutedEventArgs e) => CopyToShelves(HoverScopeBox, HoverCopyStatus, Models.ShelveProperties.CopyHover);
+        private void HoverToAllShelves_Click(object sender, RoutedEventArgs e) => CopyToShelves(HoverScopeBox, HoverCopyStatus, Models.ShelveProperties.CopyHover, HoverMostPlayedBox, Models.ShelveProperties.CopyHover);
 
         // Step 25.11 (owner report: nothing seemed to happen with one shelf in the widget): copies to the chosen shelves (this
         // widget, this dashboard page or every page) and says how many, next to the button.
-        private void CopyToShelves(ComboBox scopeBox, TextBlock status, System.Action<Models.ShelveProperties, Models.ShelveProperties> copy)
+        private void CopyToShelves(ComboBox scopeBox, TextBlock status, System.Action<Models.ShelveProperties, Models.ShelveProperties> copy,
+            CheckBox alsoMostPlayed = null, System.Action<Models.ShelveProperties, Models.ShelveProperties> copyToMostPlayed = null)
         {
             if (!(DataContext is ShelveViewModel model) || model.ShelveProperties == null) return;
             var scope = (scopeBox?.SelectedItem as ComboBoxItem)?.Tag is Models.ShelfCopyScope chosen ? chosen : Models.ShelfCopyScope.ThisPage;
             var targets = Models.ShelveProperties.CopyTargets(LandingPageExtension.Instance?.Settings, model.ParentViewModel?.Shelves, model.ShelveProperties, scope);
             foreach (var target in targets) copy(model.ShelveProperties, target);
+            // Owner request (30 Dec): "every shelf" also reaches Most Played, unless its box is off.
+            var also = embeddedPage == null && alsoMostPlayed?.IsChecked == true && (scope == Models.ShelfCopyScope.ThisPage || scope == Models.ShelfCopyScope.AllPages)
+                ? Models.ShelveProperties.CopyTargets(LandingPageExtension.Instance?.Settings, null, model.ShelveProperties, Models.ShelfCopyScope.MostPlayed) : null;
+            if (also != null) foreach (var target in also) copyToMostPlayed(model.ShelveProperties, target);
             if (status != null) status.Text = scope == Models.ShelfCopyScope.MostPlayed ? targets.Count == 0 ? "Most Played is not available." : "Copied to Most Played."
                 : embeddedPage != null ? targets.Count == 0 ? "There is no shelf there." : targets.Count == 1 ? "Copied to 1 shelf." : $"Copied to {targets.Count} shelves."
                 : targets.Count == 0 ? "There is no other shelf there." : targets.Count == 1 ? "Copied to 1 other shelf." : $"Copied to {targets.Count} other shelves.";
+            if (status != null && also?.Count > 0) status.Text = targets.Count == 0 ? "Copied to Most Played. There is no other shelf there." : status.Text.TrimEnd('.') + " and Most Played.";
         }
 
         // Step 25.2 second pass: copies the Look tab (and clicks and the empty-shelf choice) to the widget's other shelves.
@@ -134,7 +150,7 @@ namespace LandingPage.Views.Settings
         {
             var mostPlayed = embeddedPage != null || (LookScopeBox.SelectedItem as ComboBoxItem)?.Tag is Models.ShelfCopyScope scope && scope == Models.ShelfCopyScope.MostPlayed;
             if (mostPlayed) CopyToShelves(LookScopeBox, LookCopyStatus, Models.ShelveProperties.CopySharedLook);
-            else CopyToShelves(LookScopeBox, LookCopyStatus, Models.ShelveProperties.CopyLook);
+            else CopyToShelves(LookScopeBox, LookCopyStatus, Models.ShelveProperties.CopyLook, LookMostPlayedBox, Models.ShelveProperties.CopySharedLook);
         }
 
         private void ResetLook_Click(object sender, RoutedEventArgs e)
