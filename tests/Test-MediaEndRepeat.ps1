@@ -120,6 +120,23 @@ try {
     if ($normalMs -gt 1300) { throw "Outside previews, 'until the media ends' must end with the clip, not wait for repeats ($normalMs ms)" }
     'PASS: transition previews play the whole clip and the repeated part three times; real transitions still end with the clip.'
 
+    # Step 26.2, "Stop as soon as the page is loaded": the wait ends with the page, and only when that is switched on.
+    $early = [LandingPage.Settings.TransitionMediaSettings]::new(); $early.Length = [LandingPage.Settings.TransitionMediaLength]::FixedTime; $early.FixedMs = 1500
+    if ($early.EndWhenLoaded) { throw 'Existing transitions must keep their length' }
+    foreach ($stops in $true,$false) {
+        $early.EndWhenLoaded = $stops
+        if ([LandingPage.Models.DashboardProfiles]::Clone($early).EndWhenLoaded -ne $stops) { throw 'Stopping with the page is not saved' }
+        [void]$layer.Prepare($early,$gif,$true); Pump 400; $layer.Start(); $loaded = [Threading.Tasks.TaskCompletionSource[bool]]::new()
+        $watch.Restart(); $wait = $layer.WaitAsync($null,$loaded.Task); Pump 200
+        if ($wait.IsCompleted) { throw 'The transition stopped before the page was loaded' }
+        $loaded.SetResult($true); $until = [datetime]::UtcNow.AddSeconds(10)
+        while (!$wait.IsCompleted) { if ([datetime]::UtcNow -gt $until) { throw 'The transition did not end' }; Pump 15 }
+        $earlyMs = $watch.ElapsedMilliseconds; $layer.Clear()
+        if ($stops -and $earlyMs -gt 1200) { throw "The transition did not stop with the page ($earlyMs ms)" }
+        if (!$stops -and $earlyMs -lt 1300) { throw "The transition stopped early without being asked to ($earlyMs ms)" }
+    }
+    'PASS: a transition stops as soon as the page is loaded when chosen, and otherwise keeps its fixed time.'
+
     # Startup intros pass the choice to their media and keep repeating while the intro is still shown.
     $window.Content = $null
     $presenter = [LandingPage.Controls.IntroPresenter]::new(); $presenter.Width = 64; $presenter.Height = 32; $window.Content = $presenter; Pump

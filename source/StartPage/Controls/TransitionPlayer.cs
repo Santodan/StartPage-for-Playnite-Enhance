@@ -80,8 +80,13 @@ namespace LandingPage.Controls
 
         // Plays the configured transition. Returns when it has finished, or early once `aborted` completes;
         // `stale` stops it between phases (a newer transition took over).
-        public async Task PlayAsync(Task aborted, Func<bool> stale)
+        public Task PlayAsync(Task aborted, Func<bool> stale) => PlayAsync(aborted, stale, null);
+
+        // `loaded` completes when the new page is ready (null in previews, which play the whole length).
+        public async Task PlayAsync(Task aborted, Func<bool> stale, Task loaded)
         {
+            // Step 26.2: nothing to bridge when the page is already there, so only the effect plays.
+            if (activeMedia?.EndWhenLoaded == true && loaded?.IsCompleted == true) { media.Clear(); activeMedia = null; }
             if (activeMedia == null) { await Task.WhenAny(RunEffect(outgoing, incoming), aborted); return; }
             Func<bool> stop = () => aborted.IsCompleted || (stale?.Invoke() ?? false);
             var options = activeMedia; var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -91,7 +96,7 @@ namespace LandingPage.Controls
                 case TransitionMediaPlacement.Instead:
                     await Task.WhenAny(FadeTo(media, 0, 1, options.FadeMs), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
-                    await media.WaitAsync(aborted); if (stop()) return;
+                    await media.WaitAsync(aborted, loaded); if (stop()) return;
                     FadeOutSound(options, options.FadeMs);
                     await Task.WhenAny(FadeTo(media, 1, 0, options.FadeMs), aborted);
                     break;
@@ -102,7 +107,7 @@ namespace LandingPage.Controls
                     // effect brings the media in over the window along the same line or direction instead.
                     await Task.WhenAny(media.IsOverWindow ? RunEnter(media) : RunEffect(outgoing, media), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
-                    await media.WaitAsync(aborted); if (stop()) return;
+                    await media.WaitAsync(aborted, loaded); if (stop()) return;
                     media.BeginAnimation(UIElement.OpacityProperty, null); media.Opacity = 1; media.RenderTransform = Transform.Identity; media.Clip = null;
                     incoming.Opacity = 1;
                     FadeOutSound(options, milliseconds);
@@ -110,7 +115,7 @@ namespace LandingPage.Controls
                     break;
                 default:
                     _ = FadeTo(media, 0, 1, options.FadeMs); // fade the media in alongside the effect, not before it
-                    var length = media.WaitAsync(aborted);
+                    var length = media.WaitAsync(aborted, loaded);
                     await Task.WhenAny(Task.WhenAll(RunEffect(outgoing, incoming), length), aborted); if (stop()) return;
                     outgoing.Visibility = Visibility.Collapsed;
                     FadeOutSound(options, options.FadeMs);

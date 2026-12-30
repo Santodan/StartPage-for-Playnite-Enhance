@@ -35,6 +35,7 @@ Expand **GIF or video during the transition** and turn on **Play an image, GIF o
 With the transition set to **None**, the media plays as in **Instead of the effect**.
 
 - **Length**: **Until the video or GIF ends**, bounded by **Longest wait for the media to end**, or **Fixed time**. Still images and looping media always use the fixed time. Short clips work best: the page switch finishes when the media does.
+- **Stop as soon as the page is loaded**: ends the media when the page is ready, even if its length is not over. When the page is ready before the media starts, the media is left out. The chosen length stays the longest time. Off by default; previews always play the full length.
 - **If the GIF or video ends first**: when the media stays up longer than the clip (a fixed time longer than it), it can hold the last frame (default), keep repeating its first or last part of the chosen length, or play it backwards and forwards (boomerang). Not used when **Loop** is on. **Preview transition** plays the whole clip and then the repeated part three times, whatever the length setting.
 - **Fade in/out** is used by **Instead of the effect** and **Over the effect**. **Background** fills the area around media that does not cover the page.
 - **Skip the media on click** ends it early; the remaining effect still plays.

@@ -94,9 +94,13 @@ namespace LandingPage.Controls
         // many times, whatever the length setting, so the whole clip and the repeat can be seen. 0 = normal playback.
         public int PreviewRepeats { get; set; }
 
-        public async Task WaitAsync(Task abort)
+        public Task WaitAsync(Task abort) => WaitAsync(abort,null);
+
+        // `loaded` completes when the next page is ready: with "Stop as soon as the page is loaded" the wait ends there.
+        public async Task WaitAsync(Task abort,Task loaded)
         {
             if (options == null || PreparedMedia == null) return;
+            if (options.EndWhenLoaded && loaded != null) abort = abort == null ? loaded : Task.WhenAny(abort,loaded);
             if (PreviewRepeats > 0 && IsAnimated && !options.Media.LoopMedia && options.RepeatsAfterEnd)
             {
                 // Bounded so a clip that never reports its end cannot hold the preview.

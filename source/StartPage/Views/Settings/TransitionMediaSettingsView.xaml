@@ -78,6 +78,8 @@
     <controls:SettingsSlider Label="Fixed time (ms) - also images and looping media" Value="{Binding FixedMs}" Minimum="200" Maximum="10000" Step="100" Precision="0"/>
     <controls:SettingsSlider Label="Longest wait for the media to end (ms)" Value="{Binding MaximumMs}" Minimum="500" Maximum="15000" Step="100" Precision="0"/>
    </controls:SettingsColumns>
+   <CheckBox x:Name="EndWhenLoadedToggle" Content="Stop as soon as the page is loaded" IsChecked="{Binding EndWhenLoaded}" Margin="0,6,0,2" ToolTip="The quickest page change: the media only fills the time the page needs."/>
+   <controls:SettingsHint Text="Works with both lengths: the chosen length is then the longest time, and the media is left out when the page is already loaded. The preview always plays the whole length."/>
    <controls:SettingsColumns>
     <controls:SettingsField Label="If the GIF or video ends first">
      <ComboBox x:Name="AfterEndSelector" SelectedValue="{Binding AfterEnd}" SelectedValuePath="Tag">

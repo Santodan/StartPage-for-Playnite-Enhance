@@ -370,16 +370,19 @@ namespace LandingPage.Views
             }
         }
 
+        private TaskCompletionSource<bool> transitionLoaded; // completes when the new page is ready
         private async Task PlayDashboardTransition()
         {
             var generation = transitionGeneration;
             transitionCompletion = new TaskCompletionSource<bool>();
             var aborted = transitionCompletion.Task;
+            transitionLoaded = new TaskCompletionSource<bool>();
+            var loaded = transitionLoaded.Task;
             // Let the snapshot take the old page's place on screen before the switch does its work.
             await Dispatcher.Yield(DispatcherPriority.Input);
             if (generation != transitionGeneration) return;
             if (!IsLoaded || DashboardTransitionImage.Source == null) { ResetDashboardTransition(); return; }
-            try { await Player.PlayAsync(aborted, () => generation != transitionGeneration); }
+            try { await Player.PlayAsync(aborted, () => generation != transitionGeneration, loaded); }
             catch (Exception ex) { LandingPageExtension.logger?.Debug(ex, "Dashboard transition failed; showing the page."); }
             // A newer switch (or leaving StartPage) already reset everything and owns the scene.
             if (generation == transitionGeneration) ClearDashboardTransition();
@@ -392,6 +395,7 @@ namespace LandingPage.Views
             ShowLoadedWidgets(playback != null && DashboardTransitionImage.Source == null);
             if (playback == null) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            transitionLoaded?.TrySetResult(true);
             await playback;
             ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Transition finished {watch.ElapsedMilliseconds} ms after the page was ready.");
         }

@@ -117,19 +117,27 @@ namespace LandingPage.Controls
         private Task gifTask;
         public BackgroundMediaArtwork()
         {
+            // Step 26.2: moved to another place in the window (transition media), WPF sends Unloaded and Loaded only later, after
+            // the media was already opened there. It stays open then, instead of being loaded a second time.
             Loaded += (s,e) => {
-                window = Window.GetWindow(this);
-                if(window != null) { window.Activated += WindowChanged; window.Deactivated += WindowChanged; window.StateChanged += WindowChanged; }
+                WatchWindow(Window.GetWindow(this));
                 GameRunningChanged -= GameStateChanged; GameRunningChanged += GameStateChanged;
                 PerformancePolicy.Changed -= GameStateChanged; PerformancePolicy.Changed += GameStateChanged;
-                Reload();
+                if(cancellation != null && (loading || player != null || gifFrame != null)) UpdatePlayback(); else Reload();
             };
             Unloaded += (s,e) => {
-                if(window != null) { window.Activated -= WindowChanged; window.Deactivated -= WindowChanged; window.StateChanged -= WindowChanged; window = null; }
+                if(PresentationSource.FromVisual(this) != null) return;
+                WatchWindow(null);
                 GameRunningChanged -= GameStateChanged; PerformancePolicy.Changed -= GameStateChanged;
                 CloseMedia(); gifFrame = null;
             };
             IsVisibleChanged += (s,e) => VisibilityChanged();
+        }
+        private void WatchWindow(Window next)
+        {
+            if(window != null) { window.Activated -= WindowChanged; window.Deactivated -= WindowChanged; window.StateChanged -= WindowChanged; }
+            window = next;
+            if(window != null) { window.Activated += WindowChanged; window.Deactivated += WindowChanged; window.StateChanged += WindowChanged; }
         }
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
         {

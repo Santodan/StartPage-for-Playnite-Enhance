@@ -45,6 +45,10 @@ namespace LandingPage.Settings
         // Upper bound for "Until the video or GIF ends", so a long file cannot hold the page switch.
         private int maximumMs = 4000;
         public int MaximumMs { get => maximumMs; set => SetValue(ref maximumMs,Limit(value,500,15000)); }
+        // Step 26.2: stop as soon as the next page is loaded, and leave the media out when it already is. The length above
+        // stays the longest time. Off by default, so clips chosen earlier still play to their end.
+        private bool endWhenLoaded;
+        public bool EndWhenLoaded { get => endWhenLoaded; set => SetValue(ref endWhenLoaded,value); }
         // Fade into and out of the media ("Instead" and "Over"; also the exit when the transition is None).
         private int fadeMs = 250;
         public int FadeMs { get => fadeMs; set => SetValue(ref fadeMs,Limit(value,0,2000)); }
@@ -84,7 +88,7 @@ namespace LandingPage.Settings
         public void ResetOptions()
         {
             Placement = TransitionMediaPlacement.RevealedByEffect; CoverWindow = false; CoverSidebar = true; CoverTopBar = true; Length = TransitionMediaLength.UntilMediaEnds;
-            FixedMs = 1200; MaximumMs = 4000; FadeMs = 250; BackgroundColor = "#FF000000"; SkipOnClick = true; FadeOutSound = true; Media = DefaultMedia();
+            FixedMs = 1200; MaximumMs = 4000; EndWhenLoaded = false; FadeMs = 250; BackgroundColor = "#FF000000"; SkipOnClick = true; FadeOutSound = true; Media = DefaultMedia();
             AfterEnd = MediaEndBehavior.HoldLastFrame; AfterEndRepeatMs = 1000;
         }
     }
