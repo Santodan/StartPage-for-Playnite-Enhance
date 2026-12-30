@@ -609,6 +609,8 @@ namespace LandingPage
         // Whole-window startup intro when Playnite launches. StartPage-area intros wait for StartPage to open.
         private void PlayStartupIntroAtLaunch()
         {
+            // Owner report (step 26.2): the intro also played over Playnite's Fullscreen window. StartPage is Desktop only.
+            if (PlayniteApi?.ApplicationInfo?.Mode != ApplicationMode.Desktop) return;
             if (Utils.LaunchIntro.IsRunning)
             {
                 // The launch intro is already covering Playnite: tell it the window is up, and when the dashboard is ready.

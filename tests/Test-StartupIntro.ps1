@@ -214,6 +214,20 @@ $body = @'
     if (!(Played-During { $viewType.GetMethod('BeginIntroOnOpen',$flags).Invoke($view,@()) })) { throw 'An every-open global intro did not play when StartPage opened' }
     'PASS: page intros on first or every switch, and the global intro once per session or on every StartPage open.'
 
+    # Owner report (step 26.2): the whole-window intro at Playnite's start must not play in Fullscreen mode.
+    $apiField = [Playnite.SDK.Plugins.Plugin].GetField('PlayniteApi',$flags); $usualApi = $apiField.GetValue($plugin); $script:mode = [Playnite.SDK.ApplicationMode]::Fullscreen
+    $handlerType = [Func[System.Runtime.Remoting.Messaging.IMethodCallMessage,object]]
+    $info = [DashboardTestProxy]::new([Playnite.SDK.IPlayniteInfoAPI],($handlerType{ param($call) if ($call.MethodName -eq 'get_Mode') { $script:mode } })).GetTransparentProxy()
+    $modeApi = [DashboardTestProxy]::new([Playnite.SDK.IPlayniteAPI],($handlerType{ param($call) if ($call.MethodName -eq 'get_ApplicationInfo') { $info } })).GetTransparentProxy()
+    $atLaunch = [LandingPage.LandingPageExtension].GetMethod('PlayStartupIntroAtLaunch',$flags)
+    $globalIntro.Coverage = 'PlayniteWindow'; $globalIntro.Repeat = 'OncePerSession'; $introHost::GlobalPlayed = $false; $apiField.SetValue($plugin,$modeApi)
+    try {
+        if ((Played-During { $atLaunch.Invoke($plugin,@()) }) -or $introHost::GlobalPlayed) { throw 'The startup intro played in Fullscreen mode' }
+        $script:mode = [Playnite.SDK.ApplicationMode]::Desktop
+        if (!(Played-During { $atLaunch.Invoke($plugin,@()) })) { throw 'The startup intro did not play in Desktop mode' }
+    } finally { $apiField.SetValue($plugin,$usualApi); $globalIntro.Coverage = 'StartPageArea'; $introHost::GlobalPlayed = $true }
+    'PASS: the startup intro plays when Playnite starts in Desktop mode and never in Fullscreen mode.'
+
     # The dashboard reveal waits behind a playing intro and starts as the intro exits.
     $reveal = Get-Setting $settingsObject 'StartupAnimation'; $reveal.Effect = 'Fade'; $reveal.DurationMs = 150
     $viewType.GetField('DashboardAnimationsEnabled',$flags).SetValue($view,[Func[bool]]{ $true })
