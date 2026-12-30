@@ -133,17 +133,18 @@ namespace LandingPage.Views
 
         private ListBox styledList;
         private ShelfDisplayStyle? appliedStyle;
-        private bool appliedLarge;
+        private bool appliedLarge, appliedGrouped;
 
         private void ApplyDisplayStyle()
         {
             if (GameListBox == null || !(DataContext is ShelveViewModel model)) return;
             var style = model.ShelveProperties.DisplayStyle;
             // Step 25.2 second pass: large cover rows and compact lists only build the games on screen.
-            // Step 25.16: cover grids too, unless they are grouped.
-            var large = model.IsLargeShelf && style != ShelfDisplayStyle.CardStack && (style != ShelfDisplayStyle.CoverGrid || model.ShelveProperties.GroupBy == GroupingField.None);
-            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large && style != ShelfDisplayStyle.CardStack) return;
-            styledList = GameListBox; appliedStyle = style; appliedLarge = large;
+            // Step 25.16: cover grids too; step 26.2: also when they are grouped.
+            var large = model.IsLargeShelf && style != ShelfDisplayStyle.CardStack;
+            var grouped = style == ShelfDisplayStyle.CoverGrid && model.ShelveProperties.GroupBy != GroupingField.None;
+            if (ReferenceEquals(styledList, GameListBox) && appliedStyle == style && appliedLarge == large && appliedGrouped == grouped && style != ShelfDisplayStyle.CardStack) return;
+            styledList = GameListBox; appliedStyle = style; appliedLarge = large; appliedGrouped = grouped;
             var original = style == ShelfDisplayStyle.CoverRow;
             if (Template.FindName("ShelveDockPanel", this) is DockPanel dock)
             {
@@ -193,7 +194,13 @@ namespace LandingPage.Views
                 ScrollViewer.SetVerticalScrollBarVisibility(GameListBox, grid || compact ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
                 GameListBox.SetValue(ScrollViewerHelper.UseHorizontalScrollingProperty, !grid && !compact);
             }
-            ApplyVirtualization(large, style == ShelfDisplayStyle.CompactList ? Orientation.Vertical : Orientation.Horizontal, style == ShelfDisplayStyle.CoverGrid);
+            if (large && grouped)
+            {
+                // The list scrolls the groups, and every group builds its own rows near the visible part (WPF: the group style's panel holds the groups, ItemsPanel the games in a group).
+                ApplyVirtualization(false, Orientation.Vertical, true);
+                GameListBox.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(Controls.VirtualizingWrapPanel)));
+            }
+            else ApplyVirtualization(large, style == ShelfDisplayStyle.CompactList ? Orientation.Vertical : Orientation.Horizontal, style == ShelfDisplayStyle.CoverGrid);
             InvalidateMeasure();
         }
 

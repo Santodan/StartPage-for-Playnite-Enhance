@@ -94,7 +94,7 @@ Playnite's `ObservableObject` fires on unchanged writes, so `ShelveViewModel.Sel
 unchanged simple values (call `RememberSelectionValues` after changing selection properties while unsubscribed).
 Selections of `LargeShelfThreshold` (80)+ games fill in batches (`ApplyInStepsAsync`, `IsLoadingGames`/`LoadingProgress`, the
 `ShelfLoadingPanel` in `ShelveView.xaml`) and set `IsLargeShelf`, which makes `ShelveView.ApplyVirtualization` use a
-virtualizing panel (`Controls/VirtualizingWrapPanel` for an ungrouped Cover grid; pictures through `Converters/ShelfArtworkConverter`,
+virtualizing panel (`Controls/VirtualizingWrapPanel` for a Cover grid, in a grouped one a panel per group, which follows the list's scrolling itself; it uses containers again, so a card must follow its DataContext and never remember its first game; pictures through `Converters/ShelfArtworkConverter`,
 kept at the size shown); tests must pump the dispatcher until `IsLoadingGames` is false. Append new `SortingField`/`GroupingField`/`Timeframe` values at the end (saved as numbers).
 
 The Add view menu (`GridNodeViewModel.WidgetMenuEntries`) leaves out `LandingPageSettings.HiddenWidgets` (General > Choose your widgets,

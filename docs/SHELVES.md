@@ -40,7 +40,7 @@ stops, by skipping the games already shown: 200 games, then games 201 to 400, an
 the shelf shows. **Skip** has no effect while the widget skips games already shown in earlier shelves.
 
 Large shelves (80 games or more) build only the covers near the visible part, also in the **Cover grid**, so
-**Show all matching games** works for big libraries. A grouped cover grid still builds every cover: limit its number of games.
+**Show all matching games** works for big libraries. Large shelves only build the covers near the visible part, also in a grouped cover grid.
 
 ## Sorting and grouping
 

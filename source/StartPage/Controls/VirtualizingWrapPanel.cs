@@ -10,7 +10,9 @@ namespace LandingPage.Controls
 {
     // Step 25.16 (owner report: Playnite crashed with more than 800 games in a shelf): a cover grid used to build every game,
     // and Playnite is a 32-bit program, so its memory ran out. This panel only builds the rows near the visible part. Items
-    // have one width (the shelf's card width); every row is as high as its highest card. Not for grouped shelves.
+    // have one width (the shelf's card width); every row is as high as its highest card.
+    // Step 26.2: in a grouped shelf every group has a panel of its own inside the scrolling list. Such a panel is as high as all
+    // its rows, does not scroll itself, and builds the rows near the visible part of the list.
     public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     {
         private const double WheelStep = 48, MinimumGuess = 60;
@@ -29,7 +31,9 @@ namespace LandingPage.Controls
         {
             var children = InternalChildren; // creates the generator
             var owner = ItemsControl.GetItemsOwner(this);
-            var count = owner?.Items.Count ?? 0;
+            // The items of this panel: all of them, or those of its group.
+            var count = (ItemContainerGenerator as ItemContainerGenerator)?.Items.Count ?? 0;
+            var grouped = IsInGroup;
             var width = double.IsInfinity(available.Width) ? SystemParameters.PrimaryScreenWidth : available.Width;
             var height = double.IsInfinity(available.Height) ? SystemParameters.PrimaryScreenHeight : available.Height;
             if (count != itemCount) { heights.Clear(); itemCount = count; }
@@ -43,7 +47,9 @@ namespace LandingPage.Controls
             // of its text or of the placeholder picture, and columns that follow it build other new cards without an end.
             var card = CardSize(owner);
             if (Math.Abs(card.Width - itemWidth) > .5) { itemWidth = card.Width; rowHeight = card.Height; heights.Clear(); }
+            if (grouped) return MeasureGroup(count, width);
             int first = 0, last = 0;
+            StartBuilding();
             // Another pass when the end of the list turned out to be different.
             for (var pass = 0; pass < 3; pass++)
             {
@@ -52,25 +58,99 @@ namespace LandingPage.Controls
                 var rows = (count + columns - 1) / columns;
                 PlaceRows(rows);
                 offset = Math.Max(0, Math.Min(offset, tops[rows] - height));
-                var cache = height / 2;
-                var row = RowAt(Math.Max(0, offset - cache)); first = row * columns; last = first - 1;
-                for (var bottom = tops[row]; row < rows && bottom < offset + height + cache; row++)
-                {
-                    last = Math.Min(count, (row + 1) * columns) - 1;
-                    Realize(row * columns, last);
-                    bottom += heights[row];
-                }
+                var top = RowAt(offset); var before = tops[top];
+                BuildNear(rows, count, offset, offset + height, height / 2, out var firstRow, out var lastRow);
+                first = firstRow * columns; last = Math.Min(count, (lastRow + 1) * columns) - 1;
                 MostRealized = Math.Max(MostRealized, children.Count);
                 PlaceRows(rows);
+                // Rows above that turn out higher or lower than expected do not move what is in sight.
+                offset = Math.Max(0, offset + tops[top] - before);
                 if (offset <= Math.Max(0, tops[rows] - height) + .5) break;
             }
             Release(first, last);
+            BuildRest();
             UpdateScroll(new Size(width, tops[tops.Length - 1]), new Size(width, height));
             return new Size(double.IsInfinity(available.Width) ? columns * itemWidth : width, Math.Min(height, extent.Height));
         }
 
+        // ---- Step 26.2: a group in a scrolling list ----
+        private ScrollViewer list; private int builtFirst, builtLast = -1; private bool checking;
+        private bool IsInGroup => (TemplatedParent as FrameworkElement)?.TemplatedParent is GroupItem;
+
+        private Size MeasureGroup(int count, double width)
+        {
+            Follow();
+            var fit = Math.Max(1, (int)Math.Floor((width + .5) / Math.Max(1, itemWidth)));
+            if (fit != columns) { columns = fit; heights.Clear(); }
+            var rows = (count + columns - 1) / columns;
+            offset = 0; PlaceRows(rows);
+            StartBuilding();
+            builtFirst = 0; builtLast = -1;
+            // Without a place in the list yet nothing is built; the check after the layout brings the visible rows.
+            if (RowsNear(.5, out _, out var bottom))
+            {
+                var cache = list.ViewportHeight * .5; bottom -= cache;
+                BuildNear(rows, count, bottom - list.ViewportHeight, bottom, cache, out builtFirst, out builtLast);
+                MostRealized = Math.Max(MostRealized, InternalChildren.Count);
+                PlaceRows(rows);
+            }
+            Release(builtFirst * columns, Math.Min(count, (builtLast + 1) * columns) - 1);
+            BuildRest();
+            // As wide as its cards, so small groups still stand beside each other.
+            return new Size(Math.Min(count, columns) * itemWidth, tops[rows]);
+        }
+
+        // The first row near the visible part of the list and where that part ends; false when this group is not near it.
+        private bool RowsNear(double extra, out int row, out double bottom)
+        {
+            row = 0; bottom = 0;
+            if (list == null || !IsLoaded || tops.Length < 2 || list.ViewportHeight <= 0 || !list.IsAncestorOf(this)) return false;
+            var top = -TransformToAncestor(list).Transform(new Point()).Y; var room = list.ViewportHeight * extra;
+            bottom = top + list.ViewportHeight + room; top -= room;
+            if (bottom <= 0 || top >= tops[tops.Length - 1]) return false;
+            row = RowAt(Math.Max(0, top));
+            return true;
+        }
+
+        private void Follow()
+        {
+            if (list != null) return;
+            DependencyObject parent = this;
+            while (parent != null && !(parent is ScrollViewer)) parent = VisualTreeHelper.GetParent(parent);
+            list = parent as ScrollViewer; if (list == null) return;
+            list.ScrollChanged += ListScrolled; Unloaded += Leave; Loaded += Return;
+        }
+        private void Leave(object sender, RoutedEventArgs args) { if (list != null) list.ScrollChanged -= ListScrolled; list = null; Unloaded -= Leave; Loaded -= Return; Loaded += Return; }
+        private void Return(object sender, RoutedEventArgs args) { Loaded -= Return; if (list == null) InvalidateMeasure(); else CheckSoon(); }
+        private void ListScrolled(object sender, ScrollChangedEventArgs args)
+        {
+            if (!ReferenceEquals(args.OriginalSource, list)) return;
+            if (args.VerticalChange != 0) scrolled = Environment.TickCount;
+            CheckRows();
+        }
+
+        private void CheckSoon()
+        {
+            if (checking) return;
+            checking = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => { checking = false; CheckRows(); }));
+        }
+
+        // Builds again only when rows close to the visible part are missing, or when the whole group went out of sight.
+        private void CheckRows()
+        {
+            if (list == null || !IsLoaded) return;
+            if (RowsNear(.25, out var row, out var bottom))
+            {
+                var last = row; while (last + 2 < tops.Length && tops[last + 1] < bottom) last++;
+                if (row < builtFirst || last > builtLast) InvalidateMeasure();
+            }
+            else if (builtLast >= builtFirst && !RowsNear(.5, out _, out _)) InvalidateMeasure();
+        }
+
         protected override Size ArrangeOverride(Size final)
         {
+            if (list != null) CheckSoon();
             for (var index = 0; index < InternalChildren.Count; index++)
             {
                 var item = ItemContainerGenerator.IndexFromGeneratorPosition(new GeneratorPosition(index, 0));
@@ -94,8 +174,37 @@ namespace LandingPage.Controls
             return Math.Max(0, Math.Min(tops.Length - 2, row));
         }
 
-        // Builds and measures the items of one row.
-        private void Realize(int first, int last)
+        // ---- Step 26.2 (owner report: scrolling a cover grid stutters) ----
+        // A row of cards with their info takes a few hundred milliseconds. While the grid scrolls, cards are built for a few
+        // milliseconds at a time, those in sight first; the rows just outside are always built in the time left over.
+        // Most of a new card's time goes to connecting its bindings, so the cards that leave are used again for those that arrive.
+        internal static double StepMs = 8; internal static int StepCards = 2; internal static bool Reuse = true;
+        private readonly System.Diagnostics.Stopwatch step = new System.Diagnostics.Stopwatch();
+        private int scrolled = Environment.TickCount - 100000, builtNow; private bool missing, continuing;
+        private bool Scrolling => unchecked(Environment.TickCount - scrolled) < 1000;
+
+        private void StartBuilding() { step.Restart(); builtNow = 0; missing = false; }
+        private void BuildRest()
+        {
+            if (!missing || continuing) return;
+            continuing = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => { continuing = false; InvalidateMeasure(); }));
+        }
+
+        private void BuildNear(int rows, int count, double viewTop, double viewBottom, double cache, out int firstRow, out int lastRow)
+        {
+            void Row(int row, bool all, int most) => Realize(row * columns, Math.Min(count, (row + 1) * columns) - 1, all, most);
+            // First give back what is out of range, to use it for the new cards.
+            Release(RowAt(Math.Max(0, viewTop - cache)) * columns, Math.Min(count, (RowAt(Math.Max(0, viewBottom + cache)) + 1) * columns) - 1);
+            var top = viewTop >= tops[rows] ? rows : RowAt(Math.Max(0, viewTop)); var next = top; var y = tops[top]; var atOnce = !Scrolling;
+            for (; next < rows && y < viewBottom; next++) { Row(next, atOnce, StepCards * 2); y += heights[next]; }
+            for (; next < rows && y < viewBottom + cache; next++) { Row(next, false, StepCards); y += heights[next]; }
+            firstRow = Math.Min(top, RowAt(Math.Max(0, viewTop - cache))); lastRow = next - 1;
+            for (var row = top - 1; row >= firstRow; row--) Row(row, false, StepCards);
+        }
+
+        // Builds and measures the items of one row; without `all` it stops when the time of this step is over.
+        private void Realize(int first, int last, bool all, int most)
         {
             var generator = ItemContainerGenerator;
             var start = generator.GeneratorPositionFromIndex(first);
@@ -104,9 +213,11 @@ namespace LandingPage.Controls
             using (generator.StartAt(start, GeneratorDirection.Forward, true))
                 for (var item = first; item <= last; item++, place++)
                 {
+                    if (!all && builtNow > 0 && (builtNow >= most || step.Elapsed.TotalMilliseconds >= StepMs) && generator.GeneratorPositionFromIndex(item).Offset != 0) { missing = true; settled = false; break; }
                     if (!(generator.GenerateNext(out var isNew) is UIElement child)) break;
-                    if (isNew)
+                    if (isNew || !ReferenceEquals(VisualTreeHelper.GetParent(child), this))
                     {
+                        builtNow++;
                         if (place >= InternalChildren.Count) AddInternalChild(child); else InsertInternalChild(place, child);
                         generator.PrepareItemContainer(child);
                     }
@@ -142,7 +253,11 @@ namespace LandingPage.Controls
                 var position = new GeneratorPosition(index, 0);
                 var item = ItemContainerGenerator.IndexFromGeneratorPosition(position);
                 if ((item >= first && item <= last) || InternalChildren[index].IsKeyboardFocusWithin) continue;
-                ItemContainerGenerator.Remove(position, 1); RemoveInternalChildRange(index, 1);
+                // The card under the mouse keeps its hover state to itself and is not used again.
+                var card = InternalChildren[index];
+                if (Reuse && !card.IsMouseOver && !ShelfHover.GetIsHovered(card)) ((IRecyclingItemContainerGenerator)ItemContainerGenerator).Recycle(position, 1);
+                else ItemContainerGenerator.Remove(position, 1);
+                RemoveInternalChildRange(index, 1);
             }
         }
 
@@ -192,7 +307,7 @@ namespace LandingPage.Controls
         {
             value = Math.Max(0, Math.Min(double.IsNaN(value) ? 0 : value, extent.Height - viewport.Height));
             if (Math.Abs(value - offset) < .01) return;
-            offset = value; ScrollOwner?.InvalidateScrollInfo(); InvalidateMeasure();
+            offset = value; scrolled = Environment.TickCount; ScrollOwner?.InvalidateScrollInfo(); InvalidateMeasure();
         }
         public void LineUp() => SetVerticalOffset(offset - 16);
         public void LineDown() => SetVerticalOffset(offset + 16);

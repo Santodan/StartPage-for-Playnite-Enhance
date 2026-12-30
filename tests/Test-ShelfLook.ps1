@@ -457,6 +457,54 @@ $body = @'
     $shelf.NumberOfGames = 200; $shelf.SkippedGames = 200; if ($shelfModel.RangeText -notlike 'Shows games 201 to 400*') { throw "The skip setting is explained as: $($shelfModel.RangeText)" }
     $shelfWidget.SkipGamesInPreviousShelves = $true; if ($shelfModel.RangeText -notlike 'Skipping has no effect*') { throw 'The editor does not say why skipping has no effect' }
     $shelfWidget.SkipGamesInPreviousShelves = $false; $shelf.SkippedGames = 0; $shelf.NumberOfGames = 11
+    # Step 26.2: a grouped grid builds only the covers near the visible part of the list, in every group, and reaches every game.
+    $groupGames = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new(); $number = 0
+    foreach ($part in @(250,10),@(3,20),@(4,30),@(343,40)) { foreach ($index in 1..$part[0]) { $number++; $g = [Playnite.SDK.Models.Game]::new(); $g.Name = "Group game $number"; $g.IsInstalled = $true; $g.Added = [datetime]::new(2026,1,1).AddDays($part[1]); $groupGames.Add($g) } }
+    $shelf.CardWidth = 80; $shelf.DisplayStyle = [LandingPage.Models.ShelfDisplayStyle]::CoverGrid; $shelf.GroupBy = [LandingPage.Models.GroupingField]::DateAdded
+    $quiet = [datetime]::UtcNow.AddMilliseconds(1500); while([datetime]::UtcNow -lt $quiet) { Flush-Look; Start-Sleep -Milliseconds 20 }
+    [void]$applySelection.Invoke($shelfModel,@(,$groupGames)); $deadline = [datetime]::UtcNow.AddSeconds(40)
+    while ($shelfModel.IsLoadingGames -and [datetime]::UtcNow -lt $deadline) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background) }
+    Flush-Look; Flush-Look
+    $wrapType = [LandingPage.Controls.VirtualizingWrapPanel]
+    $groupPanels = @(Get-Tree $shelfView.GameListBox | Where-Object { $_ -is $wrapType })
+    if ($groupPanels.Count -ne 4) { throw "A grouped grid of 4 groups has $($groupPanels.Count) panels that only build visible covers" }
+    $groupScroll = $wrapType.GetField('list',$flags).GetValue($groupPanels[0]); $reached = [Collections.Generic.HashSet[string]]::new(); $mostBuilt = 0
+    function Check-Groups([double]$at) {
+        $groupScroll.ScrollToVerticalOffset($at); Flush-Look; Flush-Look; $built = 0
+        foreach ($p in $groupPanels) {
+            $y = $p.TranslatePoint([Windows.Point]::new(0,0),$groupScroll).Y; $tops = $wrapType.GetField('tops',$flags).GetValue($p); $cols = $wrapType.GetProperty('Columns',$flags).GetValue($p); $all = $wrapType.GetField('itemCount',$flags).GetValue($p); $wantedCards = 0
+            for ($row = 0; $row -lt $tops.Length - 1; $row++) { if ($y + $tops[$row+1] -gt 1 -and $y + $tops[$row] -lt $groupScroll.ViewportHeight - 1) { $wantedCards += [Math]::Min($cols,$all - $row * $cols) } }
+            $seen = 0; foreach ($c in $p.Children) { $slot = [Windows.Controls.Primitives.LayoutInformation]::GetLayoutSlot($c); if ($y + $slot.Bottom -gt 1 -and $y + $slot.Top -lt $groupScroll.ViewportHeight - 1) { $seen++; [void]$reached.Add($c.DataContext.Game.Name) } }
+            if ($seen -ne $wantedCards) { throw "A grouped grid scrolled to $at shows $seen of $wantedCards covers in a group" }
+            $built += $p.Children.Count
+        }
+        if ($built -gt $script:mostBuilt) { $script:mostBuilt = $built }
+    }
+    $at = 0; while ($true) { Check-Groups $at; if ($at -ge $groupScroll.ScrollableHeight) { break }; $at = [Math]::Min($groupScroll.ScrollableHeight,$at + $groupScroll.ViewportHeight * .8) }
+    if ($reached.Count -ne 600) { throw "Scrolling through a grouped grid reaches $($reached.Count) of 600 games" }
+    if ($mostBuilt -gt 200) { throw "A grouped grid of 600 games builds $mostBuilt covers" }
+    foreach ($part in .5,0,1,.2) { Check-Groups ($groupScroll.ScrollableHeight * $part) }
+    # Scrolling uses the cards that left for the games that arrive, a few at a time; each shows its own game.
+    [void](Check-Groups ($groupScroll.ScrollableHeight * .75)); $panel4 = $groupPanels[3]; $cardsBefore = @($panel4.Children)
+    $groupScroll.ScrollToVerticalOffset($groupScroll.VerticalOffset + $groupScroll.ViewportHeight * .9); $window.UpdateLayout(); $stepNow = $wrapType.GetField('builtNow',$flags).GetValue($panel4)
+    if ($stepNow -gt 4) { throw "Scrolling built $stepNow covers at once" }
+    Flush-Look; Flush-Look
+    if (!@($panel4.Children | Where-Object { $cardsBefore -contains $_ -and $_.DataContext }).Count) { throw 'Scrolling does not use covers again' }
+    foreach ($c in $panel4.Children) {
+        $info = @(Get-Tree $c | Where-Object { $_ -is [LandingPage.Views.ShelfGameInfo] })[0]
+        if ($info -and !([object]::ReferenceEquals($info.Model,$c.DataContext))) { throw 'A cover used again keeps the info of its earlier game' }
+        if ([LandingPage.Controls.ShelfHover]::GetIsHovered($c)) { throw 'A cover used again keeps the hover state' }
+    }
+    $cardRoot = @(Get-Tree $panel4.Children[0] | Where-Object { $_ -is [LandingPage.Controls.GameCardGrid] })[0]; $peer = [Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($cardRoot)
+    if ($peer.GetName() -ne $panel4.Children[0].DataContext.Game.Name -or $peer.GetChildren()) { throw 'A cover is not one item with its game name for accessibility programs' }
+    $shelf.GroupBy = [LandingPage.Models.GroupingField]::None
+    # The change reloads the shelf from the test library a moment later.
+    $quiet = [datetime]::UtcNow.AddMilliseconds(1500); while([datetime]::UtcNow -lt $quiet) { Flush-Look; Start-Sleep -Milliseconds 20 }
+    [void]$applySelection.Invoke($shelfModel,@(,$groupGames)); $deadline = [datetime]::UtcNow.AddSeconds(40)
+    while ($shelfModel.IsLoadingGames -and [datetime]::UtcNow -lt $deadline) { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background) }
+    Flush-Look
+    if (@(Get-Tree $shelfView.GameListBox | Where-Object { $_ -is $wrapType }).Count -ne 1) { throw 'Turning grouping off does not go back to one grid' }
+    "PASS: a grouped cover grid of 600 games builds at most $mostBuilt covers and reaches every game in every group."
     $shelf.DisplayStyle = $oldStyle; $shelf.CardWidth = $oldCard
     # The changed settings reload the shelf a moment later; that must not mix with the next selection.
     $quiet = [datetime]::UtcNow.AddMilliseconds(1500); while([datetime]::UtcNow -lt $quiet) { Flush-Look; Start-Sleep -Milliseconds 20 }

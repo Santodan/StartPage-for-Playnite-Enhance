@@ -395,9 +395,9 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="ShelfGridTemplate">
-            <Grid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave"
+            <controls:GameCardGrid MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave"
                         Width="{Binding DataContext.ShelveProperties.CardWidth, RelativeSource={RelativeSource AncestorType=ListBox}}">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <controls:GameCardGrid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></controls:GameCardGrid.RowDefinitions>
                 <Grid x:Name="ImageGrid" ClipToBounds="True" controls:RoundedClip.Radius="{Binding DataContext.ShelveProperties.CardCornerRadius, RelativeSource={RelativeSource AncestorType=ListBox}}">
                     <Grid.Height>
                         <MultiBinding Converter="{StaticResource ShelfArtworkHeightConverter}" ConverterParameter="1.4">
@@ -414,7 +414,7 @@
                         <local:ShelfGameInfo x:Name="MetadataInfo" Model="{Binding}" Settings="{Binding DataContext.ShelveProperties, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
                     </ScrollViewer>
                 </Border>
-            </Grid>
+            </controls:GameCardGrid>
         </DataTemplate>
         <DataTemplate x:Key="ShelfCompactTemplate">
             <StackPanel Orientation="Horizontal" MouseEnter="StackPanel_MouseEnter" MouseLeave="StackPanel_MouseLeave">
