@@ -94,7 +94,13 @@ namespace LandingPage.Controls
                 default: return volume;
             }
         }
-        private void GameStateChanged(object sender,EventArgs e) => UpdatePlayback();
+        // The launch intro plays its media on a thread of its own; these events come from Playnite's interface thread (an error here
+        // stopped the rest of StartPage's startup).
+        private void GameStateChanged(object sender,EventArgs e)
+        {
+            if(Dispatcher.CheckAccess()) UpdatePlayback();
+            else if(!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(UpdatePlayback));
+        }
         // True while a video boomerang plays backwards (stepped seeking; MediaPlayer cannot play in reverse).
         private bool reversing;
         private System.Windows.Threading.DispatcherTimer reverseTimer;
