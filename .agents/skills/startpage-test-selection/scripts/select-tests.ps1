@@ -1,19 +1,20 @@
 # Picks the tests that cover the files you changed, so you do not run the whole suite (~5-12 min) after every edit.
 # Usage (from any shell; Windows PowerShell 5.1):
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-test-selection/scripts/select-tests.ps1 [-Run] [-Quick] [-Base <ref>] [-Files a,b] [-Explain]
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/skills/startpage-test-selection/scripts/select-tests.ps1 [-Run] [-Quick] [-Base <ref>] [-Files a,b] [-All] [-Explain]
 #   (no switch)  list the selected tests for the uncommitted changes (tracked edits + new files)
 #   -Base        compare against a commit/branch instead (e.g. -Base HEAD~3 or -Base origin/master), plus uncommitted changes
 #   -Files       explicit repo-relative paths instead of git (comma separated)
 #   -Quick       inner loop: leave out Test-DashboardPages (the 4-12 min test); run it before reporting done
 #   -Run         build (Release) and run the selection with run-tests.ps1
+#   -All         also the tests that already passed for the files as they are now (default: only what is still needed)
 #   -Explain     print which rule picked which tests for every changed file
 # Unmapped source files select the FULL suite (safe default): add a rule below when that happens.
-param([switch]$Run, [switch]$Quick, [string]$Base, [string[]]$Files, [switch]$Explain)
+param([switch]$Run, [switch]$Quick, [string]$Base, [string[]]$Files, [switch]$All, [switch]$Explain)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('PerformanceStability','PerformanceProfiles','GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('SharedLibrary','HiddenPages','PerformanceStability','PerformanceProfiles','GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -26,16 +27,20 @@ $rules = @(
     @('^(DashboardGameFilter|Settings/GameListFilter|Views/Settings/GameListFilterEditor)', @('GlobalGameFilter','LauncherDashboards','FeaturedGame','SettingsLayout','SettingsWindow')),
     @('^(Models/Layout/LayerLook|ViewModels/Layout/GridNodeViewModel\.Layers)', @('LauncherDashboards','LayoutEditing','SettingsSerialization')),
     # --- tests themselves
-    @('^tests/Test-DashboardPages\.ps1$', (@($D) + $fixtureUsers)),
+    # "#fixture" is the part of Test-DashboardPages.ps1 that other tests run too (see tested-files.ps1).
+    @('^tests/Test-DashboardPages\.ps1#fixture$', (@($D) + $fixtureUsers)),
     @('^tests/Test-(\w+)\.ps1$', 'SELF'),
     # --- whole-plugin infrastructure: full suite
     @('^(source/StartPage\.SDK|extern/)', 'ALL'),
-    @('^(LandingPageSettings\.cs|Markup/LandingPageSettings|ObservableObjectExt\.cs|Models/ObservableObject\.cs|BusyObservableObject\.cs)', 'ALL'),
+    @('^(Markup/LandingPageSettings|ObservableObjectExt\.cs|Models/ObservableObject\.cs|BusyObservableObject\.cs)', 'ALL'),
+    # Saving, pages, profiles and the settings window. A setting used by one widget is covered by that widget's own files.
+    @('^LandingPageSettings\.cs$', @($D,'SettingsSerialization','SettingsWindow','SettingsLayout','SettingsCenter','DashboardProfiles','StarterProfiles','OriginalSettingsImport','ConfigStartup','PerformanceStability','LayoutEditing')),
     @('^StartPage\.(csproj|sln)$', 'BUILD'),
     @('^Localization/', @('SettingsWindow','SettingsLayout')),
     @('^LandingPageSettingsView', @('SettingsWindow','SettingsLayout')),
     @('^LandingPageExtension\.Updates\.cs$|^Utils/GitHubUpdateChecker', @('UpdateChecker')),
-    @('^LandingPageExtension\.cs$', @($D,'ConfigStartup','LayoutEditing','StarterProfiles')),
+    @('^LandingPageExtension\.cs$', @($D,'ConfigStartup','LayoutEditing','StarterProfiles','StartupIntro')),
+    @('^(Utils/InteractionTrace|Settings/DebugLogSettings)', @('PerformanceStability','SettingsWindow','SettingsSerialization')),
     @('^(ExtensionDiagnostics|Utils/HostWindowDiagnostics)', @($D,'NotificationPanel')),
     # --- dashboard pages, profiles, layout model
     @('^Models/Layout/ViewProperties\.cs$', @('PanelAppearance','SettingsSerialization','DashboardProfiles','ConfigStartup','LayoutEditing','FeaturedGame','GameDetailWidgets','AchievementWidgets')),
@@ -48,9 +53,11 @@ $rules = @(
     @('^Settings/WidgetChoices', @('LayoutEditing','SettingsWindow')),
     @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
-    @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
+    @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'HiddenPages','LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
     @('^(Utils/PerformancePolicy|Settings/PerformanceSettings|Views/Settings/PerformanceSettingsView)', @('PerformanceProfiles','BackgroundMedia','BackgroundPlaylist','PanelAppearance','ShelfHover','SettingsWindow','SettingsSerialization')),
-    @('^Utils/(SettingsStore|GameUpdates|BoundedImage|PlayniteGameMenu)', @('PerformanceStability','ConfigStartup','SettingsSerialization','ShelfLook','ImageWidgetMedia','ExtensionWidgets','LibraryStatistics')),
+    @('^(Controls/PanelPlateHost|Utils/StartupTrace)', @('PageSwitchSpeed','PanelAppearance',$D)),
+    @('^Models/SharedLibrary', @('SharedLibrary','GlobalGameFilter','LauncherDashboards','ShelfLook','FeaturedGame','AchievementWidgets','LibraryStatistics',$D)),
+    @('^Utils/(SettingsStore|GameUpdates|BoundedImage|PlayniteGameMenu)', @('PerformanceStability','SharedLibrary','ConfigStartup','SettingsSerialization','ShelfLook','ImageWidgetMedia','ExtensionWidgets','LibraryStatistics')),
     @('^(ViewModels/Layout/|Views/GridNode(View|EditLayer)|Views/StartPageView\.Editing)', @($D,'PerformanceStability','LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
     @('^Views/StartPageView\.Startup|^Controls/(StartupAnimator|RevealControl)|^Settings/StartupAnimationSettings', @('StartupAnimation','StartupIntro')),
     @('^Settings/(ExtensionElementSettings|ExtensionIntegrationSettings)|^Utils/(ExtensionCatalog|UniPlaySongBridge|HtmlImageLoader)|^Views/ExtensionElementView|^Views/Settings/ExtensionElementSettingsView|^Controls/ExtensionInfoView', @('ExtensionIntegration','SettingsWindow','SettingsSerialization')),
@@ -64,7 +71,8 @@ $rules = @(
     @('^Views/StartPageView\.Intro|^Settings/StartupIntroSettings|^Utils/(IntroHost|LaunchIntro)|^Controls/IntroPresenter|^Views/Settings/StartupIntroSettingsView', @('StartupIntro','LaunchIntroOrder','MediaEndRepeat','SettingsLayout')),
     @('^Views/StartPageView\.PageTransition|^Controls/TransitionPlayer|^Views/Settings/TransitionSettingsView', @($D,'TransitionMediaFit','MediaEndRepeat','SettingsLayout')),
     @('^Views/StartPageView\.SettingsCenter', @('SettingsCenter','DashboardThemes')),
-    @('^Views/StartPageView', @($D,'DashboardThemes','SettingsCenter','LayoutEditing','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
+    @('^(Utils/PageLife|Views/StartPageView\.Pages)', @($D,'HiddenPages','PageSwitchSpeed','LayoutEditing','PanelAppearance')),
+    @('^Views/StartPageView', @($D,'HiddenPages','PageSwitchSpeed','DashboardThemes','SettingsCenter','LayoutEditing','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
     @('^(Models/DashboardTransitionPreset|Settings/PageTransitionSettings)', @('TransitionPresets','SettingsSerialization','TransitionMediaFit',$D)),
     @('^(Settings/TransitionMediaSettings|Controls/TransitionMediaLayer|Controls/TransitionPreviewBox|Views/Settings/TransitionMediaSettingsView)', @('TransitionMediaFit','MediaEndRepeat','SettingsLayout',$D)),
     @('^(Settings/StartupPageRule|Settings/ShortcutSettings|Utils/PlayniteRestart|Controls/ShortcutBox)', @('LayoutEditing','SettingsSerialization','SettingsWindow','PlayniteChrome')),
@@ -73,14 +81,14 @@ $rules = @(
     @('^ViewModels/BackgroundViewModel\.cs$', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization','LauncherDashboards',$D)),
     @('^(Settings/BackgroundAppearanceSettings|Settings/BackgroundScheduleRule|Controls/BackgroundArtwork\.|Views/BackgroundView|ViewModels/BackgroundViewModel|Views/Settings/BackgroundEditorView|Views/Settings/BackgroundAppearanceSettingsView)', @('BackgroundAppearance','BackgroundPlaylist','SettingsSerialization',$D)),
     @('^(Controls/MediaFileList|Utils/WindowBackdrop)', @('BackgroundPlaylist','SettingsLayout')),
-    @('^(Controls/GlassFrost|ViewModels/DashboardLooksViewModel)', @('BackgroundPlaylist','WidgetColors','DashboardThemes','PanelAppearance','FeaturedGame',$D)),
+    @('^(Controls/GlassFrost|ViewModels/DashboardLooksViewModel)', @('HiddenPages','BackgroundPlaylist','WidgetColors','DashboardThemes','PanelAppearance','FeaturedGame',$D)),
     @('^Utils/MediaFolder', @('BackgroundPlaylist','DividerWidget','ImageWidgetMedia','StartupIntro','TransitionMediaFit')),
     @('^(Controls/BackgroundMediaArtwork|Utils/BackgroundGifDecoder|Utils/BackgroundMediaFiles)', @('BackgroundMedia','PerformanceProfiles','BackgroundPlaylist','ImageWidgetMedia','MediaEndRepeat','TransitionMediaFit')),
     # --- shared panel look and editor kit
-    @('^(Controls/PanelAppearanceFrame|Views/PanelAppearanceView)', @('PanelAppearance','SettingsLayout',$D)),
+    @('^(Controls/PanelAppearanceFrame|Views/PanelAppearanceView)', @('PanelAppearance','HiddenPages','PageSwitchSpeed','SettingsLayout',$D)),
     @('^(Controls/SectionAppearanceBorder|Controls/FeaturedSectionFrame|Views/Settings/PanelLookEditor|Views/Settings/SectionAppearanceSettingsView)', @('FeaturedGame','GameDetailWidgets','PanelAppearance','SettingsLayout',$D)),
     @('^Controls/(GradientStopsEditor|SettingsSearch|AppearanceLink)', @('WidgetEditors','SettingsWindow','SettingsLayout')),
-    @('^Controls/WidgetPalette', @('PanelAppearance','WidgetColors','SettingsLayout',$D)),
+    @('^Controls/WidgetPalette', @('PanelAppearance','HiddenPages','WidgetColors','SettingsLayout',$D)),
     @('^Controls/(AdaptiveColors|ToolbarButtonLook)', @('WidgetColors','PanelAppearance',$D)),
     @('^Controls/(SettingsLayout|PopupColorPicker|ColorPicker|TextSettingsSelector)', @('SettingsLayout','ColorPickerLayout',$D)),
     @('^Controls/ContentAutoScroll', @('ContentAutoScroll',$D)),
@@ -92,8 +100,8 @@ $rules = @(
     @('^Utils/PopupHelper', @('PopupZOrder')),
     # --- shelves and Most Played
     @('^Controls/ShelfHover', @('ShelfHover','ShelfLook',$D)),
-    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|StackedGameCard|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|CardStackPanel|CoverLoader|SidewaysTextBlock|VirtualizingWrapPanel)|Converters/ShelfArtworkConverter|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
-    @('^(Models/GameActivity/|ViewModels/GameActivity/|Views/MostPlayedView|Views/Settings/MostPlayedSettingsView|Views/GameDetails|Controls/TrailerPlayer)', @('AdvancedShelfRules','ShelfLook','SettingsLayout',$D)),
+    @('^(Models/(ShelveProperties|AdvancedShelfRules|GameModel|GameGroup|GameFilters/)|Settings/(ShelvesSettings|ShelfPopupSettings)|ViewModels/(ShelveViewModel|ShelvesViewModel|ShelvesSettingsViewModel)|Views/(ShelveView|ShelvesView|StackedGameCard|ShelfGameInfo|AdvancedShelfRulesView|Settings/ShelfEditorView|Settings/ShelvesSettingsView|Settings/ShelfPopupEditor|GameDetailsPopup)|Controls/(RoundedClip|CardStackPanel|CoverLoader|SidewaysTextBlock|VirtualizingWrapPanel|GameCardGrid)|Converters/ShelfArtworkConverter|ScrollViewerHelper|Converters/)', @('AdvancedShelfRules','PageSwitchSpeed','ShelfPatterns','ShelfLook','ShelfHover','SettingsSerialization','SettingsLayout','FloatingPanels',$D)),
+    @('^(Models/GameActivity/|ViewModels/GameActivity/|Views/MostPlayedView|Views/Settings/MostPlayedSettingsView|Views/GameDetails|Controls/TrailerPlayer)', @('AdvancedShelfRules','PageSwitchSpeed','ShelfLook','SettingsLayout',$D)),
     @('^Views/GameActivityView', @($D)),
     # --- widgets
     @('^(Settings/ToolbarWidgetSettings|Models/SharedToolbar|Controls/(NativeToolbarCatalog|SharedToolbarEditor)|Views/ToolbarWidgetView|Views/Settings/ToolbarSettingsView)', @('ToolbarSizeAndSharing','SettingsSerialization','SettingsLayout','DashboardProfiles',$D)),
@@ -111,49 +119,53 @@ $rules = @(
     @('^(Views/(LandingPageView|GameCover|LoadingView|GridNodePresetsView)|ViewModels/(LandingPageViewModel|GridNodePresetsViewModel)|Models/(LandingPage|Layout/GridNodePreset)|Controls/GroupListBox|IStartPageViewModel|Models/Objects/)', 'BUILD')
 )
 
+. (Join-Path $repo '.claude\skills\startpage-recipes\scripts\tested-files.ps1')
+$state = [ordered]@{}; $memory = @{}
 if ($Files) { $changed = @($Files | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Replace('\','/') } | Where-Object { $_ }) }
 else {
-    Push-Location $repo
-    try {
-        # core.safecrlf=false: git's LF/CRLF warnings on stderr stop Windows PowerShell 5.1 when errors are terminating.
-        $changed = @(git -c core.safecrlf=false diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
-        if ($Base) { $changed += @(git -c core.safecrlf=false diff --name-only "$Base...HEAD" 2>$null) }
-    } finally { Pop-Location }
+    $state = Get-ChangedState $repo; $changed = @($state.Keys)
+    if (!$All) { $memory = Read-TestMemory }
+    if ($Base) { Push-Location $repo; try { $changed += @(git -c core.safecrlf=false diff --name-only "$Base...HEAD" 2>$null) } finally { Pop-Location } }
     $changed = @($changed | Where-Object { $_ } | Sort-Object -Unique)
 }
 if (!$changed.Count) { 'No changed files: nothing to test.'; exit 0 }
 
-$selected = New-Object System.Collections.Generic.HashSet[string]
-$all = $false; $build = $false; $unmapped = @()
+$existing = @(Get-ChildItem (Join-Path $repo 'tests\Test-*.ps1') | ForEach-Object { $_.BaseName -replace '^Test-','' })
+$selected = New-Object System.Collections.Generic.HashSet[string]; $covered = New-Object System.Collections.Generic.HashSet[string]
+$build = $false; $unmapped = @()
 foreach ($file in $changed) {
     $path = $file -replace '^source/StartPage/',''
+    # Tests that already passed with this exact content of the file.
+    $seen = $memory[$file]; $same = $seen -and $seen.Hash -eq $state[$file]; $passed = $(if ($same) { @($seen.Tests) } else { @() })
     $hit = $null
     foreach ($rule in $rules) { if ($path -match $rule[0]) { $hit = $rule; break } }
     if (!$hit) {
-        if ($file -match '^source/StartPage/.*\.(cs|xaml)$') { $unmapped += $file; $all = $true; if ($Explain) { "  $file -> UNMAPPED (full suite)" } }
-        elseif ($Explain) { "  $file -> no tests (not plugin code)" }
-        continue
-    }
-    $tests = $hit[1]
+        if ($file -match '^source/StartPage/.*\.(cs|xaml)$') { $tests = 'ALL' }
+        else { if ($Explain) { "  $file -> no tests (not plugin code)" }; continue }
+    } else { $tests = $hit[1] }
     if ($tests -eq 'SELF') { $tests = @($Matches[1]) }
-    if ($Explain) { "  $file -> $($tests -join ', ')" }
-    if ($tests -eq 'ALL') { $all = $true; continue }
-    if ($tests -eq 'NONE') { continue }
-    if ($tests -eq 'BUILD') { $build = $true; continue }
-    if ($file -match '\.(cs|xaml)$') { $build = $true }
-    foreach ($t in @($tests)) { [void]$selected.Add($t) }
+    if ($tests -eq 'NONE') { if ($Explain) { "  $file -> NONE" }; continue }
+    if ($file -match '\.(cs|xaml|csproj|sln)$' -and !$same) { $build = $true }
+    if ($tests -eq 'BUILD') { if ($Explain) { "  $file -> BUILD" }; continue }
+    if ($tests -eq 'ALL') { $tests = $existing; $build = $build -or !$same }
     # Step 25.17: every editor and settings model is also covered by the test that opens and resets every widget's settings.
-    if ($path -match '^(Settings/|Views/Settings/|Views/PanelAppearanceView|Controls/(Settings|PanelAppearanceFrame|WidgetPalette|PopupColorPicker)|Models/Layout/ViewProperties|LandingPageSettingsView)') { [void]$selected.Add('WidgetEditors') }
+    if ($path -match '^(Settings/|Views/Settings/|Views/PanelAppearanceView|Controls/(Settings|PanelAppearanceFrame|WidgetPalette|PopupColorPicker)|Models/Layout/ViewProperties|LandingPageSettingsView)') { $tests = @($tests) + 'WidgetEditors' }
+    $needed = @($tests | Where-Object { $existing -contains $_ -and $passed -notcontains $_ } | Select-Object -Unique)
+    foreach ($t in @($tests)) { if ($passed -contains $t) { [void]$covered.Add($t) } }
+    if (!$hit -and $needed.Count) { $unmapped += $file }
+    if ($Explain) { "  $file -> $(if (!$needed.Count) { "already passed" } elseif ($needed.Count -eq $existing.Count) { 'ALL' } else { $needed -join ', ' })" }
+    foreach ($t in $needed) { [void]$selected.Add($t) }
 }
-$existing = @(Get-ChildItem (Join-Path $repo 'tests\Test-*.ps1') | ForEach-Object { $_.BaseName -replace '^Test-','' })
-if ($all) { $list = $existing; $build = $true } else { $list = @($selected | Where-Object { $existing -contains $_ } | Sort-Object) }
+$list = @($selected | Sort-Object); $full = $list.Count -eq $existing.Count
+$covered.ExceptWith($selected)
 $skipped = $Quick -and ($list -contains $D)
 if ($Quick) { $list = @($list | Where-Object { $_ -ne $D }) }
 
 if ($unmapped) { "Unmapped plugin files (add a rule in select-tests.ps1): $($unmapped -join ', ')" }
-if ($all) { "FULL SUITE ($($list.Count) tests)$(if ($skipped) { ' without DashboardPages (-Quick)' })" }
-elseif (!$list.Count) { if ($build) { 'No test covers these files: build only.' } else { 'No tests needed for these changes.' } }
+if ($full) { "FULL SUITE ($($list.Count) tests)$(if ($skipped) { ' without DashboardPages (-Quick)' })" }
+elseif (!$list.Count) { if ($build) { 'No test covers these files: build only.' } elseif ($covered.Count) { 'Nothing left to test: every test for these changes already passed.' } else { 'No tests needed for these changes.' } }
 else { "Tests ($($list.Count)): $($list -join ',')" }
+if ($covered.Count) { "Already passed for the files as they are now: $($covered.Count) (repeat them with -All)" }
 if ($skipped) { "NOTE: DashboardPages skipped (-Quick); run it once before reporting the change as done." }
 if (!$Run) { exit 0 }
 

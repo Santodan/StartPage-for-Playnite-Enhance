@@ -103,7 +103,7 @@ and `ViewModels/LandingPageViewModel` (original fixed layout; sidebar opens `Sta
 ## Before reporting done
 
 Build clean (no `error`/`warning CS`), run the affected tests (`startpage-test-selection` `select-tests.ps1 -Run`;
-it escalates to the full suite for shared code such as `LandingPageSettings` and for unmapped files), mojibake scan if text
+it leaves out tests that already passed for the files as they are, and escalates to the full suite only for a few shared files and for unmapped files), mojibake scan if text
 changed, update the matching `docs/*.md`. Do not commit unless asked.
 
 ## Commits (only when asked)

@@ -17,6 +17,7 @@
 # While running it shows a progress bar (interactive consoles) and periodic status lines:
 #   [12/40 done, running DashboardPages 20/58, Shortcuts 3/9] 3:10 elapsed, ~2:40 left
 # Progress counts the tests' PASS lines; durations are remembered in %TEMP%\StartPageTests\timings.json.
+# Passed tests are remembered per changed file (tested.json there, see tested-files.ps1), so select-tests.ps1 skips them.
 param([switch]$Build, [string[]]$Only, [int]$Parallel = 2, [int]$ShowTail = 6, [double]$StallMinutes = 4, [int]$StatusSeconds = 30, [switch]$VisibleWindows, [switch]$NoTaskbar)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -29,6 +30,9 @@ if ($Build) {
         else { 'build ok' }
     } finally { Pop-Location }
 }
+. (Join-Path $PSScriptRoot 'tested-files.ps1')
+$testedState = Get-ChangedState $repo
+if (!(Test-BuildCurrent $repo $testedState)) { $testedState = $null; 'NOTE: source files are newer than the Release build; passed tests are not remembered (use -Build).' }
 $tests = @(Get-ChildItem (Join-Path $repo 'tests\Test-*.ps1'))
 if ($Only) {
     # Via -File, "-Only A,B" arrives as one string; accept commas either way.
@@ -102,6 +106,7 @@ function Finish-Test($job) {
     } else {
         $script:timings[$job.Test.BaseName] = [Math]::Round($seconds,1)
     }
+    if ($testedState) { try { Save-TestResult $repo $testedState $job.Name (!$job.Stalled -and $job.Process.ExitCode -eq 0) } catch { $result += "   NOTE: the result was not remembered: $($_.Exception.Message)" } }
     $result += @($job.Lines | Select-String '^NOTE:' | ForEach-Object { "   $($job.Name): $($_.Line)" })
     $result
 }
