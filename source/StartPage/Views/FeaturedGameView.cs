@@ -231,7 +231,7 @@ namespace LandingPage.Views
                 {
                     var snapshot = DashboardProfiles.Clone(options);
                     var currentId = game?.Id; var doShuffle = shuffle; shuffle = false;
-                    next = await Task.Run(() => FeaturedGameSelection.Select(Api.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobal)).ToList(),snapshot,currentId,doShuffle,selectedId));
+                    next = await Task.Run(() => FeaturedGameSelection.Select(SharedLibrary.Shown(ignoreGlobal),snapshot,currentId,doShuffle,selectedId));
                 }
                 if (!DashboardGameFilter.Matches(next, ignoreGlobal)) next = null;
                 usingFallback = next == null && options.Source != FeaturedGameSource.Pinned;

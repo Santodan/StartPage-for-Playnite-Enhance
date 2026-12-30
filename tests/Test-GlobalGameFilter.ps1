@@ -23,7 +23,7 @@ $body = @'
     $nsfw = [guid]::NewGuid()
     $games = @(foreach($name in 'Alpha','Beta','Naughty','Delta') { $game = [Playnite.SDK.Models.Game]::new($name); $game.TagIds = [Collections.Generic.List[guid]]::new(); $game.Playtime = 3600; $game.BackgroundImage = "C:/art/$name.png"; $game.LastActivity = [datetime]::Now.AddDays(-5); $game })
     $naughty = $games[2]; $naughty.TagIds.Add($nsfw); $naughty.LastActivity = [datetime]::Now; $naughty.Playtime = 999999
-    [DashboardTestProxy]::FeaturedFixtureGames.Clear(); $games | ForEach-Object { [DashboardTestProxy]::FeaturedFixtureGames.Add($_) }
+    [DashboardTestProxy]::FeaturedFixtureGames.Clear(); $games | ForEach-Object { [DashboardTestProxy]::FeaturedFixtureGames.Add($_) }; $plugin.SharedLibrary.Invalidate()
 
     # ---- settings ----
     $older = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BlurAmount":3}',[LandingPage.LandingPageSettings])

@@ -167,8 +167,10 @@ namespace LandingPage.ViewModels.GameActivity
             // Step 25.2: rows are added and removed with the editor's buttons; the widget no longer appends
             // an empty "None" row to the saved settings for the user to fill in.
             var revision = settingsRevision;
+            var state = LibraryState();
             var groups = await GetMostPlayedGroupsAsync();
             if (closed || revision != settingsRevision) return;
+            shownState = state; shownRevision = revision;
 
             for (int i = 0; i < groups.Count; i++)
             {
@@ -296,7 +298,7 @@ namespace LandingPage.ViewModels.GameActivity
                 var bySessions = options.RankBy == MostPlayedRank.Sessions;
                 if (!start.HasValue)
                 {
-                    ranked = playniteAPI.Database.Games
+                    ranked = (SharedLibrary.Current?.Games ?? playniteAPI.Database.Games.ToList())
                         .Where(g => !g.Hidden || showHidden)
                         .Where(g => !(g.TagIds?.Contains(tagId) ?? false))
                         .Where(g => bySessions ? g.PlayCount > 0 : g.Playtime > 0)
@@ -399,12 +401,16 @@ namespace LandingPage.ViewModels.GameActivity
 
         private bool ignoreGlobalGameFilter;
         bool IGlobalFilterOwner.IgnoreGlobalGameFilter { get => ignoreGlobalGameFilter; set { if (ignoreGlobalGameFilter == value) return; ignoreGlobalGameFilter = value; FilterChanged(); } }
+        private object shownState; private int shownRevision = -1;
+        private static object LibraryState() => Tuple.Create(SharedLibrary.CurrentRevision(), DashboardGameFilter.Revision, DateTime.Today);
         private void FilterChanged() { ++settingsRevision; _ = RefreshSafelyAsync(); }
 
         public Task OnViewShownAsync()
         {
             DashboardGameFilter.Changed -= FilterChanged;
             DashboardGameFilter.Changed += FilterChanged;
+            // Step 26.2: back on a page where nothing changed, the games stay as they are.
+            if (shownRevision == settingsRevision && Equals(shownState, LibraryState())) return Task.CompletedTask;
             FilterChanged();
             return Task.CompletedTask;
         }

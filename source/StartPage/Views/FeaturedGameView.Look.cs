@@ -584,7 +584,7 @@ namespace LandingPage.Views
             var result = new SimilarResult(); var keep = true;
             try
             {
-                var library = await Task.Run(() => Api.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobal)).ToList());
+                var library = await Task.Run(() => SharedLibrary.Shown(ignoreGlobal).ToList());
                 if (options.SimilarSource != SimilarGamesSource.Stores)
                     result.Items.AddRange((await Task.Run(() => SimilarGames.Find(target,library,options,options.SimilarLimitPerGroup ? 500 : limit > 0 ? limit : (int?)null))).Select(item => new SimilarItem { Game = item }));
                 if (options.SimilarSource != SimilarGamesSource.Library)

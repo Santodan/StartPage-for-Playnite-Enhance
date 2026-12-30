@@ -15,6 +15,7 @@ $body = @'
         if(!$app.Resources.Contains($type)) { $app.Resources.Add($type,[Windows.Style]::new($type)) }
     }
     function Flush-Layout { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $window.UpdateLayout() }
+    function Pump-Until([scriptblock]$done) { $limit = [datetime]::UtcNow.AddSeconds(10); while(!(& $done) -and [datetime]::UtcNow -lt $limit) { Pump-For 50 } } # a busy PC needs longer, a stuck widget still fails
     function Pump-For($milliseconds) { $until = [datetime]::UtcNow.AddMilliseconds($milliseconds); do { $app.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background); Start-Sleep -Milliseconds 10 } while([datetime]::UtcNow -lt $until) }
     $settings = $settingsModel.Settings
     # The Cinema trailer asks for the running games once its delay is over (on a slow PC that is within this test).
@@ -271,7 +272,7 @@ $body = @'
     $getGames = $shelfVm.GetType().GetMethod('GetGames',$flags)
     $selection = $getGames.Invoke($shelfVm,@($rules,[Playnite.SDK.Models.Game[]]$games,$null))
     if (($selection.Name | Sort-Object) -join ',' -ne 'Alpha,Doom') { throw ('Shelf failed shared favorites ' + $selection.Name) }
-    [DashboardTestProxy]::FeaturedFixtureGames.Add($games[3])
+    [DashboardTestProxy]::FeaturedFixtureGames.Add($games[3]); $plugin.SharedLibrary.Invalidate()
     $countBox = @($filters.Children | Where-Object { $_ -is [Windows.Controls.ComboBox] -and $_.IsEditable })[0]
     $countBox.SelectedItem = '1 game'
     Flush-Layout
@@ -304,7 +305,7 @@ $body = @'
     Flush-Layout
     if ($tiles.Items.Count -ne 1) { throw 'Hidden search leaked into page' }
     [void]$view.Content.Children.Remove($second)
-    [void][DashboardTestProxy]::FeaturedFixtureGames.Remove($games[3])
+    [void][DashboardTestProxy]::FeaturedFixtureGames.Remove($games[3]); $plugin.SharedLibrary.Invalidate()
     $filters.Children[1].SelectedIndex = 0
     $filters.DataContext.ShowGames = $false
     if ($tiles.Items.Count -ne 5) { throw 'Disabled dropdown still filters' }
@@ -347,7 +348,7 @@ $body = @'
     if($defaults.Filter -ne 'All' -or !$defaults.ShowSearch -or !$defaults.ShowFavorites -or $defaults.RecentCount -ne 5 -or $defaults.ClickAction -ne 'ShowOnDashboard' -or $defaults.DoubleClickAction -ne 'Play') { throw 'The Game library list defaults are wrong' }
     $defaults.RowHeight = 999; $defaults.RecentCount = -4; if($defaults.RowHeight -ne 80 -or $defaults.RecentCount -ne 0) { throw 'Game library list values are not limited' }
     $defaults.Grouping = [LandingPage.Settings.LibraryListGrouping]::Platform; $round = [LandingPage.Models.DashboardProfiles]::Clone($old); if($round.GameLibraryListSettings.Grouping -ne 'Platform') { throw 'Game library list settings do not round-trip' }
-    $list = [LandingPage.Views.GameLibraryListView]::new(); $list.Settings = [LandingPage.Settings.GameLibraryListSettings]::new(); $list.GamesSource = [Func[Collections.Generic.IEnumerable[Playnite.SDK.Models.Game]]]{ ,[Playnite.SDK.Models.Game[]]$games }; $list.IconPath = [Func[Playnite.SDK.Models.Game,string]]{ param($g) $null }
+    $list = [LandingPage.Views.GameLibraryListView]::new(); $list.Settings = [LandingPage.Settings.GameLibraryListSettings]::new(); $listGames = [Collections.Generic.List[Playnite.SDK.Models.Game]]::new([Playnite.SDK.Models.Game[]]$games); $list.GamesSource = [Delegate]::CreateDelegate([Func[Collections.Generic.IEnumerable[Playnite.SDK.Models.Game]]],$listGames,$listGames.GetType().GetMethod('AsReadOnly')); <# compiled: a script block cannot run on the worker #> $list.IconPath = [Func[Playnite.SDK.Models.Game,string]]{ param($g) $null }
     $script:actions = @(); $list.RunAction = [Action[Playnite.SDK.Models.Game,LandingPage.Models.GameClickAction]]{ param($g,$a) $script:actions += ($a.ToString() + ':' + $g.Name) }
     $host2 = [Windows.Controls.Border]::new(); $host2.Width = 300; $host2.Height = 500; $host2.Child = $list; [void]$view.Content.Children.Add($host2); Flush-Layout
     function Texts { @($list.Rows | ForEach-Object { if($_.IsHeader) { '#' + $_.Text } else { $_.Text } }) -join '|' }
@@ -359,6 +360,7 @@ $body = @'
     $limitedList.DataContext.DefaultCount = 3
     [void]$view.Content.Children.Add($limitedList)
     Flush-Layout
+    Pump-For 400 # the list is searched by a worker
     if (@($list.Rows | Where-Object { !$_.IsHeader }).Count -ne 3) { throw 'Counted library list repeated games in multiple sections' }
     [void]$view.Content.Children.Remove($limitedList)
     Flush-Layout
@@ -367,11 +369,14 @@ $body = @'
     [void]$view.Content.Children.Add($filters)
     Flush-Layout
     $filters.Children[0].SelectedIndex = 3
+    Pump-For 400
     if ((Texts) -ne '#Installed (2)|Alpha|Doom') { throw ('Combined filters failed ' + (Texts)) }
     $filters.Children[0].SelectedIndex = 2
+    Pump-For 400
     if (@($list.Rows | Where-Object { !$_.IsHeader }).Count) { throw 'No-match filters leaked games' }
     [void]$view.Content.Children.Remove($filters)
     Flush-Layout
+    Pump-For 400
     if ((Texts) -ne '#Installed (3)|Alpha|Celeste|Doom') { throw 'Filter remained after removing widget' }
     'PASS: shared filters combine with local rules, clear on removal and update launcher and library list.'
     $list.Settings.Filter = [LandingPage.Settings.LibraryListFilter]::All; $list.Settings.Grouping = [LandingPage.Settings.LibraryListGrouping]::FirstLetter; $list.Rebuild()
@@ -668,7 +673,7 @@ $body = @'
     'PASS: layer shade, blur, corners, space and hover apply to the right layer, survive copies and undo; arrangements keep widgets.'
     'PASS: Fullscreen layers starts empty in General, shows both layers and its size in Edit Mode, and keeps its background when edited.'
 
-    foreach ($g in $games) { [DashboardTestProxy]::FeaturedFixtureGames.Add($g) }
+    foreach ($g in $games) { [DashboardTestProxy]::FeaturedFixtureGames.Add($g) }; $plugin.SharedLibrary.Invalidate()
     # A shelf over a spotlight that keeps its own space, as the Home layouts use it.
     $layerNode = [LandingPage.Models.DashboardStarterTemplates].GetMethod('FullscreenLayers',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($settingsModel.Settings,$plugin.Id,$null))
     $layerModel = [LandingPage.ViewModels.Layout.GridNodeViewModel]::new($layerNode)
@@ -693,10 +698,10 @@ $body = @'
     $countFilter.DataContext = [LandingPage.Settings.GameFilterSettings]::new()
     $countFilter.DataContext.DefaultCount = 1
     [void]$view.Content.Children.Add($countFilter)
-    Pump-For 800
+    Pump-Until { $liveShelf.GameCount -eq 1 -and $liveSpotlight.CurrentGame.Id -eq $liveShelf.Games[0].Game.Id }
     if ($liveShelf.GameCount -ne 1 -or $liveSpotlight.CurrentGame.Id -ne $liveShelf.Games[0].Game.Id) { throw "Live count or spotlight failed: shelf $($liveShelf.GameCount), game $($liveShelf.Games[0].Game.Name), spotlight $($liveSpotlight.CurrentGame.Name)" }
     $countFilter.DataContext.DefaultCount = 3
-    Pump-For 650
+    Pump-Until { $liveShelf.GameCount -eq 3 }; Pump-For 300
     if ($liveShelf.GameCount -ne 3) { throw 'Count-only change did not refresh live shelf' }
     $plugin.ShowGameOnDashboard($liveShelf.Games[1].Game)
     Flush-Layout

@@ -276,6 +276,7 @@ namespace LandingPage.Views
         private readonly DispatcherTimer dataTimer; private bool dataWaiting;
         private void DataChanged(object sender,EventArgs args) { 
             if(!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => DataChanged(sender,args))); return; }
+            if(chartOnly && ReferenceEquals(args,LibraryStatisticsSource.FavoritesChanged)) return;
             periodsDirty = true; if(!visible || closed) return;
             if(dataTimer.IsEnabled) dataWaiting = true; else { dataTimer.Start(); Queue(); }
         }

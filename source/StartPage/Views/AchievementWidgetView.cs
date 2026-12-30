@@ -141,8 +141,11 @@ namespace LandingPage.Views
                 if (IsList) { await RefreshList(); return; }
                 var data = await ShelfAchievements.GetSnapshotAsync(AchievementSources.Resolve(Settings.DataSource),plugin.PlayniteApi.Paths.ExtensionsDataPath);
                 if (!visible || closed) return;
-                var library = plugin.PlayniteApi.Database.Games.Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))).ToList();
-                var key = Fingerprint(AchievementSources.Resolve(Settings.DataSource),library,data);
+                // Step 26.2: the library is read and compared on a worker.
+                var ignoreGlobal = DashboardGameFilter.Ignores(this); var provider = AchievementSources.Resolve(Settings.DataSource);
+                var library = await Task.Run(() => SharedLibrary.Shown(ignoreGlobal).ToList());
+                var key = await Task.Run(() => Fingerprint(provider,library,data));
+                if (!visible || closed) return;
                 progress = data; games = library;
                 if (fingerprint != key) { fingerprint = key; Render(); }
             } catch (Exception ex) {
@@ -322,10 +325,13 @@ namespace LandingPage.Views
                         ?? plugin.GetPreviewFallback(new FeaturedGameSettings { IncludeHidden = o.IncludeHidden, InstalledOnly = o.InstalledOnly }, DashboardGameFilter.Ignores(this))?.Id;
                     if (id.HasValue) ids.Add(id.Value);
                 }
-                var selected = (IsRecent ? plugin.PlayniteApi.Database.Games : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id))).Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this))
-                    && (o.IncludeHidden || !game.Hidden) && (!o.InstalledOnly || game.IsInstalled) && (!o.FavoritesOnly || game.Favorite)
+                var ignoreGlobal = DashboardGameFilter.Ignores(this);
+                Func<Playnite.SDK.Models.Game,bool> passes = game => (o.IncludeHidden || !game.Hidden) && (!o.InstalledOnly || game.IsInstalled) && (!o.FavoritesOnly || game.Favorite)
                     && (!IsRecent || (MatchesText(game.Name,o.GameNameFilter) && MatchesText(game.Source?.Name ?? "Playnite",o.SourceNameFilter)
-                        && MatchesText(string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>()),o.PlatformNameFilter)))).ToList();
+                        && MatchesText(string.Join(", ",game.Platforms?.Select(platform => platform.Name) ?? Enumerable.Empty<string>()),o.PlatformNameFilter)));
+                var selected = IsRecent ? await Task.Run(() => SharedLibrary.Shown(ignoreGlobal).Where(passes).ToList())
+                    : ids.Select(id => plugin.PlayniteApi.Database.Games.Get(id)).Where(game => DashboardGameFilter.Matches(game,ignoreGlobal) && passes(game)).ToList();
+                if (!visible || closed || request != listRequest) return;
                 int maxGames = DashboardGameFilter.CountOr(int.MaxValue);
                 if (!IsRecent) selected = selected.Take(maxGames).ToList();
                 List<GameAchievementEntry>[] results;

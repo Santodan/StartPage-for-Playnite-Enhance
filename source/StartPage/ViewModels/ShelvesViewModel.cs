@@ -302,13 +302,7 @@ namespace LandingPage.ViewModels
                 }
                 var filter = DashboardGameFilter.Revision;
                 var snapshotWatch = System.Diagnostics.Stopwatch.StartNew();
-                var library = await Task.Run(() =>
-                {
-                    var worker = System.Diagnostics.Stopwatch.StartNew();
-                    var snapshot = playniteAPI.Database.Games.Select(game => game).ToList(); // enumerates a copy; ToList would read the live count
-                    ExtensionDiagnostics.Record(plugin, $"Library snapshot worker: widget {InstanceId}, {worker.ElapsedMilliseconds} ms.");
-                    return snapshot;
-                });
+                var library = await Task.Run(() => plugin.SharedLibrary.Games);
                 ExtensionDiagnostics.Record(plugin, $"Library snapshot available: widget {InstanceId}, {snapshotWatch.ElapsedMilliseconds} ms (includes scheduling/UI wait).");
                 foreach (var shelve in ShelveViewModels.ToArray())
                 {
@@ -331,7 +325,7 @@ namespace LandingPage.ViewModels
 
         private async void Games_ItemUpdatedAsync(object sender, ItemUpdatedEventArgs<Game> e)
         {
-            if (e.UpdatedItems.Count > 0 && Utils.GameUpdates.ChangesLists(e))
+            if (e.UpdatedItems.Count > 0 && Utils.GameUpdates.Affects(e, Utils.GameUpdates.ShelfFields))
             {
                 System.Threading.Interlocked.Increment(ref libraryRevision);
                 if (!isVisible) return;
@@ -363,27 +357,6 @@ namespace LandingPage.ViewModels
                 dispatcherTimer.Stop();
                 dispatcherTimer.Start();
             }
-        }
-
-
-        private static bool IsRelevantUpdate(ItemUpdateEvent<Game> update)
-        {
-            var old = update.OldData;
-            var updated = update.NewData;
-            if (old.Name != updated.Name) return true;
-            if (old.LastActivity != updated.LastActivity) return true;
-            if (old.Added != updated.Added) return true;
-            if (old.Playtime != updated.Playtime) return true;
-            if (old.Hidden != updated.Hidden) return true;
-            if (old.Favorite != updated.Favorite) return true;
-            if (old.IsInstalled != updated.IsInstalled) return true;
-            var oldPlatformIds = old.PlatformIds ?? new List<Guid>();
-            var updatedPlatformIds = updated.PlatformIds ?? new List<Guid>();
-            if (!(oldPlatformIds.All(id => updatedPlatformIds.Contains(id)) && oldPlatformIds.Count == updatedPlatformIds.Count)) return true;
-            var oldFeatureIds = old.FeatureIds ?? new List<Guid>();
-            var updatedFeatureIds = updated.FeatureIds ?? new List<Guid>();
-            if (!(oldFeatureIds.All(id => updatedFeatureIds.Contains(id)) && oldFeatureIds.Count == updatedFeatureIds.Count)) return true;
-            return false;
         }
 
         public void Subscribe()

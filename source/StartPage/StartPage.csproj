@@ -88,6 +88,7 @@
     <Compile Include="Utils\PlayniteWindowCommands.cs" />
     <Compile Include="Utils\ProfileStore.cs" />
     <Compile Include="Utils\SettingsStore.cs" />
+    <Compile Include="Models\SharedLibrary.cs" />
     <Compile Include="Utils\GameUpdates.cs" />
     <Compile Include="Utils\PlayniteGameMenu.cs" />
     <Compile Include="Utils\DispatcherPause.cs" />

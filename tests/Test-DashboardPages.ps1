@@ -899,7 +899,7 @@ try {
     $filterRow = [LandingPage.Models.GameActivity.MostPlayedOptions]::new(); $filterRow.Timeframe = [LandingPage.Models.GameActivity.Timeframe]::AllTime; $filterRow.GameCount = 50
     $filterRows = [Collections.ObjectModel.ObservableCollection[LandingPage.Models.GameActivity.MostPlayedOptions]]::new(); $filterRows.Add($filterRow)
     Set-Setting $localSettings.Settings 'MostPlayedOptions' $filterRows
-    $playedGames = @(foreach ($name in 'Played most','Played less') { $played = [Playnite.SDK.Models.Game]::new(); $played.Name = $name; $played.Playtime = $(if ($name -eq 'Played most') { 7200 } else { 3600 }); [DashboardTestProxy]::FeaturedFixtureGames.Add($played); $played })
+    $playedGames = @(foreach ($name in 'Played most','Played less') { $played = [Playnite.SDK.Models.Game]::new(); $played.Name = $name; $played.Playtime = $(if ($name -eq 'Played most') { 7200 } else { 3600 }); [DashboardTestProxy]::FeaturedFixtureGames.Add($played); $played }); $plugin.SharedLibrary.Invalidate()
     $mostGroups = $localMost.GetType().GetMethod('GetMostPlayedGroups',$flags)
     $allMost = @($mostGroups.Invoke($localMost,@()) | ForEach-Object { $_.Games } | ForEach-Object { $_.Game.Name })
     if ($allMost.Count -lt 2) { throw 'The Most Played filter check needs two played games' }
@@ -911,7 +911,7 @@ try {
     if ($fewerMost -contains $allMost[0] -or $fewerMost.Count -ge $allMost.Count) { throw 'Most Played ignores its name rule' }
     $mostTimer.Stop(); $mostShelf.CardWidth = 200; $mostShelf.HoverLift = 5
     if ($mostTimer.IsEnabled) { throw 'A Most Played look option reads the library again' }
-    foreach ($played in $playedGames) { [void][DashboardTestProxy]::FeaturedFixtureGames.Remove($played) }
+    foreach ($played in $playedGames) { [void][DashboardTestProxy]::FeaturedFixtureGames.Remove($played) }; $plugin.SharedLibrary.Invalidate()
     $localMost.OnViewClosed()
     Set-Setting $localSettings.Settings 'MostPlayedOptions' $null
     Wait-Task ($localMost.UpdateMostPlayedAsync())
@@ -1120,6 +1120,7 @@ try {
     Set-Setting $auditSettingsModel.Settings 'BackgroundImageUri' ([uri]$imagePath)
     $auditPlugin = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([LandingPage.LandingPageExtension])
     [LandingPage.LandingPageExtension].GetProperty('SettingsViewModel',$flags).SetValue($auditPlugin,$auditSettingsModel)
+    Set-Field $auditPlugin 'sharedLibrary' $plugin.SharedLibrary
     $auditBackground = [LandingPage.ViewModels.BackgroundViewModel].GetConstructors()[0].Invoke([object[]]@($api,$auditPlugin))
     $oldBackgroundSettings = $auditSettingsModel.Settings
     $replacementSettings = [LandingPage.LandingPageSettings]::new()
@@ -1140,6 +1141,8 @@ try {
         $cachedShelf = [LandingPage.ViewModels.ShelveViewModel].GetConstructors()[0].Invoke([object[]]@([LandingPage.Models.ShelveProperties]::new(),$auditShelves.Shelves,$api,$auditShelves.ShelveViewModels,$null))
         $auditShelves.ShelveViewModels.Add($cachedShelf)
     }
+    [void]$plugin.SharedLibrary.Games
+    $plugin.SharedLibrary.Invalidate()
     $queryCount = [DashboardTestProxy]::LibraryEnumerations
     Wait-Task ($auditShelves.OnViewShownAsync())
     $afterInitialQuery = [DashboardTestProxy]::LibraryEnumerations
@@ -1150,8 +1153,10 @@ try {
     Wait-Task ($auditShelves.OnViewHiddenAsync())
     Set-Setting $auditSettingsModel.Settings 'IgnoreTagId' ([guid]::NewGuid())
     if ([DashboardTestProxy]::LibraryEnumerations -ne $afterInitialQuery) { throw 'Hidden shelf refresh should be deferred' }
+    $sharedLibrary = $plugin.SharedLibrary; $askedBefore = $sharedLibrary.Queries + $sharedLibrary.Hits
     Wait-Task ($auditShelves.OnViewShownAsync())
-    if ([DashboardTestProxy]::LibraryEnumerations -ne $afterInitialQuery + 1) { throw 'Changed shelf settings did not invalidate the cached results' }
+    if ($sharedLibrary.Queries + $sharedLibrary.Hits -eq $askedBefore) { throw 'Changed shelf settings did not invalidate the cached results' }
+    if ([DashboardTestProxy]::LibraryEnumerations -ne $afterInitialQuery) { throw 'Changed shelf settings copied an unchanged library again' }
     $beforeBurst = [DashboardTestProxy]::LibraryEnumerations
     $refreshBurst = [Collections.Generic.List[Threading.Tasks.Task]]::new()
     for ($request = 0; $request -lt 20; ++$request) { $refreshBurst.Add($auditShelves.UpdateShelvesAsync()) }
@@ -1541,7 +1546,7 @@ try {
     [void]$view.Content.Children.Remove($selectorToolbar)
     'PASS: restoring cloned settings preserves the current dashboard selector by stable page ID and keeps the cached layout.'
     $featuredGame = [Playnite.SDK.Models.Game]::new(); $featuredGame.Name = 'Featured fixture'; $featuredGame.Description = '<p>Featured description</p>'; $featuredGame.IsInstalled = $true
-    [DashboardTestProxy]::FeaturedFixtureGames.Add($featuredGame)
+    [DashboardTestProxy]::FeaturedFixtureGames.Add($featuredGame); $plugin.SharedLibrary.Invalidate()
     $featuredInstance = [guid]::NewGuid()
     $featured = $plugin.GetStartPageView('FeaturedGame',$featuredInstance)
     if ($featured -isnot [LandingPage.Views.FeaturedGameView]) { throw 'Featured game widget is not registered with the provider' }
@@ -1794,7 +1799,7 @@ try {
     [void]$view.Content.Children.Remove($sectionNodeView)
     [void]$view.Content.Children.Remove($editor)
     $hoverPreviewGame = [Playnite.SDK.Models.Game]::new(); $hoverPreviewGame.Name = 'Hovered preview'; $hoverPreviewGame.IsInstalled = $true
-    [DashboardTestProxy]::FeaturedFixtureGames.Add($hoverPreviewGame)
+    [DashboardTestProxy]::FeaturedFixtureGames.Add($hoverPreviewGame); $plugin.SharedLibrary.Invalidate()
     $selectionArgs = [Playnite.SDK.Events.OnGameSelectedEventArgs]::new([Collections.Generic.List[Playnite.SDK.Models.Game]]::new(),[Collections.Generic.List[Playnite.SDK.Models.Game]]::new()); $selectionArgs.NewValue.Add($featuredGame)
     $plugin.OnGameSelected($selectionArgs)
     $setHover = $plugin.GetType().GetMethod('SetFeaturedHoveredGame',$flags)
@@ -2458,7 +2463,7 @@ try {
     if($extraCounterSubscription.Count -ne 0) { throw 'Removed statistics widget retained nested option subscriptions' }
     'PASS: statistics catalog, ancestor settings binding, real counters/editor, cached revisits, counter toggles and removal cleanup.'
 
-    [DashboardTestProxy]::FeaturedFixtureGames.Clear()
+    [DashboardTestProxy]::FeaturedFixtureGames.Clear(); $plugin.SharedLibrary.Invalidate()
     'PASS: featured game registration, pinned rendering, live theme/color/size controls, cached revisits, settings editor and removal cleanup.'
     $legacyTotal = Get-Setting $settingsModel.Settings 'MaxNumberRecentAchievements'
     $legacyPerGame = Get-Setting $settingsModel.Settings 'MaxNumberRecentAchievementsPerGame'
@@ -2743,6 +2748,8 @@ try {
             $progress = [Activator]::CreateInstance($progressType); $progress.Total = 10; $progress.Unlocked = 8; $summary.Add($game.Id,$progress)
             $options = [LandingPage.Settings.AchievementWidgetSettings]::Create('RecentAchivements')
             $feedArgs = [object[]]::new(4); $feedArgs[0] = $gameList; $feedArgs[1] = $results; $feedArgs[2] = $summary; $feedArgs[3] = $options
+            # Replacing the settings above started a refresh that ends on a later dispatcher pass: make it outdated, or it replaces these rows.
+            $listRequest = $achievementWidget.GetType().GetField('listRequest',$flags); $listRequest.SetValue($achievementWidget,[int]$listRequest.GetValue($achievementWidget) + 1)
             $setFeed = $legacyView.GetType().GetMethod('SetFeed',$flags); [void]$setFeed.Invoke($legacyView,$feedArgs)
             # The rows are generated after a layout pass; under load (tests running in parallel) that can take a moment.
             $rowsUntil = [datetime]::UtcNow.AddSeconds(3)
@@ -3212,13 +3219,13 @@ try {
     $beforeFilterGames = @([DashboardTestProxy]::FeaturedFixtureGames)
     $refillShelf = $null
     try {
-        [DashboardTestProxy]::FeaturedFixtureGames.Clear()
+        [DashboardTestProxy]::FeaturedFixtureGames.Clear(); $plugin.SharedLibrary.Invalidate()
         $nsfwTag = [guid]::NewGuid()
         for ($index = 0; $index -lt 30; $index++) {
             $candidate = [Playnite.SDK.Models.Game]::new(); $candidate.Name = 'Refill ' + $index.ToString('00')
             $candidate.TagIds = [Collections.Generic.List[guid]]::new()
             if ($index -lt 10) { $candidate.TagIds.Add($nsfwTag) }
-            [DashboardTestProxy]::FeaturedFixtureGames.Add($candidate)
+            [DashboardTestProxy]::FeaturedFixtureGames.Add($candidate); $plugin.SharedLibrary.Invalidate()
         }
         $refillRules = [LandingPage.Models.ShelveProperties]::new(); $refillRules.NumberOfGames = 20
         $refillRules.SortBy = [LandingPage.Models.SortingField]::Name; $refillRules.Order = [LandingPage.Models.Order]::Ascending
@@ -3239,8 +3246,8 @@ try {
         if ($refillShelf.Games.Count -ne 20) { throw 'Removing an exclusion changed the configured shelf count' }
     } finally {
         if ($refillShelf) { $refillShelf.OnViewClosed() }
-        [DashboardTestProxy]::FeaturedFixtureGames.Clear()
-        foreach ($originalGame in $beforeFilterGames) { [DashboardTestProxy]::FeaturedFixtureGames.Add($originalGame) }
+        [DashboardTestProxy]::FeaturedFixtureGames.Clear(); $plugin.SharedLibrary.Invalidate()
+        foreach ($originalGame in $beforeFilterGames) { [DashboardTestProxy]::FeaturedFixtureGames.Add($originalGame) }; $plugin.SharedLibrary.Invalidate()
     }
     'PASS: excluding ten NSFW-tagged games from a 20-game shelf backfills from later matches and retains 20 models/view entries.'
     $deletablePage = [LandingPage.Models.DashboardPages]::Add($vm.Settings.Settings,'Deletion rollback fixture')

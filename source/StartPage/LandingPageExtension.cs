@@ -38,6 +38,19 @@ namespace LandingPage
 
         private Utils.HostWindowDiagnostics hostWindowDiagnostics;
         private Models.LibraryStatisticsSource libraryStatistics;
+        // Step 26.2: the library and the filter results every widget shares. Widgets ask for it from workers too.
+        private Models.SharedLibrary sharedLibrary;
+        public Models.SharedLibrary SharedLibrary
+        {
+            get
+            {
+                if (sharedLibrary != null) return sharedLibrary;
+                if (PlayniteApi?.Database?.Games == null) return null;
+                var created = new Models.SharedLibrary(PlayniteApi);
+                if (System.Threading.Interlocked.CompareExchange(ref sharedLibrary, created, null) != null) created.Dispose();
+                return sharedLibrary;
+            }
+        }
         internal Models.LibraryStatisticsSource LibraryStatistics => libraryStatistics ?? (libraryStatistics = new Models.LibraryStatisticsSource(PlayniteApi));
         private readonly Dictionary<Guid,LibraryStatisticsView> libraryStatisticsViews = new Dictionary<Guid,LibraryStatisticsView>();
         private Dictionary<Guid, FeaturedGameView> featuredGameViews = new Dictionary<Guid, FeaturedGameView>();
@@ -358,7 +371,7 @@ namespace LandingPage
             var key = Settings.ActiveDashboardPageId+":"+ignoreGlobalFilter+":"+options.IncludeHidden+":"+options.InstalledOnly+":"+(options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly);
             if(previewFallbackGames.TryGetValue(key,out var id) && matches(PlayniteApi.Database.Games.Get(id))) return PlayniteApi.Database.Games.Get(id);
             var randomOptions = new Settings.FeaturedGameSettings { Source = options.Source == LandingPage.Settings.FeaturedGameSource.RandomFavorite || options.FavoritesOnly ? LandingPage.Settings.FeaturedGameSource.RandomFavorite : LandingPage.Settings.FeaturedGameSource.Random, IncludeHidden = options.IncludeHidden, InstalledOnly = options.InstalledOnly };
-            var random = Models.FeaturedGameSelection.Select(PlayniteApi.Database.Games.Where(candidate => DashboardGameFilter.Matches(candidate, ignoreGlobalFilter)),randomOptions,null,false);
+            var random = Models.FeaturedGameSelection.Select(Models.SharedLibrary.Shown(ignoreGlobalFilter),randomOptions,null,false);
             if(random != null) previewFallbackGames[key] = random.Id;
             return random;
         }
@@ -645,6 +658,7 @@ namespace LandingPage
             Controls.PopupFit.Register();
             // Step 25.9: recognise splash screen windows (Splash Plus) and cancelled game starts.
             Utils.GameLaunchCoordinator.Hook();
+            _ = SharedLibrary; // hears about changes before the widgets do
             PlayniteApi.Database.Games.ItemUpdated += GamesUpdatedForLaunch;
             PlayniteApi.Database.Games.ItemUpdated += (s, e) => { if (DashboardGameFilter.ChangesGlobal(e.UpdatedItems)) Application.Current?.Dispatcher.BeginInvoke(new Action(DashboardGameFilter.RaiseGlobal)); };
             // set cover path
@@ -976,7 +990,7 @@ namespace LandingPage
             StopUpdateChecks();
             hostWindowDiagnostics?.Dispose(); hostWindowDiagnostics = null;
             foreach(var stats in libraryStatisticsViews.Values) stats.OnViewClosed();
-            libraryStatistics?.Dispose();
+            libraryStatistics?.Dispose(); sharedLibrary?.Dispose();
             if (featuredGameViews != null) { foreach (var featured in featuredGameViews.Values) featured.OnViewClosed(); featuredGameViews.Clear(); }
             // Add code to be executed when Playnite is shutting down.
             if (viewModel is LandingPageViewModel)

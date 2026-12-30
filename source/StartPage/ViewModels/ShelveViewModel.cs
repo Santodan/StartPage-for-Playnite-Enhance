@@ -790,6 +790,8 @@ namespace LandingPage.ViewModels
                 return;
             }
             if (!ReferenceEquals(model.Game, game)) model.Game = game;
+            // Most games stay where they are; searching each one's position made a large shelf slow.
+            if (index < Games.Count && ReferenceEquals(Games[index], model)) return;
             var current = Games.IndexOf(model);
             if (current != index && index < Games.Count) Games.Move(current, index);
         }
@@ -860,10 +862,23 @@ namespace LandingPage.ViewModels
             return Task.Run(() =>
             {
                 var worker = System.Diagnostics.Stopwatch.StartNew();
-                var selected = GetGames(shelveProperties, librarySnapshot, previousIds);
+                var selected = GetSharedGames(shelveProperties, librarySnapshot, previousIds);
                 ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Shelf query worker: widget {ParentViewModel?.InstanceId}, sort {shelveProperties.SortBy}, {worker.ElapsedMilliseconds} ms.");
                 return selected;
             });
+        }
+
+        // Step 26.2: shelves with the same rules, order and filters share one search, also across widgets and pages. The rules only
+        // use the date, not the time. Random shelves and shelves that leave out the games above them search for themselves.
+        private List<Game> GetSharedGames(ShelveProperties shelf, IReadOnlyList<Game> librarySnapshot, HashSet<Guid> previousIds)
+        {
+            var library = SharedLibrary.Current;
+            var filterRevision = DashboardGameFilter.Revision;
+            var signature = library == null || shelf.SortBy == SortingField.Random || previousIds?.Count > 0 ? null : SharedLibrary.Signature(shelf, ShelveProperties.AffectsGameSelection);
+            if (signature == null) return GetGames(shelf, librarySnapshot, previousIds);
+            var key = Tuple.Create(filterRevision, DashboardGameFilter.GlobalKey(ParentViewModel?.IgnoreGlobalGameFilter == true), DateTime.Today,
+                LandingPageExtension.Instance?.SettingsViewModel?.Settings?.IgnoreTagId, ShelveSettings.SkipGamesInPreviousShelves, signature);
+            return library.Query("Shelf", key, Utils.GameUpdates.ShelfFields, games => GetGames(shelf, games, previousIds)).ToList();
         }
 
         private List<Game> GetGames(ShelveProperties shelveProperties, IReadOnlyList<Game> librarySnapshot = null, HashSet<Guid> previousIds = null)
@@ -871,7 +886,7 @@ namespace LandingPage.ViewModels
             var now = DateTime.Now;
             var ignoreTag = LandingPageExtension.Instance?.SettingsViewModel?.Settings?.IgnoreTagId ?? Guid.Empty;
             var filter = DashboardGameFilter.Current; var global = DashboardGameFilter.Global(ParentViewModel?.IgnoreGlobalGameFilter == true);
-            var games = (librarySnapshot ?? playniteAPI.Database.Games.ToList()).AsParallel()
+            var games = (librarySnapshot ?? SharedLibrary.Current?.Games ?? playniteAPI.Database.Games.ToList()).AsParallel()
                 .Where(g => (filter == null || filter.Contains(g.Id)) && (global == null || global.Matches(g)))
                 .Where(g => (!g.TagIds?.Contains(ignoreTag)) ?? true)
                 .Where(g => ShelfFilterRules.Matches(g, shelveProperties, now))

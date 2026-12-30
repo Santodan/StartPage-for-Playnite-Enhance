@@ -84,7 +84,8 @@ namespace LandingPage
         public static Game LastPlayed(DependencyObject view)
         {
             var ignore = Ignores(view);
-            return LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.Where(game => game.LastActivity.HasValue && Matches(game, ignore)).OrderByDescending(game => game.LastActivity).FirstOrDefault();
+            return Models.SharedLibrary.Current?.Query("Last played game", Tuple.Create(Revision, GlobalKey(ignore)), null,
+                games => games.Where(game => game.LastActivity.HasValue && Matches(game, ignore)).OrderByDescending(game => game.LastActivity).Take(1).ToList()).FirstOrDefault();
         }
         public static event Action Changed;
 

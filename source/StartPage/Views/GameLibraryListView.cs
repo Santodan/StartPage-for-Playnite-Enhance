@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
@@ -68,7 +69,7 @@ namespace LandingPage.Views
         public GameLibraryListSettings Settings { get => (GameLibraryListSettings)GetValue(SettingsProperty); set => SetValue(SettingsProperty, value); }
 
         // Test hooks: the games and their icon files.
-        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.ToList() ?? new List<Game>();
+        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => SharedLibrary.Current?.Games ?? new List<Game>();
         public Func<Game, string> IconPath { get; set; } = game =>
         {
             if (string.IsNullOrEmpty(game?.Icon)) return null;
@@ -78,7 +79,7 @@ namespace LandingPage.Views
         // Test hook: what a click or double-click does (default: the action itself).
         public Action<Game, GameClickAction> RunAction { get; set; } = Run;
 
-        private readonly ObservableCollection<GameListRow> rows = new ObservableCollection<GameListRow>();
+        private IReadOnlyList<GameListRow> rows = new List<GameListRow>();
         public IReadOnlyList<GameListRow> Rows => rows;
         public TextBox SearchBox { get; }
         public ListBox List { get; }
@@ -90,7 +91,7 @@ namespace LandingPage.Views
 
         public GameLibraryListView()
         {
-            DashboardGameFilter.Watch(this, Rebuild);
+            DashboardGameFilter.Watch(this, Refresh);
             SetResourceReference(ForegroundProperty, "TextBrush");
             Settings = new GameLibraryListSettings();
             SetBinding(SettingsProperty, new Binding("DataContext.GridNode.ViewProperties.GameLibraryListSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1) });
@@ -125,8 +126,8 @@ namespace LandingPage.Views
 
             var root = new DockPanel(); root.Children.Add(searchHost); root.Children.Add(List);
             Content = root;
-            rebuildTimer.Tick += (s, e) => { rebuildTimer.Stop(); Rebuild(); };
-            Loaded += (s, e) => { ApplyContainerStyle(); Subscribe(true); Rebuild(); };
+            rebuildTimer.Tick += (s, e) => { rebuildTimer.Stop(); Refresh(); };
+            Loaded += (s, e) => { ApplyContainerStyle(); Subscribe(true); Refresh(); };
             Unloaded += (s, e) => { Subscribe(false); rebuildTimer.Stop(); };
         }
 
@@ -148,7 +149,7 @@ namespace LandingPage.Views
             if (observed != null) observed.PropertyChanged -= SettingChanged;
             observed = Settings;
             if (observed != null && IsLoaded) observed.PropertyChanged += SettingChanged;
-            if (IsLoaded) Rebuild();
+            if (IsLoaded) Refresh();
         }
         private void SettingChanged(object sender, PropertyChangedEventArgs e) { rebuildTimer.Stop(); rebuildTimer.Start(); }
 
@@ -172,7 +173,7 @@ namespace LandingPage.Views
             }
         }
         private void GamesChanged(object sender, Playnite.SDK.ItemCollectionChangedEventArgs<Game> e) => Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); }));
-        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> e) { if (Utils.GameUpdates.ChangesLists(e)) Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); })); }
+        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> e) { if (Utils.GameUpdates.Affects(e, Utils.GameUpdates.LibraryListFields)) Dispatcher.BeginInvoke(new Action(() => { rebuildTimer.Stop(); rebuildTimer.Start(); })); }
         private void SelectionChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() => MarkSelected(LandingPageExtension.Instance?.FeaturedSelectedGame)));
 
         // Shows the game chosen elsewhere (a shelf, Playnite's library) as selected, without running the click action.
@@ -185,15 +186,54 @@ namespace LandingPage.Views
             finally { syncing = false; }
         }
 
+        // Fills the list at once.
         public void Rebuild()
         {
+            ++request;
             var options = Settings ?? new GameLibraryListSettings();
+            var state = State(options);
+            Show(BuildRows(options, Query(options), DashboardGameFilter.Ignores(this), out var complete));
+            shownState = complete ? state : null;
+        }
+
+        // Step 26.2: searches and sorts on a worker, and not at all when the list already shows the result (back on its page).
+        private int request; private object shownState;
+        private async void Refresh()
+        {
+            var current = ++request;
+            try
+            {
+                var options = Settings ?? new GameLibraryListSettings();
+                var query = Query(options); var ignore = DashboardGameFilter.Ignores(this); var state = State(options);
+                if (state != null && Equals(state, shownState)) return;
+                var complete = false;
+                var list = await Task.Run(() => BuildRows(options, query, ignore, out complete));
+                if (current != request || !IsLoaded) return;
+                Show(list); shownState = complete ? state : null; // a failed read is tried again
+            }
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Game library list: could not be filled."); }
+        }
+        // Everything the rows depend on; null when it cannot be compared.
+        private object State(GameLibraryListSettings options)
+        {
+            var signature = SharedLibrary.Signature(options);
+            return signature == null || SharedLibrary.Current == null ? null : Tuple.Create(GamesSource, signature, Query(options), DashboardGameFilter.Ignores(this),
+                DashboardGameFilter.Revision, SharedLibrary.CurrentRevision(Utils.GameUpdates.LibraryListFields));
+        }
+        private string Query(GameLibraryListSettings options)
+        {
             searchHost.Visibility = options.ShowSearch ? Visibility.Visible : Visibility.Collapsed;
-            var query = options.ShowSearch ? (SearchBox.Text ?? string.Empty).Trim() : string.Empty;
+            return options.ShowSearch ? (SearchBox.Text ?? string.Empty).Trim() : string.Empty;
+        }
+
+        // Runs on a worker: no controls in here.
+        private List<GameListRow> BuildRows(GameLibraryListSettings options, string query, bool ignoreGlobal, out bool complete)
+        {
+            complete = true;
             IEnumerable<Game> games;
             try { games = (GamesSource?.Invoke() ?? Enumerable.Empty<Game>()).Where(game => game != null).ToList(); }
-            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Game library list: could not read the library."); games = new List<Game>(); }
-            games = games.Where(game => DashboardGameFilter.Matches(game, DashboardGameFilter.Ignores(this)) && (options.IncludeHidden || !game.Hidden));
+            catch (Exception ex) { LandingPageExtension.logger?.Warn(ex, "Game library list: could not read the library."); games = new List<Game>(); complete = false; }
+            games = games.Where(game => DashboardGameFilter.Matches(game, ignoreGlobal) && (options.IncludeHidden || !game.Hidden));
             switch (options.Filter)
             {
                 case LibraryListFilter.Installed: games = games.Where(game => game.IsInstalled); break;
@@ -232,12 +272,16 @@ namespace LandingPage.Views
                         Header(group.Key, group.Count()); Add(Sorted(group, options.Sort));
                     }
             }
+            return list;
+        }
+
+        private void Show(List<GameListRow> list)
+        {
             var selected = (List.SelectedItem as GameListRow)?.Game?.Id ?? LandingPageExtension.Instance?.FeaturedSelectedGame?.Id;
             syncing = true;
             try
             {
-                rows.Clear();
-                foreach (var row in list) rows.Add(row);
+                List.ItemsSource = rows = list;
                 List.SelectedItem = selected == null ? null : rows.FirstOrDefault(row => row.Game?.Id == selected);
             }
             finally { syncing = false; }

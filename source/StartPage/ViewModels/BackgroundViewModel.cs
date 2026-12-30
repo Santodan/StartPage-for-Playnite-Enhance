@@ -181,6 +181,12 @@ namespace LandingPage.ViewModels
             playniteAPI.Database.Games.ItemCollectionChanged -= Games_ItemCollectionChanged;
         }
 
+        // Step 26.2: searched once per library change, not at every page switch.
+        private static IReadOnlyList<Game> GamesWithBackground() => Models.SharedLibrary.Current?.Query("Background: games", DashboardGameFilter.GlobalKey(false), null,
+            games => games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g)).ToList()) ?? new List<Game>();
+        private static Game LibraryGame(string name, Func<IReadOnlyList<Game>, Game> pick) => Models.SharedLibrary.Current?.Query(name, DashboardGameFilter.GlobalKey(false), null,
+            games => new List<Game> { pick(GamesWithBackground()) })[0];
+
         public void UpdateBackgroundImagePath(bool updateRandomBackground = true)
         {
             Game gameSource = null;
@@ -212,8 +218,7 @@ namespace LandingPage.ViewModels
                     case BackgroundImageSource.LastPlayed:
                         {
                             Game mostRecent = null;
-                            foreach (var g in playniteAPI.Database.Games)
-                                if (!string.IsNullOrEmpty(g.BackgroundImage) && (mostRecent == null || Nullable.Compare(g.LastActivity, mostRecent.LastActivity) > 0) && DashboardGameFilter.GlobalMatches(g)) mostRecent = g;
+                            mostRecent = LibraryGame("Background: last played", games => games.OrderByDescending(g => g.LastActivity).FirstOrDefault());
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -228,9 +233,7 @@ namespace LandingPage.ViewModels
                         }
                     case BackgroundImageSource.LastAdded:
                         {
-                            var mostRecent = playniteAPI.Database.Games
-                                .OrderByDescending(g => g.Added)
-                                .FirstOrDefault(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g));
+                            var mostRecent = LibraryGame("Background: last added", games => games.OrderByDescending(g => g.Added).FirstOrDefault());
                             var databasePath = mostRecent?.BackgroundImage;
                             if (!string.IsNullOrEmpty(databasePath))
                             {
@@ -245,19 +248,17 @@ namespace LandingPage.ViewModels
                         }
                     case BackgroundImageSource.MostPlayed:
                         {
-                            var mostPlayed = playniteAPI.Database.Games
-                                .Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g))
-                                .MaxElement(game => game.Playtime);
-                            if (mostPlayed.Value is Game)
+                            var mostPlayed = LibraryGame("Background: most played", games => games.OrderByDescending(g => g.Playtime).FirstOrDefault());
+                            if (mostPlayed != null)
                             {
-                                var databasePath = mostPlayed.Value?.BackgroundImage;
+                                var databasePath = mostPlayed.BackgroundImage;
                                 if (!string.IsNullOrEmpty(databasePath))
                                 {
                                     var fullPath = GetFullFilePath(databasePath);
                                     if (Uri.TryCreate(fullPath, UriKind.RelativeOrAbsolute, out var uri))
                                     {
                                         path = uri;
-                                        gameSource = mostPlayed.Value;
+                                        gameSource = mostPlayed;
                                     }
                                 }
                             }
@@ -282,10 +283,8 @@ namespace LandingPage.ViewModels
                             }
                             else if (updateRandomBackground || BackgroundImagePath == null || shownIsExcluded)
                             {
-                                var candidates = playniteAPI.Database.Games
-                                    .Where(game => !game.Hidden && DashboardGameFilter.GlobalMatches(game))
-                                    .Where(game => !string.IsNullOrEmpty(game.BackgroundImage));
-                                var randomGame = candidates.ElementAtOrDefault(rng.Next(candidates.Count()));
+                                var candidates = GamesWithBackground().Where(game => !game.Hidden).ToList();
+                                var randomGame = candidates.ElementAtOrDefault(rng.Next(candidates.Count));
                                 if (randomGame is Game)
                                 {
                                     var databasePath = randomGame.BackgroundImage;
@@ -351,8 +350,7 @@ namespace LandingPage.ViewModels
             if (path == null && follows && BackgroundImagePath != null && !shownIsExcluded) { ++artworkRequest; return; }
             if (path == null)
             {
-                gameSource = playniteAPI.Database.Games.Where(g => !string.IsNullOrEmpty(g.BackgroundImage) && DashboardGameFilter.GlobalMatches(g))
-                    .OrderByDescending(g => g.LastActivity).FirstOrDefault();
+                gameSource = LibraryGame("Background: last played", games => games.OrderByDescending(g => g.LastActivity).FirstOrDefault());
                 var databasePath = gameSource?.BackgroundImage;
                 if (!string.IsNullOrEmpty(databasePath))
                 {

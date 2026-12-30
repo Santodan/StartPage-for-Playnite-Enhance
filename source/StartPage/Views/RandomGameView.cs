@@ -25,7 +25,7 @@ namespace LandingPage.Views
         public static readonly DependencyProperty SettingsProperty = DependencyProperty.Register(nameof(Settings), typeof(RandomGameSettings), typeof(RandomGameView), new PropertyMetadata(null, (s, e) => ((RandomGameView)s).Attach(e.OldValue as RandomGameSettings)));
         public RandomGameSettings Settings { get => (RandomGameSettings)GetValue(SettingsProperty); set => SetValue(SettingsProperty, value); }
         // Test hook and data source: the games to pick from (Playnite's library by default).
-        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games?.ToList() ?? new List<Game>();
+        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => Models.SharedLibrary.Current?.Games ?? new List<Game>();
         public Func<string, string> ResolvePath { get; set; } = path => LandingPageExtension.Instance?.PlayniteApi?.Database?.GetFullFilePath(path) ?? path;
         public Game Current { get; private set; }
         public bool IsRolling => rollTimer.IsEnabled;

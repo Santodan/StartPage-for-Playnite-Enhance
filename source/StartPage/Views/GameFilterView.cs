@@ -23,7 +23,7 @@ namespace LandingPage.Views
         private bool active, rebuild;
         private int? count;
         private int Count => options.ShowCount ? count ?? options.DefaultCount : 0;
-        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games ?? Enumerable.Empty<Game>();
+        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => Models.SharedLibrary.Current?.Games ?? Enumerable.Empty<Game>();
 
         public GameFilterView()
         {
@@ -52,13 +52,14 @@ namespace LandingPage.Views
             {
                 options = DataContext as GameFilterSettings ?? new GameFilterSettings();
                 options.PropertyChanged += OptionsChanged;
-                if (games != null) { games.ItemCollectionChanged += DatabaseChanged; games.ItemUpdated += DatabaseChanged; }
-                Build();
+                if (games != null) { games.ItemCollectionChanged += DatabaseChanged; games.ItemUpdated += GamesUpdated; }
+                // Step 26.2: back on the page, the lists are only filled again when their choices can have changed.
+                if (builtFor != null && Equals(builtFor, Choices())) Apply(); else Build();
             }
             else
             {
                 options.PropertyChanged -= OptionsChanged;
-                if (games != null) { games.ItemCollectionChanged -= DatabaseChanged; games.ItemUpdated -= DatabaseChanged; }
+                if (games != null) { games.ItemCollectionChanged -= DatabaseChanged; games.ItemUpdated -= GamesUpdated; }
                 timer.Stop();
                 DashboardGameFilter.Set(this, null);
             }
@@ -72,6 +73,19 @@ namespace LandingPage.Views
                 if (!(child is Button)) child.Width = options.Width;
         }
         private void DatabaseChanged(object sender, EventArgs args) => Dispatcher.BeginInvoke(new Action(() => Delay(true)));
+        // Starting or rating a game changes nothing here; a favorite or an installed game only the matching games.
+        private void GamesUpdated(object sender, Playnite.SDK.ItemUpdatedEventArgs<Game> args)
+        {
+            if (!Utils.GameUpdates.Affects(args, Utils.GameUpdates.FilterWidgetFields)) return;
+            var groups = Utils.GameUpdates.Affects(args, Utils.GameUpdates.GroupFields);
+            Dispatcher.BeginInvoke(new Action(() => Delay(groups)));
+        }
+        private object builtFor;
+        private object Choices()
+        {
+            var signature = Models.SharedLibrary.Signature(options);
+            return signature == null ? null : Tuple.Create(options, signature, Models.SharedLibrary.CurrentRevision(Utils.GameUpdates.GroupFields));
+        }
         private void Delay(bool refresh)
         {
             if (!active) return;
@@ -146,6 +160,7 @@ namespace LandingPage.Views
         private void Build()
         {
             rebuild = false;
+            builtFor = Choices();
             Children.Clear();
             var db = LandingPageExtension.Instance?.PlayniteApi?.Database;
             Dropdown("games", options.ShowGames, new[] { "Installed", "Uninstalled", "Favorites", "Played", "Unplayed" }

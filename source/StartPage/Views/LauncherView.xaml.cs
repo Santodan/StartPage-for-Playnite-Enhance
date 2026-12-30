@@ -44,7 +44,7 @@ namespace LandingPage.Views
             typeof(LauncherSettings), typeof(LauncherView), new PropertyMetadata(null, OptionsChanged));
         public LauncherSettings Options { get => (LauncherSettings)GetValue(OptionsProperty); set => SetValue(OptionsProperty, value); }
 
-        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => LandingPageExtension.Instance?.PlayniteApi?.Database?.Games;
+        public Func<IEnumerable<Game>> GamesSource { get; set; } = () => SharedLibrary.Current?.Games;
         public Game CurrentGame => current;
         internal bool IsGameText(DependencyObject source) => source is Visual visual && ((Hero.IsVisible && Hero.IsAncestorOf(visual)) || (Details.IsVisible && Details.IsAncestorOf(visual)));
 
