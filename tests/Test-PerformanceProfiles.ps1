@@ -27,10 +27,12 @@ $body = @'
     $mine = $S::new(); if($null -ne $mine.Custom) { throw 'Unused Custom values are stored' }
     $mine.Preset = 'UltraLight'; $mine.Preset = 'Custom'
     if($mine.Custom.Video -ne 'Still' -or $mine.Custom.GameRunning -ne 'Pause') { throw 'Custom does not start with the values of the preset before it' }
+    if($mine.Custom.KeepPages -or !$S::new().Limits.KeepPages) { throw 'Only Ultra Light builds pages again on every visit' }
+    $mine.Custom.KeepPages = $true; if(!$mine.Custom.Copy().KeepPages) { throw 'Keeping pages is not copied' }; $mine.Custom.KeepPages = $false
     $mine.Custom.Gif = 'Limited'; $mine.Custom.GifFrameRate = 7; $mine.Custom.Idle = 'Reduce'; $mine.Custom.IdleMinutes = 42; $mine.Preset = 'Balanced'
     $holder = [LandingPage.LandingPageSettings]::new(); Set-Setting $holder 'Performance' $mine
     $back = Get-Setting ([Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($holder),[LandingPage.LandingPageSettings])) 'Performance'
-    if($back.Preset -ne 'Balanced' -or $back.Limits.Video -ne 'WhileInFront' -or $back.Custom.Gif -ne 'Limited' -or $back.Custom.GifFrameRate -ne 7 -or $back.Custom.IdleMinutes -ne 42) { throw 'Performance settings do not survive saving' }
+    if($back.Preset -ne 'Balanced' -or $back.Limits.Video -ne 'WhileInFront' -or $back.Custom.Gif -ne 'Limited' -or $back.Custom.GifFrameRate -ne 7 -or $back.Custom.KeepPages -or $back.Custom.IdleMinutes -ne 42) { throw 'Performance settings do not survive saving' }
     $back.Preset = 'Custom'; if($back.Limits.GifFrameRate -ne 7 -or $back.Limits.Idle -ne 'Reduce') { throw 'Custom values are lost while another preset is used' }
     $again = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($back),$S); if(!$again.IsCustom -or $again.Limits.GifFrameRate -ne 7) { throw 'A saved Custom preset does not load' }
     $again.Preset = 'Quality'; $again.Customize(); if(!$again.IsCustom -or $again.Limits.Gif -ne 'Play') { throw 'Changing the values of a preset does not copy them' }
@@ -133,6 +135,7 @@ $body = @'
     $editor.FindName('CustomizeButton').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Tick 50
     if(!$options.IsCustom -or !$editor.FindName('AlwaysOptions').IsEnabled) { throw 'The button does not switch to Custom' }
     $editor.FindName('VideoSelector').SelectedValue = [LandingPage.Settings.PerformanceVideo]::Play; $editor.FindName('GameSelector').SelectedValue = [LandingPage.Settings.PerformanceAction]::Reduce
+    $editor.FindName('KeepPagesToggle').IsChecked = $true; if(!$options.Custom.KeepPages) { throw 'The page does not change whether pages are kept' }
     if($options.Custom.Video -ne 'Play' -or $options.Custom.GameRunning -ne 'Reduce') { throw 'The page does not change the own values' }
     [void]$view.Content.Children.Remove($editor)
     'PASS: checks run only when used; the Performance page shows presets and changes only Custom.'

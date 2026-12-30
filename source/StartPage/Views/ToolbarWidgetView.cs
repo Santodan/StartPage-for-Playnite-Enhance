@@ -52,8 +52,8 @@ namespace LandingPage.Views
                 RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1),
                 FallbackValue = Settings, TargetNullValue = Settings
             });
-            Loaded += (sender, args) => { WatchShared(true); AttachSettings(); ScheduleRender(); nativeRetryTimer.Start(); };
-            Unloaded += (sender, args) => { nativeRetryTimer.Stop(); WatchShared(false); DetachSettings(); notificationCloser.Detach(); if (openNativeMenu != null) openNativeMenu.IsOpen = false; };
+            Utils.PageLife.Watch(this, () => { WatchShared(true); AttachSettings(); ScheduleRender(); nativeRetryTimer.Start(); },
+                () => { nativeRetryTimer.Stop(); WatchShared(false); DetachSettings(); notificationCloser.Detach(); if (openNativeMenu != null) openNativeMenu.IsOpen = false; });
         }
 
         protected override Size MeasureOverride(Size constraint)

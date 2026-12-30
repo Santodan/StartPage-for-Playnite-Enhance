@@ -27,12 +27,11 @@ namespace LandingPage.Views
         public MostPlayedView()
         {
             InitializeComponent();
-            Loaded += (sender, args) => { Observe(); ownerWindow = Application.Current?.MainWindow; if (ownerWindow != null) ownerWindow.Deactivated += Owner_Deactivated; };
-            Unloaded += (sender, args) =>
+            Utils.PageLife.Watch(this, () => { Observe(); ownerWindow = Application.Current?.MainWindow; if (ownerWindow != null) ownerWindow.Deactivated += Owner_Deactivated; }, () =>
             {
                 if (ownerWindow != null) ownerWindow.Deactivated -= Owner_Deactivated;
                 ownerWindow = null; StopObserving(); ClosePopup(); LandingPageExtension.Instance?.ClearFeaturedHoveredGame(this);
-            };
+            });
             IsVisibleChanged += (sender, args) => { if (!IsVisible) ClosePopup(); };
             DataContextChanged += (sender, args) => { StopObserving(); Observe(); };
             // The popup stays open while the pointer is over it (to scroll long details).

@@ -62,8 +62,8 @@ namespace LandingPage.Views
             rollTimer.Tick += (s, e) => RollTick();
             Settings = new RandomGameSettings();
             SetBinding(SettingsProperty, new Binding("DataContext.GridNode.ViewProperties.RandomGameSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += (s, e) => { Attach(null); Start(); };
-            Unloaded += (s, e) => { rollTimer.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; images.Clear(); };
+            Utils.PageLife.Watch(this, () => { Attach(null); Start(); },
+                () => { rollTimer.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; images.Clear(); });
         }
 
         private void Attach(RandomGameSettings previous)

@@ -54,8 +54,8 @@ namespace LandingPage.Views
             Settings = AchievementWidgetSettings.Create(id);
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.AchievementSettings") {
                 RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += async (s,e) => { if (!closed) { visible = true; Observe(); StartTimer(); await Refresh(); } };
-            Unloaded += (s,e) => { visible = false; listRequest++; timer.Stop(); editTimer.Stop(); Unobserve(); };
+            Utils.PageLife.Watch(this, async () => { if (!closed) { visible = true; Observe(); StartTimer(); await Refresh(); } },
+                () => { visible = false; listRequest++; timer.Stop(); editTimer.Stop(); Unobserve(); });
         }
         private static void SettingsChanged(DependencyObject sender,DependencyPropertyChangedEventArgs e)
         {

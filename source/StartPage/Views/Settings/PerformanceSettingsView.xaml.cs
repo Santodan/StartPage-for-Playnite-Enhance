@@ -43,7 +43,7 @@ namespace LandingPage.Views.Settings
         {
             switch (preset)
             {
-                case PerformancePreset.UltraLight: return "For slow PCs and laptops on battery: GIFs and videos stand still, nothing is animated and pages switch at once. A trailer plays when you press its play button.";
+                case PerformancePreset.UltraLight: return "For slow PCs and laptops on battery: GIFs and videos stand still, nothing is animated and pages switch at once. A trailer plays when you press its play button. Pages are built again on every visit, which saves memory.";
                 case PerformancePreset.Balanced: return "Everything works while you use Playnite: videos play while it is in front, GIFs use fewer pictures per second and page transitions stay short. StartPage rests while Playnite is minimized or a game runs, and holds back on battery and in the background.";
                 case PerformancePreset.Custom: return "Your own values, set below.";
                 default: return "Everything plays as each widget and background is set, with no extra limits.";

@@ -76,8 +76,8 @@ namespace LandingPage.Views
             });
             slideTimer.Tick += (s, e) => Advance(1);
             Follower = new GameFollower(this, () => Settings?.GameSource ?? ExtensionGameSource.DashboardDefault, game => { if (!quietFollow && Settings?.Source == ImageWidgetSource.GameArtwork) ReloadImage(); });
-            Loaded += (sender, args) => { Subscribe(); Follower.Start(); quietFollow = true; try { Follower.Update(false); } finally { quietFollow = false; } ReloadImage(); };
-            Unloaded += (sender, args) => { slideTimer.Stop(); Follower.Stop(); Unsubscribe(Settings); };
+            Utils.PageLife.Watch(this, () => { Subscribe(); Follower.Start(); quietFollow = true; try { Follower.Update(false); } finally { quietFollow = false; } ReloadImage(); },
+                () => { slideTimer.Stop(); Follower.Stop(); Unsubscribe(Settings); });
         }
 
         private void Subscribe()

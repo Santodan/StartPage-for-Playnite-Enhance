@@ -174,6 +174,8 @@ namespace LandingPage.Views
                 observedPageModel.PageLayoutReady -= ArrangeDashboardPage;
                 observedPageModel.QuickPageDeletionRequested -= ShowQuickPageDeletion;
             }
+            Utils.PerformancePolicy.Changed -= KeepPagesChanged;
+            if (watch) Utils.PerformancePolicy.Changed += KeepPagesChanged;
             ResetDashboardTransition();
             observedPageModel = watch ? DataContext as ViewModels.StartPageViewModel : null;
             if (observedPageModel != null)
@@ -185,6 +187,7 @@ namespace LandingPage.Views
                 observedPageModel.QuickPageDeletionRequested += ShowQuickPageDeletion;
             }
             WatchPageTransitions(observedPageModel);
+            if (observedPageModel != null) ShowCurrentPage();
         }
 
         private Models.DashboardPage quickDeletePage;
@@ -228,7 +231,7 @@ namespace LandingPage.Views
             // last one was added, with the old page on screen.
             await Utils.DispatcherPause.Breathe();
             if (!IsLoaded) return;
-            var root = StartPageScrollViewer.Content as GridNodeView;
+            var root = CurrentPageView;
             root?.RefreshContentLayout();
             StartPageScrollViewer.InvalidateMeasure();
             StartPageScrollViewer.InvalidateArrange();
@@ -403,9 +406,11 @@ namespace LandingPage.Views
         private void PageModelChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             DashboardNavigationPageChanged(e.PropertyName);
+            if (e.PropertyName == nameof(ViewModels.StartPageViewModel.Pages)) RemoveOldPageViews();
             if (e.PropertyName == nameof(ViewModels.StartPageViewModel.NavigationPages)) RefreshLauncherHints();
             if (e.PropertyName != nameof(ViewModels.StartPageViewModel.RootNodeViewModel)) return;
             if (AppearanceOverlay.Visibility == Visibility.Visible) CloseAppearance();
+            ShowCurrentPage();
             StartPageScrollViewer.ScrollToTop();
         }
 

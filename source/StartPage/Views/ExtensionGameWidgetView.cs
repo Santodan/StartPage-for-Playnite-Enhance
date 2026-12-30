@@ -60,8 +60,8 @@ namespace LandingPage.Views
             hoverTimer.Tick += (s,e) => { hoverTimer.Stop(); UpdateGame(); };
             Settings = placeholder = new TSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties." + settingsPath) { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += (s,e) => { Subscribe(true); Attach(); };
-            Unloaded += (s,e) => { Subscribe(false); hoverTimer.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; Closed(); };
+            Utils.PageLife.Watch(this, () => { Subscribe(true); Attach(); },
+                () => { Subscribe(false); hoverTimer.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; Closed(); });
         }
 
         private void Subscribe(bool on)

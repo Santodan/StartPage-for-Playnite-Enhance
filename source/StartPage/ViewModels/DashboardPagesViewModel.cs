@@ -351,6 +351,7 @@ namespace LandingPage.ViewModels
                 pageRoots.Remove(page.Id);
                 initializedPages.Remove(page.Id);
             }
+            OnPropertyChanged(nameof(Pages));
             SetPagesSelectedForDeletion(Enumerable.Empty<DashboardPage>());
             LandingPageExtension.logger.Info($"Dashboard pages deleted: count={removed.Length}; active={SelectedPage.Id}; remaining={Pages.Count}.");
             SaveCurrentPage();
@@ -479,6 +480,9 @@ namespace LandingPage.ViewModels
 
         // Edit Mode ends with an ordinary page switch. It stays on when the switch comes from an editor: the page manager,
         // or the settings window opening a widget of another page (keepEditMode).
+        // Whether this root still belongs to a page, so its hidden view is worth keeping.
+        internal bool KeepsPageView(GridNodeViewModel root) => root == RootNodeViewModel || pageRoots.ContainsValue(root);
+
         public async Task SwitchPageAsync(DashboardPage page, bool? forward = null, bool keepEditMode = false)
         {
             ResetRotation();

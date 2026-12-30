@@ -127,8 +127,8 @@ namespace LandingPage.Views
             var root = new DockPanel(); root.Children.Add(searchHost); root.Children.Add(List);
             Content = root;
             rebuildTimer.Tick += (s, e) => { rebuildTimer.Stop(); Refresh(); };
-            Loaded += (s, e) => { ApplyContainerStyle(); Subscribe(true); Refresh(); };
-            Unloaded += (s, e) => { Subscribe(false); rebuildTimer.Stop(); };
+            Utils.PageLife.Watch(this, () => { ApplyContainerStyle(); Subscribe(true); Refresh(); },
+                () => { Subscribe(false); rebuildTimer.Stop(); });
         }
 
         // Headings are not selectable; game rows fill the width.

@@ -130,7 +130,7 @@ namespace LandingPage.Views
             SetBinding(DashboardEditModeProperty,new Binding("DataContext.EditModeEnabled") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = false });
             SetBinding(EditingRequestedProperty,new Binding("DataContext.GridNode.ViewProperties.LibraryStatisticsSettings.EditCharts") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = false });
             Focusable = true; PreviewKeyDown += (sender,args) => { if(args.Key == Key.Escape && activeManipulation != null) { activeManipulation.ReleaseMouseCapture(); args.Handled = true; } };
-            Loaded += (s,e) => {
+            Utils.PageLife.Watch(this,() => {
                 if(allowExtraCharts)
                 {
                     DependencyObject ancestor = VisualTreeHelper.GetParent(this);
@@ -139,7 +139,7 @@ namespace LandingPage.Views
                         SetBinding(SettingsProperty,new Binding(nameof(properties.LibraryStatisticsSettings)) { Source = properties });
                 }
                 Show(); ScheduleLayoutLog("loaded");
-            }; Unloaded += (s,e) => Hide();
+            },() => Hide());
         }
         protected override Size MeasureOverride(Size availableSize)
         {

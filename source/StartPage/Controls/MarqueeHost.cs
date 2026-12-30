@@ -27,8 +27,8 @@ namespace LandingPage.Controls
         public MarqueeHost()
         {
             ClipToBounds = true;
-            Loaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; };
-            Unloaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Stop(); };
+            Utils.PageLife.Watch(this,() => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; if (Scroll) Animate(); },
+                () => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Stop(); });
         }
         // Step 26.1: long text is content, so the presets let it scroll; it only rests while a situation pauses StartPage.
         private void PerformanceChanged(object sender,EventArgs e) { if (Scroll) Animate(); }

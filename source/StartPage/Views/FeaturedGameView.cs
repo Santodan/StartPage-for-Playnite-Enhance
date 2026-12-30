@@ -70,8 +70,8 @@ namespace LandingPage.Views
             SetBinding(DashboardEditModeProperty,new Binding("DataContext.EditModeEnabled") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = false });
             SetBinding(SettingsProperty, new Binding(IsStandalone ? "DataContext.GridNode.ViewProperties.GameDetailSettings" : "DataContext.GridNode.ViewProperties.FeaturedGameSettings")
             { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += async (sender,args) => { if (!closed) { visible = true; Subscribe(); await RefreshSafely(); } };
-            Unloaded += (sender,args) => { visible = false; hoverTimer.Stop(); StopLook(); UpdateAutoScrollActivity(); if (Settings.EditSectionLayout) Settings.EditSectionLayout = false; };
+            Utils.PageLife.Watch(this, async () => { if (!closed) { visible = true; Subscribe(); await RefreshSafely(); } },
+                () => { visible = false; hoverTimer.Stop(); StopLook(); UpdateAutoScrollActivity(); if (Settings.EditSectionLayout) Settings.EditSectionLayout = false; });
             PreviewKeyDown += (sender,args) => {
                 if (args.Key == System.Windows.Input.Key.Escape && Settings.EditSectionLayout)
                 { Settings.EditSectionLayout = false; args.Handled = true; }

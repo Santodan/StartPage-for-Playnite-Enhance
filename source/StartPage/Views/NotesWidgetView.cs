@@ -38,8 +38,8 @@ namespace LandingPage.Views
             Settings = new NotesWidgetSettings();
             SetBinding(SettingsProperty, new Binding("DataContext.GridNode.ViewProperties.NotesSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(GridNodeView), 1), FallbackValue = Settings, TargetNullValue = Settings });
             saveTimer.Tick += (s, e) => { saveTimer.Stop(); Save(); };
-            Loaded += (s, e) => { Attach(); Render(); };
-            Unloaded += (s, e) => { Detach(); if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); } };
+            Utils.PageLife.Watch(this, () => { Attach(); Render(); },
+                () => { Detach(); if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); } });
         }
 
         private void Detach()

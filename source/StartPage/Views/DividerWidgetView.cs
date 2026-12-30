@@ -50,15 +50,14 @@ namespace LandingPage.Views
             label.SetResourceReference(TextBlock.ForegroundProperty,"TextBrush");
             Settings = new DividerWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.DividerSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = Settings,TargetNullValue = Settings });
-            Loaded += (s,e) => {
+            Utils.PageLife.Watch(this,() => {
                 Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged;
                 Attach();
                 DependencyObject parent = this;
                 while(parent != null && !(parent is StartPageView)) parent = VisualTreeHelper.GetParent(parent);
                 connectionLayer = (parent as StartPageView)?.FindName("DividerConnections") as Controls.DividerConnectionLayer;
                 connectionLayer?.Register(this);
-            };
-            Unloaded += (s,e) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; connectionLayer?.Unregister(this); connectionLayer = null; Detach(); StopRunner(); folderPick = null; };
+            },() => { Utils.PerformancePolicy.Changed -= PerformanceChanged; connectionLayer?.Unregister(this); connectionLayer = null; Detach(); StopRunner(); folderPick = null; });
             SizeChanged += (s,e) => { PlaceOrnament(); GeometryChanged?.Invoke(this,EventArgs.Empty); };
         }
         private void PerformanceChanged(object sender,EventArgs e) { if(IsVisible) PlaceOrnament(); }

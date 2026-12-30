@@ -27,8 +27,8 @@ namespace LandingPage.Views
         public StackedGameCard()
         {
             InitializeComponent();
-            Loaded += (sender, args) => Observe();
-            Unloaded += (sender, args) => StopObserving();
+            Utils.PageLife.Watch(this, () => Observe(),
+                () => StopObserving());
             DataContextChanged += (sender, args) => Observe();
         }
 

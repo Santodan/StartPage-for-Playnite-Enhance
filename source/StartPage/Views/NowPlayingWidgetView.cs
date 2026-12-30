@@ -90,8 +90,8 @@ namespace LandingPage.Views
             poll.Tick += (s,e) => { if (Window.GetWindow(this)?.WindowState != WindowState.Minimized) Refresh(true); };
             Settings = placeholder = new NowPlayingWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.NowPlayingSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += (s,e) => { Attach(); Hub(true); poll.Start(); };
-            Unloaded += (s,e) => { poll.Stop(); Hub(false); if (observed != null) observed.PropertyChanged -= Changed; observed = null; };
+            Utils.PageLife.Watch(this, () => { Attach(); Hub(true); poll.Start(); },
+                () => { poll.Stop(); Hub(false); if (observed != null) observed.PropertyChanged -= Changed; observed = null; });
             IsVisibleChanged += (s,e) => { if (IsVisible && IsLoaded) poll.Start(); else poll.Stop(); };
         }
 

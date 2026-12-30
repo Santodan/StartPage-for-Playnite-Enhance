@@ -83,8 +83,7 @@ namespace LandingPage.Views
                 Trailer.Source = file;
                 Trailer.Play();
             };
-            Loaded += Attach;
-            Unloaded += Detach;
+            Utils.PageLife.Watch(this, () => Attach(this, null), () => Detach(this, null));
             IsVisibleChanged += (s, e) => { if (!IsVisible) StopPreview(); else if (IsLoaded) ScheduleArtwork(); };
         }
 

@@ -462,6 +462,8 @@
     <Compile Include="Settings\GameLaunchSettings.cs" />
     <Compile Include="Settings\PerformanceSettings.cs" />
     <Compile Include="Utils\PerformancePolicy.cs" />
+    <Compile Include="Utils\PageLife.cs" />
+    <Compile Include="Views\StartPageView.Pages.cs" />
     <Compile Include="Views\Settings\PerformanceSettingsView.xaml.cs">
       <DependentUpon>PerformanceSettingsView.xaml</DependentUpon>
     </Compile>

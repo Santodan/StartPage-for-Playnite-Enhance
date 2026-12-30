@@ -32,6 +32,10 @@ namespace LandingPage.Settings
         private PerformanceTransition transitions = PerformanceTransition.Full;
         public PerformanceTransition Transitions { get => transitions; set => SetValue(ref transitions,Known(value,PerformanceTransition.Full)); }
 
+        // Visited pages stay in memory and are only hidden: returning is quicker, but uses more memory.
+        private bool keepPages = true;
+        public bool KeepPages { get => keepPages; set => SetValue(ref keepPages,value); }
+
         // ---- situations
         private PerformanceAction minimized;
         public PerformanceAction Minimized { get => minimized; set => SetValue(ref minimized,Known(value,PerformanceAction.Nothing)); }
@@ -51,7 +55,7 @@ namespace LandingPage.Settings
         public PerformanceLimits Copy() => (PerformanceLimits)Clone(this);
         private static object Clone(PerformanceLimits source) => new PerformanceLimits
         {
-            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions,
+            Video = source.Video, Gif = source.Gif, GifFrameRate = source.GifFrameRate, Animations = source.Animations, Transitions = source.Transitions, KeepPages = source.KeepPages,
             Minimized = source.Minimized, Unfocused = source.Unfocused, GameRunning = source.GameRunning, Battery = source.Battery, EnergySaver = source.EnergySaver, Idle = source.Idle, IdleMinutes = source.IdleMinutes
         };
 
@@ -61,7 +65,7 @@ namespace LandingPage.Settings
             {
                 case PerformancePreset.UltraLight: return new PerformanceLimits
                 {
-                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off,
+                    Video = PerformanceVideo.Still, Gif = PerformanceGif.Still, Animations = PerformanceAnimation.Off, Transitions = PerformanceTransition.Off, KeepPages = false,
                     Minimized = PerformanceAction.Pause, Unfocused = PerformanceAction.Pause, GameRunning = PerformanceAction.Pause,
                     Battery = PerformanceAction.Pause, EnergySaver = PerformanceAction.Pause, Idle = PerformanceAction.Pause
                 };

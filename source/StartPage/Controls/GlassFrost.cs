@@ -265,6 +265,22 @@ namespace LandingPage.Controls
             Attach(null); snapshot = null;
         }
 
+        // Step 26.2: on a hidden page the painted frost stays; showing the page only paints it again when the background changed.
+        public void Pause()
+        {
+            if (!active) return;
+            active = false; border.LayoutUpdated -= LayoutChanged;
+            Attach(null);
+        }
+
+        public void Resume(PanelAppearance appearance)
+        {
+            if (active || appearance?.Enabled != true || !appearance.Frosted || !border.IsLoaded) return;
+            active = true; border.LayoutUpdated += LayoutChanged;
+            Attach(GlassFrost.SourceFor(GlassFrost.FindBackground(border)));
+            Rebuild(snapshot == null || source?.Viewport == null || !ReferenceEquals(source.Get(blur), snapshot));
+        }
+
         private void Attach(GlassFrost.Source next)
         {
             if (ReferenceEquals(next, source)) return;

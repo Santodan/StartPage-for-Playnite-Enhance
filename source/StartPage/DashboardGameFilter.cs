@@ -113,8 +113,7 @@ namespace LandingPage
         public static void Watch(FrameworkElement view, Action refresh)
         {
             OnIgnoreChanged(view, refresh);
-            view.Loaded += (s, e) => { Changed -= refresh; Changed += refresh; };
-            view.Unloaded += (s, e) => Changed -= refresh;
+            Utils.PageLife.Watch(view, () => { Changed -= refresh; Changed += refresh; }, () => Changed -= refresh);
         }
     }
 }

@@ -31,8 +31,8 @@ namespace LandingPage.Views
                 FallbackValue = Settings, TargetNullValue = Settings
             });
             Clock.TimeChanged += (s, e) => AnalogFace.Time = Clock.Time;
-            Loaded += (sender, args) => { Attach(null); Clock.Start(); };
-            Unloaded += (sender, args) => { Clock.Stop(); if (Settings != null) Settings.PropertyChanged -= Changed; };
+            Utils.PageLife.Watch(this, () => { Attach(null); Clock.Start(); },
+                () => { Clock.Stop(); if (Settings != null) Settings.PropertyChanged -= Changed; });
         }
 
         private void Attach(ClockSettings previous)

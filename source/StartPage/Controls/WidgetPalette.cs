@@ -106,10 +106,31 @@ namespace LandingPage.Controls
                 soon = new DispatcherTimer(DispatcherPriority.Loaded, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(60) };
                 soon.Tick += (sender, args) => { soon.Stop(); if (timer.IsEnabled) Safely(Apply); };
                 host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((sender, args) => { if (timer.IsEnabled && !soon.IsEnabled) soon.Start(); }), true);
-                host.Loaded += (sender, args) => { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; Safely(Refresh); };
-                host.Unloaded += (sender, args) => { timer.Stop(); soon.Stop(); host.LayoutUpdated -= LayoutChanged; Unsubscribe(); RestoreAll(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); };
+                // On a page that is only hidden the colors stay; showing it checks them again.
+                Utils.PageLife.Watch(host, Begin,
+                    () => { resting = false; stale = true; timer.Stop(); soon.Stop(); host.LayoutUpdated -= LayoutChanged; Unsubscribe(); AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Unwatch(host); RestoreAll(); },
+                    () => { checking = timer.IsEnabled; resting = true; timer.Stop(); soon.Stop(); host.LayoutUpdated -= LayoutChanged; AdaptiveColors.Unwatch(host); });
                 // A widget given its look after it loaded (the Loaded handler above has already run) must follow color changes too.
                 if (host.IsLoaded) { AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged; }
+            }
+
+            // While its page is hidden a widget only notes that its colors have to be worked out again.
+            private bool resting, stale = true, checking;
+
+            private void Begin()
+            {
+                resting = false;
+                AdaptiveColors.Changed -= AdaptiveChanged; AdaptiveColors.Changed += AdaptiveChanged;
+                if (stale || !checking) { stale = false; Safely(Refresh); }
+                else Safely(Resume);
+            }
+
+            // The colors are still there. The background or the rows can differ, which is checked once the page is drawn.
+            private void Resume()
+            {
+                if (mode != DashboardColorMode.Theme || guardText != null) AdaptiveColors.Watch(host);
+                StartChecking();
+                host.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (!resting && host.IsLoaded && timer.IsEnabled) Safely(Recolor); }));
             }
 
             public void SetAppearance(PanelAppearance value)
@@ -117,7 +138,7 @@ namespace LandingPage.Controls
                 Unsubscribe();
                 RestoreAll();
                 appearance = value;
-                Safely(Refresh);
+                if (resting) stale = true; else Safely(Refresh);
             }
 
             private void Unsubscribe()
@@ -126,8 +147,8 @@ namespace LandingPage.Controls
                 subscribed = false;
             }
 
-            private void AppearanceChanged(object sender, PropertyChangedEventArgs args) => Safely(Refresh);
-            private void AdaptiveChanged(object sender, EventArgs args) { if (host.IsLoaded) Safely(args == AdaptiveColors.BackgroundChanged && timer.IsEnabled ? (Action)Recolor : Refresh); }
+            private void AppearanceChanged(object sender, PropertyChangedEventArgs args) { if (resting) stale = true; else Safely(Refresh); }
+            private void AdaptiveChanged(object sender, EventArgs args) { if (resting) stale |= args != AdaptiveColors.BackgroundChanged; else if (host.IsLoaded) Safely(args == AdaptiveColors.BackgroundChanged && timer.IsEnabled ? (Action)Recolor : Refresh); }
             // Another background: change the colors in place. Putting the theme's colors back first made the text flicker.
             private void Recolor()
             {

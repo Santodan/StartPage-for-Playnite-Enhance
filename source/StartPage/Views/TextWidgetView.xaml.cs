@@ -38,8 +38,8 @@ namespace LandingPage.Views
                 FallbackValue = Settings, TargetNullValue = Settings
             });
             refresh.Tick += (s, e) => UpdateText();
-            Loaded += (s, e) => { Attach(null); Apply(); };
-            Unloaded += (s, e) => { refresh.Stop(); if (Settings != null) Settings.PropertyChanged -= Changed; };
+            Utils.PageLife.Watch(this, () => { Attach(null); Apply(); },
+                () => { refresh.Stop(); if (Settings != null) Settings.PropertyChanged -= Changed; });
             SizeChanged += (s, e) => Fit();
             MouseLeftButtonUp += OpenLink;
         }

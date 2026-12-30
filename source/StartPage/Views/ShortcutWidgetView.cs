@@ -36,7 +36,7 @@ namespace LandingPage.Views
             DashboardGameFilter.Watch(this, Render);
             SetResourceReference(ForegroundProperty,"TextBrush"); Settings = new ShortcutWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.ShortcutSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1),FallbackValue = Settings,TargetNullValue = Settings });
-            Loaded += (s,e) => { Attach(); Render(); }; Unloaded += (s,e) => { Detach(); icons.Clear(); iconCancellation?.Cancel(); websiteIcons?.Dispose(); websiteIcons = null; iconCancellation?.Dispose(); iconCancellation = null; };
+            Utils.PageLife.Watch(this,() => { Attach(); Render(); },() => { Detach(); icons.Clear(); iconCancellation?.Cancel(); websiteIcons?.Dispose(); websiteIcons = null; iconCancellation?.Dispose(); iconCancellation = null; });
         }
         private void Detach()
         {

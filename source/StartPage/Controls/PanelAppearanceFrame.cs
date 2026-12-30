@@ -147,26 +147,40 @@ namespace LandingPage.Controls
             internal Controller(Border border)
             {
                 this.border = border; Frost = new FrostLayer(border);
-                border.Loaded += (sender, args) => { Subscribe(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged; Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged; Apply(); };
-                border.Unloaded += (sender, args) => { Utils.PerformancePolicy.Changed -= PerformanceChanged; Unsubscribe(); StopIdle(); Frost.Stop(); RemovePlate(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); };
+                // A hidden page keeps its plates: building them again is what makes returning slow.
+                Utils.PageLife.Watch(border, Begin,
+                    () => { resting = false; stale = true; Utils.PerformancePolicy.Changed -= PerformanceChanged; Unsubscribe(); StopIdle(); Frost.Stop(); AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Unwatch(border); RemovePlate(); },
+                    () => { resting = true; Utils.PerformancePolicy.Changed -= PerformanceChanged; StopIdle(); Frost.Pause(); AdaptiveColors.Unwatch(border); });
                 border.IsVisibleChanged += (sender, args) => { if (border.IsVisible) StartIdle(); else StopIdle(); };
                 border.MouseEnter += (sender, args) => SetHover(true);
                 border.MouseLeave += (sender, args) => SetHover(false);
+            }
+
+            // While its page is hidden a panel only notes that its look changed.
+            private bool resting, stale = true;
+
+            private void Begin()
+            {
+                resting = false; Subscribe();
+                AdaptiveColors.Changed -= PaletteChanged; AdaptiveColors.Changed += PaletteChanged;
+                Utils.PerformancePolicy.Changed -= PerformanceChanged; Utils.PerformancePolicy.Changed += PerformanceChanged;
+                if (stale || usesPalette || PlainMaterialSurface) { stale = false; Apply(); }
+                else Frost.Resume(appearance); // idle animations start again through IsVisibleChanged
             }
 
             internal void SetAppearance(PanelAppearance value)
             {
                 Unsubscribe(); appearance = value;
                 if (border.IsLoaded) Subscribe();
-                Apply();
+                if (resting) stale = true; else Apply();
             }
 
             private void Subscribe() { if (subscribed || appearance == null) return; appearance.PropertyChanged += Changed; subscribed = true; }
             private void Unsubscribe() { if (subscribed && appearance != null) appearance.PropertyChanged -= Changed; subscribed = false; }
-            private void Changed(object sender, PropertyChangedEventArgs args) => Apply();
+            private void Changed(object sender, PropertyChangedEventArgs args) { if (resting) stale = true; else Apply(); }
             // Step 25.7: Material You surfaces follow the palette (background seed, tone).
             // Settings changes can turn the palette on or off, so plain panels re-check too.
-            private void PaletteChanged(object sender, EventArgs args) { if (border.IsLoaded && (UsesPalette || MaterialSurface || PlainMaterialSurface)) Apply(); }
+            private void PaletteChanged(object sender, EventArgs args) { if (resting) stale |= args != AdaptiveColors.BackgroundChanged; else if (border.IsLoaded && (UsesPalette || MaterialSurface || PlainMaterialSurface)) Apply(); }
             private bool usesPalette;
             private bool UsesPalette => usesPalette;
             internal bool MaterialSurface { get; private set; }

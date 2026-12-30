@@ -47,6 +47,8 @@ namespace LandingPage.Utils
         public static PerformanceTransition Transitions { get; private set; }
         // The most pictures per second for GIFs; 0 = no limit.
         public static int GifFrameLimit { get; private set; }
+        // Visited pages stay in memory (StartPageView.Pages.cs).
+        public static bool KeepPages { get; private set; } = true;
         // Hover effects, fades and other animations that end by themselves.
         public static bool ShortAnimationsAllowed => Animations != PerformanceAnimation.Off;
         // Animations that keep going (background motion, breathing panels, shimmer, a pulsing cover).
@@ -130,8 +132,8 @@ namespace LandingPage.Utils
             var animations = pause ? PerformanceAnimation.Off : reduce && limits.Animations == PerformanceAnimation.All ? PerformanceAnimation.NoLoops : limits.Animations;
             var transitions = pause ? PerformanceTransition.Off : reduce && limits.Transitions == PerformanceTransition.Full ? PerformanceTransition.Simple : limits.Transitions;
             var frames = gif == PerformanceGif.Limited ? limits.GifFrameRate : 0;
-            if (pause == Paused && video == Video && gif == Gif && animations == Animations && transitions == Transitions && frames == GifFrameLimit) return;
-            Paused = pause; Video = video; Gif = gif; Animations = animations; Transitions = transitions; GifFrameLimit = frames;
+            if (pause == Paused && video == Video && gif == Gif && animations == Animations && transitions == Transitions && frames == GifFrameLimit && limits.KeepPages == KeepPages) return;
+            Paused = pause; Video = video; Gif = gif; Animations = animations; Transitions = transitions; GifFrameLimit = frames; KeepPages = limits.KeepPages;
             LandingPageExtension.logger?.Debug("Performance: " + Describe());
             Changed?.Invoke(null,EventArgs.Empty);
         }
@@ -165,8 +167,7 @@ namespace LandingPage.Utils
             var running = false;
             void Update(bool wanted) { if (wanted == running) return; running = wanted; if (wanted) start(); else stop(); }
             EventHandler changed = (sender,args) => Update(LoopsAllowed);
-            element.Loaded += (sender,args) => { Changed -= changed; Changed += changed; Update(LoopsAllowed); };
-            element.Unloaded += (sender,args) => { Changed -= changed; Update(false); };
+            PageLife.Watch(element,() => { Changed -= changed; Changed += changed; Update(LoopsAllowed); },() => { Changed -= changed; Update(false); });
             Update(LoopsAllowed);
         }
 

@@ -28,8 +28,8 @@ namespace LandingPage.Views
         public ShelveView()
         {
             InitializeComponent();
-            Loaded += (sender, args) => ObserveShelf();
-            Unloaded += (sender, args) => { CloseShelfSettings(); StopObservingShelf(); };
+            Utils.PageLife.Watch(this, () => ObserveShelf(),
+                () => { CloseShelfSettings(); StopObservingShelf(); });
             DataContextChanged += (sender, args) => { StopObservingShelf(); if (IsLoaded) ObserveShelf(); };
         }
 

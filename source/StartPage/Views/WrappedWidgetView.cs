@@ -60,8 +60,8 @@ namespace LandingPage.Views
             refresh.Tick += (s,e) => Reload();
             Settings = placeholder = new WrappedWidgetSettings();
             SetBinding(SettingsProperty,new Binding("DataContext.GridNode.ViewProperties.WrappedSettings") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor,typeof(GridNodeView),1), FallbackValue = Settings, TargetNullValue = Settings });
-            Loaded += (s,e) => { Attach(); refresh.Start(); };
-            Unloaded += (s,e) => { refresh.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; };
+            Utils.PageLife.Watch(this, () => { Attach(); refresh.Start(); },
+                () => { refresh.Stop(); if (observed != null) observed.PropertyChanged -= Changed; observed = null; });
         }
 
         private void Attach()

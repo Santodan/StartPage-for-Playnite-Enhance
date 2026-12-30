@@ -23,15 +23,14 @@ namespace LandingPage.Controls
         internal SectionAppearanceBorder(FeaturedSectionLayout layout, FeaturedGameSettings settings, FrameworkElement content, bool customLayout = false)
         {
             this.layout = layout; this.settings = settings; this.content = content; this.customLayout = customLayout; frost = new FrostLayer(this);
-            Loaded += (sender,args) => {
+            Utils.PageLife.Watch(this,() => {
                 if (!subscribed) { layout.PropertyChanged += ModelChanged; settings.PropertyChanged += ModelChanged; subscribed = true; }
                 Rebind();
-            };
-            Unloaded += (sender,args) => {
+            },() => {
                 if (subscribed) { layout.PropertyChanged -= ModelChanged; settings.PropertyChanged -= ModelChanged; subscribed = false; }
                 if (observed != null) observed.PropertyChanged -= AppearanceChanged;
                 frost.Stop();
-            };
+            });
             Rebind();
         }
         private void ModelChanged(object sender, PropertyChangedEventArgs args)
