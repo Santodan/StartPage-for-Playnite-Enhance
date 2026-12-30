@@ -72,14 +72,21 @@ namespace LandingPage.Controls
             var group = new TransformGroup(); group.Children.Add(scale); group.Children.Add(move);
             button.RenderTransformOrigin = new Point(.5, .5); button.RenderTransform = group;
             DropShadowEffect glow = null;
-            if (settings.ButtonHover == ToolbarButtonHover.Glow) { glow = new DropShadowEffect { Color = Parse(settings.ActiveColor, Colors.SteelBlue), ShadowDepth = 0, BlurRadius = 14, Opacity = 0 }; button.Effect = glow; }
+            if (settings.ButtonHover == ToolbarButtonHover.Glow) { glow = new DropShadowEffect { Color = Parse(settings.ActiveColor, Colors.SteelBlue), ShadowDepth = 0, BlurRadius = 14, Opacity = 0 }; }
             var hover = settings.ButtonHover;
             void Animate(bool on)
             {
                 var duration = new Duration(TimeSpan.FromMilliseconds(140)); var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 if (hover == ToolbarButtonHover.Grow) { scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(on ? 1.08 : 1, duration) { EasingFunction = ease }); scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(on ? 1.08 : 1, duration) { EasingFunction = ease }); }
                 else if (hover == ToolbarButtonHover.Lift) move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(on ? -3 : 0, duration) { EasingFunction = ease });
-                else if (glow != null) glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(on ? .8 : 0, duration));
+                else if (glow != null)
+                {
+                    // Step 26.2: WPF draws an effect in every frame, also an invisible one, so the glow is only there while it shows.
+                    var fade = new DoubleAnimation(on ? .8 : 0, duration);
+                    if (on) button.Effect = glow;
+                    else fade.Completed += (s, e) => { if (!button.IsMouseOver && ReferenceEquals(button.Effect, glow)) button.ClearValue(UIElement.EffectProperty); };
+                    glow.BeginAnimation(DropShadowEffect.OpacityProperty, fade);
+                }
             }
             button.MouseEnter += (s, e) => Animate(true);
             button.MouseLeave += (s, e) => Animate(false);

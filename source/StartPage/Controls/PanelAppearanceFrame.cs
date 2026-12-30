@@ -207,7 +207,7 @@ namespace LandingPage.Controls
                     foreach (var property in new DependencyProperty[] { Border.BackgroundProperty, Border.BorderBrushProperty, Border.BorderThicknessProperty, Border.CornerRadiusProperty,
                         Border.PaddingProperty, FrameworkElement.MarginProperty, UIElement.EffectProperty, UIElement.RenderTransformProperty, UIElement.RenderTransformOriginProperty })
                         border.ClearValue(property);
-                    background = borderBrush = null; effect = null;
+                    background = borderBrush = hoverLight = null; effect = null;
                     if (PlainMaterialSurface && border.IsLoaded)
                     {
                         var palette = AdaptiveColors.PaletteFor(border);
@@ -242,13 +242,17 @@ namespace LandingPage.Controls
                 border.Margin = new Thickness(a.Margin);
                 if (plate != null)
                 {
-                    border.Background = Brushes.Transparent; // still takes the mouse for hover effects
+                    // Owner report (step 26.2, Glass: sluggish hovering and menus): brightening the fill on the plate drew its frost and
+                    // shadow again for every frame. The same fill lies over the plate instead, invisible until the mouse is on the panel.
+                    hoverLight = null;
+                    if (a.HoverBrighten > 0 && !a.HoverFill && background != null) { hoverLight = background.CloneCurrentValue(); hoverLight.Opacity = 0; }
+                    border.Background = hoverLight ?? Brushes.Transparent; // still takes the mouse for hover effects
                     border.ClearValue(UIElement.EffectProperty);
                     plate.CornerRadius = new CornerRadius(a.CornerRadius);
                     plateHost.Margin = new Thickness(a.Margin);
                     plate.Effect = effect = CreateShadow(a);
                 }
-                else border.Effect = effect = CreateShadow(a);
+                else { hoverLight = null; border.Effect = effect = CreateShadow(a); }
                 var animated = a.HasHoverEffect || a.IdleAnimation != PanelIdleAnimation.None;
                 if (animated)
                 {
@@ -268,7 +272,7 @@ namespace LandingPage.Controls
             }
 
             // ---- Step 25.10: the plate behind the panel ----
-            private Border plate; private PanelPlateHost plateHost;
+            private Border plate; private PanelPlateHost plateHost; private Brush hoverLight;
             internal Border PlateElement => plate;
 
             // The plate in the panel's layout cell, just under the panel; null when the panel is not in a layout panel.
@@ -357,7 +361,13 @@ namespace LandingPage.Controls
                     effect.BeginAnimation(DropShadowEffect.BlurRadiusProperty, To(on ? Math.Max(a.ShadowBlur, 24) : rest.BlurRadius));
                     effect.BeginAnimation(DropShadowEffect.OpacityProperty, To(on ? .85 : rest.Opacity));
                 }
-                if (a.HoverBrighten > 0 && background != null)
+                if (hoverLight != null)
+                {
+                    // As much of the fill on top as makes both together as opaque as the brightened fill.
+                    var light = a.BackgroundOpacity >= 1 ? 0 : (Math.Min(1, a.BackgroundOpacity + a.HoverBrighten) - a.BackgroundOpacity) / (1 - a.BackgroundOpacity);
+                    hoverLight.BeginAnimation(Brush.OpacityProperty, To(on ? light : 0));
+                }
+                else if (a.HoverBrighten > 0 && background != null)
                     background.BeginAnimation(Brush.OpacityProperty, To(on ? Math.Min(1, a.BackgroundOpacity + a.HoverBrighten) : a.BackgroundOpacity));
                 if (a.HoverHighlightBorder && borderBrush != null)
                 {

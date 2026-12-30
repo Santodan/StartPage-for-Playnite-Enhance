@@ -8,6 +8,7 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <controls:BackgroundPlaybackVisibility x:Key="BackgroundPlaybackVisibility"/>
+        <controls:BackgroundBlur x:Key="BackgroundBlur"/>
         <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BaseTextBlockStyle}" />
         <BitmapImage x:Key="InnerGlowBitmap" CreateOptions="IgnoreColorProfile" UriSource="pack://application:,,,/StartPagePlugin;component/innerglow.png" CacheOption="OnLoad"/>
         <BitmapImage x:Key="NoiseImage" CreateOptions="IgnoreColorProfile" UriSource="pack://application:,,,/StartPagePlugin;component/noise.png" CacheOption="OnLoad"/>
@@ -27,7 +28,7 @@
         <controls:BackgroundEffectsLayer BaseLayer="True" Appearance="{Binding Settings.Settings.BackgroundAppearance}"/>
         <Grid x:Name="BackgroundImageLayer" Background="Transparent">
 
-            <ItemsControl ItemsSource="{Binding BackgroundImageQueue}">
+            <ItemsControl ItemsSource="{Binding BackgroundImageQueue}" Effect="{Binding Settings.Settings.BlurAmount, Converter={StaticResource BackgroundBlur}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Grid/>
@@ -42,9 +43,6 @@
 
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-                <ItemsControl.Effect>
-                    <BlurEffect Radius="{Binding Settings.Settings.BlurAmount}" KernelType="Gaussian" RenderingBias="Quality"/>
-                </ItemsControl.Effect>
             </ItemsControl>
         </Grid>
         <Border Background="{StaticResource DarkNoiseBrush}" Opacity="{Binding Settings.Settings.OverlayOpacity}" IsHitTestVisible="False">

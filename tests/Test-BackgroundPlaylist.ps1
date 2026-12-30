@@ -223,7 +223,7 @@ $body = @'
     # behind the panel; the panel's content is not drawn through an effect.
     $plateOf = [LandingPage.Controls.PanelAppearanceFrame].GetMethod('Plate',[Reflection.BindingFlags]'Static,NonPublic')
     $plate = $plateOf.Invoke($null,@($panel))
-    if(!$plate -or $panel.Effect -or $panel.Background -ne [Windows.Media.Brushes]::Transparent -or !$plate.Parent.CacheMode -or $glassHost.Children.IndexOf($plate.Parent) -ne $glassHost.Children.IndexOf($panel) - 1) { throw 'The panel does not draw its fill and shadow on a cached plate behind its content' }
+    if(!$plate -or $panel.Effect -or !$panel.Background -or ($panel.Background -ne [Windows.Media.Brushes]::Transparent -and $panel.Background.Opacity -ne 0) -or !$plate.Parent.CacheMode -or $glassHost.Children.IndexOf($plate.Parent) -ne $glassHost.Children.IndexOf($panel) - 1) { throw 'The panel does not draw its fill and shadow on a cached plate behind its content' }
     if($plate.Parent.Margin -ne $panel.Margin -or $plate.CornerRadius -ne $panel.CornerRadius) { throw 'The plate does not match the panel' }
     if(![LandingPage.Controls.GlassFrost]::FindBackground($panel)) { throw 'A frosted panel does not find the background behind it' }
     if(!$isFrosted.Invoke($null,@($panel)) -or $plate.Background -isnot [Windows.Media.DrawingBrush]) { throw 'The Glass panel is not frosted' }

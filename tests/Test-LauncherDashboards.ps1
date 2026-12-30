@@ -492,6 +492,8 @@ $body = @'
     }
     $firstTab = $pageStrip.ItemContainerGenerator.ContainerFromIndex(0)
     $surface = $firstTab.Template.FindName('Surface',$firstTab)
+    if ($surface.Child.Effect) { throw 'The glow is drawn without the mouse on the button' }
+    $enter = [Windows.Input.MouseEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,0); $enter.RoutedEvent = [Windows.Input.Mouse]::MouseEnterEvent; $surface.Child.RaiseEvent($enter)
     if ($surface.Child.Effect -isnot [Windows.Media.Effects.DropShadowEffect]) { throw "Steam glow missing hover=$($tabOptions.ButtonHover) options=$($surface.Options.ButtonHover) loaded=$($surface.IsLoaded) style=$($surface.Child.Background)" }
     [void]$vm.UndoLook()
     Flush-Layout

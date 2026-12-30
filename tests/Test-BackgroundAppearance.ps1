@@ -81,6 +81,12 @@ $body = @'
     $boundArt = @(Find-Artwork $backgroundView)[0]
     if(!$boundArt -or $boundArt.ActualWidth -ne 100 -or $boundArt.ActualHeight -ne 100 -or !$boundArt.Source) { throw 'Real background template no longer fills its allocated viewport' }
     $imageLayer = $backgroundView.FindName('BackgroundImageLayer')
+    if ($imageLayer.Children[0].Effect) { throw 'A background without blur still has an effect' }
+    Set-Setting $settingsModel.Settings 'BlurAmount' ([double]6); Flush-Background
+    if ($imageLayer.Children[0].Effect.Radius -ne 6) { throw 'The background blur is not applied' }
+    Set-Setting $settingsModel.Settings 'BlurAmount' ([double]0); Flush-Background
+    if ($imageLayer.Children[0].Effect) { throw 'The background effect stays after the blur is turned off' }
+    'PASS: a background has a blur effect only while it is blurred.'
     Set-Setting $settingsModel.Settings 'RenderScale' ([double]0.05); Set-Setting $settingsModel.Settings 'BlurAmount' ([double]2)
     $nativeOptions = Get-Setting $settingsModel.Settings 'BackgroundAppearance'
     $items = @($imageLayer.Children | Where-Object { $_ -is [Windows.Controls.ItemsControl] })[0]

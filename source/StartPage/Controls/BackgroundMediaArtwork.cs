@@ -418,6 +418,18 @@ namespace LandingPage.Controls
             }
         }
     }
+    // Step 26.2: no effect at all without blur. An effect with radius 0 still copies the whole background in every frame of a video.
+    public sealed class BackgroundBlur : IValueConverter
+    {
+        public object Convert(object value,Type targetType,object parameter,CultureInfo culture)
+        {
+            if(!(value is double radius) || !(radius>0)) return null;
+            var blur = new System.Windows.Media.Effects.BlurEffect { Radius = radius,KernelType = System.Windows.Media.Effects.KernelType.Gaussian,RenderingBias = System.Windows.Media.Effects.RenderingBias.Quality };
+            blur.Freeze(); return blur;
+        }
+        public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture) => throw new NotSupportedException();
+    }
+
     public sealed class BackgroundPlaybackVisibility : IMultiValueConverter
     {
         public object Convert(object[] values,Type targetType,object parameter,CultureInfo culture) => values.Length>1 && values[0] is bool visible && visible && values[1] is double opacity && opacity>0;
