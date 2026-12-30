@@ -13,11 +13,25 @@ namespace LandingPage
         internal static string GetPath(LandingPageExtension plugin) => System.IO.Path.Combine(
             plugin.PlayniteApi.Paths.ExtensionsDataPath, plugin.Id.ToString(), "diagnostics", "startpage-debug.log");
         internal static bool Enabled(LandingPageExtension plugin) => plugin?.SettingsViewModel?.Settings?.EnableDashboardDiagnostics == true;
+        // Step 26.2: the topic of a line follows from how it starts; everything else (errors, lifecycle) is always written.
+        private static readonly string[] menuLines = { "Menu timing", "Mouse timing", "Shelf hover performance" }, memoryLines = { "Memory:" },
+            pageLines = { "Startup timing", "Page switch timing", "Switch start", "Switch complete", "Background applied", "Outgoing widgets", "Destination layout", "Page picture", "Transition ",
+                "Dashboard widget", "Dashboard rendered", "Dashboard arranged", "DEBUG | Dashboard switch", "Toolbar render" },
+            libraryLines = { "Shelf ", "Shelves ", "Library ", "Shared library", "Recent achievements", "Achievement list" };
+        internal static bool Wanted(Settings.DebugLogSettings topics, string message)
+        {
+            if (topics == null || message == null) return true;
+            bool Starts(string[] lines) => System.Array.Exists(lines, line => message.StartsWith(line, StringComparison.Ordinal));
+            if (Starts(menuLines)) return topics.Menus;
+            if (Starts(memoryLines)) return topics.Memory;
+            if (Starts(pageLines)) return topics.Pages;
+            return topics.Library || !Starts(libraryLines);
+        }
         internal static void Record(LandingPageExtension plugin, string message) => RecordAsync(plugin, message);
         // The task ends once the line is in the file.
         internal static System.Threading.Tasks.Task RecordAsync(LandingPageExtension plugin, string message)
         {
-            if (!Enabled(plugin)) return System.Threading.Tasks.Task.CompletedTask;
+            if (!Enabled(plugin) || !Wanted(plugin.SettingsViewModel.Settings.DebugLog, message)) return System.Threading.Tasks.Task.CompletedTask;
             try
             {
                 var path = GetPath(plugin);

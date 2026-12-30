@@ -497,6 +497,7 @@ namespace LandingPage.ViewModels
             var switchWatch = System.Diagnostics.Stopwatch.StartNew();
             ExtensionDiagnostics.Record(plugin, $"Switch start: '{previous?.Name}' -> '{page.Name}', cached layout: {initializedPages.Contains(page.Id)}.");
             long backgroundMilliseconds = 0;
+            Utils.StartupTrace.WatchSwitch(System.Windows.Application.Current?.Dispatcher);
             try
             {
                 PageTransitionStarting?.Invoke(this, new DashboardTransitionEventArgs { Forward = forward ?? Pages.IndexOf(page) > Pages.IndexOf(previous), Destination = page });
@@ -519,6 +520,7 @@ namespace LandingPage.ViewModels
                 if (!pageRoots.TryGetValue(page.Id, out var root))
                     pageRoots[page.Id] = root = new GridNodeViewModel(page.Layout);
                 RootNodeViewModel = root;
+                ExtensionDiagnostics.Record(plugin, $"Destination layout set: {switchWatch.ElapsedMilliseconds} ms.");
                 OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
                 ExtensionDiagnostics.Record(plugin, $"Destination layout attached: {switchWatch.ElapsedMilliseconds} ms.");
                 // Step 25.10: the transition already plays (it started with PageTransitionStarting); let it draw a frame
@@ -560,6 +562,7 @@ namespace LandingPage.ViewModels
                 {
                     IsLoading = false; IsSwitchingPage = false;
                     ExtensionDiagnostics.Record(plugin, $"Switch complete (including transition): {switchWatch.ElapsedMilliseconds} ms.");
+                    Utils.InteractionTrace.Memory("page " + page.Name);
                     QueueNavigationSave();
                     var displayedRoot = RootNodeViewModel;
                     if (Settings.Settings.EnableDashboardDiagnostics) _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>

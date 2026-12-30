@@ -34,10 +34,13 @@ namespace LandingPage.Utils
             if (game == null) return null;
             try
             {
-                var menu = Factory?.Invoke(game);
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var menu = Factory?.Invoke(game); var created = watch.ElapsedMilliseconds;
                 if (menu == null) return null;
                 menu.PlacementTarget = target; menu.Placement = placement;
                 menu.IsOpen = true;
+                // Opening it lets Playnite and the other extensions add their entries.
+                ExtensionDiagnostics.Record(LandingPageExtension.Instance, $"Menu timing: Playnite's game menu created in {created} ms, opened in {watch.ElapsedMilliseconds - created} ms.");
                 return menu;
             }
             catch (Exception ex)

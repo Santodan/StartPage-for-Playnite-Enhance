@@ -797,7 +797,7 @@ namespace LandingPage
             SettingsViewModel.SettingsChanged += SettingsViewModel_SettingsChanged;
             SettingsViewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(LandingPageSettingsViewModel.Settings)) { DashboardGameFilter.SetGlobal(Settings?.GlobalGameFilter); ApplyWindowBackdrop(); ApplyPlayniteChrome(); Utils.PerformancePolicy.Use(Settings?.Performance); Controls.AdaptiveColors.NotifyChanged(); Utils.DisplayCulture.Choice = Settings?.DateLanguage; } };
             ApplyWindowBackdrop();
-            Utils.PerformancePolicy.Use(Settings?.Performance); Utils.PerformancePolicy.Hook(Utils.PlayniteWindowArea.MainWindow());
+            Utils.PerformancePolicy.Use(Settings?.Performance); Utils.PerformancePolicy.Hook(Utils.PlayniteWindowArea.MainWindow()); Utils.InteractionTrace.Hook(Utils.PlayniteWindowArea.MainWindow());
             Utils.PlayniteChrome.ToggleGesture = () => Settings?.EnablePageKeyboardShortcuts == true ? Settings.Shortcuts?.ToggleSidebar : null;
             QueuePlayniteChrome();
             Utils.DisplayCulture.Choice = Settings?.DateLanguage;
@@ -984,7 +984,7 @@ namespace LandingPage
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             ExtensionDiagnostics.Record(this, "Lifecycle: OnApplicationStopped");
-            Utils.UniPlaySongBridge.Release(); Utils.PerformancePolicy.Unhook();
+            Utils.UniPlaySongBridge.Release(); Utils.PerformancePolicy.Unhook(); Utils.InteractionTrace.Unhook();
             try { Utils.PlayniteChrome.Restore(); } catch (Exception ex) { logger.Warn(ex, "Playnite's sidebar could not be given back."); }
             try { Utils.WindowBackdrop.Restore(Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.Name == "WindowMain")); } catch (Exception ex) { logger.Warn(ex, "Window backdrop could not be removed."); }
             StopUpdateChecks();

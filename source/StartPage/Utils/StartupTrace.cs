@@ -15,6 +15,26 @@ namespace LandingPage.Utils
         private static volatile string lastStep = "StartPage loaded";
         private static int started;
         internal const int WatchSeconds = 90, StallMs = 500;
+        // Step 26.2: after a page switch the interface thread is watched for a few seconds too, for shorter waits.
+        internal const int SwitchSeconds = 10, SwitchStallMs = 30;
+        private static bool watching; private static long watchUntil, switchUntil, inputUntil; // interface thread only
+
+        public static void WatchSwitch(Dispatcher dispatcher)
+        {
+            if (started == 0 || dispatcher?.CheckAccess() != true || LandingPageExtension.Instance?.SettingsViewModel?.Settings?.EnableDashboardDiagnostics != true) return;
+            switchUntil = clock.ElapsedMilliseconds + SwitchSeconds * 1000L;
+            watchUntil = Math.Max(watchUntil,switchUntil);
+            WatchOperations(dispatcher);
+        }
+
+        // While the mouse moves or a menu is used, and shortly after (InteractionTrace).
+        internal static void WatchInput(Dispatcher dispatcher)
+        {
+            if (started == 0 || dispatcher?.CheckAccess() != true) return;
+            inputUntil = clock.ElapsedMilliseconds + 1500;
+            watchUntil = Math.Max(watchUntil,inputUntil);
+            WatchOperations(dispatcher);
+        }
 
         public static long ElapsedMs => clock.ElapsedMilliseconds;
         public static string LastStep => lastStep;
@@ -25,6 +45,7 @@ namespace LandingPage.Utils
             clock.Start();
             if (LandingPageExtension.Instance?.SettingsViewModel?.Settings?.EnableDashboardDiagnostics != true) return;
             Record("StartPage loaded");
+            watchUntil = WatchSeconds * 1000L;
             WatchOperations(dispatcher);
             var watcher = new Thread(() => Watch(dispatcher)) { IsBackground = true, Name = "StartPage startup trace", Priority = ThreadPriority.BelowNormal };
             watcher.Start();
@@ -38,9 +59,9 @@ namespace LandingPage.Utils
             Record(name);
         }
 
-        private static void Record(string message)
+        private static void Record(string message, string about = "Startup timing")
         {
-            try { ExtensionDiagnostics.Record(LandingPageExtension.Instance,$"Startup timing: {message} at {clock.ElapsedMilliseconds} ms."); }
+            try { ExtensionDiagnostics.Record(LandingPageExtension.Instance,$"{about}: {message} at {clock.ElapsedMilliseconds} ms."); }
             catch (Exception) { }
         }
 
@@ -48,6 +69,8 @@ namespace LandingPage.Utils
         // Nested work (a dialog, a synchronous wait) is reported on its own, before the work that contains it.
         private static void WatchOperations(Dispatcher dispatcher)
         {
+            if (watching) return;
+            watching = true;
             var name = typeof(DispatcherOperation).GetProperty("Name",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             var running = new System.Collections.Generic.Stack<System.Collections.Generic.KeyValuePair<DispatcherOperation,long>>();
             var hooks = dispatcher.Hooks;
@@ -60,14 +83,17 @@ namespace LandingPage.Utils
                     var item = running.Pop();
                     if (!ReferenceEquals(item.Key,e.Operation)) continue;
                     var took = clock.ElapsedMilliseconds - item.Value;
-                    if (took >= StallMs)
+                    var inSwitch = item.Value <= switchUntil && switchUntil > 0;
+                    var inInput = !inSwitch && item.Value <= inputUntil && inputUntil > 0;
+                    if (took >= (inSwitch || inInput ? SwitchStallMs : StallMs))
                     {
                         string text; try { text = name?.GetValue(e.Operation) as string; } catch (Exception) { text = null; }
-                        Record($"UI work '{text ?? "unknown"}' ({e.Operation.Priority}) took {took} ms from {item.Value} ms");
+                        Record($"UI work '{text ?? "unknown"}' ({e.Operation.Priority}) took {took} ms from {item.Value} ms",inSwitch ? "Page switch timing" : inInput ? "Mouse timing" : "Startup timing");
                     }
                     break;
                 }
-                if (clock.ElapsedMilliseconds <= WatchSeconds * 1000L || running.Count > 0) return;
+                if (clock.ElapsedMilliseconds <= watchUntil || running.Count > 0) return;
+                watching = false;
                 hooks.OperationStarted -= begin; hooks.OperationCompleted -= end;
             };
             hooks.OperationStarted += begin; hooks.OperationCompleted += end;

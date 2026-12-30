@@ -461,6 +461,7 @@
     <Compile Include="Controls\LaunchEffectOverlay.cs" />
     <Compile Include="Settings\GameLaunchSettings.cs" />
     <Compile Include="Settings\PerformanceSettings.cs" />
+    <Compile Include="Settings\DebugLogSettings.cs" />
     <Compile Include="Utils\PerformancePolicy.cs" />
     <Compile Include="Utils\PageLife.cs" />
     <Compile Include="Views\StartPageView.Pages.cs" />
@@ -471,6 +472,7 @@
       <DependentUpon>GameLaunchSettingsView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Utils\StartupTrace.cs" />
+    <Compile Include="Utils\InteractionTrace.cs" />
     <Compile Include="Controls\LazyFontList.cs" />
     <Compile Include="Utils\LaunchIntro.cs" />
     <Compile Include="Utils\WindowSizer.cs" />

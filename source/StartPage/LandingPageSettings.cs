@@ -112,6 +112,8 @@ namespace LandingPage
         public bool PreserveWindowedStartupSize { get => preserveWindowedStartupSize; set => SetValue(ref preserveWindowedStartupSize,value); }
         private bool enableDashboardDiagnostics;
         public bool EnableDashboardDiagnostics { get => enableDashboardDiagnostics; set => SetValue(ref enableDashboardDiagnostics, value); }
+        private Settings.DebugLogSettings debugLog;
+        public Settings.DebugLogSettings DebugLog { get => debugLog ?? (debugLog = new Settings.DebugLogSettings()); set => SetValue(ref debugLog, value ?? new Settings.DebugLogSettings()); }
         private bool dashboardRespectWindowsAnimations = true;
         public bool DashboardRespectWindowsAnimations { get => dashboardRespectWindowsAnimations; set => SetValue(ref dashboardRespectWindowsAnimations, value); }
         public int DashboardTransitionMilliseconds { get => GlobalTransition.DurationMs; set => GlobalTransition.DurationMs = value; }

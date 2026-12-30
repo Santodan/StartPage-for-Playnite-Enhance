@@ -145,5 +145,26 @@ $body = @'
     if ($lines.Count -ne 200 -or $lines[0] -ne 1 -or $lines[199] -ne 200 -or (Compare-Object $lines (1..200) -SyncWindow 0)) { throw "The debug log lost or mixed lines: $($lines.Count)" }
     Set-Setting $saved 'EnableDashboardDiagnostics' $false
     'PASS: debug lines are written together, in order.'
+
+    # ---- Step 26.2: topics of the debug log, menus, mouse and memory.
+    Set-Setting $saved 'EnableDashboardDiagnostics' $true
+    $topics = Get-Setting $saved 'DebugLog'; $wanted = $diagnostics.GetMethod('Wanted',$static)
+    foreach ($case in @(@('Menus','Menu timing: x'),@('Menus','Shelf hover performance: x'),@('Memory','Memory: x'),@('Pages','Page picture: x'),@('Library','Shelf query worker: x'))) {
+        if (!$wanted.Invoke($null,@($topics,$case[1]))) { throw "'$($case[1])' is not recorded although everything is on" }
+        $topics.($case[0]) = $false; if ($wanted.Invoke($null,@($topics,$case[1]))) { throw "'$($case[1])' is recorded without its topic" }
+        if (!$wanted.Invoke($null,@($topics,'ERROR | x'))) { throw 'Errors must always be recorded' }; $topics.($case[0]) = $true
+    }
+    $trace = [LandingPage.LandingPageExtension].Assembly.GetType('LandingPage.Utils.InteractionTrace')
+    $menuWindow = [Windows.Window]::new(); $menuWindow.Width = 200; $menuWindow.Height = 200; $menuWindow.ShowActivated = $false; $target = [Windows.Controls.Border]::new(); $menuWindow.Content = $target
+    [void]$trace.GetMethod('Hook',$static).Invoke($null,@($menuWindow)); $menuWindow.Show()
+    $menu = [Windows.Controls.ContextMenu]::new(); $menu.PlacementTarget = $target; [void]$menu.Items.Add([Windows.Controls.MenuItem]::new())
+    $menu.IsOpen = $true; $menuWindow.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ContextIdle); $menu.IsOpen = $false
+    [void]$trace.GetMethod('Memory',$static).Invoke($null,@('test26')); [void]$trace.GetMethod('Unhook',$static).Invoke($null,$null); $menuWindow.Close()
+    $file = $diagnostics.GetMethod('GetPath',$static).Invoke($null,@($plugin)); $until = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 50; [void]$diagnostics.GetMethod('Flush',$static).Invoke($null,$null); $text = Get-Content $file -Raw } until (($text -match 'Memory: test26; working set \d+ MB' -and $text -match 'Menu timing: ContextMenu on Border, 1 items') -or [DateTime]::UtcNow -gt $until)
+    if ($text -notmatch 'Memory: test26; working set \d+ MB') { throw 'The memory in use is not recorded' }
+    if ($text -notmatch 'Menu timing: ContextMenu on Border, 1 items') { throw 'An opened menu is not recorded' }
+    Set-Setting $saved 'EnableDashboardDiagnostics' $false
+    'PASS: the debug log records only the chosen topics, always errors, and times menus and memory.'
 '@
 Invoke-Expression ($prefix + "`n" + $body + "`n" + $cleanup)

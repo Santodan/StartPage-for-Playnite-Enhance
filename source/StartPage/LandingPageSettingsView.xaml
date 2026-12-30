@@ -827,6 +827,13 @@
                     </controls:SettingsPage>
                     <controls:SettingsPage Header="Debug logging">
                     <CheckBox Style="{StaticResource SettingCheck}" Content="Enable StartPage debug logging" IsChecked="{Binding Settings.EnableDashboardDiagnostics}" Click="DebugLogging_Click"/>
+                    <StackPanel DataContext="{Binding Settings.DebugLog}" IsEnabled="{Binding DataContext.Settings.EnableDashboardDiagnostics, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="24,2,0,6">
+                        <CheckBox x:Name="LogPagesToggle" Style="{StaticResource SettingCheck}" Content="Startup, pages and transitions" IsChecked="{Binding Pages}"/>
+                        <CheckBox x:Name="LogLibraryToggle" Style="{StaticResource SettingCheck}" Content="Library, shelves and achievements" IsChecked="{Binding Library}"/>
+                        <CheckBox x:Name="LogMenusToggle" Style="{StaticResource SettingCheck}" Content="Menus, hovering and mouse delays" IsChecked="{Binding Menus}"/>
+                        <CheckBox x:Name="LogMemoryToggle" Style="{StaticResource SettingCheck}" Content="Memory in use" IsChecked="{Binding Memory}"/>
+                        <controls:SettingsHint Text="Errors and warnings are always recorded. Memory is noted after every page switch and once a minute."/>
+                    </StackPanel>
                     <controls:SettingsHint Text="Records StartPage lifecycle events, widget loading, dashboard/background timings, cache activity, main-window sizing and display/DPI changes, and the extension's existing debug, information, warning and error messages (including exception details)."/>
                     <controls:SettingsField Label="Debug log file">
                         <TextBox Text="{Binding DebugLogPath, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"/>
