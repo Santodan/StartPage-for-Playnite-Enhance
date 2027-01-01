@@ -65,6 +65,7 @@ namespace LandingPage.Views
             HookEditing();
             HookDashboardNavigation();
             HookWelcomeGuide();
+            HookResponsive();
         }
 
         private static bool firstFrameTraced;
@@ -187,6 +188,7 @@ namespace LandingPage.Views
                 observedPageModel.QuickPageDeletionRequested += ShowQuickPageDeletion;
             }
             WatchPageTransitions(observedPageModel);
+            WatchLayouts(observedPageModel);
             if (observedPageModel != null) ShowCurrentPage();
         }
 

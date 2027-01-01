@@ -435,7 +435,7 @@ namespace LandingPage.ViewModels.Layout
                 var properties = GridNode.ViewProperties;
                 if (properties != null)
                 {
-                    GridNode.ViewProperties.view = null;
+                    if (!StaysOnPage(properties)) GridNode.ViewProperties.view = null;
                     GridNode.ViewProperties = null;
                 }
                 View.Children.Clear();
@@ -449,9 +449,17 @@ namespace LandingPage.ViewModels.Layout
             {
                 OnNodeRemoved(child);
             }
-            var properties = removed.ViewProperties;
+            if (!StaysOnPage(removed.ViewProperties)) RemoveWidget(removed.ViewProperties);
+        }
+
+        // In an extra page layout (step 26.3) a widget of the normal layout is only left out, with its control and settings kept.
+        private static bool StaysOnPage(ViewProperties properties) => properties != null && LandingPageExtension.Instance?.startPageViewModel?.HideInLayout(properties) == true;
+
+        internal static void RemoveWidget(ViewProperties properties)
+        {
             if (properties != null)
             {
+                LandingPageExtension.Instance?.startPageViewModel?.WidgetRemoved(properties.InstanceId);
                 //Debug.WriteLine($"Removed view {removed.ViewProperties.ViewId}, {removed.ViewProperties.InstanceId}.");
                 var plugin = LandingPageExtension.Instance.PlayniteApi.Addons.Plugins.FirstOrDefault(p => p.Id == properties.PluginId);
                 if (plugin is IStartPageExtension extension)
@@ -478,6 +486,7 @@ namespace LandingPage.ViewModels.Layout
             var properties = GridNode.ViewProperties;
             if (properties != null)
             {
+                if (StaysOnPage(properties)) { GridNode.ViewProperties = null; View.Children.Clear(); return; }
                 GridNode.ViewProperties.view = null;
                 GridNode.ViewProperties = null;
                 var plugin = LandingPageExtension.Instance.PlayniteApi.Addons.Plugins.FirstOrDefault(p => p.Id == properties.PluginId);

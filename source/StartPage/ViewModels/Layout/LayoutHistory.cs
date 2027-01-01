@@ -224,13 +224,16 @@ namespace LandingPage.ViewModels.Layout
             var live = new Dictionary<Guid, ViewProperties>();
             foreach (var view in root.GridNode.Enumerate().Select(node => node.ViewProperties).Where(view => view != null))
                 if (!live.ContainsKey(view.InstanceId)) live[view.InstanceId] = view;
+            // In an extra page layout: widgets this layout leaves out still live in the page's normal layout.
+            var model = plugin?.startPageViewModel;
             var used = new HashSet<Guid>();
             var pending = new List<Tuple<GridNode, ViewProperties>>();
             foreach (var node in target.Enumerate().ToList())
             {
                 if (!(node.ViewProperties is ViewProperties stored)) continue;
                 state.Shelves.TryGetValue(stored.InstanceId, out var shelvesJson);
-                if (live.TryGetValue(stored.InstanceId, out var existing) && existing.PluginId == stored.PluginId && used.Add(stored.InstanceId))
+                if (!live.TryGetValue(stored.InstanceId, out var existing)) existing = model?.RootNodeViewModel == root ? model.NormalWidget(stored.InstanceId) : null;
+                if (existing != null && existing.PluginId == stored.PluginId && used.Add(stored.InstanceId))
                 {
                     var builtin = plugin != null && existing.PluginId == plugin.Id;
                     var same = Normalized(existing) == Normalized(stored)
@@ -243,11 +246,12 @@ namespace LandingPage.ViewModels.Layout
                             JsonConvert.PopulateObject(JsonConvert.SerializeObject(stored.Appearance, DashboardProfiles.JsonSettings()), existing.Appearance, DashboardProfiles.JsonSettings());
                             existing.ShowLabel = stored.ShowLabel;
                         }
-                        node.ViewProperties = existing;
+                        if (existing.view == null && !live.ContainsKey(existing.InstanceId)) { pending.Add(Tuple.Create(node, existing)); node.ViewProperties = null; }
+                        else node.ViewProperties = existing;
                         continue;
                     }
                     existing.view = null;
-                    GridNodeViewModel.OnNodeRemoved(new GridNode { ViewProperties = existing });
+                    GridNodeViewModel.RemoveWidget(existing);
                 }
                 if (shelvesJson != null && plugin?.Settings != null)
                 {
@@ -259,11 +263,13 @@ namespace LandingPage.ViewModels.Layout
             }
             foreach (var removed in live.Where(pair => !used.Contains(pair.Key)).Select(pair => pair.Value).ToList())
             {
+                if (model?.HideInLayout(removed) == true) continue;
                 removed.view = null;
                 GridNodeViewModel.OnNodeRemoved(new GridNode { ViewProperties = removed });
             }
             root.ReplaceLayout(target);
             foreach (var item in pending) item.Item1.ViewProperties = item.Item2;
+            model?.OpenReturningWidgets(root);
         }
     }
 }

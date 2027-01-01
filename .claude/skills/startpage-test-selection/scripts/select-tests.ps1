@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $D = 'DashboardPages'
 # Tests that execute the Test-DashboardPages.ps1 prefix as their fixture (changing that prefix affects them all).
-$fixtureUsers = @('SharedLibrary','HiddenPages','PerformanceStability','PerformanceProfiles','GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
+$fixtureUsers = @('SharedLibrary','HiddenPages','PerformanceStability','PerformanceProfiles','GlobalGameFilter','WidgetEditors','WelcomeGuide','LauncherDashboards','SettingsCenter','AdjacentPanelMerge','BackgroundAppearance','BackgroundMedia','BackgroundPlaylist','WidgetColors','DashboardThemes','DividerWidget','ImageWidgetMedia','LayoutEditing','ResponsiveLayouts','SettingsLayout','SettingsWindow','ShelfLook','ShortcutWidget','StartupAnimation','StartupIntro','ToolbarSizeAndSharing','UtilityWidgets')
 
 # Ordered rules: the first matching regex (against the path relative to source/StartPage/, or the repo path for
 # other files) decides. 'NONE' = no test needed, 'ALL' = full suite.
@@ -40,26 +40,27 @@ $rules = @(
     @('^LandingPageSettingsView', @('SettingsWindow','SettingsLayout')),
     @('^LandingPageExtension\.Updates\.cs$|^Utils/GitHubUpdateChecker', @('UpdateChecker')),
     @('^Utils/ExtensionUpdateChecks', @('ToolbarSizeAndSharing','UpdateChecker')),
-    @('^LandingPageExtension\.cs$', @($D,'ConfigStartup','LayoutEditing','StarterProfiles','StartupIntro')),
+    @('^LandingPageExtension\.cs$', @($D,'ConfigStartup','LayoutEditing','ResponsiveLayouts','StarterProfiles','StartupIntro')),
     @('^(Utils/InteractionTrace|Settings/DebugLogSettings)', @('PerformanceStability','SettingsWindow','SettingsSerialization')),
     @('^(ExtensionDiagnostics|Utils/HostWindowDiagnostics)', @($D,'NotificationPanel')),
     # --- dashboard pages, profiles, layout model
+    @('^(Models/PageLayout|ViewModels/StartPageViewModel\.Responsive|ViewModels/Layout/GridNodeViewModel\.Responsive|Views/StartPageView\.Responsive)', @('ResponsiveLayouts','LayoutEditing','DashboardProfiles',$D)),
     @('^Models/Layout/ViewProperties\.cs$', @('PanelAppearance','SettingsSerialization','DashboardProfiles','ConfigStartup','LayoutEditing','FeaturedGame','GameDetailWidgets','AchievementWidgets')),
     @('^Models/Layout/AdjacentPanelMerge', @('AdjacentPanelMerge','LayoutEditing')),
     @('^(Models/DashboardThemes|ViewModels/DashboardThemesViewModel)', @('DashboardThemes','WidgetColors','StarterProfiles','LauncherDashboards')),
     @('^(Models/DashboardStarterTemplates\.Launchers|Views/GameLibraryListView|Settings/GameLibraryListSettings|Views/Settings/GameLibraryListSettingsView)', @('LauncherDashboards','StarterProfiles')),
-    @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','OriginalSettingsImport')),
+    @('^Models/(DashboardPage|DashboardProfile|Layout/GridNode)', @('DashboardThemes',$D,'DashboardProfiles','SettingsSerialization','ConfigStartup','StarterProfiles','LayoutEditing','ResponsiveLayouts','OriginalSettingsImport')),
     @('^(Models/(DashboardStarterTemplates\.Guide|GuideChoices|GuideSettings)|ViewModels/(WelcomeGuideViewModel|StartPageViewModel\.WelcomeGuide)|Views/(WelcomeGuideView|StartPageView\.WelcomeGuide)|LandingPageExtension\.WelcomeGuide|Controls/GuideMotionPreview)', @('WelcomeGuide','StarterProfiles')),
     @('^Settings/ExampleMedia', @('ExampleMedia','WelcomeGuide','StartupIntro','TransitionMediaFit')),
     @('^Settings/WidgetChoices', @('LayoutEditing','SettingsWindow')),
     @('^Models/DashboardStarterTemplates\.Layers', @('LauncherDashboards','StarterProfiles')),
     @('^(Models/DashboardStarterTemplates|Controls/DashboardTemplatePreview)', @('StarterProfiles','UtilityWidgets',$D)),
-    @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'HiddenPages','LayoutEditing','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
+    @('^ViewModels/(DashboardPagesViewModel|DashboardProfilesViewModel|StartPageViewModel)', @($D,'HiddenPages','LayoutEditing','ResponsiveLayouts','DashboardProfiles','StartupIntro','ToolbarSizeAndSharing')),
     @('^(Utils/PerformancePolicy|Settings/PerformanceSettings|Views/Settings/PerformanceSettingsView)', @('PerformanceProfiles','BackgroundMedia','BackgroundPlaylist','PanelAppearance','ShelfHover','SettingsWindow','SettingsSerialization')),
     @('^(Controls/PanelPlateHost|Utils/StartupTrace)', @('PageSwitchSpeed','PanelAppearance',$D)),
     @('^Models/SharedLibrary', @('SharedLibrary','GlobalGameFilter','LauncherDashboards','ShelfLook','FeaturedGame','AchievementWidgets','LibraryStatistics',$D)),
     @('^Utils/(SettingsStore|GameUpdates|BoundedImage|PlayniteGameMenu)', @('PerformanceStability','SharedLibrary','ConfigStartup','SettingsSerialization','ShelfLook','ImageWidgetMedia','ExtensionWidgets','LibraryStatistics')),
-    @('^(ViewModels/Layout/|Views/GridNode(View|EditLayer)|Views/StartPageView\.Editing)', @($D,'PerformanceStability','LayoutEditing','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
+    @('^(ViewModels/Layout/|Views/GridNode(View|EditLayer)|Views/StartPageView\.Editing)', @($D,'PerformanceStability','LayoutEditing','ResponsiveLayouts','AdjacentPanelMerge','DividerWidget','ShortcutWidget','PanelAppearance')),
     @('^Views/StartPageView\.Startup|^Controls/(StartupAnimator|RevealControl)|^Settings/StartupAnimationSettings', @('StartupAnimation','StartupIntro')),
     @('^Settings/(ExtensionElementSettings|ExtensionIntegrationSettings)|^Utils/(ExtensionCatalog|UniPlaySongBridge|HtmlImageLoader)|^Views/ExtensionElementView|^Views/Settings/ExtensionElementSettingsView|^Controls/ExtensionInfoView', @('ExtensionIntegration','SettingsWindow','SettingsSerialization')),
     @('^Models/ExtensionData|^Settings/ExtensionWidgetSettings|^Utils/UniPlaySongPlayer|^Models/SteamNews|^Utils/WrappedBridge|^Views/(ExtensionGameWidgetView|HowLongToBeatWidgetView|ScreenshotsWidgetView|TrailerLogoWidgetViews|NowPlayingWidgetView|SteamNewsWidgetView|WrappedWidgetView)|^Views/Settings/(ExtensionGameSourceEditor|HowLongToBeatWidgetSettingsView|ScreenshotsWidgetSettingsView|TrailerWidgetSettingsView|LogoWidgetSettingsView|NowPlayingWidgetSettingsView|SteamNewsWidgetSettingsView|WrappedWidgetSettingsView|ExtensionWidgetEditors)', @('ExtensionWidgets','SettingsSerialization')),
@@ -73,7 +74,7 @@ $rules = @(
     @('^Views/StartPageView\.PageTransition|^Controls/TransitionPlayer|^Views/Settings/TransitionSettingsView', @($D,'TransitionMediaFit','MediaEndRepeat','SettingsLayout')),
     @('^Views/StartPageView\.SettingsCenter', @('SettingsCenter','DashboardThemes')),
     @('^(Utils/PageLife|Views/StartPageView\.Pages)', @($D,'HiddenPages','PageSwitchSpeed','LayoutEditing','PanelAppearance')),
-    @('^Views/StartPageView', @($D,'HiddenPages','PageSwitchSpeed','DashboardThemes','SettingsCenter','LayoutEditing','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
+    @('^Views/StartPageView', @($D,'HiddenPages','PageSwitchSpeed','DashboardThemes','SettingsCenter','LayoutEditing','ResponsiveLayouts','StartupAnimation','StartupIntro','ToolbarSizeAndSharing')),
     @('^(Models/DashboardTransitionPreset|Settings/PageTransitionSettings)', @('TransitionPresets','SettingsSerialization','TransitionMediaFit',$D)),
     @('^(Settings/TransitionMediaSettings|Controls/TransitionMediaLayer|Controls/TransitionPreviewBox|Views/Settings/TransitionMediaSettingsView)', @('TransitionMediaFit','MediaEndRepeat','SettingsLayout',$D)),
     @('^(Settings/StartupPageRule|Settings/ShortcutSettings|Utils/PlayniteRestart|Controls/ShortcutBox)', @('LayoutEditing','SettingsSerialization','SettingsWindow','PlayniteChrome')),

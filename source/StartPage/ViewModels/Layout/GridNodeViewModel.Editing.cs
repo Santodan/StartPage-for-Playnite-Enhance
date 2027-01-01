@@ -55,6 +55,8 @@ namespace LandingPage.ViewModels.Layout
 
         private static string clipboardWidget;
         private static string clipboardShelves;
+        // Cut in an extra page layout: pasting there puts the same widget back instead of adding a copy to the page.
+        private static Guid? cutWidget;
         private static string clipboardAppearance;
         public static bool HasClipboardWidget => clipboardWidget != null;
 
@@ -236,7 +238,7 @@ namespace LandingPage.ViewModels.Layout
             }), value => editable() && Parent != null && !Parent.IsLocked && Parent.GridNode.Children.Count > 1);
             PanelPropertiesCommand = new RelayCommand(() => PanelPropertiesRequested?.Invoke(this), () => EditModeEnabled);
             UseCurrentWidthCommand = new RelayCommand(() => GridNode.HideBelowWidth = Math.Round(Root.View.ActualWidth) + 1, () => EditModeEnabled && Parent != null);
-            UseCurrentHeightCommand = new RelayCommand(() => GridNode.HideBelowHeight = Math.Round(Root.View.ActualHeight) + 1, () => EditModeEnabled && Parent != null);
+            UseCurrentHeightCommand = new RelayCommand(() => GridNode.HideBelowHeight = Math.Round(Root.RuleHeight) + 1, () => EditModeEnabled && Parent != null);
             ProportionalSizeCommand = new RelayCommand(() => Edit(() => MakeProportional()), () => resizable() && !GridNode.Size.IsStar);
             FixedSizeCommand = new RelayCommand(() => Edit(() => { var length = CurrentLength(); if (length > 0) GridNode.Size = new GridLength(Math.Round(length)); }), resizable);
             FitContentSizeCommand = new RelayCommand(() => Edit(() => GridNode.Size = GridLength.Auto), () => resizable() && !GridNode.Size.IsAuto);
@@ -245,7 +247,7 @@ namespace LandingPage.ViewModels.Layout
             ToggleLockCommand = new RelayCommand(() => Edit(() => GridNode.Locked = !GridNode.Locked), () => EditModeEnabled);
             SplitIntoCommand = new RelayCommand<object>(parameter => Edit(() => SplitInto(parameter as string)), parameter => editable() && IsLeaf);
             CopyWidgetCommand = new RelayCommand(CopyWidget, () => GridNode.ViewProperties != null);
-            CutWidgetCommand = new RelayCommand(() => { CopyWidget(); Edit(() => DetachWidget(keepSettings: false)); }, () => editable() && GridNode.ViewProperties != null);
+            CutWidgetCommand = new RelayCommand(() => { CopyWidget(); cutWidget = GridNode.ViewProperties.InstanceId; Edit(() => DetachWidget(keepSettings: false)); }, () => editable() && GridNode.ViewProperties != null);
             PasteWidgetCommand = new RelayCommand(PasteWidget, () => editable() && IsLeaf && clipboardWidget != null);
             DuplicateWidgetCommand = new RelayCommand<object>(parameter => DuplicateWidget(parameter as string), parameter => editable() && GridNode.ViewProperties != null && IsLeaf);
             CopyAppearanceCommand = new RelayCommand(() => clipboardAppearance = JsonConvert.SerializeObject(GridNode.ViewProperties.Appearance, DashboardProfiles.JsonSettings()), () => GridNode.ViewProperties != null);
@@ -257,7 +259,7 @@ namespace LandingPage.ViewModels.Layout
             // Responsive rules depend on the StartPage size, which only the page root sees change.
             View.SizeChanged += (sender, args) =>
             {
-                if (Parent == null && GridNode.Enumerate().Any(node => node.HideBelowWidth > 0 || node.HideBelowHeight > 0)) ApplyAllConstraints();
+                if (Parent == null) RefreshHiddenPanels();
             };
         }
 
@@ -332,7 +334,7 @@ namespace LandingPage.ViewModels.Layout
             var horizontal = GridNode.Orientation == Orientation.Horizontal;
             var children = View.Children.OfType<UIElement>().ToList();
             var root = Root;
-            var width = root.View.ActualWidth; var height = root.View.ActualHeight;
+            var width = root.View.ActualWidth; var height = root.RuleHeight;
             var snap = LandingPageExtension.Instance?.Settings?.EditModeSnap ?? 0;
             var separator = SeparatorLength;
             var hiddenSlots = new HashSet<int>();
@@ -366,8 +368,10 @@ namespace LandingPage.ViewModels.Layout
                     Grid.SetRow(element, behind ? 0 : slot);
                     Grid.SetRowSpan(element, behind ? Math.Max(1, count) : 1);
                 }
-                var hide = (node.HideBelowWidth > 0 && width > 0 && width < node.HideBelowWidth) || (node.HideBelowHeight > 0 && height > 0 && height < node.HideBelowHeight);
+                var hide = IsTooSmallFor(node, width, height);
+                if (model.IsHiddenBySize != hide) root.hiddenPanels = null;
                 model.IsHiddenBySize = hide;
+                model.ApplyContentScale();
                 var collapse = hide && !EditModeEnabled;
                 if (collapse) hiddenSlots.Add(slot);
                 element.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
@@ -410,6 +414,7 @@ namespace LandingPage.ViewModels.Layout
         internal void ApplyAllConstraints()
         {
             foreach (var node in AllNodes.ToList()) node.ApplyChildConstraints();
+            if (Parent == null) { hiddenPanels = HiddenPanels(); ApplyContentScale(); }
         }
 
         private void MakeProportional()
@@ -592,7 +597,7 @@ namespace LandingPage.ViewModels.Layout
             var source = GridNode.ViewProperties;
             if (source == null) return;
             clipboardWidget = JsonConvert.SerializeObject(source, DashboardProfiles.JsonSettings());
-            clipboardShelves = null;
+            clipboardShelves = null; cutWidget = null;
             var plugin = LandingPageExtension.Instance;
             if (source.ViewId == "GameShelves" && plugin != null)
             {
@@ -634,9 +639,13 @@ namespace LandingPage.ViewModels.Layout
                 var dialogs = LandingPageExtension.Instance?.PlayniteApi?.Dialogs;
                 if (dialogs != null && dialogs.ShowMessage("Replace " + PanelLabel + " with the copied widget?", "Paste widget", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             }
-            var copy = WidgetFromClipboard(out var error);
+            string error = null;
+            var model = LandingPageExtension.Instance?.startPageViewModel;
+            var kept = cutWidget == null || Root.GridNode.Enumerate().Any(node => node.ViewProperties?.InstanceId == cutWidget) ? null : model?.NormalWidget(cutWidget.Value);
+            var copy = kept ?? WidgetFromClipboard(out error);
             if (copy == null) { ShowError(error, "Paste widget"); return; }
             Edit(() => { if (GridNode.ViewProperties != null) RemoveCurrentView(); GridNode.ViewProperties = copy; });
+            if (kept != null) model.OpenReturningWidgets(Root);
         }
 
         // Duplicates the widget into a new panel to the right ("right") or below ("below").
@@ -699,6 +708,7 @@ namespace LandingPage.ViewModels.Layout
             else
             {
                 RecordHistory();
+                LandingPageExtension.Instance?.startPageViewModel?.TakeFromNormalLayout(GridNode.ViewProperties);
                 widget = DetachWidget(keepSettings: true);
                 QueueHistoryCheckpoint();
             }

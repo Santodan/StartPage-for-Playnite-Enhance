@@ -303,6 +303,7 @@ namespace LandingPage.Views
 
         private void ShowOutline_Click(object sender, RoutedEventArgs e)
         {
+            CloseLayouts();
             OutlineCard.Visibility = Visibility.Visible;
             RefreshOutline();
         }

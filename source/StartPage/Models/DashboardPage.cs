@@ -70,6 +70,11 @@ namespace LandingPage.Models
         private string themeKey;
         public string ThemeKey { get => themeKey; set => SetValue(ref themeKey, string.IsNullOrWhiteSpace(value) ? null : value.Trim()); }
         public bool ShouldSerializeThemeKey() => themeKey != null;
+        // Step 26.3: other arrangements of this page's widgets for other window sizes, first match wins. Layout stays the normal one.
+        private ObservableCollection<PageLayout> layouts = new ObservableCollection<PageLayout>();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public ObservableCollection<PageLayout> Layouts { get => layouts; set => SetValue(ref layouts, value ?? new ObservableCollection<PageLayout>()); }
+        public bool ShouldSerializeLayouts() => layouts.Count > 0;
     }
 
     // The existing settings remain the active-page projection, so existing controls,
@@ -167,6 +172,7 @@ namespace LandingPage.Models
                 if (page.Id == Guid.Empty || !ids.Add(page.Id)) { page.Id = Guid.NewGuid(); ids.Add(page.Id); }
                 if (page.Layout == null) page.Layout = CreateDefaultLayout();
                 if (page.Background == null) page.Background = DashboardBackground.Capture(settings);
+                PageLayouts.Clean(page);
             }
             var active = pages.FirstOrDefault(page => page.Id == settings.ActiveDashboardPageId);
             if (active != null)

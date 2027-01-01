@@ -1009,8 +1009,7 @@ namespace LandingPage
                     Settings.RenderScale = lastBackgroundScale;
                     Settings.AnimationDuration = lastAnimationDuration;
                 }
-                startPageViewModel.CaptureCurrentPage();
-                Settings.GridLayout = startPageViewModel.RootNodeViewModel.GridNode;
+                startPageViewModel.CaptureFinishedPage();
                 foreach (var vm in shelvesViewModels)
                 {
                     vm.Value.Shelves.TTL = 5;

@@ -252,6 +252,7 @@ namespace LandingPage.ViewModels
                 page.LauncherBarOpacity = match.LauncherBarOpacity;
                 page.HideFromNavigation = match.HideFromNavigation;
                 page.Icon = match.Icon; page.Intro = match.Intro; page.UseOwnTransition = match.UseOwnTransition; page.Transition = match.Transition;
+                PageLayouts.Transfer(match, page);
                 if (template.IsSingleSelection && match.StarterPageName != null) page.Name = match.Name;
                 page.Id = match.Id;
                 merged.Pages[merged.Pages.IndexOf(match)] = page; ++replaced;
@@ -347,9 +348,8 @@ namespace LandingPage.ViewModels
         {
             await HidePageAsync();
             var nodes = pageRoots.Values.SelectMany(root => root.AllNodes).Distinct().ToArray();
-            foreach (var node in nodes)
+            foreach (var properties in nodes.Select(node => node.GridNode.ViewProperties).Concat(ParkedWidgets()).ToArray())
             {
-                var properties = node.GridNode.ViewProperties;
                 if (properties?.view is FrameworkElement control)
                 {
                     if (properties.PluginId != plugin.Id && !(control.Tag as string == "StartPage.MissingWidget"))
@@ -360,9 +360,9 @@ namespace LandingPage.ViewModels
                             plugin.OnViewRemoved(properties.ViewId, properties.InstanceId);
                     }
                 }
-                node.View.Children.Clear();
             }
-            pageRoots.Clear(); initializedPages.Clear();
+            foreach (var node in nodes) node.View.Children.Clear();
+            pageRoots.Clear(); initializedPages.Clear(); ForgetAllLayoutStates();
             BackgroundViewModel.IsApplyingPage = true;
             try { DashboardProfiles.ApplyData(Settings.Settings, snapshot); }
             finally { BackgroundViewModel.IsApplyingPage = false; }
@@ -376,6 +376,7 @@ namespace LandingPage.ViewModels
             OnPropertyChanged(nameof(Pages)); OnPropertyChanged(nameof(SelectedPage));
             ApplyPageBackground(selectedPage, true);
             plugin.RefreshDashboardPresentation();
+            PrepareLayout(selectedPage, RootNodeViewModel, false);
             await RootNodeViewModel.InititalizeGrid();
             await InitializeAndOpenViews();
             initializedPages.Add(selectedPage.Id);
@@ -422,8 +423,10 @@ namespace LandingPage.ViewModels
                         var name = page.Name;
                         for (var suffix = 2; !names.Add(page.Name); ++suffix) page.Name = name + " (" + suffix + ")";
                         // Appended external widgets also need independent identities.
+                        var renamed = new Dictionary<Guid, Guid>();
                         foreach (var node in page.Layout.Enumerate())
-                            if (node.ViewProperties is ViewProperties view && view.PluginId != plugin.Id) view.InstanceId = Guid.NewGuid();
+                            if (node.ViewProperties is ViewProperties view && view.PluginId != plugin.Id) { var id = Guid.NewGuid(); renamed[view.InstanceId] = id; view.InstanceId = id; }
+                        PageLayouts.Remap(page, renamed);
                     }
                     if (Settings.Settings.ShelveInstanceSettings == null) Settings.Settings.ShelveInstanceSettings = new Dictionary<Guid, ShelvesSettings>();
                     foreach (var pair in prepared.Shelves) Settings.Settings.ShelveInstanceSettings[pair.Key] = pair.Value;

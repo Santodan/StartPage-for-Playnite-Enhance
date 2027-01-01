@@ -243,6 +243,11 @@
                             <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=local:StartPageView, Mode=FindAncestor}, Path=DataContext.Settings.Settings.FixGridSize}" Value="{StaticResource True}">
                                 <Setter Property="Height" Value="{Binding RelativeSource={RelativeSource AncestorType=local:StartPageView, Mode=FindAncestor}, Path=DataContext.Settings.Settings.FixedGridHeight}"/>
                             </DataTrigger>
+                            <!-- Step 26.3: a layout with its own page height scrolls, and still fills a higher window. -->
+                            <DataTrigger Binding="{Binding HasPageHeight}" Value="{StaticResource True}">
+                                <Setter Property="Height" Value="{Binding PageHeight}"/>
+                                <Setter Property="MinHeight" Value="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding EditModeEnabled}" Value="{StaticResource True}">
                                 <DataTrigger.EnterActions>
                                     <BeginStoryboard>
@@ -298,6 +303,7 @@
                     <Button x:Name="RedoLayoutButton" Content="Redo &#x21B7;" Command="{Binding RedoLayoutCommand}" ToolTip="{Binding RedoToolTip}"/>
                     <Button x:Name="OutlineButton" Content="Outline" Click="ShowOutline_Click" ToolTip="List every panel of this page; pick one to highlight it, name, lock or remove it."/>
                     <Button x:Name="ClearPageButton" Content="Clear page" Command="{Binding ClearPageCommand}" ToolTip="Remove every widget and panel from this page (Undo brings them back)."/>
+                    <Button x:Name="LayoutsButton" Content="Layouts" Click="ShowLayouts_Click" ToolTip="Arrange this page differently for other window sizes, monitors or display scaling."/>
                     <CheckBox Content="Sizes" IsChecked="{Binding Settings.Settings.EditModeShowPanelSizes}" ToolTip="Show each panel's name, size in pixels and sizing mode."/>
                     <CheckBox Content="Quick buttons" IsChecked="{Binding Settings.Settings.EditModeQuickButtons}" ToolTip="Show split, duplicate, swap, lock and remove buttons on the panel under the mouse."/>
                     <TextBlock Text="Snap" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{DynamicResource TextBrush}"/>
@@ -363,6 +369,96 @@
                 </WrapPanel>
                 <CheckBox Content="Show this card on empty pages" IsChecked="{Binding Settings.Settings.ShowEmptyPageHint}" HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/>
             </StackPanel>
+        </Border>
+        <!-- Step 26.3: the page's layouts for other window sizes. Not a dialog: the layout is edited on the page while this is open. -->
+        <Border x:Name="LayoutsCard" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,64,16,90" Padding="12" CornerRadius="12" Width="380" Panel.ZIndex="965"
+                Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed">
+            <Border.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style><Style x:Key="LayoutTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,12,0,4"/></Style></Border.Resources>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button Content="Close" DockPanel.Dock="Right" Click="CloseLayouts_Click"/>
+                    <TextBlock Text="Layouts of this page" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,6,0">
+                        <TextBlock x:Name="LayoutStatusText" Text="{Binding LayoutStatus}" TextWrapping="Wrap" Opacity=".8" Margin="0,0,0,8"/>
+                        <TextBlock Text="Pick a layout to edit it" Style="{StaticResource LayoutTitle}" Margin="0,0,0,4"/>
+                        <ListBox x:Name="LayoutList" ItemsSource="{Binding LayoutChoices}" SelectedValuePath="Id" SelectedValue="{Binding SelectedLayoutId}" MaxHeight="190">
+                            <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="2"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Description}" Opacity=".75" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button Content="Move up" Command="{Binding MoveLayoutUpCommand}" Margin="0,0,6,4" ToolTip="When several layouts match, the first one in the list is used."/>
+                            <Button Content="Move down" Command="{Binding MoveLayoutDownCommand}" Margin="0,0,6,4"/>
+                            <Button x:Name="RemoveLayoutButton" Content="Delete layout" Command="{Binding RemoveLayoutCommand}" Margin="0,0,6,4" ToolTip="The page keeps all its widgets."/>
+                        </WrapPanel>
+                        <TextBlock Text="Add a layout" Style="{StaticResource LayoutTitle}"/>
+                        <WrapPanel>
+                            <Button Content="One column" Command="{Binding AddLayoutCommand}" CommandParameter="Single" Margin="0,0,6,4" ToolTip="Every widget below the other, for areas narrower than 900 px."/>
+                            <Button Content="Two columns" Command="{Binding AddLayoutCommand}" CommandParameter="Two" Margin="0,0,6,4" ToolTip="For areas from 900 to 1400 px wide."/>
+                            <Button Content="Ultrawide" Command="{Binding AddLayoutCommand}" CommandParameter="Wide" Margin="0,0,6,4" ToolTip="Starts as a copy of the layout shown now, for areas of 2000 px and wider."/>
+                            <Button Content="Maximized" Command="{Binding AddLayoutCommand}" CommandParameter="Maximized" Margin="0,0,6,4" ToolTip="Starts as a copy of the layout shown now, for a maximized window."/>
+                            <Button Content="Copy" Command="{Binding AddLayoutCommand}" CommandParameter="Copy" Margin="0,0,6,4" ToolTip="A copy of the layout shown now. It is off until you set when it is used."/>
+                        </WrapPanel>
+                        <TextBlock Text="The normal layout holds every widget of the page. Delete a widget there to remove it from the page; in the other layouts, removing a widget only leaves it out." TextWrapping="Wrap" Opacity=".8" Margin="0,8,0,0"
+                                   Visibility="{Binding ShowsNormalLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <StackPanel x:Name="LayoutEditor" DataContext="{Binding ShownLayout}">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <TextBlock Text="Name" Style="{StaticResource LayoutTitle}"/>
+                            <TextBox x:Name="LayoutNameBox" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip="Name of this layout"/>
+                            <CheckBox x:Name="LayoutEnabledToggle" Content="Use this layout" IsChecked="{Binding Enabled}" Margin="0,8,0,0"/>
+                            <TextBlock Text="Used when all of these are true (0 = no limit)" Style="{StaticResource LayoutTitle}"/>
+                            <TextBlock Text="Width of the dashboard (px)" Opacity=".8"/>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="From" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMinWidthBox" Grid.Column="1" Value="{Binding MinWidth, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="Used from this width on."/>
+                                <TextBlock Grid.Column="3" Text="Below" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMaxWidthBox" Grid.Column="4" Value="{Binding MaxWidth, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="Used while the dashboard is narrower than this."/>
+                            </Grid>
+                            <Button Content="Below the width now" Click="LayoutUseWidth_Click" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                            <ComboBox x:Name="LayoutWindowPicker" SelectedValuePath="Tag" SelectedValue="{Binding Window}" Margin="0,8,0,0">
+                                <ComboBoxItem Content="Any window" Tag="{x:Static models:LayoutWindow.Any}"/>
+                                <ComboBoxItem Content="Maximized window" Tag="{x:Static models:LayoutWindow.Maximized}"/>
+                                <ComboBoxItem Content="Window that is not maximized" Tag="{x:Static models:LayoutWindow.NotMaximized}"/>
+                            </ComboBox>
+                            <ComboBox x:Name="LayoutShapePicker" SelectedValuePath="Tag" SelectedValue="{Binding Shape}" Margin="0,6,0,0">
+                                <ComboBoxItem Content="Any orientation" Tag="{x:Static models:LayoutShape.Any}"/>
+                                <ComboBoxItem Content="Landscape (wider than high)" Tag="{x:Static models:LayoutShape.Landscape}"/>
+                                <ComboBoxItem Content="Portrait (higher than wide)" Tag="{x:Static models:LayoutShape.Portrait}"/>
+                            </ComboBox>
+                            <TextBlock Text="Width divided by height (16:9 is 1.78, 21:9 is 2.33)" Opacity=".8" Margin="0,8,0,0"/>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="From" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMinAspectBox" Grid.Column="1" Value="{Binding MinAspect, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="Used from this ratio on."/>
+                                <TextBlock Grid.Column="3" Text="Below" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMaxAspectBox" Grid.Column="4" Value="{Binding MaxAspect, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="Used below this ratio."/>
+                            </Grid>
+                            <TextBlock Text="Display scaling (%)" Opacity=".8" Margin="0,8,0,0"/>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="From" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMinScaleBox" Grid.Column="1" Value="{Binding MinScale, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="For example 150."/>
+                                <TextBlock Grid.Column="3" Text="Up to" VerticalAlignment="Center" Margin="0,0,6,0"/><numeric:DoubleBox x:Name="LayoutMaxScaleBox" Grid.Column="4" Value="{Binding MaxScale, UpdateSourceTrigger=PropertyChanged}" ValidationTrigger="PropertyChanged" MinValue="0" Style="{StaticResource {x:Type TextBox}}" ToolTip="For example 125."/>
+                            </Grid>
+                            <DockPanel Margin="0,8,0,0">
+                                <Button Content="Only this monitor / any" DockPanel.Dock="Right" Click="LayoutUseMonitor_Click" ToolTip="Switches between the monitor Playnite is on now and every monitor."/>
+                                <TextBlock Text="{Binding Monitor, TargetNullValue=Any monitor}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <TextBlock Text="Look" Style="{StaticResource LayoutTitle}"/>
+                            <controls:SettingsSlider x:Name="LayoutHeightSlider" Label="Page height in px (0 = fit the window)" Value="{Binding PageHeight, Mode=TwoWay}" Minimum="0" Maximum="6000" Step="20" Precision="0"/>
+                            <TextBlock Text="A page higher than the window scrolls." Opacity=".8"/>
+                            <controls:SettingsSlider x:Name="LayoutScaleSlider" Label="Widget size (%)" Value="{Binding ContentScale, Mode=TwoWay}" Minimum="50" Maximum="200" Step="5" Precision="0"/>
+                            <CheckBox x:Name="LayoutPreviewToggle" Content="Preview at this layout's width" Checked="LayoutPreview_Changed" Unchecked="LayoutPreview_Changed" Margin="0,8,0,0"
+                                      ToolTip="Narrows the page to the width this layout is used at, without resizing Playnite."/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding HasUnplacedWidgets, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="Widgets this layout leaves out" Style="{StaticResource LayoutTitle}"/>
+                            <ItemsControl x:Name="UnplacedWidgetList" ItemsSource="{Binding UnplacedWidgets}">
+                                <ItemsControl.ItemTemplate><DataTemplate><DockPanel Margin="0,0,0,4">
+                                    <Button Content="Place" DockPanel.Dock="Right" Command="{Binding DataContext.PlaceWidgetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" ToolTip="Add it in a new panel at the end of this layout."/>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
         <Border x:Name="OutlineCard" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,64,16,90" Padding="12" CornerRadius="12" Width="360" Panel.ZIndex="965"
                 Background="{DynamicResource PopupBackgroundBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed">

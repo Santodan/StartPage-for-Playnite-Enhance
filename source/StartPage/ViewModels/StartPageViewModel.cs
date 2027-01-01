@@ -90,6 +90,7 @@ namespace LandingPage.ViewModels
             InitializePages();
             InitializeLooks();
             InitializeEditing();
+            InitializeLayouts();
 
             clock = new DispatcherTimer(
                 TimeSpan.FromSeconds(60 - (DateTime.Now.TimeOfDay.TotalSeconds % 60) + 0.01),
@@ -212,6 +213,7 @@ namespace LandingPage.ViewModels
             IsInitializing = true;
             try
             {
+                PrepareLayout(SelectedPage, RootNodeViewModel, false);
                 await RootNodeViewModel.InititalizeGrid();
                 Utils.StartupTrace.Step("dashboard grid built");
                 await Utils.DispatcherPause.Breathe();
@@ -248,6 +250,7 @@ namespace LandingPage.ViewModels
         {
             isPageVisible = true;
             await OpenPageAsync();
+            QueueLayoutCheck();
         }
 
         private async Task OpenPageAsync()
@@ -283,55 +286,57 @@ namespace LandingPage.ViewModels
             RootNodeViewModel.EditModeEnabled = false;
             if (capturePage) CaptureCurrentPage();
             Unsubscribe();
-            foreach (var view in RootNodeViewModel.ActiveViews)
+            foreach (var view in RootNodeViewModel.ActiveViews) await CloseWidgetAsync(view);
+        }
+
+        // Tells a widget that it is no longer shown.
+        private static async Task CloseWidgetAsync(ViewProperties view)
+        {
+            if (view.view is IStartPageControl control)
             {
-                if (view.view is IStartPageControl control)
+                try
                 {
-                    try
-                    {
-                        control.OnStartPageClosed();
-                    }
-                    catch (Exception ex)
-                    {
-                        LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageClosed()");
-                    }
+                    control.OnStartPageClosed();
                 }
-                if (view.view is FrameworkElement element && element.DataContext is IStartPageControl context)
+                catch (Exception ex)
                 {
-                    try
-                    {
-                        context.OnStartPageClosed();
-                    }
-                    catch (Exception ex)
-                    {
-                        LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageClosed()");
-                    }
+                    LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageClosed()");
                 }
-                if (view.view is IAsyncStartPageControl asyncControl)
+            }
+            if (view.view is FrameworkElement element && element.DataContext is IStartPageControl context)
+            {
+                try
                 {
-                    try
-                    {
-                        await asyncControl.OnViewHiddenAsync();
-                    }
-                    catch (Exception ex)
-                    {
-                        LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageOpened()");
-                    }
+                    context.OnStartPageClosed();
                 }
-                if (view.view is FrameworkElement asyncElement && asyncElement.DataContext is IAsyncStartPageControl asyncContext)
+                catch (Exception ex)
                 {
-                    try
-                    {
-                        await asyncContext.OnViewHiddenAsync();
-                    }
-                    catch (Exception ex)
-                    {
-                        LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageOpened()");
-                    }
+                    LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageClosed()");
+                }
+            }
+            if (view.view is IAsyncStartPageControl asyncControl)
+            {
+                try
+                {
+                    await asyncControl.OnViewHiddenAsync();
+                }
+                catch (Exception ex)
+                {
+                    LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageOpened()");
+                }
+            }
+            if (view.view is FrameworkElement asyncElement && asyncElement.DataContext is IAsyncStartPageControl asyncContext)
+            {
+                try
+                {
+                    await asyncContext.OnViewHiddenAsync();
+                }
+                catch (Exception ex)
+                {
+                    LandingPageExtension.logger.Warn(ex, "Error when calling OnStartPageOpened()");
                 }
             }
         }
-
 
         public class BackgroundQueueItem : ObservableObject
         {

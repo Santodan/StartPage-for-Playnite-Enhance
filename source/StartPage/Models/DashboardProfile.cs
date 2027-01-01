@@ -160,6 +160,7 @@ namespace LandingPage.Models
                     if (node.ViewProperties is ViewProperties view && (view.InstanceId == Guid.Empty || !instances.Add(view.PluginId + ":" + view.InstanceId)))
                         throw new ArgumentException("The profile contains invalid or duplicated widget instance IDs.");
                 }
+                PageLayouts.Clean(page);
             }
             if (!pages.Contains(profile.Snapshot.ActivePageId)) throw new ArgumentException("The profile's selected page does not exist.");
             if (profile.Snapshot.SharedSettings == null) profile.Snapshot.SharedSettings = new Dictionary<string, JToken>();
@@ -198,6 +199,7 @@ namespace LandingPage.Models
                         if (!ids.TryGetValue(view.InstanceId, out var replacement)) ids[view.InstanceId] = replacement = Guid.NewGuid();
                         view.InstanceId = replacement;
                     }
+                PageLayouts.Remap(page, ids);
             }
             foreach (var node in copy.Pages.SelectMany(page => page.Layout.Enumerate()))
             {

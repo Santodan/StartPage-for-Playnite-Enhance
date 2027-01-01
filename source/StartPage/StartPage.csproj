@@ -263,6 +263,7 @@
     <Compile Include="Models\ShelfAchievementProgress.cs" />
     <Compile Include="Views\ShelfGameInfo.cs" />
     <Compile Include="Models\DashboardPage.cs" />
+    <Compile Include="Models\PageLayout.cs" />
     <Compile Include="Models\DashboardProfile.cs" />
     <Compile Include="Models\DashboardStarterTemplates.cs" />
     <Compile Include="Controls\DashboardTemplatePreview.cs" />
@@ -354,9 +355,11 @@
     <Compile Include="ViewModels\LandingPageViewModel.cs" />
     <Compile Include="ViewModels\Layout\GridNodeViewModel.cs" />
     <Compile Include="ViewModels\Layout\GridNodeViewModel.Editing.cs" />
+    <Compile Include="ViewModels\Layout\GridNodeViewModel.Responsive.cs" />
     <Compile Include="ViewModels\Layout\GridNodeViewModel.Layers.cs" />
     <Compile Include="ViewModels\Layout\LayoutHistory.cs" />
     <Compile Include="ViewModels\StartPageViewModel.Editing.cs" />
+    <Compile Include="ViewModels\StartPageViewModel.Responsive.cs" />
     <Compile Include="ViewModels\PlayniteAchievements\PlayniteAchievementsViewModel.cs" />
     <Compile Include="ViewModels\RecentAchievementsViewModel.cs" />
     <Compile Include="ViewModels\ShelvesSettingsViewModel.cs" />
@@ -467,6 +470,7 @@
     <Compile Include="Utils\PerformancePolicy.cs" />
     <Compile Include="Utils\PageLife.cs" />
     <Compile Include="Views\StartPageView.Pages.cs" />
+    <Compile Include="Views\StartPageView.Responsive.cs" />
     <Compile Include="Views\Settings\PerformanceSettingsView.xaml.cs">
       <DependentUpon>PerformanceSettingsView.xaml</DependentUpon>
     </Compile>

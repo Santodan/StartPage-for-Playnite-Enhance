@@ -152,3 +152,19 @@ background). Per-widget settings are edited on the dashboard (Edit Mode -> Appea
   (`StartupPageRules`, `ApplyStartupPage(settings, now)`, `CheckScheduleAsync`). Swipe/touchpad: `HandleSwipe`/`HandleHorizontalWheel`
   (WM_MOUSEHWHEEL hook). Page export/import: `ExportPage`/`ImportPages` (one-page profile format). Restart button: `Utils/PlayniteRestart.cs`
   (reflection on `Playnite.PlayniteApplication.Current.Restart(bool)`; internal types need reflection in PowerShell tests).
+
+## Extra layouts per window size (step 26.3)
+
+- `DashboardPage.Layout` is always the normal tree with every widget, so code that lists a page's widgets needs no change.
+  `DashboardPage.Layouts` holds `PageLayout`s (`Models/PageLayout.cs`): conditions, page height, widget size and an
+  `Arrangement` of panels that names widgets by `GridNode.WidgetId` only. It is not saved when empty.
+- While an extra layout is shown, `RootNodeViewModel.GridNode` is NOT `SelectedPage.Layout`. To save, use
+  `CaptureFinishedPage`, never assign the live root to `page.Layout`.
+- `StartPageViewModel.Responsive.cs` chooses and swaps (`UpdateLayoutArea` -> 200 ms timer -> `CheckLayoutAsync` ->
+  `ShowLayoutAsync`). First enabled match wins; the shown layout has limits that are 24 px looser. Never in Edit Mode, while
+  loading or switching pages. Widgets keep their control; only widgets that appear or disappear are opened or closed.
+- Removing a widget in an extra layout hides it there; in the normal layout it deletes it from the page. A widget added in an
+  extra layout is also added to the normal layout. Undo history is per layout.
+- Anything that copies a page must remap the ids (`PageLayouts.Remap`; `Transfer` for a refreshed starter page).
+- The view (`StartPageView.Responsive.cs`) measures `StartPageScrollViewer.ActualWidth/Height`, outside the scroll bar, so a
+  layout that scrolls cannot switch itself back. Test: ResponsiveLayouts. Doc: LAYOUT-EDITING.

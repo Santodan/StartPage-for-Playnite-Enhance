@@ -136,6 +136,7 @@ namespace LandingPage.ViewModels
             var root = RootNodeViewModel;
             foreach (var view in root.GridNode.Enumerate().Select(node => node.ViewProperties).Where(view => view != null).ToList())
             {
+                if (HideInLayout(view)) continue;
                 view.view = null;
                 GridNodeViewModel.OnNodeRemoved(new GridNode { ViewProperties = view });
             }
@@ -358,6 +359,7 @@ namespace LandingPage.ViewModels
         {
             lastSkippedWidgets = 0;
             var settings = Settings.Settings;
+            var renamed = new Dictionary<Guid, Guid>();
             foreach (var node in copy.Layout.Enumerate().ToList())
             {
                 var view = node.ViewProperties;
@@ -367,6 +369,7 @@ namespace LandingPage.ViewModels
                 if (!builtin && args?.AllowMultipleInstances != true) { node.ViewProperties = null; lastSkippedWidgets++; continue; }
                 var original = view.InstanceId;
                 view.InstanceId = Guid.NewGuid();
+                renamed[original] = view.InstanceId;
                 if (view.ViewId == "GameShelves")
                 {
                     var shelves = shelvesFor(original);
@@ -377,6 +380,7 @@ namespace LandingPage.ViewModels
                     }
                 }
             }
+            PageLayouts.Remap(copy, renamed);
         }
 
         private Settings.ShelvesSettings LiveShelves(Guid id)

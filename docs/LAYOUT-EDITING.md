@@ -64,6 +64,35 @@ The swap no longer happens while you are still dragging, so moving across other 
 **Manage dashboard pages > Page layout** sets the space between panels on that page (0 to 40 px, default 5). Dividers stay at
 least 5 px wide in Edit Mode so they can still be dragged.
 
+## Layouts for other window sizes
+
+A page can arrange the same widgets differently for a narrow, wide or maximized window, another monitor, portrait
+orientation or another display scaling. Nothing changes until you add a layout.
+
+1. Turn on Edit Mode and click **Layouts** in the bar.
+2. Under **Add a layout**, choose one:
+   - **One column**: every widget below the other, used below 900 px. The page scrolls.
+   - **Two columns**: used from 900 to 1400 px.
+   - **Ultrawide**: a copy of the layout shown now, used from 2000 px.
+   - **Maximized**: a copy of the layout shown now, used while the window is maximized.
+   - **Copy**: a copy that stays off until you set when it is used.
+3. Arrange it like any page, and change when it is used in the same card. **Preview at this layout's width** narrows the
+   page without resizing Playnite.
+
+How it works:
+
+- The **Normal** layout is used when no other one matches. If several match, the first in the list wins
+  (**Move up** / **Move down**). The card shows the current size and why a layout is used.
+- All conditions of a layout must be true. A limit of 0 means no limit. Widths are those of the dashboard, not of the whole
+  window, and are already corrected for display scaling.
+- The layout changes shortly after you stop resizing, and not while Edit Mode is on.
+- A widget has the same settings in every layout. Removing it in an extra layout only leaves it out there: it is listed
+  under **Widgets this layout leaves out**, where **Place** puts it back. Removing it in the Normal layout deletes it from
+  the page. A widget added in an extra layout is also added to the Normal one.
+- **Page height** makes a layout higher than the window, so it scrolls. **Widget size** scales its widgets from 50 to 200%.
+- Copied pages, page exports and profiles include the layouts. An older version of StartPage ignores them and shows the
+  Normal layout; if that version saves the settings, the extra layouts are lost.
+
 ## Extension settings
 
 **General > Edit Mode** has the tips, sizes and quick-button switches, the divider snap step and the **Edit Mode color**

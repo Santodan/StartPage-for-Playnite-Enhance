@@ -126,6 +126,7 @@ namespace LandingPage.ViewModels
                     pageEditSnapshot = null; pageEditBaseline = null;
                     RefreshPageDeletionCommands();
                     navigationSaveTimer?.Stop();
+                    QueueLayoutCheck();
                     LandingPageExtension.logger.Info($"Dashboard page editor saved: active={SelectedPage?.Id}; pages={Pages.Count}; layouts=[{string.Join("; ", Pages.Select(page => page.Id + ":" + string.Join(",", page.Layout.Enumerate().Where(node => node.ViewProperties != null).Select(node => node.ViewProperties.ViewId))))}].");
                 }
                 catch (Exception ex)
@@ -142,16 +143,16 @@ namespace LandingPage.ViewModels
             pageGapRoot = null;
             RefreshPageDeletionCommands();
             navigationSaveTimer?.Stop();
-            if(!changed) return;
+            if(!changed) { QueueLayoutCheck(); return; }
             LandingPageExtension.logger.Info($"Dashboard page editor cancelling pending changes: restoring {snapshot.DashboardPages.Count} pages.");
             var target = snapshot.DashboardPages.FirstOrDefault(page => page.Id == SelectedPage?.Id)
                 ?? snapshot.DashboardPages.First(page => page.Id == snapshot.ActiveDashboardPageId);
             foreach(var added in Pages.Where(page => !snapshot.DashboardPages.Any(original => original.Id == page.Id)).ToList())
-            { GridNodeViewModel.OnNodeRemoved(added.Layout); pageRoots.Remove(added.Id); initializedPages.Remove(added.Id); }
+            { ForgetLayoutState(added.Id); GridNodeViewModel.OnNodeRemoved(added.Layout); pageRoots.Remove(added.Id); initializedPages.Remove(added.Id); }
             var oldRoot = RootNodeViewModel;
             if(!pageRoots.TryGetValue(target.Id,out var restoredRoot)) pageRoots[target.Id] = restoredRoot = new GridNodeViewModel(target.Layout);
             if(oldRoot != restoredRoot) await HidePageAsync(false);
-            selectedPage = target; snapshot.ActiveDashboardPageId = target.Id; if (DashboardPages.UsesGlobalBackground(snapshot,target)) snapshot.GlobalDashboardBackground?.Apply(snapshot); else target.Background.Apply(snapshot); snapshot.GridLayout = restoredRoot.GridNode;
+            selectedPage = target; snapshot.ActiveDashboardPageId = target.Id; if (DashboardPages.UsesGlobalBackground(snapshot,target)) snapshot.GlobalDashboardBackground?.Apply(snapshot); else target.Background.Apply(snapshot); snapshot.GridLayout = NormalLayout(target.Id, restoredRoot);
             RootNodeViewModel = restoredRoot;
             Settings.Settings = snapshot;
             ApplyPageBackground(SelectedPage, true);
@@ -161,6 +162,7 @@ namespace LandingPage.ViewModels
                 if(!initializedPages.Contains(target.Id)) { await restoredRoot.InititalizeGrid(); await InitializeAndOpenViews(); initializedPages.Add(target.Id); }
                 else if(isPageVisible) await OpenPageAsync();
             }
+            QueueLayoutCheck();
         }
         private string newPageName = "New page";
         public string NewPageName { get => newPageName; set => SetValue(ref newPageName, value); }
@@ -346,6 +348,7 @@ namespace LandingPage.ViewModels
             }
             foreach (var page in removed)
             {
+                ForgetLayoutState(page.Id);
                 GridNodeViewModel.OnNodeRemoved(page.Layout);
                 Pages.Remove(page);
                 pageRoots.Remove(page.Id);
@@ -383,7 +386,7 @@ namespace LandingPage.ViewModels
         public void CaptureCurrentPage()
         {
             if (SelectedPage == null) return;
-            SelectedPage.Layout = RootNodeViewModel.GridNode;
+            StoreShownLayout();
             var background = DashboardBackground.Capture(Settings.Settings);
             if (plugin.lastBackgroundUri != null)
             {
@@ -462,9 +465,12 @@ namespace LandingPage.ViewModels
         {
             if (initializedPages.Contains(page.Id))
             {
+                var swap = PrepareLayout(page, root, true);
                 if (isPageVisible) await OpenPageAsync();
+                swap?.Create();
                 return;
             }
+            PrepareLayout(page, root, false);
             await root.InititalizeGrid();
             ExtensionDiagnostics.Record(plugin, $"Destination layout initialized: {switchWatch.ElapsedMilliseconds} ms.");
             await InitializeAndOpenViews();
@@ -504,7 +510,7 @@ namespace LandingPage.ViewModels
                 // Capture the outgoing projection before installing the next background.
                 // Neither widget shutdown nor settings serialization should hold the old
                 // page's artwork on screen while the destination is loading.
-                CaptureCurrentPage();
+                CaptureFinishedPage();
                 ApplyPageBackground(page);
                 backgroundMilliseconds = switchWatch.ElapsedMilliseconds;
                 // Do not wait at Background priority with the old dashboard attached:
@@ -610,10 +616,11 @@ namespace LandingPage.ViewModels
             // Canceling the settings dialog supplies cloned models. Keep cached live
             // layouts attached to those models without resetting inactive backgrounds.
             foreach (var page in Settings.Settings.DashboardPages)
-                if (pageRoots.TryGetValue(page.Id, out var root)) page.Layout = root.GridNode;
+                if (pageRoots.TryGetValue(page.Id, out var root)) page.Layout = NormalLayout(page.Id, root);
             var replacement = Pages.FirstOrDefault(page => page.Id == selectedPage.Id);
             if (replacement != null) selectedPage = replacement;
             CaptureCurrentPage();
+            RefreshLayouts(); QueueLayoutCheck();
             OnPropertyChanged(nameof(Pages));
             OnPropertyChanged(nameof(SelectedPage)); OnPropertyChanged(nameof(UseGlobalBackgroundForPage));
             SelectedProfile = Profiles.FirstOrDefault(profile => profile.Id == SelectedProfile?.Id) ?? Profiles.FirstOrDefault();

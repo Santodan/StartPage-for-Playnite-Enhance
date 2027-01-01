@@ -49,6 +49,10 @@ namespace LandingPage.Models.Layout
         private ViewProperties viewProperties = null;
         public ViewProperties ViewProperties { get => viewProperties; set => SetValue(ref viewProperties, value); }
 
+        // Step 26.3: an extra page layout (Models.PageLayout) names its widgets instead of holding them.
+        public Guid? WidgetId { get; set; }
+        public bool ShouldSerializeWidgetId() => WidgetId.HasValue;
+
         // Step 25.1 panel options. Defaults keep layouts saved before them unchanged.
         private bool locked;
         // A locked panel cannot be moved, resized, split, merged or removed in Edit Mode.
