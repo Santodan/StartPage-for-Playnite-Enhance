@@ -35,6 +35,10 @@ namespace LandingPage.ViewModels
         private LandingPageExtension plugin;
         private LandingPageSettings observedBackgroundSettings;
 
+        // Step 26.3: how the shown page layout places the picture; null = as set with the background.
+        private LandingPage.Settings.BackgroundAppearanceSettings layoutFraming;
+        public LandingPage.Settings.BackgroundAppearanceSettings LayoutFraming { get => layoutFraming; internal set { if (!ReferenceEquals(layoutFraming, value)) SetValue(ref layoutFraming, value); } }
+
         public BackgroundViewModel(IPlayniteAPI playniteAPI, LandingPageExtension landingPageExtension)
         {
             this.plugin = landingPageExtension;

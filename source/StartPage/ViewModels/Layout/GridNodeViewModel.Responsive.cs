@@ -12,22 +12,28 @@ namespace LandingPage.ViewModels.Layout
         // Height of a page that scrolls; 0 = the page fills the window.
         public double PageHeight { get => pageHeight; private set { if (value == pageHeight) return; SetValue(ref pageHeight, value); OnPropertyChanged(nameof(HasPageHeight)); } }
         public bool HasPageHeight => PageHeight > 0;
-        private double contentScale = 1;
+        private PageLayout layoutOptions;
         private double areaHeight;
         private string hiddenPanels = string.Empty;
 
         internal void UseLayoutOptions(PageLayout layout)
         {
             PageHeight = layout?.PageHeight ?? 0;
-            var scale = (layout?.ContentScale ?? 100) / 100;
-            if (scale == contentScale) return;
-            contentScale = scale;
+            layoutOptions = layout;
             foreach (var node in AllNodes.ToList()) node.ApplyContentScale();
         }
 
         private void ApplyContentScale()
         {
-            var scale = GridNode.IsLeaf ? Root.contentScale : 1;
+            var scale = 1d;
+            if (GridNode.IsLeaf)
+            {
+                var options = Root.layoutOptions; var look = options?.LookOf(GridNode.ViewProperties?.InstanceId);
+                scale = (options?.ContentScale ?? 100) / 100 * (look?.Size ?? 100) / 100;
+                var view = GridNode.ViewProperties?.view;
+                if (view is Views.ToolbarWidgetView toolbar) toolbar.UseLayoutLook(look);
+                else if ((view as System.Windows.FrameworkElement)?.DataContext is ShelvesViewModel shelves) shelves.UseLayoutLook(look);
+            }
             if (scale == 1) { if (View.LayoutTransform is ScaleTransform) View.LayoutTransform = Transform.Identity; }
             else if (!(View.LayoutTransform is ScaleTransform current) || current.ScaleX != scale) View.LayoutTransform = new ScaleTransform(scale, scale);
         }

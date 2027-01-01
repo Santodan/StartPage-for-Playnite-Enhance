@@ -37,6 +37,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <controls:BackgroundMediaArtwork MediaUri="{Binding Uri}" Source="{Binding Image}" Opacity="{Binding Opacity}"
+                            Framing="{Binding DataContext.LayoutFraming, RelativeSource={RelativeSource AncestorType=local:BackgroundView}}"
                             Appearance="{Binding DataContext.Settings.Settings.BackgroundAppearance, RelativeSource={RelativeSource AncestorType=local:BackgroundView}}">
                             <controls:BackgroundMediaArtwork.PlaybackVisible><MultiBinding Converter="{StaticResource BackgroundPlaybackVisibility}"><Binding Path="IsVisible" RelativeSource="{RelativeSource AncestorType=local:BackgroundView}"/><Binding Path="Opacity" RelativeSource="{RelativeSource AncestorType=local:BackgroundView}"/></MultiBinding></controls:BackgroundMediaArtwork.PlaybackVisible>
                         </controls:BackgroundMediaArtwork>

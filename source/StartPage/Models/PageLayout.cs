@@ -55,6 +55,37 @@ namespace LandingPage.Models
         public double PageHeight { get => pageHeight; set => SetValue(ref pageHeight, Clean(value, 20000)); }
         private double contentScale = 100;
         public double ContentScale { get => contentScale; set => SetValue(ref contentScale, Clean(value, 200) < 50 ? (Clean(value, 200) == 0 ? 100 : 50) : Clean(value, 200)); }
+        // What single widgets do differently in this layout, by widget id. Only widgets with a difference are in it.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public Dictionary<Guid, WidgetOverride> Widgets { get; set; } = new Dictionary<Guid, WidgetOverride>();
+        public bool ShouldSerializeWidgets() => Widgets?.Count > 0;
+        internal WidgetOverride LookOf(Guid? widget) => widget != null && Widgets != null && Widgets.TryGetValue(widget.Value, out var look) && look?.IsEmpty == false ? look : null;
+
+        private bool ownFraming;
+        // How the page's background picture fills the area in this layout, instead of the framing set with the background.
+        public bool OwnFraming { get => ownFraming; set => SetValue(ref ownFraming, value); }
+        private Settings.BackgroundFit backgroundFit;
+        // Without "Original size": pictures are read at screen size, so their own size is only known when the background asks for it.
+        public Settings.BackgroundFit BackgroundFit { get => backgroundFit; set => SetValue(ref backgroundFit, value == Settings.BackgroundFit.OriginalSize ? Settings.BackgroundFit.Fill : value); }
+        private double backgroundX = .5, backgroundY = .5, backgroundZoom = 1;
+        public double BackgroundX { get => backgroundX; set => SetValue(ref backgroundX, Clean(value, 1)); }
+        public double BackgroundY { get => backgroundY; set => SetValue(ref backgroundY, Clean(value, 1)); }
+        public double BackgroundZoom { get => backgroundZoom; set => SetValue(ref backgroundZoom, Math.Max(1, Clean(value, 4))); }
+        internal Settings.BackgroundAppearanceSettings Framing() => OwnFraming
+            ? new Settings.BackgroundAppearanceSettings { Fit = BackgroundFit, PositionX = BackgroundX, PositionY = BackgroundY, Zoom = BackgroundZoom } : null;
+        internal void TakeFraming(Settings.BackgroundAppearanceSettings from)
+        {
+            if (from == null) return;
+            BackgroundFit = from.Fit; BackgroundX = from.PositionX; BackgroundY = from.PositionY; BackgroundZoom = from.Zoom;
+        }
+        // For a layout made from another one.
+        internal void TakeLook(PageLayout from)
+        {
+            if (from == null) return;
+            PageHeight = from.PageHeight; ContentScale = from.ContentScale;
+            Widgets = DashboardProfiles.Clone(from.Widgets) ?? new Dictionary<Guid, WidgetOverride>();
+            BackgroundFit = from.BackgroundFit; BackgroundX = from.BackgroundX; BackgroundY = from.BackgroundY; BackgroundZoom = from.BackgroundZoom; OwnFraming = from.OwnFraming;
+        }
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public GridNode Arrangement { get; set; }
 
@@ -248,6 +279,12 @@ namespace LandingPage.Models
         {
             foreach (var node in page.Layouts.Where(layout => layout.Arrangement != null).SelectMany(layout => layout.Arrangement.Enumerate()))
                 if (node.WidgetId != null && ids.TryGetValue(node.WidgetId.Value, out var replacement)) node.WidgetId = replacement;
+            foreach (var layout in page.Layouts.Where(layout => layout.Widgets?.Count > 0))
+            {
+                var moved = new Dictionary<Guid, WidgetOverride>();
+                foreach (var look in layout.Widgets) moved[ids.TryGetValue(look.Key, out var id) ? id : look.Key] = look.Value;
+                layout.Widgets = moved;
+            }
         }
 
         // A page refreshed from its starter has new widgets: its extra layouts continue with the widget of the same kind.
@@ -272,6 +309,10 @@ namespace LandingPage.Models
                 { page.Layouts.Remove(layout); continue; }
                 if (layout.Id == Guid.Empty || !ids.Add(layout.Id)) { layout.Id = Guid.NewGuid(); ids.Add(layout.Id); }
                 foreach (var node in layout.Arrangement.Enumerate()) node.ViewProperties = null;
+                // Also those of widgets that were deleted from the page.
+                var present = new HashSet<Guid>(Widgets(page.Layout).Select(view => view.InstanceId));
+                layout.Widgets = (layout.Widgets ?? new Dictionary<Guid, WidgetOverride>()).Where(look => look.Value?.IsEmpty == false && present.Contains(look.Key))
+                    .ToDictionary(look => look.Key, look => look.Value);
             }
         }
     }

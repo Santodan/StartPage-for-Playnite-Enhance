@@ -233,7 +233,7 @@ namespace LandingPage.Controls
         // The height is the picture's, the least a card can have.
         private static Size CardSize(ItemsControl owner)
         {
-            if (!((owner?.DataContext as ViewModels.ShelveViewModel)?.ShelveProperties is Models.ShelveProperties shelf)) return new Size(MinimumGuess, MinimumGuess);
+            if (!((owner?.DataContext as ViewModels.ShelveViewModel)?.Look is Models.ShelveProperties shelf)) return new Size(MinimumGuess, MinimumGuess);
             var height = shelf.UseCustomAspectRatio && shelf.CoverAspectRatio > 0 ? shelf.CardWidth / shelf.CoverAspectRatio : shelf.CardWidth * 1.4;
             return new Size(Math.Max(1, shelf.CardWidth + 2 * shelf.GameSpacing), Math.Max(MinimumGuess, height + 2 * shelf.GameSpacing));
         }

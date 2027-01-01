@@ -444,6 +444,45 @@
                             <controls:SettingsSlider x:Name="LayoutHeightSlider" Label="Page height in px (0 = fit the window)" Value="{Binding PageHeight, Mode=TwoWay}" Minimum="0" Maximum="6000" Step="20" Precision="0"/>
                             <TextBlock Text="A page higher than the window scrolls." Opacity=".8"/>
                             <controls:SettingsSlider x:Name="LayoutScaleSlider" Label="Widget size (%)" Value="{Binding ContentScale, Mode=TwoWay}" Minimum="50" Maximum="200" Step="5" Precision="0"/>
+                            <TextBlock Text="Background in this layout" Style="{StaticResource LayoutTitle}"/>
+                            <CheckBox x:Name="LayoutFramingToggle" Content="Place the background picture differently" IsChecked="{Binding OwnFraming}" Click="LayoutFraming_Click"/>
+                            <StackPanel Visibility="{Binding OwnFraming, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBox x:Name="LayoutFitPicker" SelectedValuePath="Tag" SelectedValue="{Binding BackgroundFit}" Margin="0,6,0,0">
+                                    <ComboBoxItem Content="Fill (crop to cover)" Tag="{x:Static settings:BackgroundFit.Fill}"/>
+                                    <ComboBoxItem Content="Fit (show whole image)" Tag="{x:Static settings:BackgroundFit.Fit}"/>
+                                    <ComboBoxItem Content="Stretch" Tag="{x:Static settings:BackgroundFit.Stretch}"/>
+                                </ComboBox>
+                                <controls:SettingsSlider x:Name="LayoutBackgroundXSlider" Label="Horizontal position (0 = left, 1 = right)" Value="{Binding BackgroundX, Mode=TwoWay}" Minimum="0" Maximum="1" Step=".01"/>
+                                <controls:SettingsSlider x:Name="LayoutBackgroundYSlider" Label="Vertical position (0 = top, 1 = bottom)" Value="{Binding BackgroundY, Mode=TwoWay}" Minimum="0" Maximum="1" Step=".01"/>
+                                <controls:SettingsSlider x:Name="LayoutBackgroundZoomSlider" Label="Zoom" Value="{Binding BackgroundZoom, Mode=TwoWay}" Minimum="1" Maximum="4" Step=".05"/>
+                            </StackPanel>
+                            <StackPanel x:Name="WidgetLookEditor" DataContext="{Binding DataContext, ElementName=LayoutsCard}">
+                                <TextBlock Text="One widget in this layout" Style="{StaticResource LayoutTitle}"/>
+                                <TextBlock Text="What you change here counts only for this layout. Everything else follows the widget's own settings." TextWrapping="Wrap" Opacity=".8" Margin="0,0,0,4"/>
+                                <ComboBox x:Name="WidgetLookPicker" ItemsSource="{Binding PlacedWidgets, Mode=OneWay}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedWidgetId, Mode=TwoWay}"/>
+                                <StackPanel DataContext="{Binding WidgetLook}">
+                                    <controls:SettingsSlider x:Name="WidgetSizeSlider" Label="Size of this widget (%)" Value="{Binding Size, Mode=TwoWay}" Minimum="50" Maximum="200" Step="5" Precision="0"/>
+                                    <StackPanel x:Name="ShelfLookPanel" Visibility="{Binding DataContext.WidgetIsShelf, ElementName=LayoutsCard, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <controls:SettingsField Label="Shelf style and direction"><ComboBox x:Name="ShelfStylePicker" SelectedValuePath="Tag" SelectedValue="{Binding Style}"><ComboBoxItem Content="As in the widget" Tag="{x:Static models:LayoutShelfStyle.Same}"/><ComboBoxItem Content="Cover row (sideways)" Tag="{x:Static models:LayoutShelfStyle.CoverRow}"/><ComboBoxItem Content="Cover grid (downwards)" Tag="{x:Static models:LayoutShelfStyle.CoverGrid}"/><ComboBoxItem Content="Compact list (downwards)" Tag="{x:Static models:LayoutShelfStyle.CompactList}"/><ComboBoxItem Content="Wide cards (sideways)" Tag="{x:Static models:LayoutShelfStyle.WideCards}"/><ComboBoxItem Content="Banner stack" Tag="{x:Static models:LayoutShelfStyle.CardStack}"/></ComboBox></controls:SettingsField>
+                                        <controls:SettingsSlider x:Name="ShelfColumnsSlider" Label="Columns of a cover grid (0 = as many as fit)" Value="{Binding Columns, Mode=TwoWay}" Minimum="0" Maximum="12" Step="1" Precision="0" ToolTip="The covers get the width that fits, from 80 to 500 px."/>
+                                        <controls:SettingsSlider x:Name="ShelfCoverWidthSlider" Label="Cover width in px (0 = as in the widget)" Value="{Binding CoverWidth, Mode=TwoWay}" Minimum="0" Maximum="500" Step="10" Precision="0"/>
+                                        <controls:SettingsField Label="Title and details of the games"><ComboBox x:Name="ShelfDetailsPicker" SelectedValuePath="Tag" SelectedValue="{Binding Details}"><ComboBoxItem Content="As in the widget" Tag="{x:Static models:LayoutDetails.Same}"/><ComboBoxItem Content="None" Tag="{x:Static models:LayoutDetails.Hide}"/><ComboBoxItem Content="Only the title" Tag="{x:Static models:LayoutDetails.TitleOnly}"/><ComboBoxItem Content="Title, playtime and last played" Tag="{x:Static models:LayoutDetails.Basic}"/></ComboBox></controls:SettingsField>
+                                    </StackPanel>
+                                    <StackPanel x:Name="ToolbarLookPanel" Visibility="{Binding DataContext.WidgetIsToolbar, ElementName=LayoutsCard, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <controls:SettingsField Label="Toolbar direction"><ComboBox x:Name="ToolbarDirectionPicker" SelectedValuePath="Tag" SelectedValue="{Binding Direction}"><ComboBoxItem Content="As in the widget" Tag="{x:Static models:LayoutDirection.Same}"/><ComboBoxItem Content="Horizontal" Tag="{x:Static models:LayoutDirection.Horizontal}"/><ComboBoxItem Content="Vertical" Tag="{x:Static models:LayoutDirection.Vertical}"/></ComboBox></controls:SettingsField>
+                                        <controls:SettingsField Label="Button labels"><ComboBox x:Name="ToolbarLabelsPicker" SelectedValuePath="Tag" SelectedValue="{Binding Labels}"><ComboBoxItem Content="As in the widget" Tag="{x:Static models:LayoutLabels.Same}"/><ComboBoxItem Content="Show" Tag="{x:Static models:LayoutLabels.Show}"/><ComboBoxItem Content="Hide (icons only)" Tag="{x:Static models:LayoutLabels.Hide}"/></ComboBox></controls:SettingsField>
+                                    </StackPanel>
+                                    <StackPanel x:Name="SharedLookPanel">
+                                        <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.WidgetIsShelf, ElementName=LayoutsCard}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding DataContext.WidgetIsToolbar, ElementName=LayoutsCard}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                        </Style.Triggers></Style></StackPanel.Style>
+                                        <controls:SettingsSlider x:Name="WidgetTextSlider" Label="Text and icon size (%)" Value="{Binding TextSize, Mode=TwoWay}" Minimum="50" Maximum="250" Step="5" Precision="0"/>
+                                        <controls:SettingsSlider x:Name="WidgetSpacingSlider" Label="Space between items in px (-1 = as in the widget)" Value="{Binding Spacing, Mode=TwoWay}" Minimum="-1" Maximum="40" Step="1" Precision="0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button x:Name="ResetWidgetLookButton" Content="Reset this widget to its own settings" Command="{Binding ResetWidgetLookCommand}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                            </StackPanel>
                             <CheckBox x:Name="LayoutPreviewToggle" Content="Preview at this layout's width" Checked="LayoutPreview_Changed" Unchecked="LayoutPreview_Changed" Margin="0,8,0,0"
                                       ToolTip="Narrows the page to the width this layout is used at, without resizing Playnite."/>
                         </StackPanel>

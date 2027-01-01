@@ -76,6 +76,13 @@ namespace LandingPage.Controls
         public static IValueConverter IsAnyOf { get; } = new AnyOf();
         // True for a number above zero (enables a color only used when a width is set).
         public static IValueConverter IsPositive { get; } = new Positive();
+        // A number as a scale transform (1 = no transform).
+        public static IValueConverter Scale { get; } = new ToScale();
+        private sealed class ToScale : IValueConverter
+        {
+            public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => value is double scale && scale > 0 && scale != 1 ? new ScaleTransform(scale,scale) : Transform.Identity;
+            public object ConvertBack(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => Binding.DoNothing;
+        }
         private sealed class Positive : IValueConverter
         {
             public object Convert(object value,Type type,object parameter,System.Globalization.CultureInfo culture) => value is double number && number > 0 || value is int whole && whole > 0;

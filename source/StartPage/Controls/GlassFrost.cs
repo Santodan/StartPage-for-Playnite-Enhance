@@ -180,7 +180,7 @@ namespace LandingPage.Controls
             private static readonly TimeSpan StillInterval = TimeSpan.FromSeconds(2), LongestInterval = TimeSpan.FromSeconds(16);
             internal TimeSpan NextStillRefresh => rest;
             private string Look => view.DataContext is ViewModels.BackgroundViewModel model
-                ? string.Join("|", model.BackgroundImagePath, model.BackgroundImageQueue.Count, model.Settings?.Settings?.BlurAmount, model.Settings?.Settings?.OverlayOpacity, model.Settings?.Settings?.NoiseOpacity) : null;
+                ? string.Join("|", model.BackgroundImagePath, model.BackgroundImageQueue.Count, model.Settings?.Settings?.BlurAmount, model.Settings?.Settings?.OverlayOpacity, model.Settings?.Settings?.NoiseOpacity, model.LayoutFraming?.GetHashCode()) : null;
 
             private void Rest(string current)
             {

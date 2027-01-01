@@ -419,6 +419,10 @@ namespace LandingPage.Models
             HoverCustomEnter = ShelfHoverEnter.Smooth; HoverCustomLoop = ShelfHoverLoop.None; HoverCustomLoopAmount = 6;
         }
 
+        // Step 26.3: only set on the copy a page layout shows; never saved.
+        private double textScale = 1;
+        [Newtonsoft.Json.JsonIgnore, Playnite.SDK.Data.DontSerialize]
+        public double TextScale { get => textScale; set => SetValue(ref textScale, value); }
         private ShelfDisplayStyle displayStyle;
         public ShelfDisplayStyle DisplayStyle { get => displayStyle; set => SetValue(ref displayStyle, value); }
         private double cardWidth = 160;
@@ -918,7 +922,7 @@ namespace LandingPage.Models
             if (source == null || target == null || ReferenceEquals(source, target)) return;
             foreach (var name in displayOnlyProperties)
             {
-                if (name == nameof(Name) || sharedOnly && shelfOnlyLook.Contains(name)) continue;
+                if (name == nameof(Name) || name == nameof(TextScale) || sharedOnly && shelfOnlyLook.Contains(name)) continue;
                 var property = typeof(ShelveProperties).GetProperty(name);
                 if (property != null && property.CanRead && property.CanWrite) property.SetValue(target, property.GetValue(source));
             }
@@ -927,7 +931,7 @@ namespace LandingPage.Models
         // Properties that only change how a shelf looks; changing them must not query the library again.
         private static readonly HashSet<string> displayOnlyProperties = new HashSet<string>
         {
-            nameof(Name), nameof(DisplayStyle), nameof(CardWidth), nameof(MetadataPosition), nameof(MetadataBackground), nameof(MetadataOpacity),
+            nameof(Name), nameof(TextScale), nameof(DisplayStyle), nameof(CardWidth), nameof(MetadataPosition), nameof(MetadataBackground), nameof(MetadataOpacity),
             nameof(CustomizeMetadataText), nameof(MetadataTextColor), nameof(MetadataTitleColor), nameof(MetadataTextSize), nameof(MetadataTitleSize),
             nameof(MetadataTitleBold), nameof(MetadataTextBold), nameof(MetadataItalic), nameof(MetadataWrap), nameof(MetadataTextAlignment),
             nameof(ShowMetadataBackground), nameof(MetadataPadding), nameof(MetadataCornerRadius), nameof(TitleDisplay), nameof(ShowPlaytime),

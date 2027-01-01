@@ -86,10 +86,21 @@ How it works:
 - All conditions of a layout must be true. A limit of 0 means no limit. Widths are those of the dashboard, not of the whole
   window, and are already corrected for display scaling.
 - The layout changes shortly after you stop resizing, and not while Edit Mode is on.
-- A widget has the same settings in every layout. Removing it in an extra layout only leaves it out there: it is listed
+- A widget has one set of settings; a layout can only show some of them differently (below). Removing it in an extra layout only leaves it out there: it is listed
   under **Widgets this layout leaves out**, where **Place** puts it back. Removing it in the Normal layout deletes it from
   the page. A widget added in an extra layout is also added to the Normal one.
 - **Page height** makes a layout higher than the window, so it scrolls. **Widget size** scales its widgets from 50 to 200%.
+- **Background in this layout** places the background picture differently: fill, fit or stretch, position and zoom.
+- **One widget in this layout** changes a single widget for this layout only. What you do not change keeps following the
+  widget's own settings, and **Reset** gives them all back.
+  - Every widget: its size (50 to 200%, on top of the layout's widget size).
+  - Shelves: style and direction (row, grid, compact list, wide cards, banner stack), number of columns of a cover grid,
+    cover width, title and details of the games, text and icon size, and space between games. It counts for all shelves in
+    the widget. Columns give the covers a width from 80 to 500 px, so a very narrow shelf shows fewer. The banner stack keeps
+    its own size.
+  - Toolbar: direction, button labels, text and icon size, and space between buttons.
+- The panel gap, panel padding and panel sizes also belong to the layout you are editing.
+- Selection and scroll position stay when the layout changes. A shelf that changes its style starts at the beginning.
 - Copied pages, page exports and profiles include the layouts. An older version of StartPage ignores them and shows the
   Normal layout; if that version saves the settings, the extra layouts are lost.
 

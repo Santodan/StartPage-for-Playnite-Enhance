@@ -72,6 +72,7 @@ D = DashboardPages (slow). Paths are under `source/StartPage/`. The script holds
 | `GridNodeView`, `GridNodeEditLayer`, `ViewModels/Layout/*` (GridNodeViewModel, LayoutHistory), `StartPageView.Editing` | LayoutEditing, ResponsiveLayouts, AdjacentPanelMerge, DividerWidget, ShortcutWidget, PanelAppearance | yes |
 | `Models/Layout/AdjacentPanelMerge` | AdjacentPanelMerge, LayoutEditing | no |
 | Extra layouts per window size (`PageLayout`, `*.Responsive.cs`) | ResponsiveLayouts, LayoutEditing, DashboardProfiles | yes |
+| Widget options per layout (`WidgetOverride`) | ResponsiveLayouts, ShelfLook, ToolbarSizeAndSharing | yes |
 | Pages/profiles models: `DashboardPage(s)`, `DashboardProfile(s)`, `GridNode` | DashboardProfiles, SettingsSerialization, ConfigStartup, StarterProfiles, LayoutEditing, ResponsiveLayouts, OriginalSettingsImport | yes |
 | Starter templates, `DashboardTemplatePreview` | StarterProfiles, UtilityWidgets | yes |
 | Launcher layouts (`DashboardStarterTemplates.Launchers`), Game library list | LauncherDashboards, StarterProfiles | no |

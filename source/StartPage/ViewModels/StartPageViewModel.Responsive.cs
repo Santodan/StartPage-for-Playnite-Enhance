@@ -51,7 +51,8 @@ namespace LandingPage.ViewModels
                 if (args.PropertyName == nameof(SelectedPage) || args.PropertyName == nameof(RootNodeViewModel)) RefreshLayouts();
                 if (args.PropertyName == nameof(IsLoading) || args.PropertyName == nameof(IsEditMode) || args.PropertyName == nameof(RootNodeViewModel)) QueueLayoutCheck();
             };
-            LayoutHistory.Changed += () => { OnPropertyChanged(nameof(UnplacedWidgets)); OnPropertyChanged(nameof(HasUnplacedWidgets)); };
+            ResetWidgetLookCommand = new RelayCommand(() => WidgetLook?.Reset(), () => WidgetLook?.IsEmpty == false);
+            LayoutHistory.Changed += () => { RefreshWidgetLook(); OnPropertyChanged(nameof(UnplacedWidgets)); OnPropertyChanged(nameof(HasUnplacedWidgets)); };
         }
 
         public ICommand AddLayoutCommand { get; private set; }
@@ -59,6 +60,7 @@ namespace LandingPage.ViewModels
         public ICommand MoveLayoutUpCommand { get; private set; }
         public ICommand MoveLayoutDownCommand { get; private set; }
         public ICommand PlaceWidgetCommand { get; private set; }
+        public ICommand ResetWidgetLookCommand { get; private set; }
 
         private ShownState ShownOn(DashboardPage page) => page != null && shownLayouts.TryGetValue(page.Id, out var state) ? state : null;
         private PageLayout LayoutOn(DashboardPage page) => ShownOn(page) is ShownState state ? page.Layouts.FirstOrDefault(layout => layout.Id == state.LayoutId) : null;
@@ -95,8 +97,68 @@ namespace LandingPage.ViewModels
         private string WidgetName(ViewProperties view) => plugin.AllAvailableViews.Values.SelectMany(views => views)
             .FirstOrDefault(args => args.PluginId == view.PluginId && args.ViewId == view.ViewId)?.Name ?? view.ViewId;
 
+        // ----- What a widget does differently in the shown layout -----
+
+        private Guid selectedWidgetId;
+        private WidgetOverride widgetLook;
+        private PageLayout widgetLookLayout;
+        // The widgets in the shown extra layout.
+        public IReadOnlyList<LayoutChoice> PlacedWidgets
+        {
+            get
+            {
+                if (ShownLayout == null) return new LayoutChoice[0];
+                var names = new Dictionary<string, int>();
+                return PageLayouts.Widgets(RootNodeViewModel.GridNode).Select(view =>
+                {
+                    var name = view.StartPageViewArgs?.Name ?? WidgetName(view);
+                    names[name] = names.TryGetValue(name, out var count) ? count + 1 : 1;
+                    return new LayoutChoice { Id = view.InstanceId, Name = names[name] > 1 ? name + " (" + names[name] + ")" : name, Description = view.ViewId };
+                }).ToList();
+            }
+        }
+        public Guid SelectedWidgetId
+        {
+            get => selectedWidgetId;
+            set { if (value != selectedWidgetId && PlacedWidgets.Any(widget => widget.Id == value)) { selectedWidgetId = value; RefreshWidgetLook(); } }
+        }
+        public WidgetOverride WidgetLook => widgetLook;
+        public bool WidgetIsShelf => PlacedWidgets.Any(widget => widget.Id == selectedWidgetId && widget.Description == "GameShelves");
+        public bool WidgetIsToolbar => PlacedWidgets.Any(widget => widget.Id == selectedWidgetId && widget.Description == "ToolbarWidget");
+
+        private void RefreshWidgetLook()
+        {
+            var layout = ShownLayout; var placed = PlacedWidgets;
+            var id = placed.Any(widget => widget.Id == selectedWidgetId) ? selectedWidgetId : placed.FirstOrDefault()?.Id ?? Guid.Empty;
+            WidgetOverride look = null;
+            if (layout != null && id != Guid.Empty)
+                look = layout.LookOf(id) ?? (widgetLookLayout == layout && id == editedWidgetId && widgetLook?.IsEmpty == true ? widgetLook : new WidgetOverride());
+            selectedWidgetId = id; editedWidgetId = id; widgetLookLayout = layout;
+            if (!ReferenceEquals(look, widgetLook))
+            {
+                if (widgetLook != null) widgetLook.PropertyChanged -= WidgetLookChanged;
+                widgetLook = look;
+                if (widgetLook != null) widgetLook.PropertyChanged += WidgetLookChanged;
+            }
+            OnPropertyChanged(nameof(PlacedWidgets)); OnPropertyChanged(nameof(SelectedWidgetId)); OnPropertyChanged(nameof(WidgetLook));
+            OnPropertyChanged(nameof(WidgetIsShelf)); OnPropertyChanged(nameof(WidgetIsToolbar));
+        }
+        private Guid editedWidgetId;
+
+        private void WidgetLookChanged(object sender, PropertyChangedEventArgs args)
+        {
+            if (widgetLook == null || widgetLookLayout == null) return;
+            // Only widgets with a difference are saved.
+            if (widgetLook.IsEmpty) widgetLookLayout.Widgets.Remove(editedWidgetId); else widgetLookLayout.Widgets[editedWidgetId] = widgetLook;
+            if (widgetLookLayout == ShownLayout) RootNodeViewModel.UseLayoutOptions(ShownLayout);
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void ApplyLayoutFraming() { if (BackgroundViewModel != null) BackgroundViewModel.LayoutFraming = ShownLayout?.Framing(); }
+
         private void RefreshLayouts()
         {
+            RefreshWidgetLook(); ApplyLayoutFraming();
             var shown = ShownLayout;
             if (shown != observedLayout)
             {
@@ -111,7 +173,7 @@ namespace LandingPage.ViewModels
 
         private void ShownLayoutChanged(object sender, PropertyChangedEventArgs args)
         {
-            if (sender == ShownLayout) RootNodeViewModel.UseLayoutOptions(ShownLayout);
+            if (sender == ShownLayout) { RootNodeViewModel.UseLayoutOptions(ShownLayout); ApplyLayoutFraming(); }
             OnPropertyChanged(nameof(LayoutChoices)); OnPropertyChanged(nameof(SelectedLayoutId)); OnPropertyChanged(nameof(LayoutStatus));
         }
 
@@ -337,7 +399,8 @@ namespace LandingPage.ViewModels
                 case "Single": layout = PageLayouts.SingleColumn(page.Layout); break;
                 case "Two": layout = PageLayouts.TwoColumns(page.Layout); break;
                 default:
-                    layout = new PageLayout { Arrangement = PageLayouts.Store(RootNodeViewModel.GridNode), PageHeight = ShownLayout?.PageHeight ?? 0, ContentScale = ShownLayout?.ContentScale ?? 100 };
+                    layout = new PageLayout { Arrangement = PageLayouts.Store(RootNodeViewModel.GridNode) };
+                    layout.TakeLook(ShownLayout);
                     if (kind == "Wide") { layout.Name = "Ultrawide"; layout.MinWidth = 2000; }
                     else if (kind == "Maximized") { layout.Name = "Maximized"; layout.Window = LayoutWindow.Maximized; }
                     // Without conditions it would replace every layout below it.

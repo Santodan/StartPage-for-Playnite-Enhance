@@ -24,6 +24,14 @@ namespace LandingPage.ViewModels
         internal ObservableCollection<ShelveViewModel> shelveViewModels = new ObservableCollection<ShelveViewModel>();
         public ObservableCollection<ShelveViewModel> ShelveViewModels { get => shelveViewModels; set => SetValue(ref shelveViewModels, value); }
 
+        // Step 26.3: what the shown page layout changes on these shelves.
+        private WidgetOverride layoutLook;
+        internal void UseLayoutLook(WidgetOverride change)
+        {
+            layoutLook = change;
+            foreach (var shelf in ShelveViewModels) shelf.UseLayoutLook(change);
+        }
+
         public ICommand AddShelveCommand { get; set; }
 
         public ICommand RemoveShelveCommand { get; set; }
@@ -167,6 +175,7 @@ namespace LandingPage.ViewModels
             }
 
             Shelves = Settings.Settings.ShelveInstanceSettings[instanceId];
+            ShelveViewModels.CollectionChanged += (sender, args) => { if (layoutLook != null && args.NewItems != null) foreach (ShelveViewModel shelf in args.NewItems) shelf.UseLayoutLook(layoutLook); };
 
             foreach (var shelveProperties in Shelves.ShelveProperties)
             {

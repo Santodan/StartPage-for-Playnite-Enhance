@@ -103,6 +103,12 @@ namespace LandingPage.Views
             if (layoutModel?.ShownLayout is PageLayout layout) layout.MaxWidth = Math.Round(StartPageScrollViewer.ActualWidth) + 1;
         }
 
+        // Starts from how the background is placed now.
+        private void LayoutFraming_Click(object sender, RoutedEventArgs e)
+        {
+            if (layoutModel?.ShownLayout is PageLayout layout && layout.OwnFraming) layout.TakeFraming(layoutModel.Settings?.Settings?.BackgroundAppearance);
+        }
+
         private void LayoutUseMonitor_Click(object sender, RoutedEventArgs e)
         {
             if (!(layoutModel?.ShownLayout is PageLayout layout)) return;

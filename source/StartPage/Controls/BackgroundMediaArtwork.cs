@@ -405,8 +405,8 @@ namespace LandingPage.Controls
             if(!BackgroundMediaFiles.IsAnimated(MediaUri)) { base.OnRender(context); return; }
             var options = Appearance ?? new BackgroundAppearanceSettings();
             if(natural.Width>0 && natural.Height>0 && options.ImageOpacity>0 && (gifFrame != null || player != null)) {
-                var dpi = VisualTreeHelper.GetDpi(this); var size = options.Fit == BackgroundFit.OriginalSize ? new Size(natural.Width/dpi.DpiScaleX,natural.Height/dpi.DpiScaleY) : natural;
-                var bounds = ImageBounds(RenderSize,size,options); if(bounds.IsEmpty) return;
+                var dpi = VisualTreeHelper.GetDpi(this); var frame = Framing ?? options; var size = frame.Fit == BackgroundFit.OriginalSize ? new Size(natural.Width/dpi.DpiScaleX,natural.Height/dpi.DpiScaleY) : natural;
+                var bounds = ImageBounds(RenderSize,size,frame); if(bounds.IsEmpty) return;
                 context.PushOpacity(options.ImageOpacity);
                 context.PushTransform(new ScaleTransform(options.FlipHorizontal ? -1 : 1,options.FlipVertical ? -1 : 1,bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2));
                 if(gifFrame != null) context.DrawImage(gifFrame,bounds); else context.DrawVideo(player,bounds);

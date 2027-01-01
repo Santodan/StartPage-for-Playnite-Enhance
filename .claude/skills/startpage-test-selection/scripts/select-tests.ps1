@@ -44,6 +44,7 @@ $rules = @(
     @('^(Utils/InteractionTrace|Settings/DebugLogSettings)', @('PerformanceStability','SettingsWindow','SettingsSerialization')),
     @('^(ExtensionDiagnostics|Utils/HostWindowDiagnostics)', @($D,'NotificationPanel')),
     # --- dashboard pages, profiles, layout model
+    @('^Models/WidgetOverride', @('ResponsiveLayouts','ShelfLook','ToolbarSizeAndSharing',$D)),
     @('^(Models/PageLayout|ViewModels/StartPageViewModel\.Responsive|ViewModels/Layout/GridNodeViewModel\.Responsive|Views/StartPageView\.Responsive)', @('ResponsiveLayouts','LayoutEditing','DashboardProfiles',$D)),
     @('^Models/Layout/ViewProperties\.cs$', @('PanelAppearance','SettingsSerialization','DashboardProfiles','ConfigStartup','LayoutEditing','FeaturedGame','GameDetailWidgets','AchievementWidgets')),
     @('^Models/Layout/AdjacentPanelMerge', @('AdjacentPanelMerge','LayoutEditing')),

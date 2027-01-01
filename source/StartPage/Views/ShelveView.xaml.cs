@@ -105,7 +105,7 @@ namespace LandingPage.Views
             observedShelf = (DataContext as ShelveViewModel)?.ShelveProperties;
             if (observedShelf != null) observedShelf.PropertyChanged += ShelfLayoutChanged;
             observedModel = DataContext as ShelveViewModel;
-            if (observedModel != null) observedModel.PropertyChanged += ModelChanged;
+            if (observedModel != null) { observedModel.PropertyChanged += ModelChanged; observedModel.SetListWidth(GameListBox?.ActualWidth ?? 0); }
             ApplyDisplayStyle();
         }
 
@@ -128,7 +128,7 @@ namespace LandingPage.Views
         private ShelveViewModel observedModel;
         private void ModelChanged(object sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName == nameof(ShelveViewModel.IsLargeShelf)) ApplyDisplayStyle();
+            if (args.PropertyName == nameof(ShelveViewModel.IsLargeShelf) || args.PropertyName == nameof(ShelveViewModel.Look)) ApplyDisplayStyle();
         }
 
         private ListBox styledList;
@@ -138,7 +138,7 @@ namespace LandingPage.Views
         private void ApplyDisplayStyle()
         {
             if (GameListBox == null || !(DataContext is ShelveViewModel model)) return;
-            var style = model.ShelveProperties.DisplayStyle;
+            var style = model.Look.DisplayStyle;
             // Step 25.2 second pass: large cover rows and compact lists only build the games on screen.
             // Step 25.16: cover grids too; step 26.2: also when they are grouped.
             var large = model.IsLargeShelf && style != ShelfDisplayStyle.CardStack;
@@ -168,7 +168,7 @@ namespace LandingPage.Views
             {
                 // Step 25.19: one stack per group, the groups below each other.
                 var stack = new FrameworkElementFactory(typeof(Controls.CardStackPanel));
-                stack.SetBinding(Controls.CardStackPanel.SettingsProperty, new Binding("DataContext.ShelveProperties") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(ListBox), 1) });
+                stack.SetBinding(Controls.CardStackPanel.SettingsProperty, new Binding("DataContext.Look") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(ListBox), 1) });
                 stack.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
                 stack.SetValue(VerticalAlignmentProperty, VerticalAlignment.Top);
                 GameListBox.ItemsPanel = new ItemsPanelTemplate(stack);
@@ -268,6 +268,7 @@ namespace LandingPage.Views
             GameListBox = Template?.FindName("PART_GamesListBox", this) as ListBox;
             if (GameListBox != null)
             {
+                GameListBox.SizeChanged += (sender, args) => (DataContext as ShelveViewModel)?.SetListWidth(args.NewSize.Width);
                 originalPanel = GameListBox.ItemsPanel;
                 originalItemTemplate = GameListBox.ItemTemplate;
                 originalGroupPanel = GameListBox.GroupStyle.FirstOrDefault()?.Panel;
@@ -348,7 +349,7 @@ namespace LandingPage.Views
             if (Controls.ShelfHover.FindCoverButton(e.OriginalSource as DependencyObject, sender as DependencyObject) != null) return;
             if (Controls.CardStackPanel.BlocksClick(sender as DependencyObject)) return;
             if (sender is ListBoxItem item && (!(e.OriginalSource is TextBlock)
-                || (DataContext as ShelveViewModel)?.ShelveProperties.DisplayStyle != ShelfDisplayStyle.CoverRow))
+                || (DataContext as ShelveViewModel)?.Look.DisplayStyle != ShelfDisplayStyle.CoverRow))
             {
                 if (ClickAction == GameClickAction.Nothing) return;
                 if (dispatcherTimer == null)

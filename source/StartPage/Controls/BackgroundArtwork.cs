@@ -12,6 +12,9 @@ namespace LandingPage.Controls
         public ImageSource Source { get => (ImageSource)GetValue(SourceProperty); set => SetValue(SourceProperty,value); }
         public static readonly DependencyProperty AppearanceProperty = DependencyProperty.Register(nameof(Appearance),typeof(BackgroundAppearanceSettings),typeof(BackgroundArtwork),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.AffectsRender,(s,e) => ((BackgroundArtwork)s).Observe()));
         public BackgroundAppearanceSettings Appearance { get => (BackgroundAppearanceSettings)GetValue(AppearanceProperty); set => SetValue(AppearanceProperty,value); }
+        // Step 26.3: the fit, position and zoom of the shown page layout; null = those of Appearance. Separate, because a new Appearance can restart a GIF or video.
+        public static readonly DependencyProperty FramingProperty = DependencyProperty.Register(nameof(Framing),typeof(BackgroundAppearanceSettings),typeof(BackgroundArtwork),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.AffectsRender));
+        public BackgroundAppearanceSettings Framing { get => (BackgroundAppearanceSettings)GetValue(FramingProperty); set => SetValue(FramingProperty,value); }
         private BackgroundAppearanceSettings observed;
         public BackgroundArtwork() { RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.HighQuality); ClipToBounds = true; IsHitTestVisible = false; Loaded += (s,e) => Observe(); Unloaded += (s,e) => Detach(); }
         private void Detach() { if(observed != null) observed.PropertyChanged -= Changed; observed = null; }
@@ -42,8 +45,9 @@ namespace LandingPage.Controls
         {
             base.OnRender(context); var source = Source; if(source == null) return;
             var options = Appearance ?? new BackgroundAppearanceSettings(); var dpi = VisualTreeHelper.GetDpi(this);
-            var bounds = ImageBounds(RenderSize,NaturalImageSize(source,options.Fit,dpi.DpiScaleX,dpi.DpiScaleY),options);
-            if(!bounds.IsEmpty && options.Fit == BackgroundFit.OriginalSize)
+            var frame = Framing ?? options;
+            var bounds = ImageBounds(RenderSize,NaturalImageSize(source,frame.Fit,dpi.DpiScaleX,dpi.DpiScaleY),frame);
+            if(!bounds.IsEmpty && frame.Fit == BackgroundFit.OriginalSize)
                 bounds = new Rect(Math.Round(bounds.X*dpi.DpiScaleX)/dpi.DpiScaleX,Math.Round(bounds.Y*dpi.DpiScaleY)/dpi.DpiScaleY,bounds.Width,bounds.Height);
             if(bounds.IsEmpty || options.ImageOpacity <= 0) return;
             context.PushOpacity(options.ImageOpacity);

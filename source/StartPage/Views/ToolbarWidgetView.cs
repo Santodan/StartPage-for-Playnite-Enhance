@@ -74,7 +74,17 @@ namespace LandingPage.Views
             while (current != null && !(current is GridNodeView)) current = VisualTreeHelper.GetParent(current);
             return ((current as FrameworkElement)?.DataContext as GridNodeViewModel)?.GridNode?.ViewProperties?.InstanceId ?? Guid.Empty;
         }
-        internal ToolbarWidgetSettings EffectiveSettings() => Models.SharedToolbar.Effective(LandingPageExtension.Instance?.Settings, Settings, OwnInstanceId());
+        private ToolbarWidgetSettings SourceSettings() => Models.SharedToolbar.Effective(LandingPageExtension.Instance?.Settings, Settings, OwnInstanceId());
+        // Step 26.3: with the options of the shown page layout. Changes are watched on the source.
+        private Models.WidgetOverride layoutLook; private int layoutLookVersion;
+        internal ToolbarWidgetSettings EffectiveSettings() => SourceSettings() is ToolbarWidgetSettings source ? layoutLook == null ? source : layoutLook.Apply(source) : null;
+        internal void UseLayoutLook(Models.WidgetOverride change)
+        {
+            if (change?.ChangesContent != true) change = null;
+            if (ReferenceEquals(change, layoutLook) && (change?.Version ?? 0) == layoutLookVersion) return;
+            layoutLook = change; layoutLookVersion = change?.Version ?? 0;
+            ScheduleRender();
+        }
         private void WatchShared(bool watch)
         {
             if (watchedGlobal != null) watchedGlobal.PropertyChanged -= GlobalChanged;
@@ -113,7 +123,7 @@ namespace LandingPage.Views
             nativeRetryTimer.Interval = TimeSpan.FromSeconds(1);
             DetachSettings();
             if (IsLoaded && !ReferenceEquals(watchedOwn, Settings)) WatchShared(true);
-            observedSettings = EffectiveSettings();
+            observedSettings = SourceSettings();
             if (observedSettings != null)
             {
                 observedSettings.PropertyChanged += SettingChanged;
@@ -152,7 +162,7 @@ namespace LandingPage.Views
         private object State()
         {
             var settings = EffectiveSettings(); var signature = Models.SharedLibrary.Signature(settings); var host = Host(); var window = Window.GetWindow(this);
-            return signature == null ? null : Tuple.Create(settings, signature, host, host?.DataContext, window, NativeToolbarCatalog.FindNativeTopPanel(window), NativeToolbarCatalog.Version);
+            return signature == null ? null : Tuple.Create(SourceSettings(), signature, host, host?.DataContext, window, NativeToolbarCatalog.FindNativeTopPanel(window), NativeToolbarCatalog.Version);
         }
         private void ScheduleRender(bool force = true)
         {

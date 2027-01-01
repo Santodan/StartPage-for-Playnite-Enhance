@@ -165,6 +165,13 @@ background). Per-widget settings are edited on the dashboard (Edit Mode -> Appea
   loading or switching pages. Widgets keep their control; only widgets that appear or disappear are opened or closed.
 - Removing a widget in an extra layout hides it there; in the normal layout it deletes it from the page. A widget added in an
   extra layout is also added to the normal layout. Undo history is per layout.
+- Options of one widget per layout: `PageLayout.Widgets` (`Models/WidgetOverride.cs`, by widget id, only non-empty ones).
+  Never write them to the widget's settings (profiles, undo and editors serialize those). `GridNodeViewModel.ApplyContentScale`
+  hands them to the live control; `ShelveViewModel.Look` and `ToolbarWidgetView.EffectiveSettings()` return a changed copy.
+  Shelf views bind to `Look`; editors, sorting and saving use `ShelveProperties`. A new option: property + `Reset` +
+  `ChangesContent` + `Apply` in `WidgetOverride`, and a control in the Layouts card.
+- Background framing per layout: `PageLayout.Framing()` -> `BackgroundViewModel.LayoutFraming` -> `BackgroundArtwork.Framing`.
+  Do not replace `Appearance` for it: that can restart a GIF or video.
 - Anything that copies a page must remap the ids (`PageLayouts.Remap`; `Transfer` for a refreshed starter page).
 - The view (`StartPageView.Responsive.cs`) measures `StartPageScrollViewer.ActualWidth/Height`, outside the scroll bar, so a
   layout that scrolls cannot switch itself back. Test: ResponsiveLayouts. Doc: LAYOUT-EDITING.

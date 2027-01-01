@@ -27,6 +27,33 @@ namespace LandingPage.ViewModels
         private ShelveProperties shelveProperties = ShelveProperties.RecentlyPlayed;
         public ShelveProperties ShelveProperties { get => shelveProperties; set => SetValue(ref shelveProperties, value); }
 
+        // Step 26.3: what the shelf shows: its properties, or a changed copy of them while the page layout has other options for it.
+        // Everything that edits or saves the shelf uses ShelveProperties.
+        private WidgetOverride layoutLook;
+        private int layoutLookVersion;
+        private ShelveProperties look;
+        private double listWidth;
+        public ShelveProperties Look => look ?? ShelveProperties;
+        internal void UseLayoutLook(WidgetOverride change)
+        {
+            if (change?.ChangesContent != true) change = null;
+            if (ReferenceEquals(change, layoutLook) && (change?.Version ?? 0) == layoutLookVersion) return;
+            layoutLook = change; layoutLookVersion = change?.Version ?? 0;
+            RefreshLook();
+        }
+        private void RefreshLook()
+        {
+            look = layoutLook == null || ShelveProperties == null ? null : layoutLook.Apply(ShelveProperties, listWidth);
+            OnPropertyChanged(nameof(Look)); OnPropertyChanged(nameof(CoverWidth));
+        }
+        // The width of the list, for a fixed number of columns.
+        internal void SetListWidth(double width)
+        {
+            if (width <= 0 || width == listWidth) return;
+            listWidth = width;
+            if (look != null) layoutLook.FitColumns(look, width);
+        }
+
         private LandingPage.Settings.ShelvesSettings shelveSettings = new LandingPage.Settings.ShelvesSettings();
         public LandingPage.Settings.ShelvesSettings ShelveSettings { get => shelveSettings; 
             set
@@ -95,7 +122,7 @@ namespace LandingPage.ViewModels
         internal bool EditorOnly { get; set; }
 
         // Cover width used by this shelf: its own width when set, otherwise the widget's maximum cover width.
-        public double CoverWidth => ShelveProperties?.UseCustomCoverWidth == true ? ShelveProperties.CoverWidth : (ShelveSettings?.MaxCoverWidth ?? 140);
+        public double CoverWidth => Look?.UseCustomCoverWidth == true ? Look.CoverWidth : (ShelveSettings?.MaxCoverWidth ?? 140);
 
         // Step 25.2 second pass: true once a query found no game (the shelf then shows only the placeholder).
         private bool hasResult;
@@ -233,6 +260,7 @@ namespace LandingPage.ViewModels
         {
             if (e.PropertyName == nameof(ShelveProperties))
             {
+                RefreshLook();
                 if (observedProperties != null) observedProperties.PropertyChanged -= ShelveProperties_PropertyChangedAsync;
                 observedProperties = ShelveProperties;
                 RememberSelectionValues(observedProperties);
@@ -256,6 +284,7 @@ namespace LandingPage.ViewModels
             if (sender is ShelveProperties shelveProperties)
             {
                 var cvs = CollectionViewSource;
+                if (look != null) RefreshLook();
                 if (e.PropertyName == nameof(ShelveProperties.SkippedGames) || e.PropertyName == nameof(ShelveProperties.NumberOfGames) || e.PropertyName == nameof(ShelveProperties.UnlimitedGames)) OnPropertyChanged(nameof(RangeText));
                 if (ShelveProperties.AffectsGameSelection(e.PropertyName) && SelectionValueChanged(shelveProperties, e.PropertyName))
                 {
